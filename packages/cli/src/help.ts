@@ -1,0 +1,37 @@
+import { SITE_URL } from './site.js';
+
+export const HELP = `hush: night mode for Snapmaker U1 prints. It lowers speed, acceleration,
+Z acceleration, dock speed and the auxiliary fan in the layers you choose.
+
+Usage
+  hush <file> [options]        write <name>_hush.gcode (or .gcode.3mf) next to the file
+  hush undo <file>             give back the sliced file from a Hush file
+  hush info <file>             say what a file is and whether Hush processed it
+  hush send <file> --printer <address>
+                               upload a file to the printer; you start it on the touchscreen
+  hush ui [--port N]           open the Hush page from this computer
+
+Options for hush <file>
+  --level evening|night|silent   how far to slow down (default night)
+  --quiet-hours 22:00-07:00      only these hours; several: 22:00-07:00,13:00-14:00
+  --start <time>                 when the print starts: HH:MM or 2026-12-22T22:30 (default now)
+  --finish-by <time>             latest finish; Hush picks the quietest level that makes it
+  --protect-surface              leave outer walls as sliced
+  --no-protect-surface           slow outer walls too
+                                 (default: protected only when some layers stay as sliced)
+  --keep-aux-fan                 do not limit the auxiliary fan
+  --ab                           A/B test print: normal and quiet blocks, with a link for the phone meter
+  --plate N                      work on one plate of a .gcode.3mf (default: all)
+  -o, --output <path>            where to write the quiet file
+  --in-place                     change the file itself (for a slicer post-processing script)
+  --force                        process a file that was not sliced for a Snapmaker U1
+  --send <address>               upload the result to the printer afterwards
+  --json                         print the report as JSON
+  --quiet                        print nothing unless something is wrong
+
+undo takes -o, --in-place, --json, --quiet. info takes --json. send takes --plate, --json, --quiet.
+ui takes --port (default 4874) and --no-open.
+
+Exit codes: 0 done, 1 bad input or file refused, 2 wrong command line.
+Web app: ${SITE_URL}
+`;

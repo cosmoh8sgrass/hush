@@ -2,7 +2,10 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "types": ["node"]
+    // The meter link comes from @u1-hush/acoustics, whose source is type-checked through the
+    // import and includes the browser recorder. Nothing in this package calls a browser API.
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"],
+    "types": ["node", "bun"]
   },
-  "include": ["src", "test"]
+  "include": ["src", "test", "scripts", "*.ts"]
 }

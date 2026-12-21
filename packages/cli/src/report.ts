@@ -1,0 +1,120 @@
+import type { HushReport, QuietWindow } from '@u1-hush/core';
+import { clock, duration, height, percent, whole } from './format.js';
+
+export interface PlateReport {
+  /** Plate member name for a package; the file name for a plain G-code file. */
+  name: string;
+  report: HushReport;
+  /** False when the plate's G-code came back exactly as it went in. */
+  changed: boolean;
+}
+
+export interface ReportContext {
+  plates: PlateReport[];
+  /** Headings per plate are only worth their line when there is more than one. */
+  showPlateNames: boolean;
+  quietHours: QuietWindow[] | null;
+  /** True when no `--start` was given, so the start time is the moment Hush ran. */
+  startIsNow: boolean;
+}
+
+/** More switches than this are counted, not listed: an A/B test has dozens. */
+const MAX_SWITCHES_LISTED = 8;
+
+function row(label: string, value: string): string {
+  return `  ${label.padEnd(11)}${value}`;
+}
+
+function levelName(report: HushReport, id: string): string {
+  return id === 'normal' ? 'as sliced' : id === report.policy.id ? report.policy.label : id;
+}
+
+function limits(report: HushReport): string {
+  const p = report.policy;
+  const parts: string[] = [];
+  if (p.travelSpeed !== null) parts.push(`travel ${whole(p.travelSpeed)} mm/s`);
+  if (p.printSpeed !== null) parts.push(`printing ${whole(p.printSpeed)} mm/s`);
+  if (p.accel !== null) parts.push(`acceleration ${whole(p.accel)} mm/s²`);
+  if (p.zAccel !== null) parts.push(`Z acceleration ${whole(p.zAccel)} mm/s²`);
+  if (p.dockSpeed !== null) parts.push(`dock moves ${whole(p.dockSpeed)} mm/s`);
+  if (p.auxFanMax !== null && report.limitAuxFan) parts.push(p.auxFanMax === 0 ? 'auxiliary fan off' : `auxiliary fan ${Math.round(p.auxFanMax * 100)} %`);
+  return parts.join(', ');
+}
+
+function plateLines(plate: PlateReport, context: ReportContext): string[] {
+  const { report } = plate;
+  const offset = report.utcOffsetMinutes;
+  const label = report.policy.label;
+  const quietLayers = report.layers.filter((layer) => layer.level !== 'normal').length;
+  const lines: string[] = [];
+
+  let mode: string;
+  if (report.abBlocks !== null) {
+    const quietBlocks = report.abBlocks.filter((block) => block.quiet).length;
+    mode = `A/B test: ${report.abBlocks.length} blocks, ${quietBlocks} of them at ${label}, the rest as sliced`;
+  } else if (context.quietHours !== null) {
+    mode = `${label} during quiet hours ${context.quietHours.map((w) => `${w.start}-${w.end}`).join(', ')}`;
+  } else {
+    mode = `${label} for the whole print`;
+  }
+  lines.push(context.showPlateNames ? `${plate.name}: ${mode}` : mode);
+
+  if (quietLayers === 0) {
+    lines.push(row('Changed', 'nothing; every layer prints as sliced'));
+    lines.push(row('Time', `${duration(report.before.time)}, finishing at ${clock(report.before.finishAt, report.startAt, offset)}`));
+  } else {
+    const added = report.timeAddedSeconds;
+    const cost = Math.abs(added) < 0.5 ? 'no longer' : `${duration(added)} ${added > 0 ? 'longer' : 'shorter'} (${added > 0 ? '+' : '-'}${percent(report.timeAddedPercent)})`;
+    lines.push(row('Time', `${duration(report.after.time)} with Hush, ${duration(report.before.time)} as sliced: ${cost}`));
+    const start = `${clock(report.startAt, report.startAt, offset)}${context.startIsNow ? ' (now)' : ''}`;
+    lines.push(
+      row('Finish', `${clock(report.after.finishAt, report.startAt, offset)} if it starts at ${start}; as sliced ${clock(report.before.finishAt, report.startAt, offset)}`),
+    );
+
+    if (report.abBlocks === null) {
+      if (report.switches.length === 0) {
+        lines.push(row('Switches', 'none, every layer is quiet'));
+      } else {
+        report.switches.slice(0, MAX_SWITCHES_LISTED).forEach((s, i) => {
+          const text = `${clock(s.atClock, report.startAt, offset)}, layer ${s.layer + 1} at ${height(s.z)}: ${levelName(report, s.from)} to ${levelName(report, s.to)}`;
+          lines.push(row(i === 0 ? 'Switches' : '', text));
+        });
+        if (report.switches.length > MAX_SWITCHES_LISTED) lines.push(row('', `and ${report.switches.length - MAX_SWITCHES_LISTED} more`));
+        lines.push(row('Quiet for', `${duration(report.quietSeconds)}, ${quietLayers} of ${report.layers.length} layers`));
+      }
+    }
+    lines.push(row('Limits', limits(report)));
+    if (report.quietControlled !== null) {
+      const { before, after } = report.quietControlled;
+      const was = (now: number, then: number, unit: string): string => `${whole(now)} ${unit}${Math.round(now) === Math.round(then) ? '' : ` (was ${whole(then)})`}`;
+      lines.push(
+        row(
+          'Peaks',
+          `speed ${was(after.peakVelocity, before.peakVelocity, 'mm/s')}, acceleration ${was(after.peakAccel, before.peakAccel, 'mm/s²')}, ` +
+            `Z acceleration ${was(after.zPeakAccel, before.zPeakAccel, 'mm/s²')}: quiet layers, moves Hush controls`,
+        ),
+      );
+    }
+    lines.push(row('Walls', report.protectSurface ? 'outer walls keep their sliced speed and acceleration' : 'outer walls are slowed too'));
+  }
+
+  if (report.aboveCaps.length > 0) {
+    lines.push(`  Still above the ${label} limits in quiet layers:`);
+    for (const item of report.aboveCaps) {
+      lines.push(`    - ${item.note} ${whole(item.moves)} moves, ${duration(item.seconds)} in all, up to ${whole(item.peakVelocity)} mm/s and ${whole(item.peakAccel)} mm/s².`);
+    }
+  }
+
+  const notes = report.warnings.map((warning) => warning.message);
+  if (report.finishBy !== null) notes.unshift(report.finishBy.note);
+  for (const note of notes) lines.push(`  Note: ${note}`);
+  return lines;
+}
+
+/** The report a person reads after a run: what it costs, when it switches, what was left alone. */
+export function reportText(context: ReportContext): string[] {
+  const lines: string[] = [];
+  for (const plate of context.plates) lines.push(...plateLines(plate, context));
+  lines.push('Times are predicted with a model of the firmware\'s motion planner. Heating and the start routine are estimates.');
+  return lines;
+}

@@ -1,0 +1,98 @@
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { openPrintFile } from '@u1-hush/core';
+import type { Plate, PrintFile } from '@u1-hush/core';
+import { RefusedError, UsageError } from './errors.js';
+
+export interface Opened {
+  path: string;
+  bytes: Uint8Array;
+  file: PrintFile;
+}
+
+function describe(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** Read a `.gcode` or `.gcode.3mf` from disk. Every failure is reported as one plain sentence. */
+export function openInput(path: string): Opened {
+  let bytes: Uint8Array;
+  try {
+    if (statSync(path).isDirectory()) throw new RefusedError(`${path} is a folder. Give Hush a .gcode or .gcode.3mf file.`);
+    bytes = new Uint8Array(readFileSync(path));
+  } catch (error) {
+    if (error instanceof RefusedError) throw error;
+    const code = (error as NodeJS.ErrnoException).code;
+    if (code === 'ENOENT') throw new RefusedError(`There is no file at ${path}. Check the path and try again.`);
+    if (code === 'EACCES' || code === 'EPERM') throw new RefusedError(`${path} cannot be read: permission denied.`);
+    throw new RefusedError(`${path} cannot be read: ${describe(error)}`);
+  }
+  try {
+    return { path, bytes, file: openPrintFile(bytes, basename(path)) };
+  } catch (error) {
+    throw new RefusedError(describe(error));
+  }
+}
+
+export function writeOutput(path: string, bytes: Uint8Array): void {
+  try {
+    writeFileSync(path, bytes);
+  } catch (error) {
+    throw new RefusedError(`${path} cannot be written: ${describe(error)}`);
+  }
+}
+
+/** Number of a 3MF plate member: "plate_3.gcode" is 3. A bare `.gcode` has no number. */
+export function plateNumber(plate: Plate): number | null {
+  const m = /^plate_(\d+)\.gcode$/.exec(plate.name);
+  return m ? Number(m[1]) : null;
+}
+
+/** The plates to work on: all of them, or the one `--plate N` names. */
+export function choosePlates(file: PrintFile, plate: string | undefined): Plate[] {
+  if (plate === undefined) return file.plates;
+  if (!/^\d+$/.test(plate)) throw new UsageError(`--plate "${plate}" is not a plate number. Use a whole number such as 1.`);
+  const wanted = Number(plate);
+  if (file.kind === 'gcode') {
+    throw new UsageError(`--plate is for .gcode.3mf files with several plates; ${file.fileName} is a plain G-code file.`);
+  }
+  const found = file.plates.find((p) => plateNumber(p) === wanted);
+  if (!found) {
+    const have = file.plates.map((p) => plateNumber(p)).join(', ');
+    throw new RefusedError(`${file.fileName} has no plate ${wanted}. It has plate ${have}.`);
+  }
+  return [found];
+}
+
+/** Extensions a print file can end in, longest first. `.g` and `.gco` are the other names Moonraker takes for G-code. */
+const EXTENSIONS = ['.gcode.3mf', '.gcode', '.3mf', '.gco', '.g'];
+
+/** File name split so a suffix can go before the extension. `.gcode.3mf` is one extension: the printer picks its loader from all of it. */
+export function splitName(fileName: string, kind: PrintFile['kind']): { stem: string; ext: string } {
+  const lower = fileName.toLowerCase();
+  for (const ext of EXTENSIONS) {
+    if (lower.endsWith(ext) && fileName.length > ext.length) {
+      return { stem: fileName.slice(0, fileName.length - ext.length), ext: fileName.slice(fileName.length - ext.length) };
+    }
+  }
+  return { stem: fileName, ext: kind === 'gcode3mf' ? '.gcode.3mf' : '.gcode' };
+}
+
+const HUSH_SUFFIX = '_hush';
+
+/**
+ * Where the quiet file goes when no output path is given: `<name>_hush.<ext>` next to the
+ * input. The rule has no exceptions, so the input itself is never the default target, not
+ * even for a file Hush has processed before.
+ */
+export function quietPath(inputPath: string, kind: PrintFile['kind']): string {
+  const { stem, ext } = splitName(basename(inputPath), kind);
+  return join(dirname(inputPath), `${stem}${HUSH_SUFFIX}${ext}`);
+}
+
+/** Where `hush undo` writes: the `_hush` suffix dropped, or `_sliced` added when there is none to drop. */
+export function restoredPath(inputPath: string, kind: PrintFile['kind']): string {
+  const { stem, ext } = splitName(basename(inputPath), kind);
+  const name = stem.endsWith(HUSH_SUFFIX) && stem.length > HUSH_SUFFIX.length ? stem.slice(0, -HUSH_SUFFIX.length) : `${stem}_sliced`;
+  return join(dirname(inputPath), `${name}${ext}`);
+}
