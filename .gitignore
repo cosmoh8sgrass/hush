@@ -1,0 +1,21 @@
+node_modules/
+dist/
+build/
+.wrangler/
+.dev.vars
+.env
+.env.*
+*.log
+*.tsbuildinfo
+coverage/
+
+# fetched sample G-code and harness output (large, third-party licensed)
+corpus/
+verify/out/
+verify/.cache/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
