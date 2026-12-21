@@ -9,6 +9,7 @@ import {
   K_LIMIT,
   K_M106,
   K_M204,
+  K_M73,
   K_MOVE,
   K_ZACCEL,
   K_ZVEL,
@@ -19,12 +20,15 @@ import {
   S_ACCEL,
   S_F,
   S_P,
+  S_R,
   S_S,
   S_SCV,
   S_T,
   asciiText,
 } from './gline.js';
+import { HushError } from './errors.js';
 import { HEADER_PREFIX, RECORDS, findHeaderSlot } from './marker.js';
+import { ESTIMATE_FIELDS, headerEstimates } from './retime.js';
 import type { HushHeader } from './types.js';
 
 const SEMI = 59;
@@ -54,6 +58,8 @@ function slotOf(kind: number, key: string): number {
       return key === 'A' ? S_A : -1;
     case K_ZVEL:
       return key === 'V' ? S_A : -1;
+    case K_M73:
+      return key === 'P' ? S_P : key === 'R' ? S_R : -1;
     default:
       return -1;
   }
@@ -80,6 +86,10 @@ export function unhush(source: Uint8Array): Uint8Array {
   const ends: number[] = [];
   const texts: string[] = [];
   let touched = false;
+  // Sliced values of the slicer's estimate comments, from the header, which comes first.
+  const headerLines: string[] = [];
+  let estimates: Map<string, string> | null = null;
+  let estimatesFrom = 0;
   // Set when the last line of the file is one Hush added without a line ending: the
   // line ending in front of it was Hush's too.
   let openTail = false;
@@ -106,13 +116,38 @@ export function unhush(source: Uint8Array): Uint8Array {
     }
 
     const added = semi > pos && source[semi - 1] === SP && le - semi === 1 + TAIL_INSERT.length && matches(source, semi + 1, le, TAIL_INSERT);
-    if (added || matches(source, pos, le, HEADER_PREFIX)) {
+    const header = matches(source, pos, le, HEADER_PREFIX);
+    if (header) headerLines.push(asciiText(source, pos + HEADER_PREFIX.length, le).trim());
+    if (added || header) {
       flushTo(pos);
       copied = next;
       openTail = nl < 0;
       touched = true;
       pos = next;
       continue;
+    }
+
+    if (source[pos] === SEMI && headerLines.length > 0) {
+      let restored = false;
+      for (const field of ESTIMATE_FIELDS) {
+        if (!matches(source, pos, le, field.prefix)) continue;
+        if (estimates === null || estimatesFrom !== headerLines.length) {
+          estimates = headerEstimates(headerLines);
+          estimatesFrom = headerLines.length;
+        }
+        const value = estimates.get(field.key);
+        if (value === undefined) continue;
+        flushTo(pos + field.prefix.length);
+        out.text(value);
+        copied = le;
+        touched = true;
+        restored = true;
+      }
+      if (restored) {
+        openTail = false;
+        pos = next;
+        continue;
+      }
     }
 
     const recordText =
@@ -126,7 +161,8 @@ export function unhush(source: Uint8Array): Uint8Array {
       const records = recordText.split(' ');
       let count = 0;
       const fail = (): never => {
-        throw new Error(
+        throw new HushError(
+          'edited-after-hush',
           `Line ${lineNo} carries a Hush record that no longer matches it. The file was edited after Hush wrote it, so it cannot be restored exactly.`,
         );
       };

@@ -26,6 +26,7 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
   normal: {
     id: 'normal',
     label: 'Normal',
+    description: 'Prints exactly as sliced.',
     travelSpeed: null,
     printSpeed: null,
     accel: null,
@@ -39,6 +40,7 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
   evening: {
     id: 'evening',
     label: 'Evening',
+    description: 'Takes the edge off the fastest moves and the hardest starts and stops, for a small cost in print time.',
     // Stock profiles travel at 500 mm/s; 300 is the first step down.
     travelSpeed: 300,
     // Stock outer walls run at 200 mm/s, so this trims only infill and inner walls.
@@ -47,8 +49,10 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
     accel: 5000,
     // Same as stock `square_corner_velocity: 8`; the evening level leaves cornering alone.
     squareCornerVelocity: 8,
-    // Between stock `max_z_accel: 500` and the 200 Snapmaker's wiki recommends.
-    zAccel: 300,
+    // Half of stock `max_z_accel: 500`, the same share the XY cap takes of the stock 10,000.
+    // Corners of a move that also moves Z are worked out from both (klippy/toolhead.py
+    // Move.calc_junction); at 300 they ran up to 1.1x faster than sliced.
+    zAccel: 250,
     // Two thirds of stock `max_z_velocity: 30`.
     zVelocity: 20,
     // Below the dock's `fast_move_speed: 400` (lava/printer.cfg).
@@ -59,6 +63,7 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
   night: {
     id: 'night',
     label: 'Night',
+    description: 'Slower travel, gentler acceleration and a calmer auxiliary fan, for prints that run while people sleep nearby.',
     // Owners report that halving travel speed alone cuts noise markedly (forum t/42545); this is below half.
     travelSpeed: 200,
     printSpeed: 140,
@@ -78,6 +83,7 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
   silent: {
     id: 'silent',
     label: 'Silent',
+    description: 'The slowest and gentlest setting, with the auxiliary fan off where the filament allows; prints take much longer.',
     travelSpeed: 120,
     printSpeed: 80,
     accel: 1200,

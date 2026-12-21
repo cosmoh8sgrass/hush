@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EXPOSURE_BINS, U1_MACHINE, mergeStats } from '../src/index.js';
+import { EXPOSURE_BINS, MoveStats, U1_MACHINE, mergeStats } from '../src/index.js';
 import type { MotionStats } from '../src/index.js';
 import { oneLayer, run } from './helpers.js';
 
@@ -120,7 +120,7 @@ describe('mergeStats', () => {
 
 describe('the stat blocks of a simulation', () => {
   const body = ['M106 S128', ';TYPE:Outer wall', 'G1 X100 E3 F6000', 'G1 Z1 F600', 'T1', ';TYPE:Sparse infill', 'G1 X50 Y50 E3 F9000', 'G4 P250'];
-  const { sim } = run(
+  const { sim, moves } = run(
     [
       oneLayer(body).trimEnd(),
       ';LAYER_CHANGE',
@@ -159,5 +159,29 @@ describe('the stat blocks of a simulation', () => {
     expect(sim.total.toolChanges).toBe(1);
     expect(sim.total.zReversals).toBe(0);
     expect(sim.total.zPeakVelocity).toBeCloseTo(30, 9);
+  });
+
+  it('tells the moves of the file from those of the firmware routines', () => {
+    const dock = moves.filter((move) => move.origin === 'tool-change');
+    expect(dock.length).toBeGreaterThan(0);
+    expect(dock.every((move) => move.feature === 'tool-change' && move.layer === 0)).toBe(true);
+    const end = moves.filter((move) => move.origin === 'print-end');
+    expect(end.length).toBeGreaterThan(0);
+    expect(end.every((move) => move.layer === -1)).toBe(true);
+    expect(moves.filter((move) => move.origin === 'file').every((move) => move.feature !== 'tool-change')).toBe(true);
+  });
+
+  it('MoveStats over the moves of each layer has that layer\'s peaks, distance and motion time', () => {
+    const counted = new MoveStats(sim.layers.length);
+    for (const move of moves) if (move.layer >= 0) counted.add(move, move.layer);
+    sim.layers.forEach((layer, i) => {
+      const own = counted.finish(i);
+      expect(own.peakVelocity).toBeCloseTo(layer.stats.peakVelocity, 9);
+      expect(own.peakAccel).toBeCloseTo(layer.stats.peakAccel, 9);
+      expect(own.zPeakVelocity).toBeCloseTo(layer.stats.zPeakVelocity, 9);
+      expect(own.distance).toBeCloseTo(layer.stats.distance, 9);
+      expect(own.motionTime).toBeCloseTo(layer.stats.motionTime, 9);
+      expect(own.partFanDuty).toBeGreaterThan(0);
+    });
   });
 });

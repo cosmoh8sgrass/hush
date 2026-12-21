@@ -15,9 +15,16 @@
  *    sliced on extrude-only moves, Z-only moves and wipes;
  *  - acceleration, corner speed, Z limits and fans are never higher than sliced, and the
  *    ACCEL_TO_DECEL ratio is unchanged;
- *  - the dock speed cap exists only around a `T<n>` line;
- *  - nothing before the first layer or after `PRINT_END` is changed except the header
- *    block, and at `PRINT_END` every limit is back to what the sliced file had;
+ *  - on a wipe and on a move with Z, whose acceleration the firmware holds to its own
+ *    extruder or Z limit, the corner speed is low enough that the lowered acceleration
+ *    cannot make the corner faster than sliced;
+ *  - the dock speed cap exists only right before a `T<n>` line or `PRINT_END`;
+ *  - nothing before the first layer is changed except the header block; the end block
+ *    only when the last layer is quiet, and never without a `PRINT_END`; after `PRINT_END`
+ *    only lines that put the sliced limits back, straight after it, and once they have run
+ *    every limit is what the sliced file has;
+ *  - `M73` progress lines may change anywhere, to whole numbers (P at most 100), and the
+ *    slicer's estimate comments may change when the header keeps their sliced values;
  *  - every mark states the sliced value truthfully;
  *  - given the plan (which layers are quiet), every other layer is untouched and runs
  *    with exactly the feed rate, acceleration, limits and fan speeds it was sliced with.
@@ -37,6 +44,9 @@ const PREEXTRUDE_ACCEL = 10000;
 const ADDED_SUFFIX = ' ; hush+';
 const CHANGED_MARK = ' ; hush ';
 const HEADER_MARK = '; hush:';
+
+/** The slicer's estimate comments Hush may bring up to date, and the header key that must keep each sliced value. */
+const ESTIMATES: ReadonlyArray<{ prefix: string; key: string }> = [{ prefix: '; estimated printing time (normal mode) = ', key: 'sliced_print_time' }];
 
 interface Word {
   key: string;
@@ -96,6 +106,8 @@ function word(cmd: Command, key: string): Word | undefined {
 
 const MOVES = new Set(['G0', 'G1', 'G2', 'G3']);
 const AXES = new Set(['X', 'Y', 'Z', 'E', 'I', 'J', 'K', 'R']);
+// Extended commands that only set limits and never move the head.
+const LIMIT_ONLY = new Set(['SET_VELOCITY_LIMIT', 'SET_MAX_Z_ACCEL', 'SET_MAX_Z_VELOCITY']);
 
 /** Limits in force at one point of one file. */
 class Machine {
@@ -149,6 +161,12 @@ class Machine {
       case 'SM_PRINT_PREEXTRUDE_FILAMENT':
         this.accelRan = PREEXTRUDE_ACCEL;
         this.part = NaN;
+        break;
+      case 'PRINT_END':
+        // lava/fluidd.cfg: its moves carry their own F, and it ends with M107 and M107 P2 S0.
+        this.f = NaN;
+        this.part = 0;
+        this.aux = 0;
         break;
       case 'SET_MAX_Z_ACCEL': {
         const a = num(word(cmd, 'A')?.value);
@@ -242,6 +260,8 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
   const firstLayerAt = layers && layers.length > 0 ? layers[0]!.byteStart : -1;
   const lastLayerEnd = layers && layers.length > 0 ? layers[layers.length - 1]!.byteEnd : -1;
   const plan = layers && options.quietLayers ? options.quietLayers : null;
+  // The end block may run under the last layer's policy when that layer is quiet.
+  const endAllowed = plan ? plan[plan.length - 1] === true : true;
   let cursor = 0;
   /** Index of the layer that holds byte `at` of the original, or -1. Calls come in file order. */
   const layerAt = (at: number): number => {
@@ -269,6 +289,11 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
   let absCoord = true;
   let absExtrude = true;
   let lastE = 0;
+  // Head position in the sliced file, NaN while unknown. The firmware treats a line that
+  // names the current X/Y as extrude-only (klippy/toolhead.py Move.__init__), and an
+  // extrude-only move has no corner with its neighbours.
+  let posX = NaN;
+  let posY = NaN;
 
   let inBody = false;
   let executableSeen = false;
@@ -277,6 +302,11 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
   let capAwaitingTool = false;
   // A tool change ran under a cap and the next line must lift it.
   let toolAwaitingRestore = false;
+  // Straight after PRINT_END: added lines may put the sliced limits back.
+  let printEndRestoring = false;
+  // A line of the end block was changed or added.
+  let endTouched = false;
+  const headerB: string[] = [];
   let aborted = false;
 
   const sameLimitsAtEnd = (where: string, line: number): boolean => {
@@ -310,6 +340,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
 
     if (textB.startsWith(HEADER_MARK)) {
       if (executableSeen) fail('header-misplaced', 'A "; hush:" header line sits after executable G-code.', A.lineNo);
+      headerB.push(textB.slice(HEADER_MARK.length).trim());
       continue;
     }
 
@@ -331,13 +362,20 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       // An added line belongs to the sliced line it was put in front of.
       const opensBody = firstLayerAt >= 0 ? A.pos >= firstLayerAt : A.peek() === ';LAYER_CHANGE';
       if (!inBody && !opensBody) fail('changed-outside-layers', `A line was added before the first layer: "${textB}".`, A.lineNo);
-      if (printEndSeen) fail('changed-after-print-end', `A line was added after PRINT_END: "${textB}".`, A.lineNo);
-      if (lastLayerEnd >= 0 && A.pos > lastLayerEnd) fail('changed-outside-layers', `A line was added after the last layer: "${textB}".`, A.lineNo);
+      const inEnd = lastLayerEnd >= 0 && A.pos > lastLayerEnd;
+      if (printEndSeen) {
+        if (!printEndRestoring) fail('changed-after-print-end', `A line was added after PRINT_END, apart from the lines straight after it: "${textB}".`, A.lineNo);
+      } else if (inEnd) {
+        if (!endAllowed) fail('changed-outside-layers', `A line was added after the last layer, which is not quiet: "${textB}".`, A.lineNo);
+        endTouched = true;
+      }
       if (plan && layers) {
-        // Allowed in a quiet layer, and at the very end of one, where the sliced state is handed back.
+        // Allowed in a quiet layer, at the very end of one, where the sliced state is handed
+        // back, and in a quiet end block up to the lines straight after PRINT_END.
         const next = layerAt(A.pos);
         const closesQuiet = cursor > 0 && layers[cursor - 1]!.byteEnd === A.pos && plan[cursor - 1] === true;
-        if (!(next >= 0 && plan[next] === true) && !closesQuiet) {
+        const quietEnd = endAllowed && inEnd && (!printEndSeen || printEndRestoring);
+        if (!(next >= 0 && plan[next] === true) && !closesQuiet && !quietEnd) {
           fail('added-in-sliced-layer', `A line was added in a layer that is not quiet: "${textB}".`, A.lineNo);
         }
       }
@@ -353,7 +391,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       after.apply(cmd);
       if (keys === 'VELOCITY' && cmd.name === 'SET_VELOCITY_LIMIT' && after.velocity !== before.velocity) {
         if (after.velocity > before.velocity) fail('limit-raised', `VELOCITY ${after.velocity} is above the sliced ${before.velocity}.`, A.lineNo);
-        capAwaitingTool = true;
+        if (!printEndSeen) capAwaitingTool = true;
       }
       continue;
     }
@@ -380,18 +418,25 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
     }
     if (capAwaitingTool) {
       capAwaitingTool = false;
-      if (!/^T\d+$/.test(cmdA.name)) fail('dock-cap-misplaced', 'A VELOCITY cap is not immediately followed by the tool change.', lineNo);
-      else toolAwaitingRestore = true;
+      // Before PRINT_END the cap is for its park moves; the lines after PRINT_END lift it.
+      if (/^T\d+$/.test(cmdA.name)) toolAwaitingRestore = true;
+      else if (!atPrintEnd) fail('dock-cap-misplaced', 'A VELOCITY cap is not immediately followed by the tool change or PRINT_END.', lineNo);
     }
-
-    if (atPrintEnd && !printEndSeen) sameLimitsAtEnd('PRINT_END', lineNo);
+    if (printEndRestoring) {
+      printEndRestoring = false;
+      sameLimitsAtEnd('the first line after PRINT_END', lineNo);
+    }
+    const progressLine = cmdA.name === 'M73';
+    const inEnd = lastLayerEnd >= 0 && A.start >= lastLayerEnd;
 
     if (plan) {
       const here = layerAt(A.start);
-      if (here >= 0 && plan[here] === true) {
+      if (here >= 0 ? plan[here] === true : endAllowed && inEnd && !printEndSeen) {
         slicedStretchReported = false;
       } else {
-        if (textA !== textB) fail('changed-in-sliced-layer', `A line outside the quiet layers was changed: "${textA.slice(0, 120)}".`, lineNo);
+        if (textA !== textB && !progressLine && estimateOf(textA) === null) {
+          fail('changed-in-sliced-layer', `A line outside the quiet layers was changed: "${textA.slice(0, 120)}".`, lineNo);
+        }
         if (inBody && !slicedStretchReported && !sameLimitsAtEnd(here >= 0 ? `layer ${here + 1}, which is not quiet` : 'a line outside the layers', lineNo)) {
           slicedStretchReported = true;
         }
@@ -402,9 +447,20 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
     if (field && cmdA.name === '') fieldsA.push(`${field[1]}=${field[2]}`);
 
     let cmdB = cmdA;
+    const estimate = textA === textB ? null : estimateOf(textA);
     if (textA === textB) {
       if (A.eol !== B.eol) fail('line-ending-changed', 'The line ending of a line was changed.', lineNo);
       if (field && cmdA.name === '') fieldsB.push(`${field[1]}=${field[2]}`);
+    } else if (estimate) {
+      if (A.eol !== B.eol) fail('line-ending-changed', 'The line ending of a line was changed.', lineNo);
+      const kept = headerB.find((h) => h.startsWith(`${estimate.key}=`));
+      if (kept === undefined || kept.slice(estimate.key.length + 1) !== textA.slice(estimate.prefix.length)) {
+        fail('field-changed', `The estimate "${textA.slice(0, 120)}" was changed and the header does not keep its sliced value.`, lineNo);
+      } else if (!textB.startsWith(estimate.prefix) || !/^(?:\d+d )?(?:\d+h )?(?:\d+m )?\d+s$/.test(textB.slice(estimate.prefix.length))) {
+        fail('field-changed', `The estimate "${textA.slice(0, 120)}" became "${textB.slice(0, 120)}", which is not a time in the slicer's form.`, lineNo);
+      }
+      // Compared as the sliced value: the header keeps it, and unhush puts it back.
+      if (field) fieldsB.push(`${field[1]}=${field[2]}`);
     } else {
       changedLines++;
       if (cmdA.name === '') {
@@ -412,10 +468,16 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
         if (fieldB) fieldsB.push(`${fieldB[1]}=${fieldB[2]}`);
       }
       if (A.eol !== B.eol) fail('line-ending-changed', 'The line ending of a line was changed.', lineNo);
-      if (!inBody) fail('changed-outside-layers', `A line before the first layer was changed: "${textA.slice(0, 120)}".`, lineNo);
-      if (printEndSeen || atPrintEnd) fail('changed-after-print-end', `A line at or after PRINT_END was changed: "${textA.slice(0, 120)}".`, lineNo);
-      if (lastLayerEnd >= 0 && (A.start < firstLayerAt || A.start >= lastLayerEnd)) {
-        fail('changed-outside-layers', `A line outside the layers was changed: "${textA.slice(0, 120)}".`, lineNo);
+      if (!progressLine) {
+        if (!inBody) fail('changed-outside-layers', `A line before the first layer was changed: "${textA.slice(0, 120)}".`, lineNo);
+        if (printEndSeen || atPrintEnd) fail('changed-after-print-end', `A line at or after PRINT_END was changed: "${textA.slice(0, 120)}".`, lineNo);
+        if (lastLayerEnd >= 0 && A.start < firstLayerAt) {
+          fail('changed-outside-layers', `A line outside the layers was changed: "${textA.slice(0, 120)}".`, lineNo);
+        }
+        if (inEnd) {
+          if (!endAllowed) fail('changed-outside-layers', `A line after the last layer, which is not quiet, was changed: "${textA.slice(0, 120)}".`, lineNo);
+          endTouched = true;
+        }
       }
 
       // Split off the mark; what is left must turn back into the sliced line.
@@ -440,6 +502,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
         : cmdA.name === 'M106' ? ['S']
         : cmdA.name === 'SET_MAX_Z_ACCEL' ? ['A']
         : cmdA.name === 'SET_MAX_Z_VELOCITY' ? ['V']
+        : progressLine ? ['P', 'R']
         : [];
       if (tunable.length === 0) {
         fail('forbidden-change', `This line may not be changed: "${textA.slice(0, 120)}" became "${bodyB.slice(0, 120)}".`, lineNo);
@@ -470,6 +533,11 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
             sliced.set(wb.key, wa.value);
             const va = num(wa.value);
             const vb = num(wb.value);
+            if (progressLine) {
+              // Progress goes up or down with the new timing; it only has to stay a valid reading.
+              if (!/^\d+$/.test(wb.value) || (wb.key === 'P' && vb > 100)) fail('value-invalid', `M73 ${wb.key}${wb.value} is not a progress value.`, lineNo);
+              continue;
+            }
             if (!(vb <= va)) fail('value-raised', `${wb.key} was raised from ${wa.value} to ${wb.value}.`, lineNo);
             if (!(vb > 0) && !(vb === 0 && (cmdA.name === 'M106' || wb.key === 'SQUARE_CORNER_VELOCITY'))) {
               fail('value-invalid', `${wb.key}=${wb.value} is not a value the firmware accepts.`, lineNo);
@@ -514,8 +582,19 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       const e = word(cmdA, 'E');
       if (e) lastE = num(e.value);
       else if (cmdA.words.length === 0) lastE = 0;
+      if (cmdA.words.length === 0) posX = posY = 0;
+      else {
+        const x = word(cmdA, 'X');
+        const y = word(cmdA, 'Y');
+        if (x) posX = num(x.value);
+        if (y) posY = num(y.value);
+      }
     } else if (cmdA.name === 'SM_PRINT_PREEXTRUDE_FILAMENT') {
       if (after.velocity !== before.velocity) fail('dock-cap-leaked', 'The dock speed cap is still set when SM_PRINT_PREEXTRUDE_FILAMENT runs.', lineNo);
+    }
+    // Homing, a tool change and any macro may move the head.
+    if (cmdA.name === 'G28' || (/^[A-Z_]/.test(cmdA.name) && !/^[GM]\d/.test(cmdA.name) && !LIMIT_ONLY.has(cmdA.name))) {
+      posX = posY = NaN;
     }
 
     if (MOVES.has(cmdA.name)) {
@@ -537,6 +616,30 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
           }
         } else if (cmdA.name === 'G2' || cmdA.name === 'G3') hasXY = true;
       }
+      const xw = word(cmdA, 'X');
+      const yw = word(cmdA, 'Y');
+      let moved = hasXY;
+      if (cmdA.name === 'G2' || cmdA.name === 'G3') {
+        if (!absCoord) posX = posY = NaN;
+        else {
+          if (xw) posX = num(xw.value);
+          if (yw) posY = num(yw.value);
+        }
+      } else if (xw || yw) {
+        if (absCoord) {
+          const nx = xw ? num(xw.value) : posX;
+          const ny = yw ? num(yw.value) : posY;
+          moved = !(nx === posX && ny === posY);
+          posX = nx;
+          posY = ny;
+        } else {
+          const dx = xw ? num(xw.value) : 0;
+          const dy = yw ? num(yw.value) : 0;
+          moved = !(dx === 0 && dy === 0);
+          posX += dx;
+          posY += dy;
+        }
+      }
       if (hasAxis) {
         motionLines++;
         if (before.f !== before.f) {
@@ -547,6 +650,27 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
             if (!hasXY && !hasZ) fail('extrude-only-feed-changed', `An extrude-only move runs at F${after.f}; sliced F${before.f}.`, lineNo);
             else if (!hasXY) fail('z-feed-changed', `A Z-only move runs at F${after.f}; sliced F${before.f}.`, lineNo);
             else if (de < 0) fail('wipe-feed-changed', `A wipe move runs at F${after.f}; sliced F${before.f}.`, lineNo);
+          }
+        }
+        const wipe = moved && de < 0;
+        if (wipe || hasZ) {
+          // klippy/toolhead.py Move.calc_junction: the corner speed grows with
+          // square_corner_velocity^2 x the move's acceleration / max_accel. A wipe keeps the
+          // extruder's acceleration limit and a move with Z the Z limit, whatever max_accel
+          // is, so a lowered max_accel needs a corner speed lowered in step.
+          const slicedAccel = Math.max(before.accelRan, before.accelSkipped);
+          const accel = Math.max(after.accelRan, after.accelSkipped);
+          if (accel < slicedAccel) {
+            let limit = Infinity;
+            if (wipe) limit = (before.corner * before.corner * accel) / slicedAccel;
+            if (hasZ) limit = Math.min(limit, (before.corner * before.corner * accel * before.zAccel) / (slicedAccel * after.zAccel));
+            if (after.corner * after.corner > limit * (1 + 1e-9)) {
+              fail(
+                'corner-faster',
+                `SQUARE_CORNER_VELOCITY ${after.corner} with acceleration ${accel} (sliced ${before.corner} with ${slicedAccel}) lets this ${wipe ? 'wipe' : 'Z'} move take its corners faster than sliced.`,
+                lineNo,
+              );
+            }
           }
         }
         if (hasXY) {
@@ -562,14 +686,18 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       }
     }
 
-    if (atPrintEnd) printEndSeen = true;
+    if (atPrintEnd && !printEndSeen) {
+      printEndSeen = true;
+      printEndRestoring = true;
+    }
   }
 
   if (!aborted) {
     if (A.next()) fail('line-missing', `The rewritten file ends before line ${A.lineNo} of the original: "${A.text.slice(0, 120)}".`, A.lineNo);
     else {
       if (toolAwaitingRestore || capAwaitingTool) fail('dock-cap-not-lifted', 'The file ends with the dock speed cap still set.');
-      if (!printEndSeen) sameLimitsAtEnd('the end of the file', A.lineNo);
+      if (!printEndSeen || printEndRestoring) sameLimitsAtEnd('the end of the file', A.lineNo);
+      if (endTouched && !printEndSeen) fail('changed-outside-layers', 'The end block was changed, but the file has no PRINT_END to end the quiet stretch.');
       if (fieldsA.length !== fieldsB.length) fail('field-changed', 'The comment fields of the two files differ in number.');
       else {
         for (let i = 0; i < fieldsA.length; i++) {
@@ -583,6 +711,12 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
   }
 
   return { ok: total === 0, violations, checked: { lines, motionLines, changedLines, insertedLines } };
+}
+
+/** The estimate comment a line is, if any. */
+function estimateOf(line: string): { prefix: string; key: string } | null {
+  for (const e of ESTIMATES) if (line.startsWith(e.prefix)) return e;
+  return null;
 }
 
 /** The records on a line, compared as a set of words so their order is free. */

@@ -6,14 +6,16 @@
  *                  G1 Z.65 F30000 ; hush F+                         (word added)
  *                  SET_VELOCITY_LIMIT ACCEL=2500 ACCEL_TO_DECEL=1250 ; hush ACCEL=10000/5000
  *                  M106 P2 S127 ; hush S=178
+ *                  M73 P41 R12 ; hush P=33 R9
  *   added line     SET_MAX_Z_ACCEL A=200 ; hush+
- *   header line    ; hush: version=0.1.0 format=1
+ *   header line    ; hush: version=0.1.0 format=2
+ *                  ; hush: sliced_print_time=18m 31s   (the slicer's estimate comment, see retime.ts)
  */
 import { LF } from './gline.js';
 
 export const HUSH_VERSION = '0.1.0';
 /** Bumped when the marks change in a way an older `unhush` could not read. */
-export const HUSH_FORMAT = 1;
+export const HUSH_FORMAT = 2;
 
 export const HEADER_PREFIX = '; hush:';
 export const INSERT_SUFFIX = ' ; hush+';

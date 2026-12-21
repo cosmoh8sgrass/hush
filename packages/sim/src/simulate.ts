@@ -17,6 +17,7 @@ import type {
   GcodeIndex,
   LayerResult,
   MachineModel,
+  MoveOrigin,
   PlannedMove,
   SimOptions,
   SimWarning,
@@ -44,6 +45,13 @@ const B = 66;
 
 const MAX_PARAMS = 24;
 const LOGICAL_TOOLS = 32;
+
+/** Order of `Move.origin`. */
+const ORIGINS: MoveOrigin[] = ['file', 'tool-change', 'pre-extrude', 'print-end'];
+const ORIGIN_FILE = 0;
+const ORIGIN_TOOL_CHANGE = 1;
+const ORIGIN_PRE_EXTRUDE = 2;
+const ORIGIN_PRINT_END = 3;
 
 // klippy/extras/heaters.py: PID_SETTLE_DELTA. A heater within this of its target does not make M109 wait.
 const PID_SETTLE_DELTA = 2;
@@ -365,6 +373,7 @@ class Simulator {
         line: move.line,
         layer: move.owner >= 1 && move.owner <= this.index.layers.length ? move.owner - 1 : -1,
         feature: move.kind === KIND_TOOL_CHANGE ? 'tool-change' : (FEATURES[move.kind] as FeatureKind),
+        origin: ORIGINS[move.origin] as MoveOrigin,
         startTime: this.clock,
         distance: move.moveD,
         delta: [move.axesD0, move.axesD1, move.axesD2, move.axesD3],
@@ -375,6 +384,8 @@ class Simulator {
         accelT: move.accelT,
         cruiseT: move.cruiseT,
         decelT: move.decelT,
+        partFan: move.partFan,
+        auxFan: move.auxFan,
       });
     }
     this.clock += move.accelT + move.cruiseT + move.decelT;
@@ -1090,6 +1101,8 @@ class Simulator {
     const startClock = this.clock;
     const savedFan = this.partFan;
     const savedAccel = th.maxAccel;
+    const outerOrigin = th.origin;
+    if (outerOrigin === ORIGIN_FILE) th.origin = ORIGIN_TOOL_CHANGE;
     this.inToolChange = true;
     // print_fan.fan.set_speed_from_command(0): the part fan is off while the heads are swapped.
     this.setPartFan(0);
@@ -1118,6 +1131,7 @@ class Simulator {
     if (savedFan > 0) this.setPartFan(savedFan);
     this.stall(this.waits.toolChangeOverhead);
     this.inToolChange = false;
+    th.origin = outerOrigin;
 
     this.bucket.toolChanges++;
     const dockTime = this.clock - startClock;
@@ -1315,13 +1329,14 @@ class Simulator {
       return;
     }
 
+    const th = this.th;
+    th.origin = ORIGIN_PRE_EXTRUDE;
     this.drain();
     if (this.tool !== index) {
       this.selectTool(index);
       this.drain();
     }
     const change = this.lastToolChange !== null && this.lastToolChange.toTool === index ? this.lastToolChange : null;
-    const th = this.th;
     const startClock = this.clock;
     this.inToolChange = true;
 
@@ -1380,6 +1395,7 @@ class Simulator {
     this.drain();
     this.preExtruded[index] = true;
     this.inToolChange = false;
+    th.origin = ORIGIN_FILE;
 
     const seconds = this.clock - startClock;
     if (change) {
@@ -1394,6 +1410,7 @@ class Simulator {
     if (this.dry) return;
     const dock = this.dock;
     const th = this.th;
+    th.origin = ORIGIN_PRINT_END;
     // Jinja reads gcode_position before any line of the macro runs.
     const z = (this.last[2] as number) - (this.base[2] as number);
     this.speed = (this.speed / this.speedFactor) / 60;
@@ -1436,6 +1453,7 @@ class Simulator {
     this.setAuxFan(0);
     for (let tool = 0; tool < this.thermal.length; tool++) this.advanceThermal(tool).target = 0;
     this.motorOff();
+    th.origin = ORIGIN_FILE;
   }
 
   // ---------------------------------------------------------------- extended commands

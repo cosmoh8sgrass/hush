@@ -1,21 +1,41 @@
 /**
- * Checks on real sliced files. They are third-party prints kept outside git in `corpus/dryrun`
- * at the repository root; nothing from them is stored in this package. Without that folder this
- * file fails, so a green run always means the real files passed.
+ * Checks on real sliced files. `fixtures/corpus` (in git, our own prints) is always checked and
+ * this file fails without it. The third-party prints in `corpus/dryrun` and our larger set in
+ * `corpus/hush` are kept outside git; they are checked too when they are there, so a run on a
+ * machine that has them covers them, and CI covers the committed ones.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { U1_MACHINE, U1_MACHINE_BATCH, indexGcode, simulate } from '../src/index.js';
 import type { Simulation } from '../src/index.js';
 
-const CORPUS = fileURLToPath(new URL('../../../corpus/dryrun/', import.meta.url));
-const present = existsSync(CORPUS);
-const files = present
-  ? readdirSync(CORPUS)
-      .filter((name) => name.toLowerCase().endsWith('.gcode'))
-      .sort()
-  : [];
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const SOURCES: Array<{ dir: string; required: boolean }> = [
+  { dir: 'fixtures/corpus/', required: true },
+  { dir: 'corpus/dryrun/', required: false },
+  { dir: 'corpus/hush/', required: false },
+];
+
+/** `.gcode` files of each folder that is there; a file already listed (same name and size) is not listed again. */
+function listFiles(): Array<{ dir: string; name: string; path: string }> {
+  const seen = new Set<string>();
+  const out: Array<{ dir: string; name: string; path: string }> = [];
+  for (const { dir } of SOURCES) {
+    if (!existsSync(`${ROOT}${dir}`)) continue;
+    for (const name of readdirSync(`${ROOT}${dir}`).sort()) {
+      if (!name.toLowerCase().endsWith('.gcode')) continue;
+      const path = `${ROOT}${dir}${name}`;
+      const key = `${name}:${statSync(path).size}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ dir, name, path });
+    }
+  }
+  return out;
+}
+
+const files = listFiles();
 
 /**
  * What Snapmaker's own firmware (u1-klipper ec74215, run in batch mode by `verify/`) took from
@@ -33,8 +53,8 @@ const FIRMWARE: Record<string, { bytes: number; layers: number; toolChanges: num
 // harness input; see the README). The largest such stop in these files costs 0.056 s.
 const FIRMWARE_TOLERANCE = 0.1;
 
-function load(name: string): Uint8Array {
-  return new Uint8Array(readFileSync(`${CORPUS}${name}`));
+function load(path: string): Uint8Array {
+  return new Uint8Array(readFileSync(path));
 }
 
 function timeline(sim: Simulation): string {
@@ -42,20 +62,17 @@ function timeline(sim: Simulation): string {
 }
 
 describe('corpus', () => {
-  it('is present', () => {
-    if (!present || files.length === 0) {
-      throw new Error(
-        `The sample prints are missing: expected .gcode files in ${CORPUS}. They are the example prints of the ` +
-          'u1-dryrun project (https://github.com/DesignMaster-Solutions/u1-dryrun, folder examples/), kept outside git ' +
-          'because they are third-party files. Copy its .gcode files into corpus/dryrun at the repository root and run again.',
-      );
+  it('has the committed sample prints', () => {
+    const committed = files.filter((f) => f.dir === 'fixtures/corpus/');
+    if (committed.length === 0) {
+      throw new Error(`The committed sample prints are missing: expected .gcode files in ${ROOT}fixtures/corpus/.`);
     }
-    expect(files.length).toBeGreaterThan(0);
+    expect(committed.length).toBeGreaterThan(0);
   });
 
-  for (const name of files) {
-    describe(name, () => {
-      const source = load(name);
+  for (const { dir, name, path } of files) {
+    describe(`${dir}${name}`, () => {
+      const source = load(path);
       const index = indexGcode(source);
       const printer = simulate(source, { machine: U1_MACHINE, index });
       const batch = simulate(source, { machine: U1_MACHINE_BATCH, index });
@@ -69,6 +86,12 @@ describe('corpus', () => {
       it('has as many layers as the slicer declared, contiguous from start block to end block', () => {
         expect(index.meta.declaredLayers).not.toBeNull();
         expect(index.layers).toHaveLength(index.meta.declaredLayers!);
+        // Each layer is higher than the one before, except that a print sequenced by object
+        // starts again at the first layer for each object, and a spiral vase ends with a
+        // finishing pass at the height of its top layer.
+        const byObject = index.meta.config['print_sequence'] === 'by object';
+        const spiral = index.meta.config['spiral_mode'] === '1';
+        const firstZ = index.layers[0]!.z;
         let at = index.startBlock.byteEnd;
         let line = index.layers[0]!.lineStart;
         let z = 0;
@@ -76,7 +99,10 @@ describe('corpus', () => {
           expect(layer.byteStart).toBe(at);
           expect(layer.lineStart).toBe(line);
           expect(layer.byteEnd).toBeGreaterThan(layer.byteStart);
-          expect(layer.z).toBeGreaterThan(z);
+          const top = layer.index === index.layers.length - 1;
+          if (byObject && layer.z < z) expect(layer.z).toBe(firstZ);
+          else if (spiral && top) expect(layer.z).toBeGreaterThanOrEqual(z);
+          else expect(layer.z).toBeGreaterThan(z);
           expect(layer.height).toBeGreaterThan(0);
           at = layer.byteEnd;
           line = layer.lineEnd;

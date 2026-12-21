@@ -266,6 +266,15 @@ export interface Simulation {
   warnings: SimWarning[];
 }
 
+/**
+ * What issued a move: a move line of the file, or one of the firmware's own routines, whose
+ * speeds and accelerations the file does not spell out.
+ *  - 'tool-change': the dock moves of `T<n>`
+ *  - 'pre-extrude': `SM_PRINT_PREEXTRUDE_FILAMENT` on the first use of a toolhead (purge, cut-off, nozzle wipe)
+ *  - 'print-end': `PRINT_END` (retract, lift, park the toolhead, move to the front corner)
+ */
+export type MoveOrigin = 'file' | 'tool-change' | 'pre-extrude' | 'print-end';
+
 /** One planned move: the trapezoid the firmware would hand to its step generator. */
 export interface PlannedMove {
   /** 1-based line of the file that issued the move. */
@@ -274,6 +283,7 @@ export interface PlannedMove {
   layer: number;
   /** Feature of the move; 'tool-change' for moves the firmware's own routines add. */
   feature: FeatureKind | 'tool-change';
+  origin: MoveOrigin;
   /** Seconds from print start to the start of the move. */
   startTime: number;
   /** Length in mm: the XYZ distance, or the filament length of an extrude-only move. */
@@ -290,6 +300,9 @@ export interface PlannedMove {
   accelT: number;
   cruiseT: number;
   decelT: number;
+  /** Duty (0..1) of the part fan and the auxiliary fan while the move runs. */
+  partFan: number;
+  auxFan: number;
 }
 
 export interface SimOptions {

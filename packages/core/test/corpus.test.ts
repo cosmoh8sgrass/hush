@@ -1,12 +1,14 @@
 /**
- * Checks on real sliced files. The files are third-party prints kept outside git in
- * `corpus/dryrun` at the repository root; nothing from them is stored in this package.
- * Without that folder this file fails, so a green run always means the real files passed.
+ * Checks on real sliced files. `fixtures/corpus` (in git, our own prints) is always checked and
+ * this file fails without it. The third-party prints in `corpus/dryrun` and our larger set in
+ * `corpus/hush` are kept outside git; they are checked too when they are there, so a run on a
+ * machine that has them covers them, and CI covers the committed ones.
  */
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { indexGcode } from '@u1-hush/sim';
+import { planAmbiguity } from '@u1-hush/acoustics';
+import { indexGcode, simulate } from '@u1-hush/sim';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { openPrintFile, savePrintFile } from '../src/container.js';
@@ -15,28 +17,58 @@ import { checkInvariants } from '../src/invariants.js';
 import { LEVELS } from '../src/levels.js';
 import { isHushed } from '../src/marker.js';
 import { md5Hex } from '../src/md5.js';
-import { decodePlan, encodePlan, planTimeline } from '../src/plan.js';
+import { planTimeline } from '../src/plan.js';
+import { dhms } from '../src/retime.js';
 import { rewrite } from '../src/rewrite.js';
 import { unhush } from '../src/unhush.js';
 import { readZip } from '../src/zip.js';
-import type { LayerLevel } from '../src/types.js';
+import type { HushOptions, HushResult, LayerLevel, QuietPolicy } from '../src/types.js';
 
-const CORPUS = fileURLToPath(new URL('../../../corpus/dryrun/', import.meta.url));
-const present = existsSync(CORPUS);
-const names = present ? readdirSync(CORPUS).sort() : [];
-const gcodeFiles = names.filter((n) => n.toLowerCase().endsWith('.gcode'));
-const threeMfFiles = names.filter((n) => n.toLowerCase().endsWith('.3mf'));
+const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+const SOURCES = ['fixtures/corpus/', 'corpus/dryrun/', 'corpus/hush/'];
+const COMMITTED = SOURCES[0] as string;
 
-const LONG = 180_000;
+interface SampleFile {
+  dir: string;
+  name: string;
+  path: string;
+}
+
+/** Files of each folder that is there; a file already listed (same name and size) is not listed again. */
+function listFiles(): SampleFile[] {
+  const seen = new Set<string>();
+  const out: SampleFile[] = [];
+  for (const dir of SOURCES) {
+    if (!existsSync(`${ROOT}${dir}`)) continue;
+    for (const name of readdirSync(`${ROOT}${dir}`).sort()) {
+      const lower = name.toLowerCase();
+      if (!lower.endsWith('.gcode') && !lower.endsWith('.3mf')) continue;
+      const path = `${ROOT}${dir}${name}`;
+      const key = `${name}:${statSync(path).size}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ dir, name, path });
+    }
+  }
+  return out;
+}
+
+const all = listFiles();
+const gcodeFiles = all.filter((f) => f.name.toLowerCase().endsWith('.gcode'));
+const threeMfFiles = all.filter((f) => f.name.toLowerCase().endsWith('.3mf'));
+
+const LONG = 300_000;
 const levels = ['evening', 'night', 'silent'] as const;
 const plans: Array<[string, (i: number, n: number) => boolean]> = [
   ['every layer', () => true],
   ['every other layer', (i) => i % 2 === 1],
   ['the middle third', (i, n) => i >= Math.floor(n / 3) && i < Math.floor((2 * n) / 3)],
 ];
+const START_AT = Date.UTC(2026, 11, 21, 15, 30);
+const UTC_OFFSET = 330;
 
-function load(name: string): Uint8Array {
-  return new Uint8Array(readFileSync(`${CORPUS}${name}`));
+function load(path: string): Uint8Array {
+  return new Uint8Array(readFileSync(path));
 }
 
 function same(a: Uint8Array, b: Uint8Array): boolean {
@@ -47,26 +79,126 @@ function latin1(data: Uint8Array): string {
   return Buffer.from(data.buffer, data.byteOffset, data.length).toString('latin1');
 }
 
-describe('corpus', () => {
-  it('is present', () => {
-    if (!present || gcodeFiles.length === 0) {
-      throw new Error(
-        `The sample prints are missing: expected .gcode files in ${CORPUS}. They are third-party files kept outside git; ` +
-          'copy them there to run the corpus checks. The other test files do not need them.',
-      );
+const FIELDS = ['start', 'cruise', 'end', 'accel', 'distance'] as const;
+
+/** Start, cruise and end speed, acceleration and length of every planned move, in order. */
+function speeds(bytes: Uint8Array): Float64Array {
+  const out: number[] = [];
+  simulate(bytes, {
+    onMove: (move) => {
+      out.push(move.startV, move.cruiseV, move.endV, move.accel, move.distance);
+    },
+  });
+  return Float64Array.from(out);
+}
+
+/**
+ * Moves that run faster than sliced anywhere: a higher speed at either end, which is a
+ * corner taken faster, a higher acceleration, or a higher cruise speed. Hush only ever
+ * slows the printer, so the list must be empty.
+ *
+ * One cruise rise is the firmware's and not Hush's: Klipper's look-ahead smoothing
+ * (klippy/toolhead.py LookAheadQueue.flush, min_cruise_ratio) can hold a short move below
+ * the top speed its own ends and acceleration allow, and whether it does depends on the
+ * corners before it. Slowing an earlier corner can lift that hold, so the move reaches
+ * that top speed. Such a rise is allowed only up to the speed the sliced move's own ends,
+ * acceleration and length allow, and both ends must still be no faster than sliced.
+ */
+function fasterThanSliced(sliced: Float64Array, rewritten: Float64Array): string[] {
+  const n = FIELDS.length;
+  if (sliced.length !== rewritten.length) return [`${rewritten.length / n} moves instead of ${sliced.length / n}`];
+  const found: string[] = [];
+  const above = (now: number, was: number): boolean => now > was * (1 + 1e-6) + 1e-6;
+  for (let m = 0; m < sliced.length && found.length < 5; m += n) {
+    for (let f = 0; f < n - 1; f++) {
+      const was = sliced[m + f]!;
+      const now = rewritten[m + f]!;
+      if (!above(now, was)) continue;
+      if (f === 1) {
+        const start = sliced[m]!;
+        const end = sliced[m + 2]!;
+        const reachable = Math.sqrt((start * start + end * end) / 2 + sliced[m + 3]! * sliced[m + 4]!);
+        if (!above(now, reachable)) continue;
+      }
+      found.push(`move ${m / n} ${FIELDS[f]} ${now.toFixed(3)} > ${was.toFixed(3)}`);
     }
-    expect(gcodeFiles.length).toBeGreaterThan(0);
+  }
+  return found;
+}
+
+/** Quiet hours that open half-way through the print as sliced and run past its end. */
+function halfWayWindow(slicedSeconds: number): { start: string; end: string } {
+  const half = START_AT + (slicedSeconds / 2) * 1000;
+  const hhmm = (ms: number): string => {
+    const d = new Date(ms + UTC_OFFSET * 60_000);
+    return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
+  };
+  return { start: hhmm(half), end: hhmm(half + 8 * 3600_000) };
+}
+
+/** What every hush() result must satisfy, whatever the plan. */
+function checkResult(source: Uint8Array, result: HushResult, where: string): void {
+  const report = result.report;
+  const quietLayers = report.layers.map((l) => l.level !== 'normal');
+  expect(checkInvariants(source, result.output, { index: result.before.index, quietLayers }).violations, where).toEqual([]);
+  expect(same(unhush(result.output), source), `${where}: round trip`).toBe(true);
+  expect(result.after.layers.length, where).toBe(result.before.layers.length);
+  if (!quietLayers.some(Boolean)) return;
+
+  const policy = report.policy as QuietPolicy;
+  const controlled = report.quietControlled;
+  expect(controlled, where).not.toBeNull();
+  const after = controlled!.after;
+  const tolerance = 1 + 1e-6;
+  expect(after.peakVelocity, `${where}: peak speed of controlled moves`).toBeLessThanOrEqual(Math.max(policy.travelSpeed!, policy.printSpeed!) * tolerance);
+  expect(after.peakAccel, `${where}: peak acceleration of controlled moves`).toBeLessThanOrEqual(policy.accel! * tolerance);
+  expect(after.zPeakVelocity, `${where}: peak Z speed`).toBeLessThanOrEqual(policy.zVelocity! * tolerance);
+  expect(after.zPeakAccel, `${where}: peak Z acceleration`).toBeLessThanOrEqual(policy.zAccel! * tolerance);
+  expect(report.aboveCaps.filter((g) => g.reason === 'other'), `${where}: moves above a cap with no reason`).toEqual([]);
+  expect(report.endQuiet, where).toBe(quietLayers[quietLayers.length - 1]);
+
+  // Progress lines count up to 100 and the estimate comment states the predicted time.
+  const text = latin1(result.output);
+  let last = -1;
+  for (const m of text.matchAll(/^M73 P(\d+)/gm)) {
+    const p = Number(m[1]);
+    expect(p, `${where}: M73 progress goes backwards`).toBeGreaterThanOrEqual(last);
+    last = p;
+  }
+  if (text.includes('; estimated printing time (normal mode) = ')) {
+    expect(text, where).toMatch(new RegExp(`^; estimated printing time \\(normal mode\\) = ${dhms(report.after.time)}\\r?$`, 'm'));
+  }
+}
+
+describe('corpus', () => {
+  it('has the committed sample prints', () => {
+    const committed = gcodeFiles.filter((f) => f.dir === COMMITTED);
+    if (committed.length === 0) {
+      throw new Error(`The committed sample prints are missing: expected .gcode files in ${ROOT}${COMMITTED}.`);
+    }
+    expect(threeMfFiles.some((f) => f.dir === COMMITTED)).toBe(true);
   });
 
-  for (const name of gcodeFiles) {
-    describe(name, () => {
+  it('puts the end-of-print park of a one-toolhead print under its own reason, not under tool changes', () => {
+    const source = load(`${ROOT}${COMMITTED}box-1t-pla.gcode`);
+    expect(indexGcode(source).toolChanges.length).toBe(0);
+    const reasons = hush(source, { level: 'night' }).report.aboveCaps.map((g) => g.reason);
+    expect(reasons).toContain('print-end-park');
+    expect(reasons).not.toContain('tool-change');
+  });
+
+  for (const { dir, name, path } of gcodeFiles) {
+    describe(`${dir}${name}`, () => {
       it(
         'is rewritten within the invariants and restored byte for byte, at every level and plan',
         () => {
-          const source = load(name);
+          const source = load(path);
           const index = indexGcode(source);
           expect(index.layers.length).toBeGreaterThan(0);
           expect(isHushed(source)).toBe(false);
+          // A part of a print can have nothing above the caps (the walls of a vase at Evening),
+          // but the checks below must not all pass on unchanged files.
+          let changed = 0;
           for (const level of levels) {
             for (const [planName, pick] of plans) {
               for (const protectSurface of [true, false]) {
@@ -74,7 +206,7 @@ describe('corpus', () => {
                 const quietLayers = index.layers.map((_, i) => pick(i, index.layers.length));
                 const layerLevels: LayerLevel[] = quietLayers.map((q) => (q ? LEVELS[level] : null));
                 const { output, edits } = rewrite(source, index, layerLevels, { protectSurface });
-                expect(edits.linesChanged, where).toBeGreaterThan(0);
+                changed += edits.linesChanged;
                 const report = checkInvariants(source, output, { index, quietLayers });
                 expect(report.violations, where).toEqual([]);
                 expect(report.ok, where).toBe(true);
@@ -86,79 +218,87 @@ describe('corpus', () => {
               }
             }
           }
+          expect(changed).toBeGreaterThan(0);
         },
         LONG,
       );
 
       it(
-        'goes through hush with the real simulator at every level',
+        'never makes a move or a corner faster than sliced, at every level and plan',
         () => {
-          const source = load(name);
-          let previous = 0;
+          const source = load(path);
+          const index = indexGcode(source);
+          const sliced = speeds(source);
           for (const level of levels) {
-            const result = hush(source, { level });
-            const report = result.report;
-            expect(result.after.layers.length, level).toBe(result.before.layers.length);
+            for (const [planName, pick] of plans) {
+              for (const protectSurface of [true, false]) {
+                const layerLevels: LayerLevel[] = index.layers.map((_, i) => (pick(i, index.layers.length) ? LEVELS[level] : null));
+                const { output } = rewrite(source, index, layerLevels, { protectSurface });
+                expect(fasterThanSliced(sliced, speeds(output)), `${level}, ${planName}, protectSurface ${protectSurface}`).toEqual([]);
+              }
+            }
+          }
+        },
+        LONG,
+      );
+
+      it(
+        'goes through hush at every level for the whole print, quiet hours and an A/B test',
+        () => {
+          const source = load(path);
+          let previous = 0;
+          let window: { start: string; end: string } | null = null;
+          for (const level of levels) {
+            const whole = hush(source, { level });
+            checkResult(source, whole, `${level}, whole print`);
+            const report = whole.report;
             expect(report.before.time, level).toBeGreaterThan(0);
             // Caps only ever slow a print down, and each level is slower than the one before.
             expect(report.after.time, level).toBeGreaterThanOrEqual(report.before.time);
             expect(report.after.time, level).toBeGreaterThanOrEqual(previous);
             previous = report.after.time;
-            expect(result.after.total.peakVelocity, level).toBeLessThanOrEqual(result.before.total.peakVelocity + 1e-6);
             expect(report.layers.every((l) => l.level === report.policy.id), level).toBe(true);
-            const quietLayers = report.layers.map(() => true);
-            expect(checkInvariants(source, result.output, { index: result.before.index, quietLayers }).violations, level).toEqual([]);
-            expect(same(unhush(result.output), source), `${level}: round trip`).toBe(true);
-            // The rewritten file indexes to the same layers, shifted only by what was added.
-            for (let i = 0; i < result.before.layers.length; i++) {
-              expect(result.after.layers[i]?.z, `${level}: z of layer ${i}`).toBe(result.before.layers[i]?.z);
+            expect(report.protectSurface, level).toBe(false);
+            for (let i = 0; i < whole.before.layers.length; i++) {
+              expect(whole.after.layers[i]?.z, `${level}: z of layer ${i}`).toBe(whole.before.layers[i]?.z);
             }
-            const timeline = planTimeline(report);
-            expect(decodePlan(encodePlan(timeline)), level).toEqual(timeline);
-          }
-        },
-        LONG,
-      );
 
-      it(
-        'follows quiet hours that open half-way through the print',
-        () => {
-          const source = load(name);
-          const startAt = Date.UTC(2026, 11, 21, 15, 30);
-          const utcOffsetMinutes = 330;
-          const sliced = hush(source, { level: 'night', startAt, utcOffsetMinutes, quietHours: [{ start: '03:00', end: '03:01' }], marginMinutes: 0 });
-          // Nothing is quiet at 03:00 unless the print runs that long; use its real length to place the window.
-          const half = startAt + (sliced.report.before.time / 2) * 1000;
-          const hhmm = (ms: number): string => {
-            const d = new Date(ms + utcOffsetMinutes * 60_000);
-            return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-          };
-          const window = { start: hhmm(half), end: hhmm(half + 8 * 3600_000) };
-          const result = hush(source, { level: 'night', startAt, utcOffsetMinutes, quietHours: [window], marginMinutes: 0 });
-          const report = result.report;
-          const quietLayers = report.layers.map((l) => l.level !== 'normal');
-          expect(quietLayers.some(Boolean)).toBe(true);
-          expect(report.layers[report.layers.length - 1]?.level).toBe('night');
-          expect(checkInvariants(source, result.output, { index: result.before.index, quietLayers }).violations).toEqual([]);
-          expect(same(unhush(result.output), source)).toBe(true);
-          if (quietLayers.some((q) => !q)) {
-            expect(report.switches).toHaveLength(1);
-            expect(report.after.time).toBeLessThan(hush(source, { level: 'night' }).report.after.time);
+            window ??= halfWayWindow(report.before.time);
+            const options: HushOptions = { level, startAt: START_AT, utcOffsetMinutes: UTC_OFFSET, quietHours: [window], marginMinutes: 0 };
+            const partial = hush(source, options);
+            checkResult(source, partial, `${level}, quiet hours`);
+            const quiet = partial.report.layers.map((l) => l.level !== 'normal');
+            expect(quiet.some(Boolean), level).toBe(true);
+            expect(quiet[quiet.length - 1], level).toBe(true);
+            if (quiet.some((q) => !q)) {
+              expect(partial.report.switches, level).toHaveLength(1);
+              expect(partial.report.protectSurface, level).toBe(true);
+              expect(partial.report.after.time, level).toBeLessThan(report.after.time);
+            }
+            // Running Hush on its own output gives the same file again.
+            expect(same(hush(partial.output, options).output, partial.output), `${level}: hush twice`).toBe(true);
+
+            const ab = hush(source, { level, abTest: true });
+            checkResult(source, ab, `${level}, A/B test`);
+            const blocks = ab.report.abBlocks ?? [];
+            const fewBlocks = ab.report.warnings.some((w) => w.code === 'ab-test-few-blocks');
+            expect(fewBlocks, `${level}: ${blocks.length} blocks`).toBe(blocks.length < 8 && blocks.some((b) => b.quiet));
+            if (blocks.some((b) => b.quiet)) {
+              // The meter must be able to tell the blocks apart by their lengths.
+              expect(planAmbiguity(planTimeline(ab.report)).regular, `${level}: A/B plan shape`).toBe(false);
+            }
           }
-          // Running Hush on its own output gives the same file again.
-          const again = hush(result.output, { level: 'night', startAt, utcOffsetMinutes, quietHours: [window], marginMinutes: 0 });
-          expect(same(again.output, result.output)).toBe(true);
         },
         LONG,
       );
     });
   }
 
-  for (const name of threeMfFiles) {
+  for (const { dir, name, path } of threeMfFiles) {
     it(
-      `${name}: is opened, made quiet and repacked with only the plate, its .md5 and its prediction changed`,
+      `${dir}${name}: is opened, made quiet and repacked with only the plate, its .md5 and its prediction changed`,
       () => {
-        const archive = load(name);
+        const archive = load(path);
         const file = openPrintFile(archive, name);
         expect(file.kind).toBe('gcode3mf');
         expect(file.plates.length).toBeGreaterThan(0);

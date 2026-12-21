@@ -6,6 +6,7 @@
  * `Metadata/plate_N.gcode.md5` member holding the MD5 of the uncompressed G-code as
  * 32 upper-case hex characters with no newline, and plate numbers can be sparse.
  */
+import { HushError } from './errors.js';
 import { md5Hex } from './md5.js';
 import type { Plate, PrintFile, SaveOptions } from './types.js';
 import { isZip, readEntry, readZip, replaceEntries } from './zip.js';
@@ -30,7 +31,7 @@ export function openPrintFile(bytes: Uint8Array, fileName: string): PrintFile {
     found.push({ number: Number(m[1]), plate: { name: entry.name.slice('Metadata/'.length), gcode: readEntry(archive, entry) } });
   }
   if (found.length === 0) {
-    throw new Error(`${fileName} is a 3MF project without sliced G-code. Slice it and export it as a .gcode.3mf first.`);
+    throw new HushError('not-sliced', `${fileName} is a 3MF project without sliced G-code. Slice it and export it as a .gcode.3mf first.`);
   }
   found.sort((a, b) => a.number - b.number);
   return { kind: 'gcode3mf', fileName, plates: found.map((f) => f.plate) };

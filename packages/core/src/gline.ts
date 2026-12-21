@@ -39,6 +39,7 @@ export const K_G28 = 17;
 export const K_ZACCEL = 18; // SET_MAX_Z_ACCEL
 export const K_ZVEL = 19; // SET_MAX_Z_VELOCITY
 export const K_MACRO = 20; // any other extended command; it may move the head
+export const K_M73 = 21; // progress: P percent done, R minutes left
 
 // Bits of `axes` on a move line.
 export const AX_X = 1;
@@ -51,8 +52,9 @@ export const AX_ARC = 32; // I, J, K or R: the move is an arc and travels in the
 // Slots of `val` / `vs` / `ve` / `ks`, by command.
 export const S_F = 0; // moves
 export const S_S = 0; // M106, M204
-export const S_P = 1; // M106, M204
+export const S_P = 1; // M106, M204, M73
 export const S_T = 2; // M204
+export const S_R = 3; // M73
 export const S_ACCEL = 0; // SET_VELOCITY_LIMIT
 export const S_A2D = 1;
 export const S_SCV = 2;
@@ -206,6 +208,10 @@ export class LineParser {
         }
         if (n === 82) return (this.kind = K_M82);
         if (n === 83) return (this.kind = K_M83);
+        if (n === 73) {
+          this.parseWords(b, q, le);
+          return (this.kind = K_M73);
+        }
         return (this.kind = K_OTHER);
       }
       if (after === SP || after === TAB || after === SEMI) return (this.kind = K_TOOL);
@@ -304,7 +310,7 @@ export class LineParser {
     return (this.kind = K_MOVE);
   }
 
-  /** Words S, P and T of an M-code. */
+  /** Words S, P, T and R of an M-code. */
   private parseWords(b: Uint8Array, from: number, le: number): void {
     let has = 0;
     let p = from;
@@ -333,7 +339,7 @@ export class LineParser {
         ve++;
       }
       if (ve === vs) vs = ve = p;
-      const slot = up === 83 ? S_S : up === 80 ? S_P : up === 84 ? S_T : -1;
+      const slot = up === 83 ? S_S : up === 80 ? S_P : up === 84 ? S_T : up === 82 ? S_R : -1;
       if (slot >= 0) {
         has |= 1 << slot;
         this.val[slot] = parseNum(b, vs, ve);

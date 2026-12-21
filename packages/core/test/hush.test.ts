@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { HushError, hush } from '../src/hush.js';
+import { HushError } from '../src/errors.js';
+import { hush } from '../src/hush.js';
+import { LEVELS } from '../src/levels.js';
 import { checkInvariants } from '../src/invariants.js';
 import { readHushHeader, unhush } from '../src/unhush.js';
 import type { HushOptions } from '../src/types.js';
-import { crossingFile, endBlock, fakeSim, fixture, layer, lines, only, richFile, text } from './fixtures.js';
+import { END_BLOCK, START_BLOCK, crossingFile, endBlock, fakeSim, fixture, layer, lines, only, richFile, text } from './fixtures.js';
 import type { Fixture } from './fixtures.js';
 
 const IST = 330;
@@ -35,7 +37,9 @@ describe('hush, whole print', () => {
     expect(report.after.time).toBeCloseTo(300 + 6 * 1500 + 20, 6);
     expect(report.timeAddedSeconds).toBeCloseTo(5400, 6);
     expect(report.timeAddedPercent).toBeCloseTo((5400 / 3920) * 100, 6);
-    expect(report.quietSeconds).toBeCloseTo(9000, 6);
+    // The end block runs quiet with the last layer.
+    expect(report.endQuiet).toBe(true);
+    expect(report.quietSeconds).toBeCloseTo(9020, 6);
     expect(report.before.finishAt).toBeCloseTo(ist(21, 0) + 3920_000, 3);
     expect(report.after.finishAt).toBeCloseTo(ist(21, 0) + 9320_000, 3);
     expect(report.layers.map((l) => l.level)).toEqual(['night', 'night', 'night', 'night', 'night', 'night']);
@@ -45,9 +49,13 @@ describe('hush, whole print', () => {
     expect(report.switches).toEqual([]);
     expect(report.finishBy).toBeNull();
     expect(report.abBlocks).toBeNull();
-    expect(report.quietStretch?.before.time).toBeCloseTo(3600, 6);
-    expect(report.quietStretch?.after.time).toBeCloseTo(9000, 6);
+    expect(report.quietStretch?.before.time).toBeCloseTo(3620, 6);
+    expect(report.quietStretch?.after.time).toBeCloseTo(9020, 6);
     expect(report.edits.feedRatesCapped).toBe(6);
+    // Nothing changes part-way up, so there is no surface to protect.
+    expect(report.protectSurface).toBe(false);
+    expect(readHushHeader(result.output)?.lines).toContain('protect_surface=0');
+    expect(report.limitAuxFan).toBe(true);
     expect(report.startAt).toBe(ist(21, 0));
     expect(report.utcOffsetMinutes).toBe(IST);
     expect(result.before.total.time).toBeCloseTo(3920, 6);
@@ -125,10 +133,11 @@ describe('hush, quiet hours', () => {
     expect(report.switches[0]?.atSeconds).toBeCloseTo(300 + 4 * 600, 6);
     expect(report.switches[0]?.atClock).toBeCloseTo(ist(21, 45), 3);
     expect(report.after.time).toBeCloseTo(300 + 4 * 600 + 8 * 1500 + 20, 6);
-    expect(report.quietSeconds).toBeCloseTo(8 * 1500, 6);
-    expect(report.quietStretch?.before.time).toBeCloseTo(8 * 600, 6);
-    expect(report.quietStretch?.after.time).toBeCloseTo(8 * 1500, 6);
+    expect(report.quietSeconds).toBeCloseTo(8 * 1500 + 20, 6);
+    expect(report.quietStretch?.before.time).toBeCloseTo(8 * 600 + 20, 6);
+    expect(report.quietStretch?.after.time).toBeCloseTo(8 * 1500 + 20, 6);
     expect(report.warnings).toEqual([]);
+    expect(report.protectSurface).toBe(true);
     expectSafe(file, result);
     // Sliced, whole file at Night for the layer times, and the final mixed file.
     expect(deps.runs()).toBe(3);
@@ -136,6 +145,29 @@ describe('hush, quiet hours', () => {
     expect(header).toContain('plan=1-4:normal,5-12:night');
     expect(header).toContain('mode=quiet_hours windows=22:00-07:00 margin_min=10');
     expect(header).toContain('start=2026-12-21T21:00 utc_offset_min=330');
+  });
+
+  it('leaves outer walls unprotected when the quiet hours cover every layer, unless told otherwise', () => {
+    const file = crossingFile(4);
+    const deps = sim();
+    const result = hush(file.bytes, { level: 'night', startAt: ist(22, 0), utcOffsetMinutes: IST, quietHours: tenToSeven }, deps);
+    expect(result.report.layers.every((l) => l.level === 'night')).toBe(true);
+    expect(result.report.protectSurface).toBe(false);
+    expect(readHushHeader(result.output)?.lines).toContain('protect_surface=0');
+    // Sliced, whole file with walls protected for the plan, and again without for the final file.
+    expect(deps.runs()).toBe(3);
+    const kept = hush(file.bytes, { level: 'night', startAt: ist(22, 0), utcOffsetMinutes: IST, quietHours: tenToSeven, protectSurface: true }, sim());
+    expect(kept.report.protectSurface).toBe(true);
+    expect(hush(file.bytes, { level: 'night', ...at9pm, quietHours: tenToSeven, protectSurface: false }, sim()).report.protectSurface).toBe(false);
+  });
+
+  it('says in plain words that the start-up routine runs as sliced when the print starts in the quiet hours', () => {
+    const file = crossingFile(4);
+    const result = hush(file.bytes, { level: 'night', startAt: ist(23, 0), utcOffsetMinutes: IST, quietHours: tenToSeven }, sim());
+    expect(result.report.warnings.map((w) => w.code)).toEqual(['start-not-quiet']);
+    expect(result.report.warnings[0]?.message).toBe(
+      "The print starts inside the quiet hours, but its first 5 minutes run as sliced: the printer's start-up routine (heating, homing and its checks and calibration) is left exactly as it is. The quiet part begins with the first layer.",
+    );
   });
 
   it('honours a margin of zero', () => {
@@ -291,39 +323,37 @@ describe('hush, finish-by', () => {
 });
 
 describe('hush, A/B test', () => {
-  it('alternates normal and quiet blocks after the first two layers and lists them', () => {
-    const file = crossingFile(10);
-    const result = hush(file.bytes, { level: 'night', ...at9pm, abTest: { blockSeconds: 900 } }, sim());
+  it('alternates normal and quiet blocks after the first two layers, lists them, and warns when there are too few', () => {
+    const file = crossingFile(14);
+    const result = hush(file.bytes, { level: 'night', ...at9pm, abTest: true }, sim());
     const report = result.report;
-    // 600 s layers as sliced need two per block; 1500 s quiet layers need one.
-    expect(report.layers.map((l) => l.level)).toEqual(['normal', 'normal', 'normal', 'normal', 'night', 'normal', 'normal', 'night', 'normal', 'normal']);
-    expect(report.abBlocks).toHaveLength(5);
-    expect(report.abBlocks?.[0]).toMatchObject({ index: 0, quiet: false, level: 'normal', firstLayer: 2, lastLayer: 3 });
-    expect(report.abBlocks?.[1]).toMatchObject({ index: 1, quiet: true, level: 'night', firstLayer: 4, lastLayer: 4 });
-    expect(report.abBlocks?.[1]?.start).toBeCloseTo(300 + 4 * 600, 6);
-    expect(report.abBlocks?.[1]?.end).toBeCloseTo(300 + 4 * 600 + 1500, 6);
-    for (const block of report.abBlocks ?? []) expect(block.end - block.start).toBeGreaterThanOrEqual(900);
-    expect(report.switches).toHaveLength(4);
-    expect(readHushHeader(result.output)?.lines).toContain('mode=ab_test block_s=900');
+    // Two layers outlast the longest block, so block lengths stretch with the layers: five, four and three layers.
+    const N = 'normal';
+    expect(report.layers.map((l) => l.level)).toEqual([N, N, N, N, N, N, N, 'night', 'night', 'night', 'night', N, N, N]);
+    expect(report.abBlocks).toHaveLength(3);
+    expect(report.abBlocks?.[0]).toMatchObject({ index: 0, quiet: false, level: 'normal', firstLayer: 2, lastLayer: 6 });
+    expect(report.abBlocks?.[1]).toMatchObject({ index: 1, quiet: true, level: 'night', firstLayer: 7, lastLayer: 10 });
+    expect(report.abBlocks?.[1]?.start).toBeCloseTo(300 + 7 * 600, 6);
+    expect(report.abBlocks?.[1]?.end).toBeCloseTo(300 + 7 * 600 + 4 * 1500, 6);
+    expect(report.switches).toHaveLength(2);
+    expect(report.protectSurface).toBe(false);
+    expect(report.warnings.map((w) => w.code)).toEqual(['ab-test-few-blocks']);
+    expect(report.warnings[0]?.message).toContain('room for only 3 blocks');
+    expect(readHushHeader(result.output)?.lines).toContain('mode=ab_test');
     expectSafe(file, result);
   });
 
-  it('ignores quiet hours and finish-by, and uses 90-second blocks by default', () => {
-    const file = crossingFile(8);
-    const result = hush(
-      file.bytes,
-      { level: 'night', ...at9pm, abTest: {}, quietHours: [{ start: '00:00', end: '00:00' }], finishBy: ist(21, 1) },
-      sim(),
-    );
+  it('ignores quiet hours and finish-by', () => {
+    const file = crossingFile(9);
+    const result = hush(file.bytes, { level: 'night', ...at9pm, abTest: true, quietHours: [{ start: '00:00', end: '00:00' }], finishBy: ist(21, 1) }, sim());
     expect(result.report.finishBy).toBeNull();
-    expect(result.report.layers.map((l) => l.level)).toEqual(['normal', 'normal', 'normal', 'night', 'normal', 'night', 'normal', 'night']);
-    expect(result.report.abBlocks).toHaveLength(6);
-    expect(readHushHeader(result.output)?.lines).toContain('mode=ab_test block_s=90');
+    expect(result.report.layers.map((l) => l.level)).toEqual(['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'night', 'night']);
+    expect(result.report.abBlocks).toHaveLength(2);
   });
 
   it('warns when the print is too short to alternate', () => {
     const file = crossingFile(3);
-    const result = hush(file.bytes, { level: 'night', abTest: { blockSeconds: 90 } }, sim());
+    const result = hush(file.bytes, { level: 'night', abTest: true }, sim());
     expect(result.output).toBe(file.bytes);
     expect(result.report.warnings.map((w) => w.code)).toEqual(['ab-test-too-short']);
     expect(result.report.abBlocks).toHaveLength(1);
@@ -342,12 +372,26 @@ describe('hush, guards and warnings', () => {
     expect(thrown).toBeInstanceOf(HushError);
     expect((thrown as HushError).code).toBe('not-u1');
     expect((thrown as HushError).message).toContain('"Bambu Lab X1 Carbon"');
+    // The message is shown in the web app and the CLI alike, so it names neither's controls.
+    expect((thrown as HushError).message).not.toMatch(/force|option|flag/i);
+  });
+
+  it('calls a file that is not a slicer output not sliced, rather than sliced for another printer', () => {
+    let thrown: unknown;
+    try {
+      hush(new TextEncoder().encode('Shopping list\nfilament\nnozzle wipes\n'), { level: 'night', force: true });
+    } catch (error) {
+      thrown = error;
+    }
+    expect(thrown).toBeInstanceOf(HushError);
+    expect((thrown as HushError).code).toBe('not-sliced');
   });
 
   it('processes it with force, and warns', () => {
     const file = crossingFile(3, { end: endBlock({ printer: 'Bambu Lab X1 Carbon' }) });
     const result = hush(file.bytes, { level: 'night', force: true }, sim());
     expect(result.report.warnings.map((w) => w.code)).toContain('not-u1');
+    expect(result.report.warnings.find((w) => w.code === 'not-u1')?.message).not.toMatch(/force|option|flag/i);
     expect(result.report.edits.feedRatesCapped).toBe(3);
   });
 
@@ -407,12 +451,23 @@ describe('hush, guards and warnings', () => {
     expect(unknown.report.warnings.map((w) => w.code)).toEqual(['aux-fan-kept']);
   });
 
+  it('leaves the auxiliary fan as sliced at every level with limitAuxFan off, so there is no fan to warn about', () => {
+    for (const level of ['evening', 'night', 'silent'] as const) {
+      const result = hush(fixture(fanLayers).bytes, { level, limitAuxFan: false }, sim());
+      expect(lines(result.output)).toContain('M106 P2 S178');
+      expect(result.report.policy.auxFanMax).toBeNull();
+      expect(result.report.limitAuxFan).toBe(false);
+      expect(result.report.warnings).toEqual([]);
+    }
+    const custom = hush(fixture(fanLayers).bytes, { level: { ...LEVELS.night, id: 'mine', label: 'Mine' }, limitAuxFan: false }, sim());
+    expect(lines(custom.output)).toContain('M106 P2 S178');
+  });
+
   it('rejects a level that is not a quiet level, and impossible options', () => {
     const file = crossingFile(2);
     expect(() => hush(file.bytes, { level: 'normal' as unknown as 'night' }, sim())).toThrow(RangeError);
     expect(() => hush(file.bytes, { level: only({ travelSpeed: 0 }) }, sim())).toThrow(RangeError);
     expect(() => hush(file.bytes, { level: 'night', marginMinutes: -5 }, sim())).toThrow(RangeError);
-    expect(() => hush(file.bytes, { level: 'night', abTest: { blockSeconds: 0 } }, sim())).toThrow(RangeError);
   });
 });
 
@@ -425,6 +480,55 @@ describe('hush with the real simulator', () => {
     expect(result.report.after.time).toBeGreaterThan(result.report.before.time);
     expect(result.report.layers.map((l) => l.level)).toEqual(['night', 'night', 'night', 'night']);
     expect(result.after.total.peakVelocity).toBeLessThanOrEqual(result.before.total.peakVelocity);
+    const quietLayers = [true, true, true, true];
+    expect(checkInvariants(file.bytes, result.output, { index: result.before.index, quietLayers }).violations).toEqual([]);
+    expect(text(unhush(result.output))).toBe(file.text);
+  });
+
+  it('counts only the moves it controls in quietControlled, under the caps, and explains every move left above them', () => {
+    const file = richFile();
+    for (const level of ['evening', 'night', 'silent'] as const) {
+      const result = hush(file.bytes, { level });
+      const { policy, quietControlled, aboveCaps } = result.report;
+      expect(quietControlled).not.toBeNull();
+      const after = quietControlled!.after;
+      expect(after.peakVelocity).toBeLessThanOrEqual(Math.max(policy.travelSpeed!, policy.printSpeed!) * (1 + 1e-6));
+      expect(after.peakAccel).toBeLessThanOrEqual(policy.accel! * (1 + 1e-6));
+      expect(after.zPeakVelocity).toBeLessThanOrEqual(policy.zVelocity! * (1 + 1e-6));
+      expect(after.zPeakAccel).toBeLessThanOrEqual(policy.zAccel! * (1 + 1e-6));
+      expect(quietControlled!.before.peakVelocity).toBeGreaterThan(after.peakVelocity);
+      // Every T<n> here is a first use, so the dock moves and the purge-and-wipe both show.
+      expect(aboveCaps.map((g) => g.reason)).not.toContain('other');
+      expect(aboveCaps.map((g) => g.reason)).toContain('first-use-wipe');
+      for (const group of aboveCaps) {
+        expect(group.moves).toBeGreaterThan(0);
+        expect(group.seconds).toBeGreaterThan(0);
+        expect(group.note.length).toBeGreaterThan(20);
+      }
+      // The whole-print figures still count everything the printer does.
+      expect(result.report.after.stats.peakAccel).toBeGreaterThan(after.peakAccel);
+    }
+  });
+
+  it('writes the predicted progress and estimate into the file, and unhush gives the sliced ones back', () => {
+    const estimate = '; estimated printing time (normal mode) = 18m 31s';
+    const first = '; estimated first layer printing time (normal mode) = 18s';
+    const file = richFile({
+      start: [...START_BLOCK.slice(0, START_BLOCK.indexOf(';TYPE:Custom')), 'M73 P0 R18', ...START_BLOCK.slice(START_BLOCK.indexOf(';TYPE:Custom'))],
+      end: [...END_BLOCK.slice(0, END_BLOCK.indexOf('PRINT_END')), 'M73 P97 R1', 'PRINT_END', 'M73 P100 R0', estimate, first, ...END_BLOCK.slice(END_BLOCK.indexOf('PRINT_END') + 1)],
+    });
+    const result = hush(file.bytes, { level: 'night' });
+    const out = lines(result.output);
+    const total = result.report.after.time;
+    expect(out).toContain(`M73 P0 R${Math.round(total / 60)} ; hush R=18`);
+    expect(out.some((l) => /^M73 P\d+ R\d+ ; hush P=97 R=1$/.test(l))).toBe(true);
+    expect(out).toContain('M73 P100 R0');
+    const seconds = Math.floor(total);
+    const dhms = seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
+    expect(out).toContain(`; estimated printing time (normal mode) = ${dhms}`);
+    expect(out).not.toContain(estimate);
+    expect(readHushHeader(result.output)?.lines).toContain('sliced_print_time=18m 31s');
+    expect(out).toContain(first);
     const quietLayers = [true, true, true, true];
     expect(checkInvariants(file.bytes, result.output, { index: result.before.index, quietLayers }).violations).toEqual([]);
     expect(text(unhush(result.output))).toBe(file.text);

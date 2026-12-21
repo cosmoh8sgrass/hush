@@ -121,26 +121,63 @@ export interface AbPlan extends QuietPlan {
 export const AB_LEAD_LAYERS = 2;
 
 /**
- * Alternate normal and quiet blocks, switching at layer boundaries, each block at least
- * `blockSeconds` long by predicted time, the first one normal. Layers left over at the
- * end that cannot fill a block extend the last block.
+ * Bounds of an A/B block's length, seconds of predicted time, while two layers take less
+ * than the shortest block.
  */
-export function planAbTest(times: LayerTimes, blockSeconds: number): AbPlan {
+export const AB_MIN_BLOCK_SECONDS = 90;
+export const AB_MAX_BLOCK_SECONDS = 240;
+
+/** Fewest layers in an A/B block, when the print has enough of them. */
+const AB_MIN_BLOCK_LAYERS = 2;
+
+/** Seed of the block lengths. Fixed, so the same file always gets the same plan. */
+const AB_SEED = 0x48555348;
+
+/** mulberry32: a small deterministic generator, uniform in [0, 1). */
+function seededRandom(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Alternate normal and quiet blocks after `AB_LEAD_LAYERS` sliced layers, the first block
+ * normal. The meter lines a recording up with the plan by the pattern of block lengths, and
+ * blocks of one length would fit just as well one block late with normal and quiet swapped;
+ * so each block aims at its own length from a fixed uneven sequence between
+ * `AB_MIN_BLOCK_SECONDS` and `AB_MAX_BLOCK_SECONDS`. Blocks switch at layer boundaries and
+ * take at least two layers. Where two layers take longer than the shortest block, every
+ * block would be cut at two layers and come out the same length, so the range is
+ * stretched in proportion from the time of the next two layers. Layers left over at the
+ * end that cannot make a block of their own extend the last block.
+ */
+export function planAbTest(times: LayerTimes): AbPlan {
   const n = times.normal.length;
   const quiet: boolean[] = new Array<boolean>(n).fill(false);
   const blocks: AbPlan['blocks'] = [];
+  const random = seededRandom(AB_SEED);
   let i = Math.min(AB_LEAD_LAYERS, n);
   let mode = false;
   while (i < n) {
+    const layerTimes = mode ? times.quiet : times.normal;
+    let shortest = 0;
+    for (let k = i; k < Math.min(n, i + AB_MIN_BLOCK_LAYERS); k++) shortest += layerTimes[k] as number;
+    const base = Math.max(AB_MIN_BLOCK_SECONDS, shortest);
+    const aim = base + base * (AB_MAX_BLOCK_SECONDS / AB_MIN_BLOCK_SECONDS - 1) * random();
     const first = i;
     let duration = 0;
-    while (i < n && duration < blockSeconds) {
-      duration += (mode ? times.quiet[i] : times.normal[i]) as number;
+    while (i < n && (duration < aim || i - first < AB_MIN_BLOCK_LAYERS)) {
+      duration += layerTimes[i] as number;
       quiet[i] = mode;
       i++;
     }
     const previous = blocks[blocks.length - 1];
-    if (duration < blockSeconds && previous) {
+    if ((duration < AB_MIN_BLOCK_SECONDS || i - first < AB_MIN_BLOCK_LAYERS) && previous) {
       for (let k = first; k < i; k++) quiet[k] = previous.quiet;
       previous.lastLayer = i - 1;
     } else {

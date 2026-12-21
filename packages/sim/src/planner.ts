@@ -42,6 +42,7 @@ export class Move {
   // Bookkeeping for the caller; the planner never reads these.
   owner = 0;
   kind = 0;
+  origin = 0;
   line = 0;
   partFan = 0;
   auxFan = 0;
@@ -133,6 +134,7 @@ export class Toolhead {
   // Tags copied onto each new move.
   owner = 0;
   kind = 0;
+  origin = 0;
   line = 0;
   partFan = 0;
   auxFan = 0;
@@ -211,6 +213,7 @@ export class Toolhead {
     move.smoothDeltaV2 = 2.0 * moveD * this.maxAccelToDecel;
     move.owner = this.owner;
     move.kind = this.kind;
+    move.origin = this.origin;
     move.line = this.line;
     move.partFan = this.partFan;
     move.auxFan = this.auxFan;

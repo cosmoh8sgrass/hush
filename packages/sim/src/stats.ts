@@ -1,5 +1,6 @@
 import type { Move } from './planner.js';
-import type { ExposureBins, FeatureKind, MotionStats } from './types.js';
+import { EXPOSURE_BINS } from './machine.js';
+import type { ExposureBins, FeatureKind, MotionStats, PlannedMove } from './types.js';
 
 /** Order of the per-feature accumulators; `Move.kind` is an index into it. */
 export const FEATURES: FeatureKind[] = [
@@ -25,6 +26,8 @@ export const KIND_TOOL_CHANGE = FEATURES.length;
 export function featureFromLabel(label: string): number {
   switch (label.trim().toLowerCase()) {
     case 'outer wall':
+    // PrusaSlicer's name for the same feature, for files from another slicer.
+    case 'external perimeter':
       return 0;
     case 'inner wall':
       return 1;
@@ -126,53 +129,112 @@ export class StatsAccumulator {
    * moves (and across accumulators): the last acceleration sign and the last Z direction.
    */
   addMove(move: Move, state: RunState): void {
-    const seconds = move.accelT + move.cruiseT + move.decelT;
-    this.time += seconds;
-    this.partFanSeconds += move.partFan * seconds;
-    this.auxFanSeconds += move.auxFan * seconds;
+    this.account(
+      move.kind,
+      move.isKinematicMove,
+      move.moveD,
+      Math.sqrt(move.axesR0 * move.axesR0 + move.axesR1 * move.axesR1),
+      move.axesD2,
+      move.startV,
+      move.cruiseV,
+      move.endV,
+      move.accel,
+      move.accelT,
+      move.cruiseT,
+      move.decelT,
+      move.partFan,
+      move.auxFan,
+      state,
+    );
+  }
 
-    const kind = move.kind;
+  /** The same accounting for a move as `SimOptions.onMove` reports it. */
+  addPlanned(move: PlannedMove, state: RunState): void {
+    const dx = move.delta[0];
+    const dy = move.delta[1];
+    const dz = move.delta[2];
+    const kinematic = dx !== 0 || dy !== 0 || dz !== 0;
+    this.account(
+      move.feature === 'tool-change' ? KIND_TOOL_CHANGE : FEATURES.indexOf(move.feature),
+      kinematic,
+      move.distance,
+      kinematic ? Math.sqrt(dx * dx + dy * dy) / move.distance : 0,
+      dz,
+      move.startV,
+      move.cruiseV,
+      move.endV,
+      move.accel,
+      move.accelT,
+      move.cruiseT,
+      move.decelT,
+      move.partFan,
+      move.auxFan,
+      state,
+    );
+  }
+
+  private account(
+    kind: number,
+    kinematic: boolean,
+    moveD: number,
+    xyRatio: number,
+    dz: number,
+    startV: number,
+    cruiseV: number,
+    endV: number,
+    accel: number,
+    accelT: number,
+    cruiseT: number,
+    decelT: number,
+    partFan: number,
+    auxFan: number,
+    state: RunState,
+  ): void {
+    const seconds = accelT + cruiseT + decelT;
+    this.time += seconds;
+    this.partFanSeconds += partFan * seconds;
+    this.auxFanSeconds += auxFan * seconds;
+
     if (kind === KIND_TOOL_CHANGE) {
       this.toolChangeTime += seconds;
     } else {
       this.featureSeconds[kind] = (this.featureSeconds[kind] as number) + seconds;
       if (kind === KIND_TRAVEL) this.travelTime += seconds;
       else this.printTime += seconds;
-      if (move.isKinematicMove) {
-        this.distance += move.moveD;
-        if (kind === KIND_TRAVEL) this.travelDistance += move.moveD;
+      if (kinematic) {
+        this.distance += moveD;
+        if (kind === KIND_TRAVEL) this.travelDistance += moveD;
       }
     }
 
-    if (!move.isKinematicMove) {
+    if (!kinematic) {
       state.phase = 0;
       return;
     }
 
-    const xyRatio = Math.sqrt(move.axesR0 * move.axesR0 + move.axesR1 * move.axesR1);
     if (xyRatio > 1e-9) {
-      const cruise = move.cruiseV * xyRatio;
+      const cruise = cruiseV * xyRatio;
       if (cruise > this.peakVelocity) this.peakVelocity = cruise;
-      this.addRamp(move.startV * xyRatio, cruise, move.accelT);
-      if (move.cruiseT > 0) {
+      this.addRamp(startV * xyRatio, cruise, accelT);
+      if (cruiseT > 0) {
         const bin = binOf(this.bins.velocity, cruise);
-        this.secondsAtVelocity[bin] = (this.secondsAtVelocity[bin] as number) + move.cruiseT;
+        this.secondsAtVelocity[bin] = (this.secondsAtVelocity[bin] as number) + cruiseT;
       }
-      this.addRamp(cruise, move.endV * xyRatio, move.decelT);
-      const ramp = move.accelT + move.decelT;
+      this.addRamp(cruise, endV * xyRatio, decelT);
+      const ramp = accelT + decelT;
       if (ramp > 0) {
-        const accel = move.accel * xyRatio;
-        if (accel > this.peakAccel) this.peakAccel = accel;
-        const bin = binOf(this.bins.accel, accel);
+        const xyAccel = accel * xyRatio;
+        if (xyAccel > this.peakAccel) this.peakAccel = xyAccel;
+        const bin = binOf(this.bins.accel, xyAccel);
         this.secondsAtAccel[bin] = (this.secondsAtAccel[bin] as number) + ramp;
       }
       // A phase is a run of acceleration with one sign; a cruise or a stop ends it.
-      if (move.accelT > 0 && state.phase !== 1) {
+      if (accelT > 0 && state.phase !== 1) {
         this.accelPhases++;
         state.phase = 1;
       }
-      if (move.cruiseT > 0) state.phase = 0;
-      if (move.decelT > 0 && state.phase !== -1) {
+      if (cruiseT > 0) state.phase = 0;
+      if (decelT > 0 && state.phase !== -1) {
         this.accelPhases++;
         state.phase = -1;
       }
@@ -180,15 +242,15 @@ export class StatsAccumulator {
       state.phase = 0;
     }
 
-    if (move.axesD2) {
-      const direction = move.axesD2 > 0 ? 1 : -1;
+    if (dz) {
+      const direction = dz > 0 ? 1 : -1;
       if (state.zDirection !== 0 && direction !== state.zDirection) this.zReversals++;
       state.zDirection = direction;
-      const zRatio = Math.abs(move.axesR2);
-      const zVelocity = move.cruiseV * zRatio;
+      const zRatio = Math.abs(dz) / moveD;
+      const zVelocity = cruiseV * zRatio;
       if (zVelocity > this.zPeakVelocity) this.zPeakVelocity = zVelocity;
-      if (move.accelT + move.decelT > 0) {
-        const zAccel = move.accel * zRatio;
+      if (accelT + decelT > 0) {
+        const zAccel = accel * zRatio;
         if (zAccel > this.zPeakAccel) this.zPeakAccel = zAccel;
       }
     }
@@ -230,6 +292,38 @@ export interface RunState {
   phase: number;
   /** Sign of the last Z-moving segment, 0 before the first one. */
   zDirection: number;
+}
+
+/**
+ * `MotionStats` over chosen sets of planned moves: feed it the moves `SimOptions.onMove`
+ * reports, each into the slot of the set it belongs to, in order. Only moves are counted,
+ * so `time` has no waits in it. The slots share one run of acceleration phases and Z
+ * directions, so moves of one slot interleaved with another's count as they ran.
+ */
+export class MoveStats {
+  private readonly parts: StatsAccumulator[] = [];
+  private readonly state: RunState = { phase: 0, zDirection: 0 };
+
+  constructor(slots = 1, bins: ExposureBins = EXPOSURE_BINS) {
+    if (!(Number.isInteger(slots) && slots >= 1)) throw new RangeError('MoveStats needs at least one slot.');
+    for (let i = 0; i < slots; i++) this.parts.push(new StatsAccumulator(bins));
+  }
+
+  get slots(): number {
+    return this.parts.length;
+  }
+
+  add(move: PlannedMove, slot = 0): void {
+    const part = this.parts[slot];
+    if (!part) throw new RangeError(`MoveStats has no slot ${slot}.`);
+    part.addPlanned(move, this.state);
+  }
+
+  finish(slot = 0): MotionStats {
+    const part = this.parts[slot];
+    if (!part) throw new RangeError(`MoveStats has no slot ${slot}.`);
+    return part.finish();
+  }
 }
 
 function addInto(target: number[], source: number[]): void {

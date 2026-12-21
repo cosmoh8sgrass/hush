@@ -14,5 +14,8 @@
   "dependencies": {
     "@u1-hush/sim": "workspace:*",
     "fflate": "^0.8.4"
+  },
+  "devDependencies": {
+    "@u1-hush/acoustics": "workspace:*"
   }
 }

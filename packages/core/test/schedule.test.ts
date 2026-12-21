@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { parseWindows, planAbTest, planAllQuiet, planQuietHours, touchesQuiet } from '../src/schedule.js';
+import {
+  AB_LEAD_LAYERS,
+  AB_MAX_BLOCK_SECONDS,
+  AB_MIN_BLOCK_SECONDS,
+  parseWindows,
+  planAbTest,
+  planAllQuiet,
+  planQuietHours,
+  touchesQuiet,
+} from '../src/schedule.js';
 import type { LayerTimes } from '../src/schedule.js';
 
 const IST = 330;
@@ -137,40 +146,71 @@ describe('planQuietHours', () => {
 });
 
 describe('planAbTest', () => {
-  /** Layers of 60 s as sliced and 100 s when quiet. */
-  const short = (count: number): LayerTimes => ({ lead: 300, normal: new Array<number>(count).fill(60), quiet: new Array<number>(count).fill(100), tail: 20 });
+  /** `count` layers of `normal` seconds as sliced and `quiet` seconds when quiet. */
+  const layers = (count: number, normal: number, quiet: number): LayerTimes => ({
+    lead: 300,
+    normal: new Array<number>(count).fill(normal),
+    quiet: new Array<number>(count).fill(quiet),
+    tail: 20,
+  });
+  const seconds = (t: LayerTimes, b: { quiet: boolean; firstLayer: number; lastLayer: number }): number => {
+    let sum = 0;
+    for (let i = b.firstLayer; i <= b.lastLayer; i++) sum += (b.quiet ? t.quiet[i] : t.normal[i]) as number;
+    return sum;
+  };
 
-  it('leaves the first two layers alone, then alternates blocks of at least the block length, normal first', () => {
-    const plan = planAbTest(short(10), 90);
-    expect(plan.blocks).toEqual([
-      { quiet: false, firstLayer: 2, lastLayer: 3 },
-      { quiet: true, firstLayer: 4, lastLayer: 4 },
-      { quiet: false, firstLayer: 5, lastLayer: 6 },
-      { quiet: true, firstLayer: 7, lastLayer: 7 },
-      { quiet: false, firstLayer: 8, lastLayer: 9 },
-    ]);
-    expect(quietIndices(plan.quiet)).toEqual([4, 7]);
-    expect(plan.totalSeconds).toBe(300 + 8 * 60 + 2 * 100 + 20);
+  it('leaves the first two layers alone, then alternates blocks of 90 to 240 seconds and two layers or more, normal first', () => {
+    const t = layers(300, 20, 30);
+    const plan = planAbTest(t);
+    expect(plan.blocks[0]?.firstLayer).toBe(AB_LEAD_LAYERS);
+    expect(plan.quiet.slice(0, AB_LEAD_LAYERS)).toEqual([false, false]);
+    plan.blocks.forEach((b, i) => {
+      expect(b.quiet).toBe(i % 2 === 1);
+      expect(b.lastLayer - b.firstLayer + 1).toBeGreaterThanOrEqual(2);
+      expect(seconds(t, b)).toBeGreaterThanOrEqual(AB_MIN_BLOCK_SECONDS);
+      // A block closes on the first layer that reaches its aim, so it overshoots by less than one layer.
+      expect(seconds(t, b)).toBeLessThan(AB_MAX_BLOCK_SECONDS + (b.quiet ? 30 : 20));
+      const next = plan.blocks[i + 1];
+      if (next) expect(next.firstLayer).toBe(b.lastLayer + 1);
+      for (let k = b.firstLayer; k <= b.lastLayer; k++) expect(plan.quiet[k]).toBe(b.quiet);
+    });
+    expect(plan.blocks[plan.blocks.length - 1]?.lastLayer).toBe(299);
+    expect(plan.blocks.length).toBeGreaterThanOrEqual(16);
+    let total = t.lead + t.tail;
+    plan.quiet.forEach((q, k) => (total += (q ? t.quiet[k] : t.normal[k]) as number));
+    expect(plan.totalSeconds).toBe(total);
   });
 
-  it('adds leftover layers that cannot fill a block to the block before them', () => {
-    const plan = planAbTest(short(9), 90);
-    expect(plan.blocks[plan.blocks.length - 1]).toEqual({ quiet: true, firstLayer: 7, lastLayer: 8 });
-    expect(quietIndices(plan.quiet)).toEqual([4, 7, 8]);
+  it('draws uneven block lengths from a fixed sequence, so the same file always gets the same plan', () => {
+    const t = layers(300, 10, 10);
+    const plan = planAbTest(t);
+    expect(planAbTest(t)).toEqual(plan);
+    const lengths = plan.blocks.slice(0, -1).map((b) => seconds(t, b));
+    expect(Math.max(...lengths) / Math.min(...lengths)).toBeGreaterThan(1.8);
+    expect(new Set(lengths).size).toBeGreaterThan(lengths.length / 2);
   });
 
-  it('makes every block last at least the block length, except a single block that is all there is', () => {
-    const plan = planAbTest(short(40), 250);
-    for (const block of plan.blocks) {
-      const seconds = (block.lastLayer - block.firstLayer + 1) * (block.quiet ? 100 : 60);
-      expect(seconds).toBeGreaterThanOrEqual(250);
-    }
-    expect(plan.blocks.map((b) => b.quiet).slice(0, 4)).toEqual([false, true, false, true]);
-    expect(planAbTest(short(3), 90).blocks).toEqual([{ quiet: false, firstLayer: 2, lastLayer: 2 }]);
+  it('stretches the block lengths when two layers outlast the shortest block, so blocks still differ in length', () => {
+    const t = layers(200, 100, 130);
+    const plan = planAbTest(t);
+    const counts = plan.blocks.map((b) => b.lastLayer - b.firstLayer + 1);
+    expect(Math.min(...counts)).toBeGreaterThanOrEqual(2);
+    expect(new Set(counts).size).toBeGreaterThanOrEqual(3);
+    const lengths = plan.blocks.slice(0, -1).map((b) => seconds(t, b));
+    expect(Math.max(...lengths) / Math.min(...lengths)).toBeGreaterThan(1.8);
+    expect(plan.blocks.length).toBeGreaterThanOrEqual(16);
   });
 
-  it('has no blocks when the print has only the lead-in layers', () => {
-    const plan = planAbTest(short(2), 90);
+  it('adds leftover layers that cannot make a block of their own to the block before them', () => {
+    // After the lead-in, a block of 2 layers of 300 s, then one layer left over.
+    const plan = planAbTest(layers(5, 300, 500));
+    expect(plan.blocks).toEqual([{ quiet: false, firstLayer: 2, lastLayer: 4 }]);
+    expect(plan.quiet).toEqual([false, false, false, false, false]);
+  });
+
+  it('makes a single short block when that is all there is, and none when the print has only the lead-in layers', () => {
+    expect(planAbTest(layers(3, 60, 100)).blocks).toEqual([{ quiet: false, firstLayer: 2, lastLayer: 2 }]);
+    const plan = planAbTest(layers(2, 60, 100));
     expect(plan.blocks).toEqual([]);
     expect(plan.quiet).toEqual([false, false]);
   });

@@ -3,11 +3,14 @@
  * report what it costs. The simulator is passed in so this can be tested without it.
  */
 import { indexGcode, mergeStats, simulate } from '@u1-hush/sim';
-import type { GcodeIndex, MotionStats, Simulation } from '@u1-hush/sim';
+import type { GcodeIndex, MotionStats, PlannedMove, Simulation } from '@u1-hush/sim';
+import { HushError } from './errors.js';
+import { MoveSorter } from './exposure.js';
 import { LEVELS, QUIET_ORDER, isIdentityPolicy, validatePolicy } from './levels.js';
 import { isHushed } from './marker.js';
+import { ProgressClock, retime } from './retime.js';
 import { allLayers, emptyEdits, rewrite } from './rewrite.js';
-import { parseWindows, planAbTest, planAllQuiet, planQuietHours } from './schedule.js';
+import { parseWindows, planAbTest, planAllQuiet, planQuietHours, touchesQuiet } from './schedule.js';
 import type { LayerTimes, QuietPlan, WindowSpan } from './schedule.js';
 import type {
   AbBlock,
@@ -25,20 +28,12 @@ import type {
 } from './types.js';
 import { unhush } from './unhush.js';
 
-/** A file Hush refuses to process. `code` is stable; `message` is a plain sentence for the user. */
-export class HushError extends Error {
-  readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = 'HushError';
-    this.code = code;
-  }
-}
-
 const DEFAULT_DEPS: HushDeps = { indexGcode, simulate, mergeStats };
 
 export const DEFAULT_MARGIN_MINUTES = 10;
-export const DEFAULT_AB_BLOCK_SECONDS = 90;
+
+/** The meter needs four normal and four quiet blocks to call an A/B result with confidence. */
+const AB_ENOUGH_BLOCKS = 8;
 
 /**
  * Filaments whose profiles rely on moving air: they soften at low temperature, so a
@@ -109,9 +104,10 @@ interface Candidate {
  * The built-in Silent level switches the auxiliary fan off "if the filament allows".
  * A custom policy is the user's own decision and is applied as given.
  */
-function builtIn(id: Exclude<keyof typeof LEVELS, 'normal'>, meta: GcodeIndex['meta']): Candidate {
+function builtIn(id: Exclude<keyof typeof LEVELS, 'normal'>, meta: GcodeIndex['meta'], limitAuxFan: boolean): Candidate {
   let policy = LEVELS[id];
   const warnings: HushWarning[] = [];
+  if (!limitAuxFan) return { policy: { ...policy, auxFanMax: null }, warnings };
   if (policy.auxFanMax !== null && policy.auxFanMax < CAUTIOUS_AUX_FAN) {
     const reliant = coolingReliant(meta.filamentTypes);
     const percent = Math.round(CAUTIOUS_AUX_FAN * 100);
@@ -133,16 +129,16 @@ function builtIn(id: Exclude<keyof typeof LEVELS, 'normal'>, meta: GcodeIndex['m
 }
 
 /** Levels the finish-by search may use, the requested one first, then each louder one up to Evening. */
-function candidates(level: HushOptions['level'], meta: GcodeIndex['meta']): Candidate[] {
+function candidates(level: HushOptions['level'], meta: GcodeIndex['meta'], limitAuxFan: boolean): Candidate[] {
   if (typeof level !== 'string') {
     validatePolicy(level);
-    return [{ policy: level, warnings: [] }];
+    return [{ policy: limitAuxFan ? level : { ...level, auxFanMax: null }, warnings: [] }];
   }
   const at = QUIET_ORDER.indexOf(level);
   if (at < 0) {
     throw new RangeError(`"${String(level)}" is not a quiet level. Use "evening", "night", "silent" or a policy object.`);
   }
-  return QUIET_ORDER.slice(at).map((id) => builtIn(id, meta));
+  return QUIET_ORDER.slice(at).map((id) => builtIn(id, meta, limitAuxFan));
 }
 
 /** Seconds of each layer, measured between layer starts so they add up to the simulator's clock. */
@@ -156,14 +152,32 @@ function layerSeconds(sim: Simulation): number[] {
   return out;
 }
 
+/** A rewritten file and what its simulation saw. */
+interface Final {
+  rewrite: RewriteResult;
+  after: Simulation;
+  /** Outer walls protected in this file. */
+  protect: boolean;
+  /** Null for the file as sliced. */
+  sorter: MoveSorter | null;
+  clock: ProgressClock | null;
+}
+
 interface Evaluation {
   candidate: Candidate;
   plan: QuietPlan;
   blocks: Array<{ quiet: boolean; firstLayer: number; lastLayer: number }> | null;
   /** Null when the table already showed the level misses the deadline by a clear margin. */
-  final: { rewrite: RewriteResult; after: Simulation } | null;
+  final: Final | null;
   /** Predicted finish, epoch milliseconds: from the final simulation when there is one. */
   finishAt: number;
+}
+
+/** Calls each of `hooks` with every move. */
+function fanOut(hooks: Array<(move: PlannedMove) => void>): (move: PlannedMove) => void {
+  return (move) => {
+    for (const hook of hooks) hook(move);
+  };
 }
 
 /**
@@ -177,41 +191,53 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
   const startAt = options.startAt ?? Date.now();
   const utcOffsetMinutes = options.utcOffsetMinutes ?? -new Date(startAt).getTimezoneOffset();
   const marginMinutes = options.marginMinutes ?? DEFAULT_MARGIN_MINUTES;
-  const protectSurface = options.protectSurface !== false;
-  const ab = options.abTest ? { blockSeconds: options.abTest.blockSeconds ?? DEFAULT_AB_BLOCK_SECONDS } : null;
+  const ab = options.abTest === true;
+  const limitAuxFan = options.limitAuxFan !== false;
   // An A/B test is a measurement run: quiet hours and the deadline do not apply to it.
   const windows: WindowSpan[] = ab ? [] : parseWindows(options.quietHours ?? []);
   const deadline = ab || options.finishBy === undefined ? null : options.finishBy;
+  // A speed change part-way up is what can show on the surface, so outer walls are kept as
+  // sliced only when some layers are left as sliced; with no change part-way there is
+  // nothing to protect. The A/B test changes level part-way on purpose, but it is a
+  // measurement, and protected walls would blur what it measures.
+  const protectPartial = options.protectSurface ?? (!ab && windows.length > 0);
+  const protectWhole = options.protectSurface ?? false;
 
   if (!Number.isFinite(startAt)) throw new RangeError('startAt must be a time in epoch milliseconds.');
   if (!Number.isFinite(utcOffsetMinutes) || Math.abs(utcOffsetMinutes) > 18 * 60) {
     throw new RangeError('utcOffsetMinutes must be between -1080 and 1080.');
   }
   if (!(marginMinutes >= 0) || !Number.isFinite(marginMinutes)) throw new RangeError('marginMinutes must be 0 or more.');
-  if (ab && !(ab.blockSeconds > 0 && Number.isFinite(ab.blockSeconds))) {
-    throw new RangeError('abTest.blockSeconds must be more than 0.');
-  }
   if (deadline !== null && !Number.isFinite(deadline)) throw new RangeError('finishBy must be a time in epoch milliseconds.');
 
   const original = isHushed(source) ? unhush(source) : source;
   const index = deps.indexGcode(original);
   const warnings: HushWarning[] = [];
 
+  // A file with no printer settings and no layers is not a slicer's output at all; calling it
+  // "sliced for an unnamed printer" would send the owner to the wrong fix.
+  if (index.layers.length === 0 && index.meta.printerModel === null && !index.meta.isU1) {
+    throw new HushError(
+      'not-sliced',
+      'This does not look like a sliced print: it has no printer settings and no layers. Export the plate from your slicer as G-code and try again.',
+    );
+  }
+
   if (!index.meta.isU1) {
     const model = index.meta.printerModel ? `"${index.meta.printerModel}"` : 'an unnamed printer';
     if (!options.force) {
       throw new HushError(
         'not-u1',
-        `This file was sliced for ${model}, not for a Snapmaker U1. Hush relies on the U1's firmware and would be guessing on another printer. Use the force option to process it anyway.`,
+        `This file was sliced for ${model}, not for a Snapmaker U1. Hush relies on the U1's firmware and would be guessing on another printer.`,
       );
     }
     warnings.push({
       code: 'not-u1',
-      message: `This file was sliced for ${model}, not for a Snapmaker U1. It was processed because force is on; the commands Hush adds and the predicted times assume U1 firmware.`,
+      message: `This file was sliced for ${model}, not for a Snapmaker U1. It was processed anyway; the commands Hush adds and the predicted times assume U1 firmware.`,
     });
   }
 
-  const chain = candidates(options.level, index.meta);
+  const chain = candidates(options.level, index.meta, limitAuxFan);
   const search = deadline === null ? chain.slice(0, 1) : chain;
 
   // The simulations are nearly all of the run time, so progress counts them.
@@ -220,11 +246,12 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
   const report = (fraction: number, stage: string): void => {
     options.onProgress?.(fraction < 0 ? 0 : fraction > 1 ? 1 : fraction, stage);
   };
-  const run = (bytes: Uint8Array, stage: string, givenIndex?: GcodeIndex): Simulation => {
+  const run = (bytes: Uint8Array, stage: string, hooks: Array<(move: PlannedMove) => void>, givenIndex?: GcodeIndex): Simulation => {
     const base = runsDone;
     const sim = deps.simulate(bytes, {
       ...(givenIndex ? { index: givenIndex } : {}),
-      onProgress: (f) => report((base + f) / totalRuns, stage),
+      onMove: fanOut(hooks),
+      onProgress: (f) => report((base + f) / Math.max(totalRuns, runsDone + 1), stage),
     });
     runsDone = base + 1;
     report(runsDone / totalRuns, stage);
@@ -232,8 +259,18 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
   };
 
   report(0, 'Reading the file');
-  const before = run(original, 'Simulating the print as sliced', index);
   const layerCount = index.layers.length;
+  // The moves Hush controls, counted in the print as sliced, for each way of protecting outer walls a final file may use.
+  const beforeSorters = new Map<boolean, MoveSorter>();
+  for (const protect of [protectPartial, protectWhole]) {
+    if (!beforeSorters.has(protect)) beforeSorters.set(protect, new MoveSorter(layerCount, protect, null));
+  }
+  const before = run(
+    original,
+    'Simulating the print as sliced',
+    [...beforeSorters.values()].map((sorter) => sorter.onMove),
+    index,
+  );
   if (before.layers.length !== layerCount) {
     throw new Error(`The simulator returned ${before.layers.length} layers for a file with ${layerCount}.`);
   }
@@ -247,7 +284,7 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
 
   const headerNotes: string[] = [];
   if (ab) {
-    headerNotes.push(`mode=ab_test block_s=${ab.blockSeconds}`);
+    headerNotes.push('mode=ab_test');
   } else if (windows.length > 0) {
     const text = (options.quietHours ?? []).map((w) => `${w.start.trim()}-${w.end.trim()}`).join(',');
     headerNotes.push(`mode=quiet_hours windows=${text} margin_min=${marginMinutes}`);
@@ -259,30 +296,43 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
     headerNotes.push(`start=${stampText(startAt, utcOffsetMinutes)} utc_offset_min=${utcOffsetMinutes}`);
   }
   if (deadline !== null) headerNotes.push(`finish_by=${stampText(deadline, utcOffsetMinutes)}`);
-  const rewriteOptions = { protectSurface, headerNotes };
-
   const unchanged = (candidate: Candidate): Evaluation => ({
     candidate,
     plan: { quiet: normalSeconds.map(() => false), totalSeconds: before.total.time },
     blocks: null,
-    final: { rewrite: { output: original, edits: emptyEdits() }, after: before },
+    final: {
+      rewrite: { output: original, edits: emptyEdits(), endQuiet: false },
+      after: before,
+      protect: options.protectSurface ?? false,
+      sorter: null,
+      clock: null,
+    },
     finishAt: startAt + before.total.time * 1000,
   });
+
+  /** Rewrite with `levels` and simulate the result. */
+  const build = (policy: QuietPolicy, levels: ReadonlyArray<QuietPolicy | null>, protect: boolean, stage: string): Final => {
+    const result = rewrite(original, index, levels, { protectSurface: protect, headerNotes });
+    if (result.output === original) return { rewrite: result, after: before, protect, sorter: null, clock: null };
+    const sorter = new MoveSorter(layerCount, protect, policy);
+    const clock = new ProgressClock(result.output);
+    const after = run(result.output, stage, [sorter.onMove, clock.onMove]);
+    if (after.layers.length !== layerCount) {
+      throw new Error(`The rewritten file has ${after.layers.length} layers and the sliced file has ${layerCount}.`);
+    }
+    return { rewrite: result, after, protect, sorter, clock };
+  };
 
   const evaluate = (candidate: Candidate, needFinal: boolean): Evaluation => {
     const { policy } = candidate;
     const label = policy.label;
-    const whole = rewrite(original, index, allLayers(index, policy), rewriteOptions);
-    const wholeSim = whole.output === original ? before : run(whole.output, `Simulating the whole print at ${label}`);
-    if (wholeSim.layers.length !== layerCount) {
-      throw new Error(`The rewritten file has ${wholeSim.layers.length} layers and the sliced file has ${layerCount}.`);
-    }
-    const times: LayerTimes = { lead, normal: normalSeconds, quiet: layerSeconds(wholeSim), tail };
+    const whole = build(policy, allLayers(index, policy), protectPartial, `Simulating the whole print at ${label}`);
+    const times: LayerTimes = { lead, normal: normalSeconds, quiet: layerSeconds(whole.after), tail };
 
     let plan: QuietPlan;
     let blocks: Evaluation['blocks'] = null;
     if (ab) {
-      const abPlan = planAbTest(times, ab.blockSeconds);
+      const abPlan = planAbTest(times);
       plan = abPlan;
       blocks = abPlan.blocks;
     } else if (windows.length === 0) {
@@ -293,8 +343,10 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
 
     const estimate = startAt + plan.totalSeconds * 1000;
     if (plan.quiet.every(Boolean)) {
-      // The whole-file run at this level is the final file, header included.
-      return { candidate, plan, blocks, final: { rewrite: whole, after: wholeSim }, finishAt: startAt + wholeSim.total.time * 1000 };
+      // The whole-file run at this level is the final file, header included, unless a
+      // print that turned out quiet all the way through leaves outer walls unprotected.
+      const final = protectWhole === protectPartial ? whole : build(policy, allLayers(index, policy), protectWhole, `Simulating the whole print at ${label}`);
+      return { candidate, plan, blocks, final, finishAt: startAt + final.after.total.time * 1000 };
     }
     if (!plan.quiet.some(Boolean)) return { ...unchanged(candidate), blocks };
     if (!needFinal && deadline !== null) {
@@ -302,12 +354,8 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
       if (estimate > deadline + slack) return { candidate, plan, blocks, final: null, finishAt: estimate };
     }
     const levels = plan.quiet.map((q) => (q ? policy : null));
-    const mixed = rewrite(original, index, levels, rewriteOptions);
-    const after = run(mixed.output, `Simulating the final file at ${label}`);
-    if (after.layers.length !== layerCount) {
-      throw new Error(`The rewritten file has ${after.layers.length} layers and the sliced file has ${layerCount}.`);
-    }
-    return { candidate, plan, blocks, final: { rewrite: mixed, after }, finishAt: startAt + after.total.time * 1000 };
+    const final = build(policy, levels, protectPartial, `Simulating the final file at ${label}`);
+    return { candidate, plan, blocks, final, finishAt: startAt + final.after.total.time * 1000 };
   };
 
   const first = search[0] as Candidate;
@@ -349,25 +397,65 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
   }
   if (!chosen.final) throw new Error('The finish-by search ended without a final file.');
 
-  const { rewrite: result, after } = chosen.final;
+  const final = chosen.final;
+  const result = final.rewrite;
   const policy = chosen.candidate.policy;
   const quietFlags = chosen.plan.quiet;
   const anyQuiet = quietFlags.some(Boolean);
+  const endQuiet = anyQuiet && result.endQuiet;
   if (anyQuiet) warnings.push(...chosen.candidate.warnings);
 
-  if (ab && chosen.blocks && !chosen.blocks.some((b) => b.quiet)) {
+  let output = result.output;
+  let after = final.after;
+  const edits = { ...result.edits };
+  const afterSeconds = after === before ? normalSeconds : layerSeconds(after);
+  if (anyQuiet && final.clock) {
+    const total = after.total.time;
+    const timed = retime(output, final.clock, final.clock.times(total), total);
+    if (timed.output !== output) {
+      output = timed.output;
+      edits.linesChanged += timed.linesChanged;
+      // Values changed length, so byte offsets moved; line numbers did not.
+      const index2 = deps.indexGcode(output);
+      after = {
+        ...after,
+        index: index2,
+        layers: after.layers.map((layer, i) => {
+          const span = index2.layers[i];
+          return span ? { ...layer, byteStart: span.byteStart, byteEnd: span.byteEnd } : layer;
+        }),
+      };
+    }
+  }
+
+  if (ab && chosen.blocks) {
+    const quietBlocks = chosen.blocks.filter((b) => b.quiet).length;
+    if (quietBlocks === 0) {
+      warnings.push({
+        code: 'ab-test-too-short',
+        message: 'This print is too short for an A/B test: it has no room for a quiet block after the first normal one. Nothing was changed.',
+      });
+    } else if (chosen.blocks.length < AB_ENOUGH_BLOCKS) {
+      warnings.push({
+        code: 'ab-test-few-blocks',
+        message: `This print has room for only ${chosen.blocks.length} blocks of the A/B test. The noise meter needs at least ${AB_ENOUGH_BLOCKS}, half of them quiet, to give a confident answer, so a longer print will give a clearer result.`,
+      });
+    }
+  }
+  if (anyQuiet && windows.length > 0 && lead > 0 && touchesQuiet(startAt, startAt + lead * 1000, windows, utcOffsetMinutes, marginMinutes)) {
+    const minutes = Math.max(1, Math.round(lead / 60));
     warnings.push({
-      code: 'ab-test-too-short',
-      message: `This print is too short for an A/B test with blocks of ${ab.blockSeconds} seconds: it has no room for a quiet block after the first normal one. Nothing was changed.`,
+      code: 'start-not-quiet',
+      message: `The print starts inside the quiet hours, but its first ${minutesText(minutes)} run as sliced: the printer's start-up routine (heating, homing and its checks and calibration) is left exactly as it is. The quiet part begins with the first layer.`,
     });
   }
-  if (anyQuiet && (policy.travelSpeed !== null || policy.printSpeed !== null) && result.edits.feedRatesCapped === 0) {
+  if (anyQuiet && (policy.travelSpeed !== null || policy.printSpeed !== null) && edits.feedRatesCapped === 0) {
     warnings.push({
       code: 'already-slower',
       message: `Every speed cap of ${policy.label} is at or above the speeds this file already uses in the quiet layers, so no feed rate was changed.`,
     });
   }
-  if (anyQuiet && result.edits.fanLinesCapped > 0) {
+  if (anyQuiet && edits.fanLinesCapped > 0) {
     const reliant = coolingReliant(index.meta.filamentTypes);
     if (reliant.length > 0) {
       warnings.push({
@@ -377,12 +465,12 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
     }
   }
 
-  const afterSeconds = after === before ? normalSeconds : layerSeconds(after);
   const layers: LayerPlan[] = [];
   const switches: SwitchPoint[] = [];
   let quietSeconds = 0;
   const quietBefore: MotionStats[] = [];
   const quietAfter: MotionStats[] = [];
+  const quietSlots: number[] = [];
   for (let i = 0; i < layerCount; i++) {
     const layer = after.layers[i] as Simulation['layers'][number];
     const seconds = afterSeconds[i] as number;
@@ -392,6 +480,7 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
       quietSeconds += seconds;
       quietBefore.push((before.layers[i] as Simulation['layers'][number]).stats);
       quietAfter.push(layer.stats);
+      quietSlots.push(i);
     }
     const previous = layers[i - 1];
     if (previous && previous.level !== level) {
@@ -404,6 +493,24 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
         to: level,
       });
     }
+  }
+  if (endQuiet) {
+    const last = layers[layerCount - 1] as LayerPlan;
+    quietSeconds += Math.max(0, after.total.time - last.endTime);
+    quietBefore.push(before.end);
+    quietAfter.push(after.end);
+    quietSlots.push(layerCount);
+  }
+
+  let quietControlled: HushReport['quietControlled'] = null;
+  let aboveCaps: HushReport['aboveCaps'] = [];
+  if (anyQuiet) {
+    const beforeSorter = beforeSorters.get(final.protect) as MoveSorter;
+    quietControlled = {
+      before: deps.mergeStats(beforeSorter.controlledStats(quietSlots)),
+      after: deps.mergeStats(final.sorter ? final.sorter.controlledStats(quietSlots) : []),
+    };
+    aboveCaps = final.sorter ? final.sorter.aboveCaps(quietSlots) : [];
   }
 
   let abBlocks: AbBlock[] | null = null;
@@ -463,9 +570,14 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
     timeAddedPercent: beforeSummary.time > 0 ? ((afterSummary.time - beforeSummary.time) / beforeSummary.time) * 100 : 0,
     quietSeconds,
     quietStretch: quietBefore.length > 0 ? { before: deps.mergeStats(quietBefore), after: deps.mergeStats(quietAfter) } : null,
+    quietControlled,
+    aboveCaps,
+    endQuiet,
+    protectSurface: anyQuiet ? final.protect : (options.protectSurface ?? false),
+    limitAuxFan,
     layers,
     switches,
-    edits: result.edits,
+    edits,
     finishBy,
     warnings,
     startAt,
@@ -473,5 +585,5 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
     abBlocks,
   };
   report(1, 'Done');
-  return { output: result.output, report: hushReport, before, after };
+  return { output, report: hushReport, before, after };
 }

@@ -3,7 +3,7 @@ import { checkInvariants } from '../src/invariants.js';
 import { LEVELS } from '../src/levels.js';
 import { rewrite } from '../src/rewrite.js';
 import type { LayerLevel } from '../src/types.js';
-import { bytes, fixture, layer, only, richFile, text } from './fixtures.js';
+import { END_BLOCK, bytes, fixture, layer, only, richFile, text } from './fixtures.js';
 import type { Fixture, FixtureOptions } from './fixtures.js';
 
 function hushed(file: Fixture, pick: (i: number) => boolean = () => true, policy = LEVELS.night): string {
@@ -62,6 +62,15 @@ describe('checkInvariants accepts what the rewriter writes', () => {
     expect(report.ok).toBe(true);
     expect(report.checked.changedLines).toBe(0);
     expect(report.checked.motionLines).toBeGreaterThan(20);
+  });
+
+  it('a retract that names the current X/Y, which the firmware runs as extrude-only, with the sliced corner speed', () => {
+    const wipe = fixture([
+      layer(0.2, [';TYPE:Inner wall', 'G1 X60 Y60 F6000', 'G1 X100 Y60 E1.5 F6000', ';WIPE_START', 'G1 X100 Y60 E-.0002', 'G1 X98 Y60 E-.2', ';WIPE_END', 'G1 X20 Y20 F30000']),
+    ]);
+    const out = text(rewrite(wipe.bytes, wipe.index, [only({ accel: 2500 })]).output);
+    expect(out).toMatch(/G1 X100 Y60 E-\.0002\r?\nSET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=4 ; hush\+/);
+    expect(checkInvariants(wipe.bytes, bytes(out)).violations).toEqual([]);
   });
 });
 
@@ -149,7 +158,7 @@ describe('checkInvariants catches a broken rewrite', () => {
     expect(codes(file, moved)).toContain('dock-cap-misplaced');
   });
 
-  it('a limit that is still lowered when PRINT_END runs', () => {
+  it('a limit that is still lowered after PRINT_END', () => {
     const at = good.lastIndexOf('SET_MAX_Z_ACCEL A=500 ; hush+\n');
     expect(at).toBeGreaterThan(0);
     const broken = good.slice(0, at) + good.slice(at + 'SET_MAX_Z_ACCEL A=500 ; hush+\n'.length);
@@ -183,10 +192,34 @@ describe('checkInvariants catches a broken rewrite', () => {
     expect(codes(file, swap(good, 'G28\n', 'G28\nSET_MAX_Z_ACCEL A=200 ; hush+\n'))).toContain('changed-outside-layers');
   });
 
-  it('a change after the last layer, which only the layer index can tell', () => {
-    const broken = swap(good, 'M106 P2 S0\nPRINT_END', 'M106 P2 S0\nSET_MAX_Z_ACCEL A=400 ; hush+\nSET_MAX_Z_ACCEL A=500 ; hush+\nPRINT_END');
+  it('a change after a last layer that is not quiet, which only the plan can tell', () => {
+    const half = hushed(file, (i) => i < 2);
+    const broken = swap(half, 'M106 P2 S0\nPRINT_END', 'M106 P2 S0\nSET_MAX_Z_ACCEL A=400 ; hush+\nSET_MAX_Z_ACCEL A=500 ; hush+\nPRINT_END');
     expect(checkInvariants(file.bytes, bytes(broken)).ok).toBe(true);
-    expect(codes(file, broken, true)).toContain('changed-outside-layers');
+    expect(checkInvariants(file.bytes, bytes(broken), { index: file.index }).ok).toBe(true);
+    const report = checkInvariants(file.bytes, bytes(broken), { index: file.index, quietLayers: [true, true, false, false] });
+    expect(report.violations.map((v) => v.code)).toContain('changed-outside-layers');
+  });
+
+  it('an end block changed in a file with no PRINT_END to end the quiet stretch', () => {
+    const plain = richFile({ end: END_BLOCK.filter((l) => l !== 'PRINT_END') });
+    const out = hushed(plain);
+    const broken = swap(out, 'M106 P2 S0\n', 'M106 P2 S0\nSET_MAX_Z_ACCEL A=400 ; hush+\nSET_MAX_Z_ACCEL A=500 ; hush+\n');
+    expect(codes(plain, broken, true)).toContain('changed-outside-layers');
+  });
+
+  it('a dock cap in the end block that is not right before PRINT_END', () => {
+    const broken = swap(good, 'SET_VELOCITY_LIMIT VELOCITY=200 ; hush+\nPRINT_END', 'PRINT_END');
+    expect(codes(file, swap(broken, 'M106 S0\n', 'SET_VELOCITY_LIMIT VELOCITY=200 ; hush+\nM106 S0\n'))).toContain('dock-cap-misplaced');
+  });
+
+  it('a wipe whose corner speed was not lowered along with the acceleration', () => {
+    const wipe = fixture([
+      layer(0.2, [';TYPE:Inner wall', 'G1 X60 Y60 F6000', 'G1 X100 Y60 E1.5 F6000', ';WIPE_START', 'G1 X98 Y60 E-.2', ';WIPE_END', 'G1 X20 Y20 F30000']),
+    ]);
+    const out = text(rewrite(wipe.bytes, wipe.index, [only({ accel: 2500 })]).output);
+    expect(checkInvariants(wipe.bytes, bytes(out)).violations).toEqual([]);
+    expect(codes(wipe, swap(out, 'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=4 ; hush+\n', ''))).toContain('corner-faster');
   });
 
   describe('against the plan', () => {
@@ -231,8 +264,29 @@ describe('checkInvariants catches a broken rewrite', () => {
     });
   });
 
-  it('a change at or after PRINT_END', () => {
-    expect(codes(file, swap(good, 'PRINT_END\n', 'PRINT_END\nSET_MAX_Z_ACCEL A=200 ; hush+\n'))).toContain('changed-after-print-end');
+  it('a change after the lines that put the limits back after PRINT_END', () => {
+    expect(codes(file, swap(good, '; EXECUTABLE_BLOCK_END\n', '; EXECUTABLE_BLOCK_END\nSET_MAX_Z_ACCEL A=200 ; hush+\n'))).toContain('changed-after-print-end');
+    expect(codes(file, swap(good, '\nPRINT_END\n', '\nPRINT_END ; hush X=1\n'))).toContain('changed-after-print-end');
+  });
+
+  it('a progress line given a value that is not a progress reading, or changed without a record', () => {
+    const progress = fixture([layer(0.2, ['M73 P10 R5', 'G1 X60 Y60 F30000'])]);
+    const out = text(rewrite(progress.bytes, progress.index, [LEVELS.night]).output);
+    expect(checkInvariants(progress.bytes, bytes(swap(out, 'M73 P10 R5', 'M73 P15 R9 ; hush P=10 R=5'))).violations).toEqual([]);
+    expect(codes(progress, swap(out, 'M73 P10 R5', 'M73 P150 R9 ; hush P=10 R=5'))).toContain('value-invalid');
+    expect(codes(progress, swap(out, 'M73 P10 R5', 'M73 P15 R9'))).toContain('unmarked-change');
+    expect(codes(progress, swap(out, 'M73 P10 R5', 'M73 P15 R9 ; hush P=11 R=5'))).toContain('record-wrong');
+  });
+
+  it('an estimate comment changed when the header does not keep its sliced value', () => {
+    const estimate = '; estimated printing time (normal mode) = 18m 31s';
+    const timed = fixture([layer(0.2, ['G1 X60 Y60 F30000'])], { end: [...END_BLOCK, estimate] });
+    const out = text(rewrite(timed.bytes, timed.index, [LEVELS.night]).output);
+    expect(out).toContain('; hush: sliced_print_time=18m 31s\n');
+    const changed = swap(out, estimate, '; estimated printing time (normal mode) = 25m 2s');
+    expect(checkInvariants(timed.bytes, bytes(changed)).violations).toEqual([]);
+    expect(codes(timed, swap(changed, '; hush: sliced_print_time=18m 31s\n', ''))).toContain('field-changed');
+    expect(codes(timed, swap(out, estimate, '; estimated printing time (normal mode) = soon'))).toContain('field-changed');
   });
 
   it('a changed temperature, tool or comment', () => {

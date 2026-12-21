@@ -97,8 +97,8 @@ describe('feed rates', () => {
     const { edits } = rewrite(file.bytes, file.index, [caps]);
     expect(edits.feedRatesCapped).toBe(2);
     expect(edits.linesChanged).toBe(3);
-    // The one added line re-states F30000 where the quiet stretch ends.
-    expect(edits.linesInserted).toBe(1);
+    // Nothing is added: the end block stays quiet, and PRINT_END sets its own feed rate.
+    expect(edits.linesInserted).toBe(0);
   });
 });
 
@@ -153,12 +153,13 @@ describe('boundaries between sliced and quiet layers', () => {
     expect(out).toContain(`${middle.join('\n')}\n`);
   });
 
-  it('copies everything before the first layer and after the last one through byte for byte', () => {
-    const file = fixture([layer(0.2, ['G1 X60 Y60 F30000', 'M106 P2 S200'])]);
-    const out = text(rewrite(file.bytes, file.index, [night]).output);
-    const withoutHeader = out.split('\n').filter((l) => !l.startsWith('; hush:')).join('\n');
+  it('copies everything before the first layer through byte for byte, and the end block after a sliced last layer', () => {
+    const file = fixture([layer(0.2, ['G1 X60 Y60 F30000', 'M106 P2 S200']), layer(0.4, ['G1 X90 Y90'])]);
+    const result = rewrite(file.bytes, file.index, [night, null]);
+    const withoutHeader = text(result.output).split('\n').filter((l) => !l.startsWith('; hush:')).join('\n');
     expect(withoutHeader.startsWith(`${START_BLOCK.join('\n')}\n`)).toBe(true);
     expect(withoutHeader.endsWith(`${END_BLOCK.join('\n')}\n`)).toBe(true);
+    expect(result.endQuiet).toBe(false);
   });
 
   it('returns the source itself when no layer is quiet', () => {
@@ -237,11 +238,14 @@ describe('acceleration', () => {
     ]);
     const result = rewrite(file.bytes, file.index, [caps]);
     // Straight after the macro, not merely before the next XY move: the Z move in between runs under it too.
-    expect(after(body(result.output), 'SM_PRINT_PREEXTRUDE_FILAMENT INDEX=1', 5)).toEqual([
+    // The Z move also gets a lower corner speed for itself (see "corner speed on moves the firmware holds to their own limit").
+    expect(after(body(result.output), 'SM_PRINT_PREEXTRUDE_FILAMENT INDEX=1', 7)).toEqual([
       'SM_PRINT_PREEXTRUDE_FILAMENT INDEX=1',
       'SET_VELOCITY_LIMIT ACCEL=2500 ; hush+',
       '; CP TOOLCHANGE END',
+      'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=4 ; hush+',
       'G1 Z.6 F1200',
+      'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=8 ; hush+',
       'G1 X90 Y90 F6000',
     ]);
     // The slicer's line and the re-statement both count as acceleration lowered.
@@ -294,18 +298,19 @@ describe('Z limits and corner speed', () => {
     expect(out.slice((starts[1] as number) - 3, starts[1])).toEqual(set);
     expect(out.slice((starts[3] as number) - 3, starts[3])).toEqual(stock);
     expect(out.slice((starts[4] as number) - 3, starts[4])).toEqual(set);
-    const end = out.indexOf(';TYPE:Custom', starts[4]);
-    expect(out.slice(end - 3, end)).toEqual(stock);
+    // The last layer is quiet, so the end block is too, up to PRINT_END.
+    const end = out.indexOf('PRINT_END', starts[4]);
+    expect(out.slice(end + 1, end + 4)).toEqual(stock);
     // Nothing is repeated between two quiet layers that follow each other.
     expect(out.filter((l) => l.endsWith('; hush+'))).toHaveLength(12);
   });
 
-  it('restores them before PRINT_END when the last layer runs up to it', () => {
+  it('restores them straight after PRINT_END when the last layer runs up to it', () => {
     const file = fixture(five, { lastLayerToEnd: true });
     const out = body(rewrite(file.bytes, file.index, five.map(() => caps)).output);
     const end = out.indexOf('PRINT_END');
-    expect(out.slice(end - 3, end)).toEqual(stock);
-    expect(out.slice(end + 1).join('\n')).not.toContain('hush');
+    expect(out.slice(end + 1, end + 4)).toEqual(stock);
+    expect(out.slice(end + 4).join('\n')).not.toContain('hush');
   });
 
   it('restores to what the file itself last set, not blindly to stock', () => {
@@ -420,6 +425,79 @@ describe('surface protection', () => {
   });
 });
 
+describe('end of the print', () => {
+  const two = [layer(0.2, ['G1 X60 Y60 F30000']), layer(0.4, ['G1 X90 Y90 F30000'])];
+
+  it('runs the end block under the last layer\'s policy, caps the park speed right before PRINT_END and puts every limit back straight after it', () => {
+    const file = fixture(two);
+    const result = rewrite(file.bytes, file.index, [night, night]);
+    const out = body(result.output);
+    const end = out.indexOf('PRINT_END');
+    expect(out.slice(end - 3, end + 7)).toEqual([
+      'M106 S0',
+      'M106 P2 S0',
+      'SET_VELOCITY_LIMIT VELOCITY=200 ; hush+',
+      'PRINT_END',
+      'SET_VELOCITY_LIMIT VELOCITY=500 ; hush+',
+      'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=8 ; hush+',
+      'SET_MAX_Z_ACCEL A=500 ; hush+',
+      'SET_MAX_Z_VELOCITY V=30 ; hush+',
+      'SET_VELOCITY_LIMIT ACCEL=10000 ; hush+',
+      '; EXECUTABLE_BLOCK_END',
+    ]);
+    expect(result.endQuiet).toBe(true);
+  });
+
+  it('leaves the end block as sliced when the last layer is not quiet', () => {
+    const file = fixture(two);
+    const result = rewrite(file.bytes, file.index, [night, null]);
+    expect(text(result.output).endsWith(`${END_BLOCK.join('\n')}\n`)).toBe(true);
+    expect(result.endQuiet).toBe(false);
+  });
+
+  it('leaves the end block as sliced when nothing says where its motion stops', () => {
+    const end = END_BLOCK.filter((l) => l !== 'PRINT_END');
+    const file = fixture(two, { end });
+    const result = rewrite(file.bytes, file.index, [night, night]);
+    expect(text(result.output).endsWith(`${end.join('\n')}\n`)).toBe(true);
+    expect(result.endQuiet).toBe(false);
+  });
+});
+
+describe('corner speed on moves the firmware holds to their own limit', () => {
+  it('lowers the corner speed for a wipe when the acceleration is lowered, and puts it back for the next travel', () => {
+    const file = fixture([
+      layer(0.2, [';TYPE:Inner wall', 'G1 X60 Y60 F6000', 'G1 X100 Y60 E1.5 F6000', ';WIPE_START', 'G1 X98 Y60 E-.2', ';WIPE_END', 'G1 X20 Y20 F30000']),
+    ]);
+    const out = quiet(file, only({ accel: 2500 }));
+    // 8 x sqrt(2500 / 10000): a wipe keeps max_extrude_only_accel, so scv^2 / max_accel may not grow.
+    expect(after(out, ';WIPE_START', 5)).toEqual([
+      ';WIPE_START',
+      'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=4 ; hush+',
+      'G1 X98 Y60 E-.2',
+      ';WIPE_END',
+      'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=8 ; hush+',
+    ]);
+  });
+
+  it('leaves the corner speed alone on a move with Z when Z acceleration is lowered as far as XY', () => {
+    const file = fixture([layer(0.2, ['G1 X60 Y60 F6000', 'G1 X90 Y90 Z.6 F30000', 'G1 X20 Y20 F30000'])]);
+    const out = quiet(file, only({ accel: 5000, zAccel: 250 }));
+    expect(out.join('\n')).not.toContain('SQUARE_CORNER_VELOCITY');
+  });
+
+  it('lowers it on a move with Z when XY acceleration is lowered further than Z', () => {
+    const file = fixture([layer(0.2, ['G1 X60 Y60 F6000', 'G1 X90 Y90 Z.6 F30000', 'G1 X20 Y20 F30000'])]);
+    const out = quiet(file, only({ accel: 5000, zAccel: 300 }));
+    // 8 x sqrt(5000 x 500 / (10000 x 300)) = 7.302, rounded down.
+    expect(after(out, 'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=7.302 ; hush+', 3)).toEqual([
+      'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=7.302 ; hush+',
+      'G1 X90 Y90 Z.6 F30000',
+      'SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=8 ; hush+',
+    ]);
+  });
+});
+
 describe('header block', () => {
   it('is written straight after "; HEADER_BLOCK_END" and names the version, the caps and the plan', () => {
     const file = fixture([layer(0.2, ['G1 X60 Y60 F30000']), layer(0.4, ['G1 X90 Y90']), layer(0.6, ['G1 X20 Y20'])]);
@@ -427,7 +505,7 @@ describe('header block', () => {
     const out = lines(output);
     const at = out.indexOf('; HEADER_BLOCK_END');
     expect(out.slice(at + 1, at + 8)).toEqual([
-      '; hush: version=0.1.0 format=1',
+      '; hush: version=0.1.0 format=2',
       '; hush: each changed line ends with its sliced values after "; hush", each added line ends with "; hush+"',
       '; hush: policy id=night travel=200 print=140 accel=2500 corner=6 z_accel=200 z_velocity=15 dock=200 aux_fan=0.5 part_fan=sliced',
       '; hush: protect_surface=1',
@@ -445,7 +523,7 @@ describe('header block', () => {
     const start = ['M83', 'G28', 'G1 X30 Y30 F30000'];
     const file = fixture([layer(0.2, ['G1 X60 Y60 F30000'])], { start });
     const out = lines(rewrite(file.bytes, file.index, [night]).output);
-    expect(out[0]).toBe('; hush: version=0.1.0 format=1');
+    expect(out[0]).toBe('; hush: version=0.1.0 format=2');
   });
 });
 
@@ -459,7 +537,7 @@ describe('line endings', () => {
     const file = fixture(body3, { eol: '\r\n' });
     const out = text(rewrite(file.bytes, file.index, [night, null]).output);
     expect(out).toContain('; hush+\r\n');
-    expect(out).toContain('; hush: version=0.1.0 format=1\r\n');
+    expect(out).toContain('; hush: version=0.1.0 format=2\r\n');
     expect(out.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
   });
 

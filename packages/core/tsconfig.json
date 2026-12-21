@@ -2,6 +2,9 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
+    // The A/B tests check plans with @u1-hush/acoustics, whose source is type-checked through
+    // the import and includes the browser recorder. Nothing in this package calls a browser API.
+    "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"],
     "types": ["node"]
   },
   "include": ["src", "test"]

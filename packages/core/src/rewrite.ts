@@ -15,6 +15,14 @@
  * the sample files 15 to 45 % of all travel distance sits inside outer-wall sections, so
  * exempting it would leave most of the noise in.
  *
+ * The end of the print. `PRINT_END` (lava/fluidd.cfg) retracts, lifts Z at F2000, parks the
+ * toolhead with the dock routine and moves to the front corner. When the last layer is quiet,
+ * the lines up to `PRINT_END` stay under its policy and the dock speed cap is set in front of
+ * it, so the lift and the park are quiet too. The sliced limits are put back on the lines
+ * straight after `PRINT_END`: its last motion is done by then, the macro ends an SD print
+ * nowhere, and Snapmaker's own end G-code relies on the lines after it (`TIMELAPSE_STOP`).
+ * The macro switches both fans off and sets its own feed rate, so neither is re-stated.
+ *
  * Wipes. A move with X/Y and a negative E is a wipe: the slicer spreads part of the
  * retraction along a short path (always between `;WIPE_START` and `;WIPE_END` in Orca
  * output). On such a move `F` also sets how fast the filament is pulled back, so its
@@ -30,6 +38,7 @@
 import type { GcodeIndex } from '@u1-hush/sim';
 import {
   AX_F,
+  AX_Z,
   ByteWriter,
   K_G28,
   K_G90,
@@ -57,6 +66,7 @@ import {
   MV_PRINT,
   MV_TRAVEL,
   MV_WIPE,
+  MV_Z,
   Modal,
   S_A,
   S_A2D,
@@ -70,8 +80,10 @@ import {
   asciiText,
   fmt,
 } from './gline.js';
+import { HushError } from './errors.js';
 import { STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
 import { CHANGE_MARK, HEADER_PREFIX, HUSH_FORMAT, HUSH_VERSION, INSERT_SUFFIX, findHeaderSlot, hasHushMarks } from './marker.js';
+import { estimateHeaderLines, readEstimates } from './retime.js';
 import type { EditCounts, LayerLevel, QuietPolicy, RewriteOptions, RewriteResult } from './types.js';
 
 function samePolicy(a: QuietPolicy | null, b: QuietPolicy | null): boolean {
@@ -129,7 +141,7 @@ function cleanNote(text: string): string {
   return text.replace(/[\r\n]+/g, ' ').replace(/[^\x20-\x7e]/g, '?').trim();
 }
 
-function headerLines(levels: ReadonlyArray<QuietPolicy | null>, protect: boolean, notes: string[]): string[] {
+function headerLines(levels: ReadonlyArray<QuietPolicy | null>, protect: boolean, notes: string[], estimates: string[]): string[] {
   const lines: string[] = [];
   lines.push(`version=${HUSH_VERSION} format=${HUSH_FORMAT}`);
   lines.push('each changed line ends with its sliced values after "; hush", each added line ends with "; hush+"');
@@ -149,6 +161,7 @@ function headerLines(levels: ReadonlyArray<QuietPolicy | null>, protect: boolean
     const text = cleanNote(note);
     if (text) lines.push(text);
   }
+  lines.push(...estimates);
   return lines;
 }
 
@@ -192,12 +205,12 @@ export function rewrite(
     }
     levels.push(policy);
   }
-  if (!anyQuiet) return { output: source, edits };
+  if (!anyQuiet) return { output: source, edits, endQuiet: false };
 
   const slot = findHeaderSlot(source);
   // Marks without a header count too: a second set of marks on top could not be undone.
   if (slot.hushed || hasHushMarks(source)) {
-    throw new Error('This file already carries Hush marks. Restore it with unhush() before rewriting it again.');
+    throw new HushError('already-hushed', 'This file already carries Hush marks. Restore it to the sliced file before rewriting it again.');
   }
 
   // Byte ranges and their policy, in file order. Gaps between layers are left as sliced.
@@ -220,8 +233,11 @@ export function rewrite(
     segPolicy.push(levels[i] ?? null);
     prevEnd = end;
   }
+  // The end block keeps the last layer's policy when it hands over to PRINT_END; without
+  // that macro nothing says where its motion stops, so it is left as sliced.
+  const lastPolicy = levels[levels.length - 1] ?? null;
   segStart.push(prevEnd);
-  segPolicy.push(null);
+  segPolicy.push(lastPolicy && hasPrintEnd(source, prevEnd) ? lastPolicy : null);
   const segCount = segStart.length;
 
   // Line ending of inserted lines: whatever the file uses.
@@ -328,10 +344,12 @@ export function rewrite(
   let outZVel = srcZVel;
   let outAux = NaN;
   let outPart = NaN;
+  let outVel = srcVel;
 
   let segIdx = 0;
   let segEnd = segCount > 1 ? (segStart[1] as number) : n + 1;
   let ended = false;
+  let endQuiet = false;
 
   const lineEndAt = (from: number): number => {
     const nl = source.indexOf(LF, from);
@@ -415,10 +433,50 @@ export function rewrite(
     }
   };
 
+  /** Corner speed of the current stretch: the policy's, never above the sliced one. */
+  const cornerBase = (): number => {
+    const p = cur;
+    return p && p.squareCornerVelocity !== null && p.squareCornerVelocity < srcScv ? p.squareCornerVelocity : srcScv;
+  };
+
+  /**
+   * Make the corner speed right for the move at `pos`. The firmware takes a corner at a speed
+   * that grows with square_corner_velocity^2 x the move's acceleration / max_accel
+   * (klippy/toolhead.py Move.calc_junction). A wipe's acceleration is held to
+   * max_extrude_only_accel and a move with Z to max_z_accel, not to max_accel; when Hush
+   * lowers max_accel further than those limits, the ratio grows and the corner would be
+   * taken faster than sliced. The bound below keeps it at or under the sliced speed whatever
+   * the move's own limit is: for a wipe, scv^2 / max_accel no higher than sliced; for a move
+   * with Z, the same with the Z acceleration it may be held to.
+   */
+  const wantCorner = (pos: number, mk: number, hasZ: boolean): void => {
+    let t = cornerBase();
+    const lowered = outAccel === outAccel && outAccel < srcHi ? outAccel : 0;
+    if (lowered > 0 && (mk === MV_WIPE || hasZ)) {
+      let bound = mk === MV_WIPE ? srcScv * Math.sqrt(lowered / srcHi) : Infinity;
+      if (hasZ) {
+        const z = srcScv * Math.sqrt((lowered * srcZAccel) / (srcHi * outZAccel));
+        if (z < bound) bound = z;
+      }
+      // Rounded down, so the written value never exceeds the bound.
+      bound = Math.floor(bound * 1000 + 1e-9) / 1000;
+      if (bound < t) t = bound;
+    }
+    if (outScv !== t) {
+      insert(pos, `SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=${fmt(t)}`);
+      outScv = t;
+    }
+  };
+
   /** Limits that stay set until changed: set them for the current stretch, or put them back. */
   const syncLimits = (pos: number): void => {
+    // The dock cap is only ever set around a tool change or PRINT_END; first thing after, it goes.
+    if (outVel !== srcVel) {
+      insert(pos, `SET_VELOCITY_LIMIT VELOCITY=${fmt(srcVel)}`);
+      outVel = srcVel;
+    }
     const p = cur;
-    let t = p && p.squareCornerVelocity !== null && p.squareCornerVelocity < srcScv ? p.squareCornerVelocity : srcScv;
+    let t = cornerBase();
     if (outScv !== t) {
       insert(pos, `SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=${fmt(t)}`);
       outScv = t;
@@ -474,7 +532,9 @@ export function rewrite(
     }
   };
 
-  const header = headerLines(levels, protect, options.headerNotes ?? []);
+  // Kept from the start, so the estimate comments can be brought up to date after the
+  // rewritten file has been simulated (retime.ts) without adding lines then.
+  const header = headerLines(levels, protect, options.headerNotes ?? [], estimateHeaderLines(readEstimates(source)));
   let headerDone = false;
   const writeHeader = (pos: number): void => {
     for (const line of header) writeLine(pos, `${HEADER_PREFIX} ${line}`);
@@ -483,6 +543,8 @@ export function rewrite(
 
   // Lines to add straight after the current one.
   const after: string[] = [];
+  // Set on a quiet PRINT_END: the sliced limits go back in straight after its line.
+  let leaveAfter = false;
 
   let pos = 0;
   while (pos < n) {
@@ -533,6 +595,7 @@ export function rewrite(
         }
         const guarded = protect && modal.outerWall && mk === MV_PRINT;
         if (accelCap > 0 && (mk === MV_PRINT || mk === MV_WIPE || mk === MV_TRAVEL)) wantAccel(pos, guarded);
+        if (mk === MV_PRINT || mk === MV_WIPE || mk === MV_TRAVEL || mk === MV_Z) wantCorner(pos, mk, (P.axes & AX_Z) !== 0);
         const cap = mk === MV_TRAVEL ? travelCap : mk === MV_PRINT && !guarded ? printCap : 0;
         const want = cap > 0 && srcF > cap ? cap : srcF;
         if (hasF) {
@@ -566,7 +629,10 @@ export function rewrite(
           srcHi = accel;
         }
         if (scv === scv) srcScv = scv;
-        if (vel === vel) srcVel = vel;
+        if (vel === vel) {
+          srcVel = vel;
+          outVel = vel;
+        }
         if (!cur) {
           if (accel === accel) outAccel = NaN;
           if (scv === scv) outScv = scv;
@@ -734,9 +800,24 @@ export function rewrite(
       }
 
       case K_PRINT_END: {
-        // PRINT_END parks with its own Z move and nothing after it resets the limits,
-        // so they must be stock again before it runs, wherever the index put the last layer's end.
-        if (cur) enter(null, pos);
+        if (cur) {
+          if (accelCap > 0) wantAccel(pos, false);
+          // Last, so nothing sits between the cap and the macro whose park moves it is for.
+          if (dockCap > 0 && dockCap < srcVel) {
+            insert(pos, `SET_VELOCITY_LIMIT VELOCITY=${fmt(dockCap)}`);
+            outVel = dockCap;
+          }
+          endQuiet = true;
+          leaveAfter = true;
+        }
+        // lava/fluidd.cfg PRINT_END: `G0 ... F2000` / `G0 X5 Y5 F3000` leave their own feed rate,
+        // `M107` and `M107 P2 S0` switch both fans off.
+        srcF = NaN;
+        outF = NaN;
+        srcAux = 0;
+        outAux = 0;
+        srcPart = 0;
+        outPart = 0;
         ended = true;
         break;
       }
@@ -760,13 +841,32 @@ export function rewrite(
       for (const command of after) insert(next, command);
       after.length = 0;
     }
+    if (leaveAfter) {
+      leaveAfter = false;
+      enter(null, next);
+    }
     pos = next;
   }
 
   if (!headerDone) writeHeader(n);
   if (cur) enter(null, n);
   flushTo(n);
-  return { output: out.finish(), edits };
+  return { output: out.finish(), edits, endQuiet };
+}
+
+/** True when a `PRINT_END` line sits at or after byte `from`. */
+function hasPrintEnd(source: Uint8Array, from: number): boolean {
+  const n = source.length;
+  const P = new LineParser();
+  let pos = from;
+  while (pos < n) {
+    const nl = source.indexOf(LF, pos);
+    let le = nl < 0 ? n : nl;
+    if (le > pos && source[le - 1] === CR) le--;
+    if (P.parse(source, pos, le) === K_PRINT_END) return true;
+    pos = nl < 0 ? n : nl + 1;
+  }
+  return false;
 }
 
 /** A layer plan that is quiet everywhere: the whole-print case and the per-level timing table. */

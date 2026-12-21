@@ -6,10 +6,21 @@ import type { GcodeIndex, MotionStats, SimOptions, Simulation } from '@u1-hush/s
 
 export type LevelId = 'normal' | 'evening' | 'night' | 'silent';
 
+/**
+ * Why Hush refused a file (`HushError.code`):
+ *  - 'not-u1': sliced for another printer, and `force` is off
+ *  - 'not-sliced': a 3MF project with no sliced G-code in it, or a file that is not a slicer's output
+ *  - 'edited-after-hush': a file Hush wrote was edited since, so it cannot be restored exactly
+ *  - 'already-hushed': `rewrite` was given a file that still carries Hush marks
+ */
+export type HushErrorCode = 'not-u1' | 'not-sliced' | 'edited-after-hush' | 'already-hushed';
+
 /** A set of caps. `null` means "leave as sliced". */
 export interface QuietPolicy {
   id: string;
   label: string;
+  /** One plain sentence on what the level does, for people choosing one. Set on every built-in level. */
+  description?: string;
   /** mm/s cap on non-extruding XY moves. */
   travelSpeed: number | null;
   /** mm/s cap on extruding moves. */
@@ -50,17 +61,29 @@ export interface HushOptions {
   finishBy?: number;
   /** Minutes of safety applied on both sides of each quiet window. Default 10. */
   marginMinutes?: number;
-  /** Leave outer walls exactly as sliced. Default true. */
+  /**
+   * Leave outer-wall extrusion at its sliced speed and acceleration. Default: true when the
+   * plan leaves some layers as sliced (quiet hours), false when every layer is quiet and for
+   * an A/B test. A speed change part-way up is what can show on the surface; with no change
+   * part-way there is nothing to protect.
+   */
   protectSurface?: boolean;
+  /**
+   * Apply the level's ceiling on the auxiliary fan (`M106 P2`). Default true. With false the
+   * auxiliary fan runs as sliced at every level; a custom policy's `auxFanMax` is ignored too.
+   */
+  limitAuxFan?: boolean;
   /** Process a file whose printer_model is not a Snapmaker U1. Default false. */
   force?: boolean;
   /**
    * A/B test: ignore quiet hours and finish-by, and alternate normal and quiet blocks so the
    * difference can be measured with a phone during one ordinary print. The first two layers
    * print as sliced, then blocks alternate starting with a normal one. Blocks switch at layer
-   * boundaries and each lasts at least `blockSeconds` of predicted time (default 90).
+   * boundaries and their lengths follow a fixed uneven sequence of 90 to 240 seconds (longer in
+   * proportion where two layers take more than 90 seconds), so the meter can tell the blocks
+   * apart by their pattern.
    */
-  abTest?: { blockSeconds?: number };
+  abTest?: boolean;
   onProgress?: (fraction: number, stage: string) => void;
 }
 
@@ -123,6 +146,8 @@ export interface RewriteOptions {
 export interface RewriteResult {
   output: Uint8Array;
   edits: EditCounts;
+  /** True when `PRINT_END` runs under the last layer's policy, with the sliced limits put back after it. */
+  endQuiet: boolean;
 }
 
 /** What `readHushHeader` finds in a file Hush has already processed. */
@@ -180,6 +205,22 @@ export interface HushWarning {
   message: string;
 }
 
+/** Why a move in a quiet stretch stayed above a cap. */
+export type AboveCapReason = 'protected-surface' | 'tool-change' | 'print-end-park' | 'first-use-wipe' | 'other';
+
+/** Moves in the quiet stretches that stayed above a cap of the policy, for one reason. */
+export interface AboveCapGroup {
+  reason: AboveCapReason;
+  /** One plain sentence a printer owner understands. */
+  note: string;
+  moves: number;
+  seconds: number;
+  /** mm/s */
+  peakVelocity: number;
+  /** mm/s^2 */
+  peakAccel: number;
+}
+
 /** One block of an A/B test, in print order. */
 export interface AbBlock {
   index: number;
@@ -202,8 +243,18 @@ export interface HushReport {
   timeAddedPercent: number;
   /** Predicted seconds printed in a quiet level. */
   quietSeconds: number;
-  /** Stats of the quiet stretches only, before and after, for a like-for-like comparison. */
+  /** Stats of the quiet stretches only (the end block included when it is quiet), before and after, for a like-for-like comparison. */
   quietStretch: { before: MotionStats; after: MotionStats } | null;
+  /** Peaks over the quiet stretches (end block included when quiet), counting only moves Hush controls. null when nothing is quiet. */
+  quietControlled: { before: MotionStats; after: MotionStats } | null;
+  /** Moves in quiet stretches that stayed above a cap, grouped by why. */
+  aboveCaps: AboveCapGroup[];
+  /** True when the end of the print (the slicer's end code and `PRINT_END`) runs under the quiet policy. */
+  endQuiet: boolean;
+  /** Outer walls kept at their sliced speed and acceleration: the value actually used. */
+  protectSurface: boolean;
+  /** The level's auxiliary fan ceiling applied: the value actually used. */
+  limitAuxFan: boolean;
   layers: LayerPlan[];
   switches: SwitchPoint[];
   edits: EditCounts;
