@@ -19,8 +19,8 @@
 
 .hero {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
   gap: clamp(24px, 5vw, 56px);
   padding: clamp(8px, 3vw, 32px) 0;
 }
@@ -706,4 +706,185 @@
 
 h2 .tag {
   margin-left: 6px;
+}
+
+/* ---------- Replay and test print ---------- */
+
+.sample-replay {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: clamp(14px, 3vw, 20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.sample-replay figcaption {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+/* Holds the space of the player while the clip loads, so the page does not jump. */
+.sample-replay__wait {
+  min-height: 380px;
+}
+
+.replay__layer {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.replay__layer input {
+  flex: 1;
+  min-width: 0;
+  accent-color: var(--accent);
+}
+
+.measure-call {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: clamp(18px, 3vw, 28px);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.measure-call > div {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.measure-call p {
+  color: var(--text-2);
+}
+
+.measure-call .button {
+  flex: none;
+}
+
+.test-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.choice-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.choice-cards legend {
+  margin-bottom: 10px;
+  font-weight: 600;
+}
+
+.choice-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.choice-card__body span {
+  color: var(--text-2);
+}
+
+.choice-card__body:hover {
+  background: var(--hover-wash);
+}
+
+.choice-card input:checked + .choice-card__body {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.choice-card input:focus-visible + .choice-card__body {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.test-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  counter-reset: test-step;
+  list-style: none;
+}
+
+.test-steps > li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 48px;
+  counter-increment: test-step;
+}
+
+.test-steps > li::before {
+  content: counter(test-step);
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  font-weight: 600;
+}
+
+.test-steps h2 {
+  font-size: 1.25rem;
+  line-height: 32px;
+}
+
+.test-steps__meter {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.test-steps__meter > div:first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (max-width: 860px) {
+  .measure-call {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 560px) {
+  .choice-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .test-steps__meter {
+    flex-direction: column;
+  }
+
+  .sample-replay__wait {
+    min-height: 340px;
+  }
 }

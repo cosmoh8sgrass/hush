@@ -7,11 +7,13 @@ import { HomePage } from './pages/Home';
 import { HowPage } from './pages/How';
 import { MeterPage } from './pages/Meter';
 import { PrinterPage } from './pages/Printer';
+import { TestPage } from './pages/Test';
 import { ToolPage } from './pages/Tool';
 
 const TITLES: Record<string, string> = {
   [PATHS.home]: 'Hush: night mode for the Snapmaker U1',
   [PATHS.quiet]: 'Quiet a file · Hush',
+  [PATHS.test]: 'Test print · Hush',
   [PATHS.meter]: 'Noise meter · Hush',
   [PATHS.printer]: 'On the printer · Hush',
   [PATHS.how]: 'How it works · Hush',
@@ -58,6 +60,7 @@ export function App() {
             <ToolPage active={route.path === PATHS.quiet} />
           </div>
         ) : null}
+        {route.path === PATHS.test ? <TestPage /> : null}
         {route.path === PATHS.meter ? <MeterPage route={route} /> : null}
         {route.path === PATHS.printer ? <PrinterPage /> : null}
         {route.path === PATHS.how ? <HowPage /> : null}

@@ -1,6 +1,7 @@
 import { encodePlan } from '@u1-hush/acoustics';
 import { hush, HushError, LEVELS, openPrintFile, planTimeline, savePrintFile } from '@u1-hush/core';
 import type { HushOptions, HushResult } from '@u1-hush/core';
+import { traceLayer } from '@u1-hush/sim';
 import { quietFileName } from '../lib/format';
 import type { TransferredBytes, WorkerRequest, WorkerResponse } from './protocol';
 import type { EngineOptions, PlateOutcome } from './types';
@@ -87,11 +88,16 @@ async function run(file: File, plates: string[] | 'all', options: EngineOptions)
   );
 }
 
-async function plateGcode(file: Blob, fileName: string, plateName: string): Promise<void> {
+async function readPlate(file: Blob, fileName: string, plateName: string): Promise<Uint8Array> {
   const printFile = openPrintFile(await readFile(file), fileName);
-  const plate = printFile.plates.find((p) => p.name === plateName);
+  // Bare G-code has one plate, named after the file, and the quiet file has another name than the sliced one.
+  const plate = printFile.kind === 'gcode' ? printFile.plates[0] : printFile.plates.find((p) => p.name === plateName);
   if (!plate) throw new Error(`${fileName} has no plate named "${plateName}".`);
-  const bytes = transferable(plate.gcode);
+  return plate.gcode;
+}
+
+async function plateGcode(file: Blob, fileName: string, plateName: string): Promise<void> {
+  const bytes = transferable(await readPlate(file, fileName, plateName));
   post({ type: 'plate', ...bytes }, [bytes.buffer]);
 }
 
@@ -108,6 +114,12 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         return run(request.file, request.plates, request.options);
       case 'plate':
         return plateGcode(request.file, request.fileName, request.plate);
+      case 'trace': {
+        const before = traceLayer(await readPlate(request.sliced, request.slicedName, request.plate), request.layer);
+        const after = traceLayer(await readPlate(request.quiet, request.quietName, request.plate), request.layer);
+        post({ type: 'traced', pair: { before, after } }, [before.moves.buffer, after.moves.buffer]);
+        return;
+      }
     }
   };
   job().catch((error: unknown) =>

@@ -1,5 +1,6 @@
 import type { HushErrorCode, HushOptions, HushReport, LevelId, QuietPolicy } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
+import type { TracePair } from '../player/clip';
 
 export type QuietLevelId = Exclude<LevelId, 'normal'>;
 export type { HushErrorCode };
@@ -63,6 +64,8 @@ export interface Engine {
   loadLevels(): Promise<LevelTable>;
   inspect(file: File, signal?: AbortSignal): Promise<FileInfo>;
   run(file: File, request: RunRequest, hooks?: RunHooks): Promise<HushRun>;
+  /** One layer (0-based) of one plate, planned as sliced and as Hush rewrote it. */
+  trace(sliced: Blob, slicedName: string, run: HushRun, plate: string, layer: number, signal?: AbortSignal): Promise<TracePair>;
   /** The G-code of one plate of a print file, as a plain `.gcode` body. */
   plateGcode(file: Blob, fileName: string, plate: string, signal?: AbortSignal): Promise<Blob>;
 }

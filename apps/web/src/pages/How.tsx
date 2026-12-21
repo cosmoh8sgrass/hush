@@ -274,9 +274,8 @@ function WhyQuieter() {
         <div>
           <dt>How to check it</dt>
           <dd>
-            Turn on A/B test mode when you <a href={`#${PATHS.quiet}`}>quiet a file</a>: one ordinary print alternates
-            normal and quiet blocks. The <a href={`#${PATHS.meter}`}>noise meter</a> on a phone 1 m away reports quiet
-            minus normal, or says it cannot tell. If the whine is a motor tone, a spectrum app will also show its pitch
+            Print the <a href={`#${PATHS.test}`}>ready-made test</a>: it alternates normal and quiet blocks, and the{' '}
+            <a href={`#${PATHS.meter}`}>noise meter</a> on a phone 1 m away reports quiet minus normal with its margin. If the whine is a motor tone, a spectrum app will also show its pitch
             drop in the quiet blocks, in step with the travel speed.
           </dd>
         </div>

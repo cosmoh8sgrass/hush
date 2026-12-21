@@ -40,6 +40,9 @@ export class Move {
   cruiseT = 0;
   decelT = 0;
   // Bookkeeping for the caller; the planner never reads these.
+  startX = 0;
+  startY = 0;
+  startZ = 0;
   owner = 0;
   kind = 0;
   origin = 0;
@@ -211,6 +214,9 @@ export class Toolhead {
     move.deltaV2 = 2.0 * moveD * move.accel;
     move.maxSmoothedV2 = 0;
     move.smoothDeltaV2 = 2.0 * moveD * this.maxAccelToDecel;
+    move.startX = pos[0] as number;
+    move.startY = pos[1] as number;
+    move.startZ = pos[2] as number;
     move.owner = this.owner;
     move.kind = this.kind;
     move.origin = this.origin;

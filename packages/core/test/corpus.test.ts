@@ -282,8 +282,16 @@ describe('corpus', () => {
             const fewBlocks = ab.report.warnings.some((w) => w.code === 'ab-test-few-blocks');
             expect(fewBlocks, `${level}: ${blocks.length} blocks`).toBe(blocks.length < 8 && blocks.some((b) => b.quiet));
             // The meter needs four pairs. A print of 15 minutes and 40 layers has to give them; a flat one with few, long layers cannot.
+            const evenShare = (wanted: boolean): number => {
+              const of = blocks.filter((b) => b.quiet === wanted).flatMap((b) => Array.from({ length: b.lastLayer - b.firstLayer + 1 }, (_, i) => b.firstLayer + i));
+              return of.filter((layer) => layer % 2 === 0).length / of.length;
+            };
             const minutes = ab.report.layers.slice(2).reduce((sum, l) => sum + l.endTime - l.startTime, 0) / 60;
-            if (minutes >= 15 && ab.report.layers.length >= 40) expect(blocks.length, `${level}: ${minutes.toFixed(0)} min`).toBeGreaterThanOrEqual(8);
+            if (minutes >= 15 && ab.report.layers.length >= 40) {
+              expect(blocks.length, `${level}: ${minutes.toFixed(0)} min`).toBeGreaterThanOrEqual(8);
+              // Infill turns from layer to layer, which alone changes the sound, so neither kind of block may favour one direction.
+              expect(Math.abs(evenShare(true) - evenShare(false)), `${level}: odd and even layers`).toBeLessThan(0.2);
+            }
           }
         },
         LONG,

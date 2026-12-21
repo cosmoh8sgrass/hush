@@ -1,6 +1,6 @@
 {
   "name": "@u1-hush/sim",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Motion and time simulator for Snapmaker U1 G-code, matched to the firmware's planner",
   "license": "GPL-3.0-or-later",
   "type": "module",

@@ -12,6 +12,7 @@ export interface Route {
 export const PATHS = {
   home: '/',
   quiet: '/quiet',
+  test: '/test',
   meter: '/meter',
   printer: '/printer',
   how: '/how',

@@ -7,6 +7,7 @@ body:
     attributes:
       value: |
         Thank you for measuring. Every result goes into the project's public dataset, and the levels are tuned from them.
+        "No clear difference" is a result too: please post it.
         Paste the text from **Copy result** on the meter page. It contains a code starting with `hr1~` that holds the figures; no audio is in it.
   - type: textarea
     id: result

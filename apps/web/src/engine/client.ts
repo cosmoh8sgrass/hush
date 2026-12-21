@@ -119,6 +119,14 @@ export const workerEngine: Engine = {
     );
   },
 
+  trace(sliced, slicedName, run, plate, layer, signal) {
+    return ask(
+      { type: 'trace', sliced, slicedName, quiet: run.output, quietName: run.fileName, plate, layer },
+      (m) => (m.type === 'traced' ? m.pair : undefined),
+      signal,
+    );
+  },
+
   plateGcode(file: Blob, fileName: string, plate: string, signal?: AbortSignal): Promise<Blob> {
     return ask<Blob>(
       { type: 'plate', file, fileName, plate },

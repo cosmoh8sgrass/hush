@@ -186,7 +186,7 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   if (args.flags.has('ab')) {
     for (const outcome of outcomes) {
       if (!outcome.changed) continue;
-      lines.push(`Measure it with a phone${outcomes.length > 1 ? ` (${outcome.name})` : ''}: open this link, or scan the code, and start the meter when the print starts.`);
+      lines.push(`Measure it with a phone${outcomes.length > 1 ? ` (${outcome.name})` : ''}: open this link, or scan the code, start the meter, then start the print, and tap once when the first layer starts.`);
       lines.push(outcome.meterLink);
       // Colour codes in a pipe or a log file are noise, and nobody scans a log.
       if (process.stdout.isTTY === true) {

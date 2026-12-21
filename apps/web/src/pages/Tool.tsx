@@ -29,7 +29,7 @@ type Picked =
 type Job =
   | { status: 'idle' }
   | { status: 'running'; fraction: number; stage: string }
-  | { status: 'done'; run: HushRun; submitted: Submitted; sourceName: string }
+  | { status: 'done'; run: HushRun; submitted: Submitted; sourceName: string; source: File }
   | { status: 'failed'; message: string; code: HushErrorCode | null }
   | { status: 'cancelled' };
 
@@ -219,7 +219,7 @@ export function ToolPage({ active }: { active: boolean }) {
       (run) => {
         if (controller.signal.aborted) return;
         cancelAnimationFrame(frame);
-        setJob({ status: 'done', run, submitted: built.submitted, sourceName: file.name });
+        setJob({ status: 'done', run, submitted: built.submitted, sourceName: file.name, source: file });
       },
       (error: unknown) => {
         cancelAnimationFrame(frame);
@@ -415,6 +415,7 @@ export function ToolPage({ active }: { active: boolean }) {
               run={job.run}
               submitted={job.submitted}
               sourceName={job.sourceName}
+              source={job.source}
               stale={job.submitted.signature !== formSignature(form)}
             />
           </>

@@ -288,6 +288,8 @@ export interface PlannedMove {
   startTime: number;
   /** Length in mm: the XYZ distance, or the filament length of an extrude-only move. */
   distance: number;
+  /** Where the head is when the move starts: X, Y, Z in mm. */
+  from: [number, number, number];
   /** Displacement on X, Y, Z and E, in mm. */
   delta: [number, number, number, number];
   /** Speeds along the move at its start, cruise and end, mm/s. */

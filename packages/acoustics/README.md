@@ -15,6 +15,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [What the numbers mean](#what-the-numbers-mean)
 - [The A/B analysis](#the-ab-analysis)
 - [How to read a result](#how-to-read-a-result)
+- [One tap](#one-tap)
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
 - [Privacy](#privacy)
@@ -24,7 +25,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 
 ## How the measurement works
 
-Hush makes one print file in which blocks of layers alternate between normal and quiet settings. The phone records the whole print from one fixed spot. Afterwards the level trace is lined up with the plan, and the normal blocks are compared with the quiet blocks next to them.
+Hush makes one print file in which blocks of layers alternate between normal and quiet settings. The phone records the whole print from one fixed spot. The owner taps when the first layer starts, so the meter knows when each block printed, and the normal blocks are compared with the quiet blocks next to them.
 
 Interleaving is the point. Normal and quiet blocks are minutes apart, in the same room, on the same phone, at the same distance, with the same microphone gain. Whatever the phone gets wrong, it gets wrong the same way in both, so it cancels in the difference. Two separate recordings on two evenings do not have that property (`compareTwoRecordings` exists for them, and never gives full confidence without a background level).
 
@@ -45,12 +46,15 @@ session.on('spectrum', ({ bandsDb, tone }) => drawBars(bandsDb)); // every secon
 session.on('warning', ({ message }) => show(message));
 const info = await session.start(); // info.agcActive: false | true | 'unknown'
 await session.requestWakeLock(); // phones stop the microphone when the screen locks
+// … the owner taps when the first layer starts, and may tap again later:
+const marks = [{ planSeconds: plan.firstLayerSeconds!, recordingSeconds: session.elapsedSeconds }];
 // … with the printer idle, before the print starts:
 session.setBackgroundFromLast(10);
 // … when the print is done:
 const recording = await session.stop();
 
 // 3. Analyse.
+recording.sync = marks;
 const result = analyzeAB(recording, plan);
 const { headline, lines, verdictLevel } = summarise(result);
 // "Quiet blocks were 6.0 dB(A) lower (95 % interval 5.9 to 6.0, 11 block pairs)"
@@ -102,7 +106,9 @@ For scale, IEC 61672 class 1 allows ±1.0 dB at 4 kHz and +2.0/−3.0 dB at 10 k
 
 1. **Reduce to one-second levels** (energy average of the fast frames).
 2. **Set aside noise that is not the printer.** A second is discarded when it is more than `max(10 dB, 5 robust σ)` above the running median of the surrounding 61 s (shorter for plans with short blocks), together with its neighbours. A door, a voice or a dropped tool goes; a 6 dB block step never comes close. The rule does not look at the plan, so it cannot favour either condition. Its cost: a real printer event louder than 10 dB above its surroundings for a second or more is also left out of the level (short thumps are counted as impulses instead and stay in). The number of seconds discarded is reported.
-3. **Align.** The printer does not start when the recording starts, and it does not run exactly at the planned pace. The model is `t = offset + stretch · p` (recording time `t`, plan time `p`), stretch from 0.9 to 1.15 by default. For a candidate alignment each block gets a mean level, leaving out a guard interval (default 8 s) after and before each switch, and each neighbouring normal/quiet pair gives a difference *d*. The score is `mean(d)·√n / √(var(d) + (2 dB)²)`, scaled by the share of the plan's pairs that the recording covers. A coarse grid (step one guard interval) finds the region; a fine stage with a 2 s guard and sub-frame block edges settles in the middle of the plateau where every switch sits inside the guard. Two details that matter and are easy to get wrong:
+3. **Place the plan.** With `trace.sync`, the moments the owner marked, the time of every block is known: straight lines between the marks, their average pace beyond them, and the plan's own pace when there is one. Steps 4 and 5 are then skipped, because nothing was searched for. Marks that imply a pace outside the stretch range are refused (`marks-disagree`), and one mark with more than half an hour of print after it is a reservation (`single-mark`).
+
+   Without marks, the plan is lined up by the sound. The printer does not start when the recording starts, and it does not run exactly at the planned pace. The model is `t = offset + stretch · p` (recording time `t`, plan time `p`), stretch from 0.9 to 1.15 by default. For a candidate alignment each block gets a mean level, leaving out a guard interval (default 8 s) after and before each switch, and each neighbouring normal/quiet pair gives a difference *d*. The score is `mean(d)·√n / √(var(d) + (2 dB)²)`, scaled by the share of the plan's pairs that the recording covers. A coarse grid (step one guard interval) finds the region; a fine stage with a 2 s guard and sub-frame block edges settles in the middle of the plateau where every switch sits inside the guard. Two details that matter and are easy to get wrong:
    - the fine stage scores a fixed set of blocks, so the fit is not rewarded for sliding a block that the recording cut short into view;
    - the outer quarter of the first and last block is left out of the search, because what comes before and after the print (usually a silent printer) would otherwise reward a fit that lets its last quiet block run on into the silence.
 4. **Check that the fit means something.** The fitted pattern is subtracted from the trace and the whole search is run again on what is left. That second score is what this recording produces with no pattern in it: its own drift, its own noise, its own silent edges. The fit must score at least **twice** that (and the residual is never taken as less than 1) or the result is "no measurable difference". This is the step that stops the method from always finding something: a search over thousands of alignments will find a 1 dB "pattern" in pure noise.
@@ -121,26 +127,46 @@ Also reported: Leq, L10/L50/L90 and their differences per condition; impulses pe
 | `weak` | A difference was measured, with at least one reservation. The reasons are listed in plain words. |
 | `invalid` | No usable measurement: the recording is too short, or the plan could not be found in it. |
 
-Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-audible`, `marginal-fit` (the fit only just passed), `order-unconfirmed`, `quiet-louder`, `near-background` (quiet blocks under 3 dB above the room), `clipping`, `agc-on`, `agc-suspected`, `many-outliers`.
+Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-audible`, `marginal-fit` (the fit only just passed), `order-unconfirmed`, `quiet-louder`, `near-background` (quiet blocks under 3 dB above the room), `clipping`, `agc-on`, `agc-suspected`, `many-outliers`, `marks-disagree`, `single-mark`.
 
 Flags (`result.flags`): `aligned`, `enoughBlocks`, `aboveBackground` (`true`, `false` or `'unknown'`), `clipping`, `orderConfirmed`, `agcSuspected`, `quietLouder`.
 
 `summarise` also splits `lines` into `notes` (what was measured) and `cautions` (why the result is weaker than a solid one).
 
-**When a page may show a figure.** `judge(result, traces)` applies a stricter rule than the verdict levels, for a page that shows one number an owner will repeat. These reasons withhold the figure altogether: `too-short`, `not-aligned`, `few-blocks`, `order-unconfirmed`, `marginal-fit`, `clipping`, `agc-on`, `agc-suspected`, `setup-differs`, and `gaps` (more than a tenth of a recording without audio). The result is `{ trust: 'solid' | 'reserved' | 'none', figure, blockers }`, with the figure stated as quiet minus normal (negative when quiet mode was quieter). A step of about 1 dB is always `marginal-fit` on a 22-block plan, so the meter page says "cannot tell" for it rather than showing a number.
+**When a page may show a figure.** `judge(result, traces)` applies a stricter rule than the verdict levels, for a page that shows one number an owner will repeat. These reasons withhold the figure altogether: `too-short`, `not-aligned`, `few-blocks`, `order-unconfirmed`, `marginal-fit`, `marks-disagree`, `clipping`, `agc-on`, `agc-suspected`, `setup-differs`, and `gaps` (more than a tenth of a recording without audio). The result is `{ trust: 'solid' | 'reserved' | 'none', figure, blockers }`, with the figure stated as quiet minus normal (negative when quiet mode was quieter). A step of about 1 dB is always `marginal-fit` on a 22-block plan, so without a tap the meter page says "cannot tell" for it rather than showing a number. With a tap, an interval that includes zero is shown and called "no clear difference".
 
 **Sharing a result.** There is no server. `shareResult` collects what is worth keeping (trust, reasons, difference and interval, block counts, levels, thumps per minute, duration, missing and clipped seconds, background, alignment, capture settings, platform, plan size, per-band difference, Hush version) and `encodeResult` packs it into a code of about 110 characters, `hr1~…`, made only of letters, digits, `-` and `_`, ending in a CRC-16. `decodeResult` finds the code in any pasted text, such as a whole forum post, and refuses a code that lost or changed a character. A result from a simulated recording keeps `capture.source: 'not-microphone'`.
 
 Things worth knowing when reading the headline:
 
-- **"No measurable difference" has two causes that the sound alone cannot tell apart:** quiet mode did nothing audible at the phone, or the recording is not of this plan. The text says so.
+- **Without a tap, "no measurable difference" has two causes that the sound alone cannot tell apart:** quiet mode did nothing audible at the phone, or the recording is not of this plan. The text says so.
 - **The interval is about this print on this phone in this spot.** It covers block-to-block variation. It does not cover a different model, a different room or a different microphone position.
 - **Near the background, the figure understates the printer.** If the quiet blocks are close to the room noise, the room fills in what the printer stopped making. The corrected figure is shown only when the quiet blocks clear the background by 3 dB.
 - **Loudness.** "10 dB is about half as loud" is a rule of thumb for mid-level, mid-frequency sound. The summary uses it, labelled as such, and only when the whole interval is above 1 dB.
 
+## One tap
+
+Why the meter asks for a tap. `bun packages/core/scripts/ab-study.ts` puts the real A/B plans of the three sample prints at Night through the real analysis and publication rule, 200 simulated recordings per row, with sound that is harder than the table in the next section: every layer has its own level (1.5 dB standard deviation), noise wanders by 2 dB inside a layer, heating takes 0.6 to 1.5 times the prediction, and taps are up to 6 s late.
+
+| Print | Owner did | True difference | A figure is shown | Mean error | 95 % interval holds the truth | Says "quieter" |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| One colour, 18 min of printing, 11 blocks | nothing | 3 dB | 3 % | 1.00 dB | 80 % | 3 % |
+| | tapped the first layer | 3 dB | 99 % | 0.55 dB | 96 % | 86 % |
+| | tapped the first layer | none | 99 % | 0.54 dB | 97 % | 1 % |
+| Two materials, 18 blocks | nothing | 3 dB | 5 % | 0.55 dB | 100 % | 5 % |
+| | tapped the first layer | 3 dB | 100 % | 0.53 dB | 92 % | 99 % |
+| | tapped the first layer | none | 100 % | 0.50 dB | 92 % | 3 % |
+| Four colours, 19 blocks | nothing | 3 dB | 2 % | 0.72 dB | 67 % | 2 % |
+| | tapped the first layer | 3 dB | 97 % | 0.52 dB | 94 % | 95 % |
+| | tapped the first layer | none | 100 % | 0.44 dB | 97 % | 1 % |
+| Four colours, pace up to 3 % off | tapped the first layer | 3 dB | 87 % | 1.09 dB | 62 % | 65 % |
+| | tapped a late layer too | 3 dB | 100 % | 0.47 dB | 97 % | 100 % |
+
+A pace that is off makes blocks blend and the figure too small, never too large on average; that is what the second tap is for. The noise figures in this study are assumptions, not measurements of a U1.
+
 ## Measured accuracy
 
-From `bun scripts/accuracy.ts`: synthetic traces built from a plan with a known difference, random offset (−60 to 240 s) and stretch (0.92 to 1.12). Plans have 22 blocks of 90 to 240 s (about an hour) unless stated. "Realistic" noise is 2 dB of frame noise correlated over 5 s, plus a 1 dB random level offset per block, plus 3 dB per hour of drift.
+This section is about finding the plan by sound alone, without a tap. From `bun scripts/accuracy.ts`: synthetic traces built from a plan with a known difference, random offset (−60 to 240 s) and stretch (0.92 to 1.12). Plans have 22 blocks of 90 to 240 s (about an hour) unless stated. "Realistic" noise is 2 dB of frame noise correlated over 5 s, plus a 1 dB random level offset per block, plus 3 dB per hour of drift.
 
 | Case | Runs | Reported a difference | High confidence | Offset error rms / worst | Timing error at mid-print, rms | Difference error rms / worst | Interval held the truth |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -203,11 +229,11 @@ So gain control makes the method under-report or give up; on this model it never
 
 **Clipping.** Samples at or above 0.99 of full scale are counted. More than 1 % of clipped seconds lowers confidence, because clipping flattens the loud condition and shrinks the difference.
 
-**One offset and one stretch.** The alignment assumes the print ran at a steady pace. A pause (filament change, door opened, a long purge) shifts everything after it; the fit then covers one side of the pause, the other side shows as smeared blocks, and confidence drops or alignment fails. A gap in capture (phone locked, tab suspended) is handled: the trace stays on the wall clock and the missing time is left out.
+**One offset and one stretch.** Without marks, the alignment assumes the print ran at a steady pace. A pause (filament change, door opened, a long purge) shifts everything after it; the fit then covers one side of the pause, the other side shows as smeared blocks, and confidence drops or alignment fails. A gap in capture (phone locked, tab suspended) is handled: the trace stays on the wall clock and the missing time is left out.
 
-**The plan must have uneven blocks.** If all blocks are about the same length, the recording fits nearly as well shifted by one block with normal and quiet swapped, and the analysis cannot tell which blocks were the quiet ones from the sound. A spread of 90 to 150 s is not enough; 90 to 240 s is. `planAmbiguity(plan)` rates a plan before it is printed; `regular: true` means change it. Starting the meter before the print begins also removes the doubt, because the first block is then unmistakable.
+**Without a tap, the plan must have uneven blocks.** If all blocks are about the same length, the recording fits nearly as well shifted by one block with normal and quiet swapped, and the analysis cannot tell which blocks were the quiet ones from the sound. A spread of 90 to 150 s is not enough; 90 to 240 s is. `planAmbiguity(plan)` rates a plan before it is printed; `regular: true` means change it. Starting the meter before the print begins also removes the doubt, because the first block is then unmistakable.
 
-**What changes with the block may not be only the quiet settings.** If each block is one layer, alternate layers differ in infill direction, and that alone changes the sound. Blocks should span several layers, and block boundaries should not line up with a layer pattern of period two.
+**What changes with the block may not be only the quiet settings.** If each block is one layer, alternate layers differ in infill direction, and that alone changes the sound. Block boundaries must not line up with a layer pattern of period two: Hush's plans mix blocks of one, two and three layers when layers are long, and a test holds the share of odd and even layers equal in both conditions.
 
 **Low-frequency resolution.** At 48 kHz an 8192-point FFT has 5.9 Hz bins. The 50 Hz band is about 11.5 Hz wide, two bins, so levels in the lowest bands scatter more than the rest, especially in per-second spectra. Phones hear little there anyway.
 
@@ -250,13 +276,13 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 
 ## Meter page end-to-end check
 
-`scripts/meter-e2e.ts` builds the web app, writes two sound files from a 12-block plan (quiet blocks exactly 5 dB below normal, and no difference at all), plays each into its own headless Chrome as the microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), taps through the meter page at 360 px wide and checks what it reports: the 5 dB within 0.5 dB, "cannot tell" for the file without a difference, a copied result code that reads back to the shown figure, and a downloaded file that opens again to the same result. It also opens the labelled sample in dark and light. Screenshots stay in `<folder>/shots`.
+`scripts/meter-e2e.ts` builds the web app, writes two sound files from a 12-block plan (quiet blocks exactly 5 dB below normal, and no difference at all), plays each into its own headless Chrome as the microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), taps through the meter page at 360 px wide and checks what it reports: the 5 dB within 0.5 dB, "no clear difference" for the file without one, both timed by two taps, a copied result code that reads back to the shown figure, and a downloaded file that opens again to the same result. It also opens the labelled sample in dark and light. Screenshots stay in `<folder>/shots`.
 
 ```sh
 pnpm --filter @u1-hush/acoustics e2e:meter -- --out <folder>    # about six minutes; needs Chrome
 ```
 
-The plan's blocks are 8 to 22 s so that a run takes minutes. `abOptionsForPlan(plan)` scales the guard and the minimum block length to such short blocks; for Hush's real A/B plans (blocks of 90 s or more) it returns the defaults. What this run cannot show is listed under [Tests](#tests).
+The plan's blocks are 8 to 22 s so that a run takes minutes. `abOptionsForPlan(plan)` scales the guard and the minimum block length to such short blocks; for Hush's real A/B plans (blocks of 50 s or more) it returns the defaults. What this run cannot show is listed under [Tests](#tests).
 
 ## Tests
 

@@ -376,6 +376,7 @@ class Simulator {
         origin: ORIGINS[move.origin] as MoveOrigin,
         startTime: this.clock,
         distance: move.moveD,
+        from: [move.startX, move.startY, move.startZ],
         delta: [move.axesD0, move.axesD1, move.axesD2, move.axesD3],
         startV: move.startV,
         cruiseV: move.cruiseV,

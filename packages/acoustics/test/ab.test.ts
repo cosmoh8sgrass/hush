@@ -490,6 +490,10 @@ describe("analyzeAB with the owner's marks", () => {
     const two = analyzeAB({ ...t, sync: [{ planSeconds: late, recordingSeconds: at(late) }, { planSeconds: 420, recordingSeconds: at(420) }] }, long);
     expect(one.difference!.meanDb).toBeLessThan(5);
     expect(two.difference!.meanDb).toBeCloseTo(6, 0);
+    // An hour on one tap is said to be uncertain; the second tap, or a short print, is not.
+    expect(one.reasons).toContain('single-mark');
+    expect(two.reasons).not.toContain('single-mark');
+    expect(analyzeAB({ ...heard(6, 1), sync: [firstLayer] }, short).reasons).not.toContain('single-mark');
     expect(two.alignment).toMatchObject({ timing: 'marks', search: null });
     expect(two.alignment!.stretch).toBeCloseTo(pace, 2);
   });

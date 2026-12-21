@@ -2,6 +2,7 @@
  * The only door to the engine. The UI calls these functions and never imports
  * `@u1-hush/core` itself; everything that reads a print file runs in a Web Worker.
  */
+import type { TracePair } from '../player/clip';
 import { workerEngine } from './client';
 import type { Engine, FileInfo, HushRun, LevelTable, RunHooks, RunRequest } from './types';
 
@@ -46,6 +47,11 @@ export async function inspectFile(file: File, signal?: AbortSignal): Promise<Fil
 /** Quiet a file. Resolves with the quiet file and its report; rejects with `CancelledError` when aborted. */
 export async function runHush(file: File, request: RunRequest, hooks?: RunHooks): Promise<HushRun> {
   return (await getEngine()).run(file, request, hooks);
+}
+
+/** One layer of a result, planned as sliced and as Hush rewrote it, for the replay. */
+export async function traceRun(sliced: Blob, slicedName: string, run: HushRun, plate: string, layer: number, signal?: AbortSignal): Promise<TracePair> {
+  return (await getEngine()).trace(sliced, slicedName, run, plate, layer, signal);
 }
 
 /** One plate of a quiet file as plain G-code, which is the form the printer lists and prints. */

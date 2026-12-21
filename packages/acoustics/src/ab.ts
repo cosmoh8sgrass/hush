@@ -69,6 +69,12 @@ const ORDER_MARGIN = 0.7;
  * direction then, instead of a coin toss. Either way the order is flagged as unconfirmed.
  */
 const SWAP_MARGIN = 1.1;
+/**
+ * With one mark, this much of the plan may follow it before the result says so. A pace 1 % off
+ * then shifts the last block by 18 s, past the guard. Hush's prediction is far closer than that
+ * for motion, but not for the heating waits of tool changes.
+ */
+const SINGLE_MARK_SECONDS = 1800;
 /** More than this fraction of a condition's frames discarded as outliers is reported. */
 const MANY_OUTLIERS_FRACTION = 0.1;
 /** More than this fraction of analysed seconds holding clipped samples sets the clipping flag. */
@@ -129,7 +135,9 @@ export type ABReason =
   /** The block pattern only just stands out from the rest of the recording. */
   | 'marginal-fit'
   /** The moments the owner marked are not in the order, or not at the pace, the plan allows. */
-  | 'marks-disagree';
+  | 'marks-disagree'
+  /** One mark, and a long print after it: a pace a little off the plan's adds up to blocks heard in the wrong place. */
+  | 'single-mark';
 
 export interface ABFlags {
   /** The plan's block pattern was found in the recording. */
@@ -446,7 +454,7 @@ const SHORT_BLOCK_SECONDS = 6 * DEFAULT_GUARD_SECONDS;
 const MIN_SCALED_GUARD_SECONDS = 1.5;
 
 /**
- * Settings for a plan. Hush's A/B prints use blocks of 90 s or more and get
+ * Settings for a plan. Hush's A/B prints use blocks of 50 s or more and get
  * the defaults. A plan with shorter blocks (a demo, the end-to-end test of
  * the meter page) would lose most of every block to the 8 s guards and the
  * 20 s minimum, so both are scaled to its shortest block instead.
@@ -672,6 +680,8 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   else if (!(magnitudeLow >= AUDIBLE_DIFFERENCE_DB)) reasons.push('below-audible');
   if (!orderConfirmed) reasons.push('order-unconfirmed');
   if (alignment.search && alignment.search.ratio < MARGINAL_FIT_RATIO) reasons.push('marginal-fit');
+  const marks = trace.sync ?? [];
+  if (marks.length === 1 && plan.totalSeconds - marks[0]!.planSeconds > SINGLE_MARK_SECONDS) reasons.push('single-mark');
   if (aboveBackground === false) reasons.push('near-background');
   if (clipping) reasons.push('clipping');
   if (agcActive === true) reasons.push('agc-on');

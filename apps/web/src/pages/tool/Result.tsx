@@ -33,17 +33,20 @@ import {
 import { meterLink } from '../../lib/route';
 import { LOCAL_MODE } from '../../printer/local';
 import { SendToPrinter } from '../../printer/SendToPrinter';
+import { LayerReplay } from '../../player/LayerReplay';
 import type { Submitted } from './form';
 
 interface ResultProps {
   run: HushRun;
   submitted: Submitted;
   sourceName: string;
+  /** The file this result was made from, for the replay. */
+  source: Blob;
   /** True when the form no longer matches the options this result was made with. */
   stale: boolean;
 }
 
-export function Result({ run, submitted, sourceName, stale }: ResultProps) {
+export function Result({ run, submitted, sourceName, source, stale }: ResultProps) {
   const [plateIndex, setPlateIndex] = useState(0);
   const [printOpen, setPrintOpen] = useState(false);
   const outcome = run.plates[Math.min(plateIndex, run.plates.length - 1)];
@@ -160,7 +163,13 @@ export function Result({ run, submitted, sourceName, stale }: ResultProps) {
 
       <Tiles outcome={outcome} sample={run.sample} />
 
+      {report.abBlocks !== null && changed ? <MeterHandOff outcome={outcome} sample={run.sample} /> : null}
+
       {changed ? <NotChanged outcome={outcome} /> : null}
+
+      {changed && !run.sample ? (
+        <LayerReplay key={outcome.name} source={source} sourceName={sourceName} run={run} outcome={outcome} level={level} swatch={swatch} />
+      ) : null}
 
       {report.finishBy ? (
         <Notice
@@ -190,8 +199,6 @@ export function Result({ run, submitted, sourceName, stale }: ResultProps) {
           <Warnings outcome={outcome} />
         </section>
       </div>
-
-      {report.abBlocks !== null && changed ? <MeterHandOff outcome={outcome} sample={run.sample} /> : null}
 
       {outcome.slicerEstimateSec !== null && !run.sample ? (
         <p className="muted small">
@@ -517,11 +524,11 @@ function MeterHandOff({ outcome, sample }: { outcome: PlateOutcome; sample: bool
         <h3 id="handoff-title">Measure this print with a phone</h3>
         <ol className="print-steps">
           <li>
-            <strong>Print the quiet file.</strong> A short test print is best: this file switches mode on purpose.
-          </li>
-          <li>
             <strong>Open this link on your phone.</strong> Scanning the code is the quick way. It opens the noise meter
             with this print's schedule, so the meter knows which blocks are quiet and which are normal.
+          </li>
+          <li>
+            <strong>Print the quiet file, and tap once</strong> on the phone when the nozzle starts the first layer.
           </li>
           <li>
             <strong>Leave the phone about 1 m from the printer</strong> until the print ends, and keep the room as it

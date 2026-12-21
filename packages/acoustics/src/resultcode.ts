@@ -183,6 +183,7 @@ const REASON_BITS: readonly SharedReason[] = [
   'setup-differs',
   'gaps',
   'marks-disagree',
+  'single-mark',
 ];
 const TRUSTS: readonly Trust[] = ['none', 'reserved', 'solid'];
 const STATUSES: readonly SharedResult['status'][] = ['ok', 'not-aligned', 'too-short'];

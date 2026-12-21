@@ -1,4 +1,4 @@
-import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_MIN_BLOCK_SECONDS } from '@u1-hush/core';
+import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS } from '@u1-hush/core';
 import { useId } from 'react';
 import { Notice } from '../../components/Notice';
 import { Switch } from '../../components/Switch';
@@ -314,7 +314,7 @@ const PROTECT_DEFAULT: Record<Timing, string> = {
 
 // Uneven on purpose: the meter lines a recording up with the plan by the pattern of block
 // lengths, and blocks of one length would fit just as well one block late.
-const AB_DESCRIPTION = `The first ${AB_LEAD_LAYERS} layers print as sliced. After that the print alternates between normal and the quiet level in blocks of ${AB_MIN_BLOCK_SECONDS} seconds to ${AB_MAX_BLOCK_SECONDS / 60} minutes, longer where layers are long. One print gives a like-for-like comparison. Use it on a test print.`;
+const AB_DESCRIPTION = `The first ${AB_LEAD_LAYERS} layers print as sliced. After that the print alternates between normal and the quiet level in blocks of about ${Math.round(AB_SHORTEST_BLOCK_SECONDS / 60)} to ${AB_MAX_BLOCK_SECONDS / 60} minutes, so one print compares the two. Use a print you do not mind looking uneven.`;
 
 export function Extras({ form, patch, levels }: { form: FormState; patch: Patch; levels: LevelsState }) {
   const policy = levels.table?.[form.level];

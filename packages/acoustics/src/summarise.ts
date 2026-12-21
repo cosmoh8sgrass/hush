@@ -67,6 +67,8 @@ const AB_REASON_TEXT: Record<ABReason, string> = {
   'quiet-louder': 'This is the opposite of what quiet mode is meant to do. Check that the plan belongs to this print before reading anything into it.',
   'many-outliers': 'More than a tenth of the recording was set aside as noise from something other than the printer. A quieter time of day would give a cleaner reading.',
   'marks-disagree': 'The moments tapped during the print do not fit the plan: they are out of order, or too close together or too far apart.',
+  'single-mark':
+    'Only the first layer was tapped, and the print went on for more than half an hour. If it ran slower or faster than planned, the blocks were heard slightly out of place and the real difference is larger than measured. A second tap in the later half removes the doubt.',
   'marginal-fit': 'The block pattern only just stands out from the rest of the recording, so the timing, and with it the figure, is less certain than the interval suggests.',
 };
 

@@ -116,10 +116,9 @@ export function MeterPage({ route }: { route: Route }) {
           <section className="panel hm-panel">
             <h2>Best: an A/B test print</h2>
             <p>
-              Hush can make one print switch back and forth between normal and quiet blocks. One recording of that print compares the
-              two in the same room, with the same phone, in the same spot. Make the file with A/B test mode on the{' '}
-              <a href={`#${PATHS.quiet}`}>Quiet a file</a> page, then open the meter link from its result on this phone, or scan its QR
-              code.
+              One print switches back and forth between normal and quiet blocks, so both are heard in the same room, with the same phone, in
+              the same spot. <a href={`#${PATHS.test}`}>Get the ready-made test print</a>, or turn on A/B test mode for a print of your own
+              under <a href={`#${PATHS.quiet}`}>Quiet a file</a>. Each gives a code that opens this page with the print's schedule.
             </p>
           </section>
           <CompareMeter mic={mic.current} />

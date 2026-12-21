@@ -687,6 +687,11 @@ export const mockEngine: Engine = {
     return run;
   },
 
+  // The result page offers no replay for sample data: there is no print behind it.
+  async trace() {
+    throw new Error('Sample data has no moves to replay.');
+  },
+
   async plateGcode() {
     return new Blob([SAMPLE_BODY], { type: 'text/plain' });
   },

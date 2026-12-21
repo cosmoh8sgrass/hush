@@ -1,4 +1,5 @@
 import type { HushErrorCode } from '@u1-hush/core';
+import type { TracePair } from '../player/clip';
 import type { EngineOptions, FileInfo, LevelTable, PlateOutcome } from './types';
 
 /**
@@ -12,7 +13,8 @@ export type WorkerRequest =
   | { type: 'levels' }
   | { type: 'inspect'; file: File }
   | { type: 'run'; file: File; plates: string[] | 'all'; options: EngineOptions }
-  | { type: 'plate'; file: Blob; fileName: string; plate: string };
+  | { type: 'plate'; file: Blob; fileName: string; plate: string }
+  | { type: 'trace'; sliced: Blob; slicedName: string; quiet: Blob; quietName: string; plate: string; layer: number };
 
 /** A result the worker hands over without copying: the given range of a transferred buffer. */
 export interface TransferredBytes {
@@ -27,5 +29,6 @@ export type WorkerResponse =
   | { type: 'progress'; fraction: number; stage: string }
   | ({ type: 'done'; fileName: string; kind: FileInfo['kind']; plates: PlateOutcome[] } & TransferredBytes)
   | ({ type: 'plate' } & TransferredBytes)
+  | { type: 'traced'; pair: TracePair }
   /** `code` is the engine's stable code when it refused the file on purpose, otherwise null. */
   | { type: 'error'; message: string; code: HushErrorCode | null };

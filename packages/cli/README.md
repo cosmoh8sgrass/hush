@@ -97,12 +97,10 @@ An A/B test print for the noise meter:
 ```
 $ hush box-1t-pla.gcode --ab --start 22:30 -o box-ab.gcode
 Wrote box-ab.gcode
-A/B test: 6 blocks, 3 of them at Night, the rest as sliced
+A/B test: 11 blocks, 5 of them at Night, the rest as sliced
   ...
-  Note: This print has room for only 6 blocks of the A/B test. The noise meter needs at least 8, half of them quiet, to give a confident answer, so a longer print will give a clearer result.
-  ...
-Measure it with a phone: open this link, or scan the code, and start the meter when the print starts.
-https://u1-hush.cosmocodm2518.workers.dev/#/meter?plan=hp2~cp8~normal%2Cnight~5qo.n0-1e0.q1-1oa.n0-1ek.q1-1k4.n0-xm.q1
+Measure it with a phone: open this link, or scan the code, start the meter, then start the print, and tap once when the first layer starts.
+https://u1-hush.cosmocodm2518.workers.dev/#/meter?plan=hp2~cv2~38o~normal%2Cnight~43i_xw.n0.3-q4.q1.d-z0.n0.j-v4.q1.r-v4.n0.t-vy.q1.10-r8.n0.1g-ua.q1.1y-eg.n0.2h-xm.q1.2s-gy.n0.3e
 ```
 
 The QR code is drawn only when the output is a terminal. Opening the link is the only time anything goes to the web site, and it is the phone that opens it.
@@ -116,8 +114,8 @@ plate_1.gcode
   Sliced     by Snapmaker Orca 2.4.3 for Snapmaker U1
   Print      40 layers, 120 tool changes, PLA + PLA + PLA + PLA
   Time       Hush predicts 1 h 26 min; the slicer's estimate for the sliced file was 1 h
-  Hush       processed by Hush 0.1.1; the sliced original is predicted at 1 h 16 min, so this adds 11 min
-             version=0.1.1 format=2
+  Hush       processed by Hush 0.2.0; the sliced original is predicted at 1 h 16 min, so this adds 11 min
+             version=0.2.0 format=2
              ...
 ```
 

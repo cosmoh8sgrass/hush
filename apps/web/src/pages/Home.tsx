@@ -1,5 +1,7 @@
 import { ArrowRightIcon } from '../components/icons';
+import { SampleReplay } from '../player/SampleReplay';
 import { PATHS } from '../lib/route';
+import { SAMPLE_PRINTS } from './tool/samples';
 
 const STEPS = [
   {
@@ -39,20 +41,20 @@ export function HomePage() {
           <p className="eyebrow">Night mode for the Snapmaker U1</p>
           <h1>Quiet prints for the hours you choose.</h1>
           <p className="lede">
-            The U1 is loud at night. Hush takes your sliced file and makes the print quiet, for the whole print or only
-            during your quiet hours. It shows what that costs in time before you print.
+            The U1 is loud at night. Hush rewrites your sliced file so the printer moves more gently, for the whole print or
+            only during your quiet hours. It shows what that costs in time before you print.
           </p>
           <div className="hero__actions">
             <a className="button button--primary button--large" href={`#${PATHS.quiet}`}>
               Try it <ArrowRightIcon size={18} />
             </a>
-            <a className="button button--large" href={`#${PATHS.how}`}>
-              How it works
+            <a className="button button--large" href={`#${PATHS.test}`}>
+              Have a U1? Measure it
             </a>
           </div>
           <p className="hero__note">No sliced file to hand? The tool has two sample prints to try.</p>
         </div>
-        <NightStrip />
+        <SampleReplay />
       </section>
 
       <section aria-labelledby="facts-title">
@@ -87,6 +89,31 @@ export function HomePage() {
             Quiet a file <ArrowRightIcon size={18} />
           </a>
         </p>
+      </section>
+
+      <section aria-labelledby="hours-title" className="home__section home__section--split">
+        <div>
+          <h2 id="hours-title">Only the hours you need</h2>
+          <p>
+            Tell Hush when the print starts and when it has to be quiet. Layers inside those hours print gently, the rest print exactly as
+            sliced. Add a time it must finish by, and Hush picks the quietest level that still makes it, or says that none does.
+          </p>
+        </div>
+        <NightStrip />
+      </section>
+
+      <section aria-labelledby="measure-title" className="home__section measure-call">
+        <div>
+          <h2 id="measure-title">Nobody has measured it yet. You could be first.</h2>
+          <p>
+            Hush was checked move by move in Snapmaker's own firmware code, but code makes no sound. If you have a U1, print a ready-made
+            test: it switches between normal and Night on its own, and your phone hears the difference. One tap, {SAMPLE_PRINTS[1]?.grams} g of
+            PLA, about half an hour.
+          </p>
+        </div>
+        <a className="button button--primary button--large" href={`#${PATHS.test}`}>
+          Get the test print <ArrowRightIcon size={18} />
+        </a>
       </section>
 
       <section aria-labelledby="honest-title" className="home__section home__section--split">

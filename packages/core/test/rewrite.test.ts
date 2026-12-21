@@ -522,7 +522,7 @@ describe('header block', () => {
     const out = lines(output);
     const at = out.indexOf('; HEADER_BLOCK_END');
     expect(out.slice(at + 1, at + 8)).toEqual([
-      '; hush: version=0.1.1 format=2',
+      '; hush: version=0.2.0 format=2',
       '; hush: each changed line ends with its sliced values after "; hush", each added line ends with "; hush+"',
       '; hush: policy id=night travel=200 print=140 accel=2500 corner=6 z_accel=200 z_velocity=15 dock=200 aux_fan=0.5 part_fan=sliced',
       '; hush: protect_surface=1',
@@ -531,7 +531,7 @@ describe('header block', () => {
       '; hush: mode=quiet_hours windows=22:00-07:00',
     ]);
     const header = readHushHeader(output);
-    expect(header?.version).toBe('0.1.1');
+    expect(header?.version).toBe('0.2.0');
     expect(header?.lines).toHaveLength(7);
     expect(readHushHeader(file.bytes)).toBeNull();
   });
@@ -540,7 +540,7 @@ describe('header block', () => {
     const start = ['M83', 'G28', 'G1 X30 Y30 F30000'];
     const file = fixture([layer(0.2, ['G1 X60 Y60 F30000'])], { start });
     const out = lines(rewrite(file.bytes, file.index, [night]).output);
-    expect(out[0]).toBe('; hush: version=0.1.1 format=2');
+    expect(out[0]).toBe('; hush: version=0.2.0 format=2');
   });
 });
 
@@ -554,7 +554,7 @@ describe('line endings', () => {
     const file = fixture(body3, { eol: '\r\n' });
     const out = text(rewrite(file.bytes, file.index, [night, null]).output);
     expect(out).toContain('; hush+\r\n');
-    expect(out).toContain('; hush: version=0.1.1 format=2\r\n');
+    expect(out).toContain('; hush: version=0.2.0 format=2\r\n');
     expect(out.replace(/\r\n/g, '')).not.toMatch(/[\r\n]/);
   });
 

@@ -8,11 +8,13 @@ export interface SamplePrint {
   title: string;
   layers: number;
   toolChanges: number;
+  /** Filament the slicer says it takes, prime tower included, rounded to a gram. */
+  grams: number;
 }
 
 export const SAMPLE_PRINTS: readonly SamplePrint[] = [
-  { fileName: 'quad-4t-pla.gcode.3mf', title: 'Four-colour sample', layers: 40, toolChanges: 120 },
-  { fileName: 'box-1t-pla.gcode.3mf', title: 'One-colour sample', layers: 130, toolChanges: 0 },
+  { fileName: 'quad-4t-pla.gcode.3mf', title: 'Four-colour sample', layers: 40, toolChanges: 120, grams: 21 },
+  { fileName: 'box-1t-pla.gcode.3mf', title: 'One-colour sample', layers: 130, toolChanges: 0, grams: 8 },
 ];
 
 export function sampleDetail(sample: SamplePrint): string {
