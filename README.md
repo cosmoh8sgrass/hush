@@ -4,9 +4,11 @@
 
 **Try it now: https://u1-hush.cosmocodm2518.workers.dev** (works with a sample print if you have no file to hand; your own file never leaves your browser).
 
-![Hush home page](docs/images/home.png)
+![The same moves of a four-colour print, as sliced and at Night, side by side in real time](docs/media/replay.gif)
 
-A 100-second video (the problem, a tour of the web app with a sample print, the physics and the evidence): [docs/media/hush-demo.mp4](docs/media/hush-demo.mp4).
+*Sixteen seconds of a four-colour print with one tool change, in real time: exactly the same moves, 500 mm/s against 200. [Hear the motors too](https://u1-hush.cosmocodm2518.workers.dev) on the site, or watch the [one-minute video](docs/media/hush-demo.mp4).*
+
+**Have a U1?** Nobody has measured the sound yet. Print the [ready-made test](https://u1-hush.cosmocodm2518.workers.dev/#/test): 8 g of PLA, 28 minutes, one tap on your phone.
 
 ## Why
 
@@ -24,6 +26,8 @@ The U1 is a fast four-toolhead machine, and owners say it is loud: travel at 500
 Three levels: **Evening**, **Night** and **Silent**. Geometry, extrusion, temperatures and the start routine are never touched. Every changed line is marked `; hush` with its sliced value, so `hush undo` gives back the original byte for byte.
 
 **Quiet hours.** Tell Hush when the print starts and when you need quiet (for example 22:00 to 07:00). Only the layers in that window are slowed; the rest print exactly as sliced. Add a "must finish by" time and Hush picks the quietest level that still makes it, or says that none does.
+
+**See and hear it first.** The result shows any layer of your own print both ways at once, with the motors' tones worked out from the planned steps. It is not a recording, and both sides play equally loud: pitch and rhythm are the plan's, loudness is for a real U1 to show.
 
 ![A result in the web app](docs/images/result.png)
 
@@ -63,8 +67,8 @@ Nobody on this project owns a U1 yet, so every claim below was checked against *
 | Check | Result |
 |---|---|
 | Hush's output accepted by the firmware, no error, no unknown command | **54 of 54** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test); **504 of 504** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
-| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,361,198 moves** (10.1 million on the wider set). The same moves as sliced: 1,196,896 over the caps |
-| Layers outside quiet hours are untouched | 2,640 of 2,640 time exactly as in the original |
+| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,362,546 moves** (10.1 million on the wider set, last run with 0.1.1). The same moves as sliced: 1,201,961 over the caps |
+| Layers outside quiet hours are untouched | 2,300 of 2,300 time exactly as in the original |
 | Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %) |
 | Softer tool changes (optional extra) | every tool-change move planned at 2,500 mm/s² instead of 5,000, nothing else changed; 4 of 4 tests, all 4 fail with the extra removed |
 | `undo` gives back the original | byte for byte, 54 of 54 |
@@ -82,17 +86,28 @@ Every check in that matrix was shown to fail on a deliberately broken file. CI r
 
 On a whole print the share is smaller, because the start routine and heating do not change: for the four-colour sample Hush predicts 1 h 16 min → 1 h 26 min at Night (+14 %). That includes an estimate for heating, which batch mode cannot check.
 
-**The noise meter** was tested end to end in Chrome with a fake microphone playing a recording with a known 5.00 dB difference: the page reported −5.0 dB (95 % interval −5.03 to −4.98), and "cannot tell" for a recording with no difference.
+**The noise meter** was tested end to end in Chrome with a simulated microphone: a known 5.00 dB difference read as −5.0 dB (95 % interval −5.03 to −4.98), and no difference read as "no clear difference", 0.0 dB (−0.03 to +0.02).
+
+How often an owner would get an answer was tested on simulated recordings of the sample prints with a true 3 dB difference and layers of uneven loudness, 200 each:
+
+| Print | Figure shown without a tap | With one tap | The 95 % interval then holds the truth |
+|---|---:|---:|---:|
+| One colour, 11 blocks | 3 % | 99 % | 96 % |
+| Two materials, 18 blocks | 5 % | 100 % | 92 % |
+| Four colours, 19 blocks | 2 % | 97 % | 94 % |
+
+With no real difference, one tap still gives a figure, and it wrongly says "quieter" in 1 to 3 % of runs. That is why the meter asks for the tap. The simulated noise is an assumption, not a U1: [how it was done](packages/acoustics/README.md#one-tap).
 
 ## Help measure it
 
-How much quieter is the real printer? That needs owners. If you have a U1:
+How much quieter is the real printer? That needs owners. The quick way is the [test print page](https://u1-hush.cosmocodm2518.workers.dev/#/test):
 
-1. In the web app, turn on **A/B test mode** and quiet any ordinary print. The print alternates between normal and quiet blocks of 90 s to 4 min.
-2. Open the meter link (or scan the QR code) on a phone, put the phone about 1 m from the printer, and start the print.
-3. The meter reports quiet minus normal in dB with its confidence interval, or says it cannot tell. Tap **Copy result** and post it in a [noise result issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml).
+1. Download the test print (one colour: 8 g of PLA, about 28 minutes; or four colours with tool changes) and upload it to the printer.
+2. Scan the code with your phone. It opens the meter with this print's schedule. Put the phone about 1 m away.
+3. Start the print on the touchscreen, and tap once when the first layer starts. The print alternates between normal and Night on its own.
+4. The meter reports quiet minus normal in dB with its margin. Tap **Copy result** and post it in a [noise result issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml). "No clear difference" is a result too.
 
-The phone does the analysis; no audio is stored or sent.
+Any print of your own works as well: turn on **A/B test mode**. It needs about 40 layers and 20 minutes. The phone does the analysis; no audio is stored or sent.
 
 ![The noise meter's labelled sample result](docs/images/meter-sample.png)
 

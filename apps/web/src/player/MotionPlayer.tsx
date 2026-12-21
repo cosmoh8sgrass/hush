@@ -90,8 +90,9 @@ class Lane {
       if (this.view.docks) this.drawDocks(this.trail.getContext('2d')!, pick('--axis'), pick('--text-3'), pick('--font-sans'));
     }
     if (size === 0) return;
+    // One scale for the whole layer and both sides: a view that zoomed would make fast moves look slower.
     const scale = size / (this.view.maxX - this.view.minX);
-    const dot = size / this.canvas.clientWidth;
+    const dot = this.pen();
     const trail = this.trail.getContext('2d')!;
     trail.lineCap = 'round';
     for (; this.drawn < now; this.drawn++) this.stroke(trail, this.drawn, null, ramp, scale, dot);
@@ -111,6 +112,12 @@ class Lane {
     g.stroke();
   }
 
+  /** Canvas pixels per drawing unit: a CSS pixel on a small canvas, up to two on a large one. */
+  private pen(): number {
+    const width = Math.max(1, this.canvas.clientWidth);
+    return (this.size / width) * Math.min(2, Math.max(1, width / 240));
+  }
+
   private stroke(g: CanvasRenderingContext2D, index: number, end: { x: number; y: number } | null, ramp: Ramp, scale: number, dot: number): void {
     const s = segmentOf(this.trace, index);
     if (s.kind === TRACE_KIND.filament) return;
@@ -126,7 +133,7 @@ class Lane {
 
   private drawDocks(g: CanvasRenderingContext2D, line: string, text: string, font: string): void {
     const scale = this.size / (this.view.maxX - this.view.minX);
-    const dot = this.size / Math.max(1, this.canvas.clientWidth);
+    const dot = this.pen();
     g.strokeStyle = line;
     g.lineWidth = dot;
     g.fillStyle = text;

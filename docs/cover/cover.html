@@ -10,24 +10,16 @@
   html, body { width: 1280px; height: 720px; overflow: hidden; }
   body { background: radial-gradient(1200px 700px at 85% -10%, #1b2140 0%, var(--bg) 60%); color: var(--text);
          font-family: "Segoe UI", system-ui, sans-serif; padding: 56px 64px; position: relative; }
-  .left { width: 640px; }
+  .left { width: 500px; }
   .mark { width: 46px; height: 46px; }
-  h1 { font-size: 64px; line-height: 1.04; font-weight: 700; letter-spacing: -1.2px; margin-top: 16px; }
+  h1 { font-size: 54px; line-height: 1.04; font-weight: 700; letter-spacing: -1.2px; margin-top: 16px; }
   h1 .gold { color: var(--gold); }
   .sub { font-size: 26px; color: var(--muted); margin-top: 14px; }
-  .chips { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 12px; margin-top: 28px; }
+  .chips { display: grid; grid-template-columns: auto; justify-content: start; gap: 12px; margin-top: 28px; }
   .chip { border: 1px solid var(--line); background: rgba(16,21,42,.85); border-radius: 999px; padding: 9px 18px; font-size: 18px; color: var(--text); white-space: nowrap; }
   .chip b { color: var(--gold); font-weight: 600; }
-  .card { position: absolute; right: 64px; top: 56px; width: 500px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px 30px 26px; }
-  .card h2 { font-size: 15px; letter-spacing: 2px; color: var(--gold); font-weight: 600; text-transform: uppercase; }
-  .card .big { font-size: 27px; font-weight: 700; margin-top: 10px; }
-  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
-  .tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-  .tile .k { font-size: 15px; color: var(--muted); }
-  .tile .v { font-family: Consolas, "Cascadia Mono", monospace; font-size: 23px; margin-top: 6px; white-space: nowrap; }
-  .tile .v s { text-decoration: none; color: var(--slate); }
-  .tile .v span { font-size: 15px; color: var(--muted); }
-  .note { font-size: 14px; color: var(--muted); margin-top: 16px; }
+  .shot { position: absolute; right: 48px; top: 62px; width: 670px; }
+  .shot img { display: block; width: 100%; }
   .timeline { position: absolute; left: 64px; right: 64px; bottom: 40px; height: 150px; }
   .row-label { position: absolute; font-size: 17px; color: var(--muted); }
   .bar { position: absolute; height: 30px; border-radius: 7px; background: var(--slate); }
@@ -41,27 +33,16 @@
 <body>
   <div class="left">
   <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2d49b" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg>
-  <h1><span class="gold">Hush:</span> night mode<br>for the Snapmaker U1</h1>
+  <h1><span class="gold">Hush:</span><br>night mode for<br>the Snapmaker U1</h1>
   <p class="sub">Quiet prints for the hours you choose.</p>
   <div class="chips">
     <div class="chip">Stock firmware, <b>nothing to install</b></div>
     <div class="chip">Checked in <b>Snapmaker's firmware</b></div>
-    <div class="chip">Time cost shown <b>before</b> you print</div>
-    <div class="chip">Phone <b>noise meter</b></div>
+    <div class="chip">Measure it with <b>your phone</b></div>
   </div>
   </div>
 
-  <div class="card">
-    <h2>Four-colour print, Night</h2>
-    <div class="big">+11 min, 120 of 120 tool changes slowed</div>
-    <div class="tiles">
-      <div class="tile"><div class="k">Top speed</div><div class="v"><s>500</s> → 200 <span>mm/s</span></div></div>
-      <div class="tile"><div class="k">Acceleration</div><div class="v"><s>10k</s> → 2.5k <span>mm/s²</span></div></div>
-      <div class="tile"><div class="k">Z acceleration</div><div class="v"><s>500</s> → 200 <span>mm/s²</span></div></div>
-      <div class="tile"><div class="k">Dock moves</div><div class="v"><s>400</s> → 200 <span>mm/s</span></div></div>
-    </div>
-    <p class="note">Predicted by a port of the firmware's motion planner.</p>
-  </div>
+  <div class="shot"><img src="replay.png" alt=""></div>
 
   <div class="timeline">
     <div class="window" style="left: 31%; width: 44%;"><div class="tag">Quiet hours</div></div>

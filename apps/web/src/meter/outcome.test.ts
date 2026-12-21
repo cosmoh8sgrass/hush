@@ -40,7 +40,7 @@ describe('copy text', () => {
 
   it('shows a measured figure in the sample, marked as simulated in the text and in the code', () => {
     const sample = sampleOutcome();
-    expect(sample.verdict.figure).not.toBeNull();
+    expect(sample.verdict.trust).toBe('solid');
     expect(sample.simulated).toBe(true);
     expect(copyText(sample).startsWith('SIMULATED RECORDING. NOT A PRINTER.')).toBe(true);
     expect(decodeResult(sample.code).capture.source).toBe('not-microphone');

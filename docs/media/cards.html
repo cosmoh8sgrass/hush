@@ -1,6 +1,5 @@
 <!doctype html>
-<!-- Title cards of docs/media/hush-demo.mp4. Open with #intro, #problem, #physics, #evidence or #measure
-     and capture each at 1280x720; docs/media/README.md has the ffmpeg steps. -->
+<!-- Title cards of docs/media/hush-demo.mp4. make-video.ts captures each one. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -43,6 +42,7 @@
   ol li { padding-left: 58px; font-size: 28px; margin-top: 22px; }
   ol li::before { counter-increment: s; content: counter(s); background: var(--gold); color: #12162a; font-weight: 700; font-size: 22px;
                   width: 38px; height: 38px; border-radius: 50%; top: 0; display: flex; align-items: center; justify-content: center; }
+  .phone { position: absolute; right: 90px; top: 50px; height: 620px; border: 8px solid #242c49; border-radius: 34px; }
   .url { font-family: Consolas, monospace; font-size: 30px; color: var(--gold); }
   .links { position: absolute; left: 80px; right: 80px; bottom: 56px; display: flex; flex-direction: column; gap: 10px; }
   .links div { font-size: 22px; color: var(--muted); }
@@ -70,27 +70,13 @@
   </div>
 </section>
 
-<section id="physics">
-  <p class="eyebrow">Why slower is quieter</p>
-  <h2>Every number from the U1's own <span class="gold">printer.cfg</span></h2>
-  <table>
-    <tr><th></th><th>Stock</th><th>Evening</th><th>Night</th><th>Silent</th></tr>
-    <tr><td>Travel speed, mm/s</td><td>500</td><td>300</td><td>200</td><td>120</td></tr>
-    <tr><td>Motor full steps per second, kHz<small>5 steps per mm; inside the 1–5 kHz band where hearing is most sensitive at stock</small></td><td>2.5–3.5</td><td>1.5–2.1</td><td>1.0–1.4</td><td>0.60–0.85</td></tr>
-    <tr><td>Push at an XY start or stop, × stock<small>mass × acceleration; the mass cancels</small></td><td>1</td><td>0.5</td><td>0.25</td><td>0.12</td></tr>
-    <tr><td>Push at a Z start or stop, × stock</td><td>1</td><td>0.5</td><td>0.4</td><td>0.3</td></tr>
-    <tr><td>Dock fast moves, mm/s</td><td>400</td><td>300</td><td>200</td><td>170</td></tr>
-  </table>
-  <p class="foot">Physics, not a decibel claim: no U1 has been measured with Hush yet. Derivation: docs/WHY-QUIETER.md</p>
-</section>
-
 <section id="evidence">
   <p class="eyebrow">Evidence</p>
   <h2>Checked in <span class="gold">Snapmaker's own firmware code</span></h2>
   <div class="grid">
-    <div class="stat"><div class="v">54 / 54</div><div class="k">outputs accepted by firmware 2.2.0 in Klipper batch mode<br>(504 / 504 on 25 more slicer jobs)</div></div>
-    <div class="stat"><div class="v">0 in 1.36 M</div><div class="k">planned moves in quiet layers over the level's caps<br>(0 in 10.1 M on the wider set)</div></div>
-    <div class="stat"><div class="v">0.34 s</div><div class="k">largest error of the time prediction,<br>on a 92-minute print</div></div>
+    <div class="stat"><div class="v">54 / 54</div><div class="k">rewritten prints accepted by the firmware,<br>and 504 / 504 on a wider set</div></div>
+    <div class="stat"><div class="v">0 in 1.36 M</div><div class="k">moves in quiet layers over the level's limits,<br>in the firmware's own planner</div></div>
+    <div class="stat"><div class="v">0.34 s</div><div class="k">largest error of the predicted print time,<br>on a 92-minute print</div></div>
     <div class="stat"><div class="v">48 tests</div><div class="k">for the live macro pack and the optional<br>softer tool changes, run on every push</div></div>
   </div>
   <p class="foot">What it cannot show: how it sounds. That needs a real U1.</p>
@@ -98,15 +84,23 @@
 
 <section id="measure">
   <p class="eyebrow">Have a U1?</p>
-  <h2>Help measure it</h2>
+  <h2>One print, one tap</h2>
   <ol>
-    <li>Quiet an ordinary print of 30+ minutes with <b>A/B test mode</b> on</li>
-    <li>Open the meter on your phone, about 1 m from the printer</li>
-    <li>Post the result: quiet minus normal in dB, or "cannot tell"</li>
+    <li>Print the ready-made test: <b>8 g of PLA, 28 minutes</b></li>
+    <li>Scan its code with your phone</li>
+    <li>Tap when the first layer starts</li>
   </ol>
+  <p class="sub" style="margin-top: 34px; width: 640px">The print switches between normal and Night on its own. The phone reports the difference in dB, with its margin.</p>
+  <img class="phone" src="phone.png" alt="">
+</section>
+
+<section id="end">
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2d49b" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg>
+  <h1 style="margin-top: 96px">Try it with your own file</h1>
+  <p class="sub">No printer needed. Nothing to install. Your file never leaves your browser.</p>
   <div class="links">
     <div><span class="url">u1-hush.cosmocodm2518.workers.dev</span></div>
-    <div>Source, evidence and results: github.com/cosmoh8sgrass/u1-hush</div>
+    <div>Source and evidence: github.com/cosmoh8sgrass/u1-hush</div>
   </div>
 </section>
 

@@ -1,8 +1,8 @@
 {
   "what": "Hush's output checked with Snapmaker's firmware code in Klipper batch mode. One row per run and plate. See verify/matrix.py for each check.",
   "engine": {
-    "git": "v0.1.0-dirty",
-    "hushVersion": "0.1.0, format 2"
+    "git": "v0.1.1-2-ge1b6517-dirty",
+    "hushVersion": "0.2.0, format 2"
   },
   "firmware": "ec74215dee209a47fcde0f5db42894fd1d4f2532",
   "levels": {
@@ -69,14 +69,14 @@
     },
     "worstLayerErrorPct": {
       "index": 0,
-      "errorPct": -0.109,
-      "error": -0.0869,
-      "run": "box-1t-pla.gcode evening quiet hours"
+      "errorPct": -0.11,
+      "error": -0.0877,
+      "run": "box-1t-pla.gcode evening A/B test"
     },
-    "movesChecked": 1361198,
-    "aboveCapsInInput": 1196896,
+    "movesChecked": 1362546,
+    "aboveCapsInInput": 1201961,
     "capViolations": 0,
-    "normalLayersCompared": 2640,
+    "normalLayersCompared": 2300,
     "normalLayersDifferent": 0,
     "unhushIdentical": 54,
     "containers": 18,
@@ -302,7 +302,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 40,
+      "quietLayers": 78,
       "checks": {
         "firmware": {
           "ok": true,
@@ -324,38 +324,43 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 7727,
+          "checked": 11432,
           "violations": 0,
           "byCap": {},
           "categories": {
+            "PRINT_END": {
+              "moves": 10,
+              "maxSpeed": 300.0,
+              "maxAccel": 5000.0
+            },
             "Z only": {
-              "moves": 362,
+              "moves": 562,
               "maxSpeed": 12.313,
               "maxAccel": 250.0
             },
             "extrude only": {
-              "moves": 347,
+              "moves": 543,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 2120,
+              "moves": 3026,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 3943,
+              "moves": 5750,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "travel": {
-              "moves": 976,
+              "moves": 1549,
               "maxSpeed": 300.0,
               "maxAccel": 5000.0
             },
             "wipe": {
-              "moves": 326,
-              "maxSpeed": 70.833,
+              "moves": 535,
+              "maxSpeed": 70.828,
               "maxAccel": 5000.0
             }
           },
@@ -366,25 +371,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 4998,
+          "aboveCapsInInput": 7903,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1144.9307,
-          "simulatorTotal": 1144.8591,
-          "error": -0.0716,
-          "errorPct": -0.006,
+          "firmwareTotal": 1169.0057,
+          "simulatorTotal": 1168.9188,
+          "error": -0.0869,
+          "errorPct": -0.007,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.089,
-            "error": -0.0716
+            "errorPct": -0.108,
+            "error": -0.0869
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 86,
+          "compared": 43,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -396,9 +401,7 @@
         "hush": {
           "ok": true,
           "changed": true,
-          "warnings": [
-            "ab-test-few-blocks"
-          ]
+          "warnings": []
         }
       },
       "failed": [],
@@ -630,7 +633,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 46,
+      "quietLayers": 65,
       "checks": {
         "firmware": {
           "ok": true,
@@ -652,43 +655,38 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 7636,
+          "checked": 9394,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 200.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 420,
+              "moves": 478,
               "maxSpeed": 11.02,
               "maxAccel": 200.0
             },
             "extrude only": {
-              "moves": 419,
+              "moves": 460,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 1600,
+              "moves": 2782,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "print": {
-              "moves": 4169,
+              "moves": 4534,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "travel": {
-              "moves": 1065,
+              "moves": 1159,
               "maxSpeed": 200.0,
               "maxAccel": 2500.0
             },
             "wipe": {
-              "moves": 372,
-              "maxSpeed": 50.163,
+              "moves": 441,
+              "maxSpeed": 50.159,
               "maxAccel": 2500.0
             }
           },
@@ -699,25 +697,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 6769,
+          "aboveCapsInInput": 9136,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1224.8234,
-          "simulatorTotal": 1224.7518,
-          "error": -0.0716,
-          "errorPct": -0.006,
+          "firmwareTotal": 1250.349,
+          "simulatorTotal": 1250.2621,
+          "error": -0.0869,
+          "errorPct": -0.007,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.089,
-            "error": -0.0716
+            "errorPct": -0.108,
+            "error": -0.0869
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 79,
+          "compared": 55,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -730,7 +728,6 @@
           "ok": true,
           "changed": true,
           "warnings": [
-            "ab-test-few-blocks",
             "fan-cap-risk"
           ]
         }
@@ -966,7 +963,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 46,
+      "quietLayers": 65,
       "checks": {
         "firmware": {
           "ok": true,
@@ -988,7 +985,7 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 7278,
+          "checked": 8911,
           "violations": 0,
           "byCap": {},
           "categories": {
@@ -998,33 +995,33 @@
               "maxAccel": 5000.0
             },
             "Z only": {
-              "moves": 402,
+              "moves": 428,
               "maxSpeed": 9.569,
               "maxAccel": 150.0
             },
             "extrude only": {
-              "moves": 405,
+              "moves": 411,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 1412,
+              "moves": 2345,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "print": {
-              "moves": 4050,
+              "moves": 4574,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 1044,
+              "moves": 1169,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 360,
-              "maxSpeed": 34.869,
+              "moves": 385,
+              "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
           },
@@ -1035,25 +1032,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 7169,
+          "aboveCapsInInput": 8796,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1372.1623,
-          "simulatorTotal": 1372.0907,
-          "error": -0.0716,
-          "errorPct": -0.005,
+          "firmwareTotal": 1405.6095,
+          "simulatorTotal": 1405.5226,
+          "error": -0.0869,
+          "errorPct": -0.006,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.089,
-            "error": -0.0716
+            "errorPct": -0.108,
+            "error": -0.0869
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 79,
+          "compared": 54,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -1066,7 +1063,6 @@
           "ok": true,
           "changed": true,
           "warnings": [
-            "ab-test-few-blocks",
             "aux-fan-kept",
             "fan-cap-risk"
           ]
@@ -1297,7 +1293,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 40,
+      "quietLayers": 76,
       "checks": {
         "firmware": {
           "ok": true,
@@ -1319,38 +1315,43 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 8008,
+          "checked": 11717,
           "violations": 0,
           "byCap": {},
           "categories": {
+            "PRINT_END": {
+              "moves": 10,
+              "maxSpeed": 300.0,
+              "maxAccel": 5000.0
+            },
             "Z only": {
-              "moves": 197,
+              "moves": 313,
               "maxSpeed": 12.313,
               "maxAccel": 250.0
             },
             "extrude only": {
-              "moves": 338,
+              "moves": 539,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 2150,
+              "moves": 2910,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 3924,
+              "moves": 5652,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "travel": {
-              "moves": 1416,
+              "moves": 2309,
               "maxSpeed": 300.0,
               "maxAccel": 5000.0
             },
             "wipe": {
-              "moves": 321,
-              "maxSpeed": 70.833,
+              "moves": 523,
+              "maxSpeed": 70.83,
               "maxAccel": 5000.0
             }
           },
@@ -1361,25 +1362,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 5251,
+          "aboveCapsInInput": 8317,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1129.78,
-          "simulatorTotal": 1129.7002,
-          "error": -0.0798,
-          "errorPct": -0.007,
+          "firmwareTotal": 1152.4074,
+          "simulatorTotal": 1152.3198,
+          "error": -0.0876,
+          "errorPct": -0.008,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.1,
-            "error": -0.0799
+            "errorPct": -0.11,
+            "error": -0.0877
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 86,
+          "compared": 45,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -1391,9 +1392,7 @@
         "hush": {
           "ok": true,
           "changed": true,
-          "warnings": [
-            "ab-test-few-blocks"
-          ]
+          "warnings": []
         }
       },
       "failed": [],
@@ -1625,7 +1624,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 45,
+      "quietLayers": 65,
       "checks": {
         "firmware": {
           "ok": true,
@@ -1647,43 +1646,38 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 7946,
+          "checked": 9738,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 200.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 227,
+              "moves": 271,
               "maxSpeed": 11.02,
               "maxAccel": 200.0
             },
             "extrude only": {
-              "moves": 405,
+              "moves": 459,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 1654,
+              "moves": 2699,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "print": {
-              "moves": 4134,
+              "moves": 4518,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "travel": {
-              "moves": 1560,
+              "moves": 1813,
               "maxSpeed": 200.0,
               "maxAccel": 2500.0
             },
             "wipe": {
-              "moves": 361,
-              "maxSpeed": 50.163,
+              "moves": 437,
+              "maxSpeed": 50.159,
               "maxAccel": 2500.0
             }
           },
@@ -1694,25 +1688,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 7104,
+          "aboveCapsInInput": 9480,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1206.7645,
-          "simulatorTotal": 1206.6846,
-          "error": -0.0799,
+          "firmwareTotal": 1233.5615,
+          "simulatorTotal": 1233.4738,
+          "error": -0.0877,
           "errorPct": -0.007,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.1,
-            "error": -0.0799
+            "errorPct": -0.11,
+            "error": -0.0877
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 80,
+          "compared": 55,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -1725,7 +1719,6 @@
           "ok": true,
           "changed": true,
           "warnings": [
-            "ab-test-few-blocks",
             "fan-cap-risk"
           ]
         }
@@ -1961,7 +1954,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 45,
+      "quietLayers": 65,
       "checks": {
         "firmware": {
           "ok": true,
@@ -1983,7 +1976,7 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 7536,
+          "checked": 9346,
           "violations": 0,
           "byCap": {},
           "categories": {
@@ -1993,33 +1986,33 @@
               "maxAccel": 5000.0
             },
             "Z only": {
-              "moves": 222,
+              "moves": 257,
               "maxSpeed": 9.569,
               "maxAccel": 150.0
             },
             "extrude only": {
-              "moves": 401,
+              "moves": 415,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 1480,
+              "moves": 2404,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "print": {
-              "moves": 3996,
+              "moves": 4551,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 1470,
+              "moves": 1737,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 358,
-              "maxSpeed": 34.869,
+              "moves": 387,
+              "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
           },
@@ -2030,25 +2023,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 7428,
+          "aboveCapsInInput": 9230,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1350.4224,
-          "simulatorTotal": 1350.3425,
-          "error": -0.0799,
+          "firmwareTotal": 1388.4136,
+          "simulatorTotal": 1388.326,
+          "error": -0.0876,
           "errorPct": -0.006,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.1,
-            "error": -0.0799
+            "errorPct": -0.11,
+            "error": -0.0877
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 80,
+          "compared": 54,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -2061,7 +2054,6 @@
           "ok": true,
           "changed": true,
           "warnings": [
-            "ab-test-few-blocks",
             "aux-fan-kept",
             "fan-cap-risk"
           ]
@@ -2300,7 +2292,7 @@
     {
       "plate": "plate_1.gcode",
       "layers": 130,
-      "quietLayers": 40,
+      "quietLayers": 76,
       "checks": {
         "firmware": {
           "ok": true,
@@ -2322,38 +2314,43 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 8008,
+          "checked": 11717,
           "violations": 0,
           "byCap": {},
           "categories": {
+            "PRINT_END": {
+              "moves": 10,
+              "maxSpeed": 300.0,
+              "maxAccel": 5000.0
+            },
             "Z only": {
-              "moves": 197,
+              "moves": 313,
               "maxSpeed": 12.313,
               "maxAccel": 250.0
             },
             "extrude only": {
-              "moves": 338,
+              "moves": 539,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 2150,
+              "moves": 2910,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 3924,
+              "moves": 5652,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "travel": {
-              "moves": 1416,
+              "moves": 2309,
               "maxSpeed": 300.0,
               "maxAccel": 5000.0
             },
             "wipe": {
-              "moves": 321,
-              "maxSpeed": 70.833,
+              "moves": 523,
+              "maxSpeed": 70.83,
               "maxAccel": 5000.0
             }
           },
@@ -2364,25 +2361,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 5251,
+          "aboveCapsInInput": 8317,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1129.78,
-          "simulatorTotal": 1129.7002,
-          "error": -0.0798,
-          "errorPct": -0.007,
+          "firmwareTotal": 1152.4074,
+          "simulatorTotal": 1152.3198,
+          "error": -0.0876,
+          "errorPct": -0.008,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.1,
-            "error": -0.0799
+            "errorPct": -0.11,
+            "error": -0.0877
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 86,
+          "compared": 45,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -2394,9 +2391,7 @@
         "hush": {
           "ok": true,
           "changed": true,
-          "warnings": [
-            "ab-test-few-blocks"
-          ]
+          "warnings": []
         },
         "container": {
           "ok": true,
@@ -2640,7 +2635,7 @@
     {
       "plate": "plate_1.gcode",
       "layers": 130,
-      "quietLayers": 45,
+      "quietLayers": 65,
       "checks": {
         "firmware": {
           "ok": true,
@@ -2662,43 +2657,38 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 7946,
+          "checked": 9738,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 200.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 227,
+              "moves": 271,
               "maxSpeed": 11.02,
               "maxAccel": 200.0
             },
             "extrude only": {
-              "moves": 405,
+              "moves": 459,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 1654,
+              "moves": 2699,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "print": {
-              "moves": 4134,
+              "moves": 4518,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "travel": {
-              "moves": 1560,
+              "moves": 1813,
               "maxSpeed": 200.0,
               "maxAccel": 2500.0
             },
             "wipe": {
-              "moves": 361,
-              "maxSpeed": 50.163,
+              "moves": 437,
+              "maxSpeed": 50.159,
               "maxAccel": 2500.0
             }
           },
@@ -2709,25 +2699,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 7104,
+          "aboveCapsInInput": 9480,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1206.7645,
-          "simulatorTotal": 1206.6846,
-          "error": -0.0799,
+          "firmwareTotal": 1233.5615,
+          "simulatorTotal": 1233.4738,
+          "error": -0.0877,
           "errorPct": -0.007,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.1,
-            "error": -0.0799
+            "errorPct": -0.11,
+            "error": -0.0877
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 80,
+          "compared": 55,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -2740,7 +2730,6 @@
           "ok": true,
           "changed": true,
           "warnings": [
-            "ab-test-few-blocks",
             "fan-cap-risk"
           ]
         },
@@ -2988,7 +2977,7 @@
     {
       "plate": "plate_1.gcode",
       "layers": 130,
-      "quietLayers": 45,
+      "quietLayers": 65,
       "checks": {
         "firmware": {
           "ok": true,
@@ -3010,7 +2999,7 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 7536,
+          "checked": 9346,
           "violations": 0,
           "byCap": {},
           "categories": {
@@ -3020,33 +3009,33 @@
               "maxAccel": 5000.0
             },
             "Z only": {
-              "moves": 222,
+              "moves": 257,
               "maxSpeed": 9.569,
               "maxAccel": 150.0
             },
             "extrude only": {
-              "moves": 401,
+              "moves": 415,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 1480,
+              "moves": 2404,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "print": {
-              "moves": 3996,
+              "moves": 4551,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 1470,
+              "moves": 1737,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 358,
-              "maxSpeed": 34.869,
+              "moves": 387,
+              "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
           },
@@ -3057,25 +3046,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 7428,
+          "aboveCapsInInput": 9230,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1350.4224,
-          "simulatorTotal": 1350.3425,
-          "error": -0.0799,
+          "firmwareTotal": 1388.4136,
+          "simulatorTotal": 1388.326,
+          "error": -0.0876,
           "errorPct": -0.006,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.1,
-            "error": -0.0799
+            "errorPct": -0.11,
+            "error": -0.0877
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 80,
+          "compared": 54,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -3088,7 +3077,6 @@
           "ok": true,
           "changed": true,
           "warnings": [
-            "ab-test-few-blocks",
             "aux-fan-kept",
             "fan-cap-risk"
           ]
@@ -3333,7 +3321,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 71,
+      "quietLayers": 62,
       "checks": {
         "firmware": {
           "ok": true,
@@ -3355,7 +3343,7 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 25279,
+          "checked": 26222,
           "violations": 0,
           "byCap": {},
           "categories": {
@@ -3365,38 +3353,43 @@
               "maxAccel": 5000.0
             },
             "Z only": {
-              "moves": 436,
+              "moves": 469,
               "maxSpeed": 19.406,
               "maxAccel": 250.0
             },
             "dock": {
-              "moves": 84,
+              "moves": 56,
               "maxSpeed": 300.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 693,
+              "moves": 785,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
+            "first-use purge and wipe": {
+              "moves": 31,
+              "maxSpeed": 200.0,
+              "maxAccel": 10000.0
+            },
             "outer wall": {
-              "moves": 2844,
+              "moves": 2842,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 18820,
-              "maxSpeed": 187.999,
+              "moves": 19251,
+              "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "travel": {
-              "moves": 2126,
+              "moves": 2431,
               "maxSpeed": 300.0,
               "maxAccel": 5000.0
             },
             "wipe": {
-              "moves": 959,
-              "maxSpeed": 70.83,
+              "moves": 1132,
+              "maxSpeed": 70.833,
               "maxAccel": 5000.0
             }
           },
@@ -3407,25 +3400,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 21865,
+          "aboveCapsInInput": 22603,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2094.1532,
-          "simulatorTotal": 2094.1427,
-          "error": -0.0105,
+          "firmwareTotal": 2101.7008,
+          "simulatorTotal": 2101.6813,
+          "error": -0.0195,
           "errorPct": -0.001,
           "worstLayer": {
             "index": 56,
-            "errorPct": -0.015,
-            "error": -0.009
+            "errorPct": -0.029,
+            "error": -0.018
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 50,
+          "compared": 51,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -3679,7 +3672,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 66,
+      "quietLayers": 61,
       "checks": {
         "firmware": {
           "ok": true,
@@ -3701,7 +3694,7 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 23024,
+          "checked": 25936,
           "violations": 0,
           "byCap": {},
           "categories": {
@@ -3711,43 +3704,38 @@
               "maxAccel": 5000.0
             },
             "Z only": {
-              "moves": 427,
+              "moves": 480,
               "maxSpeed": 15.0,
               "maxAccel": 200.0
             },
             "dock": {
-              "moves": 126,
+              "moves": 84,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 708,
+              "moves": 797,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
-            "first-use purge and wipe": {
-              "moves": 31,
-              "maxSpeed": 200.0,
-              "maxAccel": 10000.0
-            },
             "outer wall": {
-              "moves": 2631,
+              "moves": 2454,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "print": {
-              "moves": 16527,
+              "moves": 19445,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "travel": {
-              "moves": 2233,
+              "moves": 2348,
               "maxSpeed": 200.0,
               "maxAccel": 2500.0
             },
             "wipe": {
-              "moves": 1039,
-              "maxSpeed": 50.162,
+              "moves": 1115,
+              "maxSpeed": 50.163,
               "maxAccel": 2500.0
             }
           },
@@ -3758,25 +3746,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 22258,
+          "aboveCapsInInput": 25273,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2227.6573,
-          "simulatorTotal": 2227.6189,
-          "error": -0.0384,
-          "errorPct": -0.002,
+          "firmwareTotal": 2264.0408,
+          "simulatorTotal": 2264.038,
+          "error": -0.0028,
+          "errorPct": -0.0,
           "worstLayer": {
             "index": 56,
-            "errorPct": -0.055,
-            "error": -0.0369
+            "errorPct": -0.002,
+            "error": -0.0013
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 55,
+          "compared": 53,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -4034,7 +4022,7 @@
     {
       "plate": null,
       "layers": 130,
-      "quietLayers": 67,
+      "quietLayers": 62,
       "checks": {
         "firmware": {
           "ok": true,
@@ -4056,7 +4044,7 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 23732,
+          "checked": 23607,
           "violations": 0,
           "byCap": {},
           "categories": {
@@ -4066,43 +4054,38 @@
               "maxAccel": 5000.0
             },
             "Z only": {
-              "moves": 435,
+              "moves": 411,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 126,
+              "moves": 84,
               "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 719,
+              "moves": 669,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
-            "first-use purge and wipe": {
-              "moves": 31,
-              "maxSpeed": 200.0,
-              "maxAccel": 10000.0
-            },
             "outer wall": {
-              "moves": 2520,
+              "moves": 2002,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "print": {
-              "moves": 17031,
+              "moves": 18207,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 2565,
+              "moves": 1904,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 1014,
-              "maxSpeed": 34.867,
+              "moves": 989,
+              "maxSpeed": 34.869,
               "maxAccel": 1200.0
             }
           },
@@ -4113,25 +4096,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 23515,
+          "aboveCapsInInput": 23440,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2547.4203,
-          "simulatorTotal": 2547.4113,
-          "error": -0.009,
+          "firmwareTotal": 2486.9824,
+          "simulatorTotal": 2486.9719,
+          "error": -0.0105,
           "errorPct": -0.0,
           "worstLayer": {
             "index": 56,
-            "errorPct": -0.01,
-            "error": -0.0075
+            "errorPct": -0.015,
+            "error": -0.009
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 54,
+          "compared": 53,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -4411,17 +4394,12 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 35473,
+          "checked": 33091,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 300.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 617,
+              "moves": 518,
               "maxSpeed": 19.406,
               "maxAccel": 250.0
             },
@@ -4431,27 +4409,27 @@
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 1155,
+              "moves": 956,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 7049,
+              "moves": 7051,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 22198,
+              "moves": 21508,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "travel": {
-              "moves": 3920,
+              "moves": 2488,
               "maxSpeed": 300.0,
               "maxAccel": 5000.0
             },
             "wipe": {
-              "moves": 923,
+              "moves": 770,
               "maxSpeed": 70.831,
               "maxAccel": 5000.0
             }
@@ -4463,25 +4441,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 26384,
+          "aboveCapsInInput": 24539,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3583.5672,
-          "simulatorTotal": 3583.4516,
-          "error": -0.1156,
+          "firmwareTotal": 3558.4853,
+          "simulatorTotal": 3558.3816,
+          "error": -0.1037,
           "errorPct": -0.003,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.038,
-            "error": -0.1157
+            "errorPct": -0.034,
+            "error": -0.1037
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 15,
+          "compared": 4,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -4740,7 +4718,7 @@
     {
       "plate": null,
       "layers": 40,
-      "quietLayers": 18,
+      "quietLayers": 17,
       "checks": {
         "firmware": {
           "ok": true,
@@ -4762,47 +4740,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 35473,
+          "checked": 30639,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 200.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 617,
+              "moves": 491,
               "maxSpeed": 15.0,
               "maxAccel": 200.0
             },
             "dock": {
-              "moves": 756,
+              "moves": 714,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 1155,
+              "moves": 900,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 7049,
+              "moves": 6662,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "print": {
-              "moves": 22198,
+              "moves": 19746,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "travel": {
-              "moves": 3920,
+              "moves": 2313,
               "maxSpeed": 200.0,
               "maxAccel": 2500.0
             },
             "wipe": {
-              "moves": 923,
+              "moves": 713,
               "maxSpeed": 50.161,
               "maxAccel": 2500.0
             }
@@ -4814,25 +4787,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 33487,
+          "aboveCapsInInput": 30138,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3888.8884,
-          "simulatorTotal": 3888.7721,
-          "error": -0.1163,
+          "firmwareTotal": 3808.3617,
+          "simulatorTotal": 3808.258,
+          "error": -0.1037,
           "errorPct": -0.003,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.038,
-            "error": -0.1163
+            "errorPct": -0.034,
+            "error": -0.1037
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 15,
+          "compared": 5,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -5095,7 +5068,7 @@
     {
       "plate": null,
       "layers": 40,
-      "quietLayers": 18,
+      "quietLayers": 17,
       "checks": {
         "firmware": {
           "ok": true,
@@ -5117,47 +5090,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 35473,
+          "checked": 30639,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 170.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 617,
+              "moves": 491,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 756,
+              "moves": 714,
               "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 1155,
+              "moves": 900,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 7049,
+              "moves": 6662,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "print": {
-              "moves": 22198,
+              "moves": 19746,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 3920,
+              "moves": 2313,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 923,
+              "moves": 713,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -5169,25 +5137,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 34952,
+          "aboveCapsInInput": 30146,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 4419.861,
-          "simulatorTotal": 4419.7447,
-          "error": -0.1163,
-          "errorPct": -0.003,
+          "firmwareTotal": 4224.6015,
+          "simulatorTotal": 4224.4979,
+          "error": -0.1036,
+          "errorPct": -0.002,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.038,
-            "error": -0.1163
+            "errorPct": -0.034,
+            "error": -0.1037
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 15,
+          "compared": 5,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -5475,17 +5443,12 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 35473,
+          "checked": 33091,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 300.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 617,
+              "moves": 518,
               "maxSpeed": 19.406,
               "maxAccel": 250.0
             },
@@ -5495,27 +5458,27 @@
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 1155,
+              "moves": 956,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 7049,
+              "moves": 7051,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 22198,
+              "moves": 21508,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "travel": {
-              "moves": 3920,
+              "moves": 2488,
               "maxSpeed": 300.0,
               "maxAccel": 5000.0
             },
             "wipe": {
-              "moves": 923,
+              "moves": 770,
               "maxSpeed": 70.831,
               "maxAccel": 5000.0
             }
@@ -5527,25 +5490,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 26384,
+          "aboveCapsInInput": 24539,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3583.5672,
-          "simulatorTotal": 3583.4516,
-          "error": -0.1156,
+          "firmwareTotal": 3558.4853,
+          "simulatorTotal": 3558.3816,
+          "error": -0.1037,
           "errorPct": -0.003,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.038,
-            "error": -0.1157
+            "errorPct": -0.034,
+            "error": -0.1037
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 15,
+          "compared": 4,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -5816,7 +5779,7 @@
     {
       "plate": "plate_1.gcode",
       "layers": 40,
-      "quietLayers": 18,
+      "quietLayers": 17,
       "checks": {
         "firmware": {
           "ok": true,
@@ -5838,47 +5801,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 35473,
+          "checked": 30639,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 200.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 617,
+              "moves": 491,
               "maxSpeed": 15.0,
               "maxAccel": 200.0
             },
             "dock": {
-              "moves": 756,
+              "moves": 714,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 1155,
+              "moves": 900,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 7049,
+              "moves": 6662,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "print": {
-              "moves": 22198,
+              "moves": 19746,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "travel": {
-              "moves": 3920,
+              "moves": 2313,
               "maxSpeed": 200.0,
               "maxAccel": 2500.0
             },
             "wipe": {
-              "moves": 923,
+              "moves": 713,
               "maxSpeed": 50.161,
               "maxAccel": 2500.0
             }
@@ -5890,25 +5848,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 33487,
+          "aboveCapsInInput": 30138,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3888.8884,
-          "simulatorTotal": 3888.7721,
-          "error": -0.1163,
+          "firmwareTotal": 3808.3617,
+          "simulatorTotal": 3808.258,
+          "error": -0.1037,
           "errorPct": -0.003,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.038,
-            "error": -0.1163
+            "errorPct": -0.034,
+            "error": -0.1037
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 15,
+          "compared": 5,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -6183,7 +6141,7 @@
     {
       "plate": "plate_1.gcode",
       "layers": 40,
-      "quietLayers": 18,
+      "quietLayers": 17,
       "checks": {
         "firmware": {
           "ok": true,
@@ -6205,47 +6163,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 35473,
+          "checked": 30639,
           "violations": 0,
           "byCap": {},
           "categories": {
-            "PRINT_END": {
-              "moves": 10,
-              "maxSpeed": 170.0,
-              "maxAccel": 5000.0
-            },
             "Z only": {
-              "moves": 617,
+              "moves": 491,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 756,
+              "moves": 714,
               "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 1155,
+              "moves": 900,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall": {
-              "moves": 7049,
+              "moves": 6662,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "print": {
-              "moves": 22198,
+              "moves": 19746,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 3920,
+              "moves": 2313,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 923,
+              "moves": 713,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -6257,25 +6210,25 @@
           },
           "examples": [],
           "protectSurface": false,
-          "aboveCapsInInput": 34952,
+          "aboveCapsInInput": 30146,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 4419.861,
-          "simulatorTotal": 4419.7447,
-          "error": -0.1163,
-          "errorPct": -0.003,
+          "firmwareTotal": 4224.6015,
+          "simulatorTotal": 4224.4979,
+          "error": -0.1036,
+          "errorPct": -0.002,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.038,
-            "error": -0.1163
+            "errorPct": -0.034,
+            "error": -0.1037
           }
         },
         "normal layers": {
           "ok": true,
-          "compared": 15,
+          "compared": 5,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"

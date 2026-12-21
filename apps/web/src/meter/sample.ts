@@ -7,10 +7,11 @@ import { abOutcome, type Outcome } from './outcome';
  * generator was told to make.
  */
 export function sampleOutcome(): Outcome {
-  const lead = 300;
+  // The shape of the one-colour test print: seven minutes of heating, then 11 blocks in 18 minutes.
+  const lead = 420;
   const offsetSeconds = 75;
-  const stretch = 1.02;
-  const plan = makeTestPlan({ blocks: 12, leadSeconds: lead, seed: 7 });
+  const stretch = 1;
+  const plan = makeTestPlan({ blocks: 11, minSeconds: 50, maxSeconds: 145, leadSeconds: lead, seed: 7 });
   const recording = syntheticRecording({
     plan,
     offsetSeconds,
