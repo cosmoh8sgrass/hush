@@ -6,6 +6,8 @@
 
 ![Hush home page](docs/images/home.png)
 
+A one-minute tour of the web app with a sample print: [docs/media/hush-demo.mp4](docs/media/hush-demo.mp4).
+
 ## Why
 
 The U1 is a fast four-toolhead machine, and owners say it is loud: travel at 500 mm/s, 10,000 mm/s² acceleration, a thump from the bed on every Z-hop, a clunk at the dock on every tool change, and fans. There is no quiet mode on the touchscreen, and Snapmaker Orca ships no quiet process preset (all 18 of its U1 presets travel at 500 mm/s and 10,000 mm/s²). A "Persistent Quiet/Night Mode" is an open request on the Snapmaker forum ([t/42545](https://forum.snapmaker.com/t/42545)). Slowing a print down by hand does not hold: the sliced file sets acceleration again at every change of feature (2,024 times in our four-colour sample).
