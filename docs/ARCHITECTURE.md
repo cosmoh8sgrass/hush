@@ -1,0 +1,132 @@
+# Hush architecture
+
+Hush makes a Snapmaker U1 print quietly: for a whole print, or only during quiet hours. This document says how it works, where every number comes from, and how the parts fit together.
+
+## The problem
+
+Owners report four noise sources on the U1:
+
+| Source | What owners hear | Cause in the stack |
+|---|---|---|
+| Fast XY motion | Motor and belt whine | Stock profiles travel at 500 mm/s and accelerate at 10,000 mm/s² |
+| Z-hop | A "thump" on every hop | The bed reverses direction at `max_z_accel 500`. Snapmaker's wiki recommends 200. |
+| Tool change | A clunk at the dock | Dock moves run at `fast_move_speed 400` |
+| Fans | Constant rush | Part fan at 100 %, auxiliary (cavity) fan, top-cover exhaust |
+
+The touchscreen has no quiet mode. A speed override does not hold, because the sliced file resets acceleration every few lines and the firmware's pre-extrude macro sets `M204 S10000` at every tool change.
+
+## What the firmware lets a G-code file control
+
+All of these are commands in Snapmaker's own Klipper fork (`Snapmaker/u1-klipper`, release 2.2.0, commit `ec74215`). They work on stock firmware with nothing installed.
+
+| Lever | Command | Source |
+|---|---|---|
+| Print and travel speed | `F` on each move | Standard G-code |
+| XY acceleration | `SET_VELOCITY_LIMIT ACCEL=… ACCEL_TO_DECEL=…` (what the slicer emits) | `klippy/toolhead.py` `cmd_SET_VELOCITY_LIMIT` |
+| Corner speed | `SET_VELOCITY_LIMIT SQUARE_CORNER_VELOCITY=…` | same |
+| Dock travel speed during a tool change | `SET_VELOCITY_LIMIT VELOCITY=…` around the `T<n>` line. Every move is built with `min(speed, toolhead.max_velocity)`, so the cap also limits the firmware's own dock moves. | `klippy/toolhead.py` `Move.__init__`; `klippy/kinematics/extruder.py` `_cmd_SWITCH_EXTRUDER` |
+| Z acceleration and Z speed | `SET_MAX_Z_ACCEL A=…`, `SET_MAX_Z_VELOCITY V=…` | `klippy/toolhead.py` (Snapmaker additions) |
+| Part fan, auxiliary fan | `M106 S…`, `M106 P2 S…` | `klippy/extras/fan.py` |
+
+What a file cannot control on stock firmware: the acceleration used inside the tool-change routine (`switch_accel 5000`, config only), the pre-extrude fan burst, the hotend, mainboard and power-supply fans.
+
+## How Hush works
+
+```
+ sliced .gcode / .gcode.3mf
+          │
+          ▼
+   @u1-hush/sim        index the file, plan every move the way the firmware does,
+          │            return time per layer and how hard the machine is driven
+          ▼
+   @u1-hush/core       choose a mode for each layer (quiet hours, finish-by),
+          │            rewrite the file, simulate the result, report the cost
+          ▼
+ quiet .gcode / .gcode.3mf  +  report (time cost, what changed, when it switches)
+```
+
+Ways to run it: a web page (the file never leaves the browser), a command-line tool that also works as a Snapmaker Orca post-processing script, and a Klipper macro pack for switching by hand during a print.
+
+### Packages
+
+| Path | Package | Job |
+|---|---|---|
+| `packages/sim` | `@u1-hush/sim` | G-code index, firmware-matched motion planner, tool-change model, time and exposure numbers |
+| `packages/core` | `@u1-hush/core` | Quiet policies, rewriting, quiet-hours scheduler, finish-by search, `.gcode.3mf` repack |
+| `packages/acoustics` | `@u1-hush/acoustics` | Signal processing for the phone noise meter |
+| `packages/cli` | `u1-hush` | `hush` command and post-processing script |
+| `apps/web` | | Web app: quiet a file, noise meter, docs |
+| `firmware/` | | `hush.cfg` macro pack for on-printer control |
+| `verify/` | | Runs Snapmaker's real firmware code in Klipper batch mode to check Hush's output and its time predictions |
+
+`packages/sim/src/types.ts` is the contract between the simulator and everything else.
+
+## The simulator
+
+The simulator predicts time with the planner maths the firmware uses, not with a slicer-style estimate. It ports Klipper's look-ahead queue (`klippy/toolhead.py`): junction speed from square-corner velocity, the smoothed "accel to decel" pass, per-move trapezoids, the CoreXY Z limits and the extruder's corner limit. Tool changes are timed by replaying the firmware's own dock sequence with the dock positions from `lava/printer.cfg`.
+
+Waits that depend on physics (heating, sensor settling) are modelled with named constants in `MachineModel.waits`. They are estimates and the report says so.
+
+The simulator also reports exposure numbers: seconds spent in each speed band and each acceleration band, the count of Z reversals and the Z acceleration they ran at, tool changes, and fan duty. These are computed facts about the planned motion. Hush does not claim a decibel figure from them.
+
+## Quiet policies
+
+A policy is a set of caps. The built-in levels:
+
+| Cap | Stock | Evening | Night | Silent | Source of the number |
+|---|---|---|---|---|---|
+| Travel speed, mm/s | 500 | 300 | 200 | 120 | Owners report that halving travel speed alone cuts noise markedly (forum t/42545) |
+| Print speed, mm/s | profile | 200 | 140 | 80 | |
+| XY acceleration, mm/s² | 10,000 | 5,000 | 2,500 | 1,200 | Owners report lower acceleration removes the whine (r/snapmaker) |
+| Square-corner velocity, mm/s | 8 | 8 | 6 | 5 | Klipper default is 5 |
+| Z acceleration, mm/s² | 500 | 300 | 200 | 150 | Snapmaker wiki: "set the Z-axis acceleration to 200" |
+| Z speed, mm/s | 30 | 20 | 15 | 10 | |
+| Dock travel speed, mm/s | 400 | 300 | 200 | 150 | |
+| Auxiliary fan | profile | profile | ≤ 50 % | off if the filament allows | |
+
+These are starting values. They become measured values as owners submit readings from the noise meter.
+
+**Protect surface finish** (on by default): outer-wall speed and acceleration are left exactly as sliced, because a speed change part-way up a print can show as a change in sheen.
+
+The part-cooling fan is not reduced by default. Less cooling changes print quality, so it is an explicit option.
+
+## Rewrite rules
+
+The rewriter changes as little as it can and never changes geometry or extrusion.
+
+1. **Speed** is capped by rewriting `F` on move lines. This is stateless: a cancelled print leaves nothing behind in the firmware. At a mode boundary the modal feed rate is re-stated so lines that inherit `F` behave as sliced.
+2. **Acceleration** is capped by rewriting the slicer's own `SET_VELOCITY_LIMIT ACCEL=… ACCEL_TO_DECEL=…` lines, keeping their ratio. After each `SM_PRINT_PREEXTRUDE_FILAMENT` in a quiet layer the cap is re-stated, because that firmware macro sets `M204 S10000`.
+3. **Dock speed**: `SET_VELOCITY_LIMIT VELOCITY=<cap>` is placed before the `T<n>` line and `VELOCITY=<stock>` straight after the tool change.
+4. **Z limits and corner speed** are set at the start of a quiet stretch and restored at its end and before `PRINT_END`.
+5. Extrude-only moves (retract, prime), temperatures, flow, pressure advance, and the comment fields the firmware parses are never touched.
+6. Every changed or added line carries a `; hush` comment. The header gains a `; hush:` block describing the plan.
+7. For `.gcode.3mf`, the G-code member is replaced and its `.md5` member is rewritten as 32 upper-case hex characters with no newline, which is what the firmware checks.
+
+### Boundary conditions
+
+- **Cancelled prints.** Klipper keeps `SET_VELOCITY_LIMIT VELOCITY`, corner speed and the Z limits until they are set again or the firmware restarts. Hush keeps the exposure small: speed is stateless, the `VELOCITY` cap exists only for the seconds of a tool change, and the Z limits it leaves behind are the ones Snapmaker's wiki recommends anyway. The macro pack restores stock limits on cancel.
+- **Mode changes happen at layer boundaries.** A layer that would cross into quiet hours is printed quiet.
+- **Clock drift.** Quiet hours are placed using predicted time from a stated start time. A margin (default 10 minutes) is applied on both sides of the window.
+- **Files Hush has already processed** are detected by the header block and re-planned from the original values recorded in the `; hush` comments.
+- **Not a U1 file.** Hush refuses files whose `printer_model` is not a Snapmaker U1 unless forced.
+
+## Quiet hours and finish-by
+
+For each level, the whole file is rewritten at that level and simulated, which gives the time of every layer at every level. The scheduler then walks the layers in order with a clock: a layer gets the quiet level if any part of it falls inside a quiet window (with the margin). With a finish-by time, the scheduler picks the quietest level for the quiet window that still finishes in time, and says so if none does. The final file is simulated once more and that prediction is what the report shows.
+
+## Verification
+
+`verify/` builds Snapmaker's `u1-klipper` at the firmware 2.2.0 commit in Docker and runs it in batch mode with the shipped `lava/printer.cfg` and `lava/fluidd.cfg`. This technique was pioneered for the U1 by the u1-dryrun project. It gives two checks that do not need a printer:
+
+1. **Acceptance.** Every file Hush writes is run through the real firmware code. Any error fails the check.
+2. **Timing.** Per-layer times from the firmware's own planner are compared with the simulator's prediction for the same file.
+
+What this cannot show is sound. That is measured on real printers with the noise meter, and the results are published with the project.
+
+## Conventions for contributors
+
+- TypeScript, strict, ES modules, no runtime dependencies in `sim` (and only `fflate` in `core`).
+- Inputs and outputs are `Uint8Array`. Files can exceed 100 MB: scan bytes, do not split the file into an array of line strings.
+- Tests with `vitest`. A test must fail if the behaviour it covers is removed.
+- Comments explain why, not what.
+- Every constant that comes from the firmware or a profile names its source file.
