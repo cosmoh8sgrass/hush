@@ -1,0 +1,79 @@
+<!doctype html>
+<!-- Source of docs/images/cover.png (16:9 cover for the contest entry). Render at 1280x720, device scale 1.5. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hush cover</title>
+<style>
+  :root { --bg: #080b16; --panel: #10152a; --text: #eef0f8; --muted: #a3a9c2; --gold: #f2d49b; --blue: #3b8cf0; --slate: #5f6a8a; --line: #2a3150; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; }
+  body { background: radial-gradient(1200px 700px at 85% -10%, #1b2140 0%, var(--bg) 60%); color: var(--text);
+         font-family: "Segoe UI", system-ui, sans-serif; padding: 56px 64px; position: relative; }
+  .left { width: 640px; }
+  .mark { width: 46px; height: 46px; }
+  h1 { font-size: 64px; line-height: 1.04; font-weight: 700; letter-spacing: -1.2px; margin-top: 16px; }
+  h1 .gold { color: var(--gold); }
+  .sub { font-size: 26px; color: var(--muted); margin-top: 14px; }
+  .chips { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 12px; margin-top: 28px; }
+  .chip { border: 1px solid var(--line); background: rgba(16,21,42,.85); border-radius: 999px; padding: 9px 18px; font-size: 18px; color: var(--text); white-space: nowrap; }
+  .chip b { color: var(--gold); font-weight: 600; }
+  .card { position: absolute; right: 64px; top: 56px; width: 500px; background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 30px 30px 26px; }
+  .card h2 { font-size: 15px; letter-spacing: 2px; color: var(--gold); font-weight: 600; text-transform: uppercase; }
+  .card .big { font-size: 27px; font-weight: 700; margin-top: 10px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 20px; }
+  .tile { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .tile .k { font-size: 15px; color: var(--muted); }
+  .tile .v { font-family: Consolas, "Cascadia Mono", monospace; font-size: 23px; margin-top: 6px; white-space: nowrap; }
+  .tile .v s { text-decoration: none; color: var(--slate); }
+  .tile .v span { font-size: 15px; color: var(--muted); }
+  .note { font-size: 14px; color: var(--muted); margin-top: 16px; }
+  .timeline { position: absolute; left: 64px; right: 64px; bottom: 40px; height: 150px; }
+  .row-label { position: absolute; font-size: 17px; color: var(--muted); }
+  .bar { position: absolute; height: 30px; border-radius: 7px; background: var(--slate); }
+  .bar.q { background: var(--blue); color: #fff; font-weight: 600; font-size: 17px; padding: 4px 14px; }
+  .window { position: absolute; top: 0; bottom: 30px; border-left: 1px dashed #56608a; border-right: 1px dashed #56608a; background: rgba(43,54,110,.22); }
+  .window .tag { position: absolute; top: -2px; left: -1px; right: -1px; height: 30px; background: #2b366e; border-radius: 7px; font-size: 17px; font-weight: 600; padding: 4px 14px; }
+  .axis { position: absolute; left: 0; right: 0; bottom: 26px; border-top: 1px solid #56608a; }
+  .tick { position: absolute; bottom: 0; font-family: Consolas, monospace; font-size: 16px; color: var(--muted); transform: translateX(-50%); }
+</style>
+</head>
+<body>
+  <div class="left">
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2d49b" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg>
+  <h1><span class="gold">Hush:</span> night mode<br>for the Snapmaker U1</h1>
+  <p class="sub">Quiet prints for the hours you choose.</p>
+  <div class="chips">
+    <div class="chip">Stock firmware, <b>nothing to install</b></div>
+    <div class="chip">Checked in <b>Snapmaker's firmware</b></div>
+    <div class="chip">Time cost shown <b>before</b> you print</div>
+    <div class="chip">Phone <b>noise meter</b></div>
+  </div>
+  </div>
+
+  <div class="card">
+    <h2>Four-colour print, Night</h2>
+    <div class="big">+11 min, 120 of 120 tool changes slowed</div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Top speed</div><div class="v"><s>500</s> → 200 <span>mm/s</span></div></div>
+      <div class="tile"><div class="k">Acceleration</div><div class="v"><s>10k</s> → 2.5k <span>mm/s²</span></div></div>
+      <div class="tile"><div class="k">Z acceleration</div><div class="v"><s>500</s> → 200 <span>mm/s²</span></div></div>
+      <div class="tile"><div class="k">Dock moves</div><div class="v"><s>400</s> → 200 <span>mm/s</span></div></div>
+    </div>
+    <p class="note">Predicted by a port of the firmware's motion planner.</p>
+  </div>
+
+  <div class="timeline">
+    <div class="window" style="left: 31%; width: 44%;"><div class="tag">Quiet hours</div></div>
+    <div class="row-label" style="top: 44px;">As sliced</div>
+    <div class="bar" style="top: 44px; left: 9%; width: 74%;"></div>
+    <div class="row-label" style="top: 88px; left: 0;">With Hush</div>
+    <div class="bar" style="top: 88px; left: 9%; width: 21.8%;"></div>
+    <div class="bar q" style="top: 88px; left: 31.2%; width: 43.6%;">Night mode</div>
+    <div class="bar" style="top: 88px; left: 75.2%; width: 12%;"></div>
+    <div class="axis"></div>
+    <div class="tick" style="left: 31%;">22:00</div>
+    <div class="tick" style="left: 75%;">07:00</div>
+  </div>
+</body>
+</html>

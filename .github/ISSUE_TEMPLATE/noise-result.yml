@@ -1,0 +1,45 @@
+name: Noise result
+description: Share what the Hush noise meter measured on your Snapmaker U1.
+title: "Noise result: "
+labels: ["noise result"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for measuring. Every result goes into the project's public dataset, and the levels are tuned from them.
+        Paste the text from **Copy result** on the meter page. It contains a code starting with `hr1~` that holds the figures; no audio is in it.
+  - type: textarea
+    id: result
+    attributes:
+      label: Result from the meter
+      description: Paste everything "Copy result" put on your clipboard.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: level
+    attributes:
+      label: Level
+      options: [Evening, Night, Silent, A custom level]
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Printer firmware version
+      placeholder: "2.2.0"
+  - type: input
+    id: phone
+    attributes:
+      label: Phone and browser
+      placeholder: "Pixel 8, Chrome"
+  - type: input
+    id: placement
+    attributes:
+      label: Where the phone was
+      placeholder: "1 m in front, on a shelf at bed height, enclosure lid closed"
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
+      description: What you heard, the print, the filament, whether the print quality changed.
