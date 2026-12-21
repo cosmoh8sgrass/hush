@@ -36,7 +36,8 @@ and needs nothing installed on the printer. This part is for a print that is alr
   `SET_VELOCITY_LIMIT` and `M204`, and passes every line on to the stock code.
 - It does not slow the start sequence (homing, bed levelling, nozzle cleaning, first purge).
 - It does not slow the purge, filament cut-off and nozzle wipe behind the bed.
-- It cannot lower the acceleration of the tool change itself. See [Limitations](#limitations).
+- It cannot lower the acceleration of the tool change itself. An optional separate file can:
+  see [Softer tool changes](#softer-tool-changes-optional).
 - It cannot slow print moves and travel moves separately. The G-code rewriter can.
 
 ## Commands
@@ -288,12 +289,146 @@ any tool that lowers XY acceleration more than bed acceleration, including the G
 Evening's bed acceleration is 250 for this reason: half of stock, the same share its XY ceiling
 takes of 10000, which makes its factor 1.00 for a file that asks for 10000.
 
+## Softer tool changes (optional)
+
+> **Status: checked in simulation only. Not run on a physical U1.** Separate from `hush.cfg`.
+
+Owners say the tool change is the loudest moment of a print, and `hush.cfg` cannot soften it.
+The firmware runs every tool change at each toolhead's `switch_accel` (5000 mm/s² in
+`lava/printer.cfg`) and sets it in its own code just before the dock moves, so a lower limit set
+before `T1` is simply replaced (u1-klipper `klippy/kinematics/extruder.py`, read at line 554, set
+at 1578 and 1675). No G-code command writes `switch_accel`: in the whole firmware source it
+appears only there and in the four `[extruder]` sections of `printer.cfg`.
+
+It is a config option, so a config file can change it. Two optional files do:
+
+| | `hush_dock.cfg` | `extras/hush_dock.py` (live) |
+|---|---|---|
+| What it does | Sets `switch_accel` to 2500 for all four toolheads | Adds `HUSH_DOCK ACCEL=<mm/s²>` and `HUSH_DOCK RESET=1` |
+| When it applies | Every tool change, day and night, until you remove it | Only while you have set it |
+| What it needs | A config folder you can write: Advanced Mode (stock), or the Extended Firmware | Root access (SSH), to copy a Python file into Klipper |
+| After a firmware update | Stock: the include line in `printer.cfg` is gone. Extended: still there. | The Python file is gone, and Klipper refuses to start until `hush_dock_live.cfg` is deleted |
+
+Both only lower the acceleration. The dock speeds stay stock: 400 mm/s travel, 60 mm/s into the
+dock, 10 mm/s grab. Only the speeding up and slowing down around them gets gentler. The firmware
+still puts the print's own acceleration back after every tool change. The same `switch_accel`
+also drives the tool park at the end of a print and the tool pick on resume.
+
+**Whether it is quieter is not known.** The dock and the tool meet at 60 and 10 mm/s, and those
+speeds do not change. What changes is the 400 mm/s travel to and from the dock, which now starts
+and stops with half the force (at 2500).
+
+### What it costs
+
+Time of each tool change, from the firmware's own plan of every move (test V2 below):
+
+| Tool change acceleration, mm/s² | 5000 (stock) | 2500 | 1200 | 1000 |
+|---|---|---|---|---|
+| Tool change T0 to T1 | 3.45 s | 4.02 s (+0.56) | 5.11 s (+1.65) | 5.45 s (+2.00) |
+| Tool change T1 to T0 | 3.31 s | 3.88 s (+0.57) | 4.92 s (+1.61) | 5.24 s (+1.94) |
+| Tool park at the end of the print | 1.50 s | 1.74 s (+0.24) | 2.17 s (+0.67) | 2.32 s (+0.82) |
+
+At 2500 a print with 120 tool changes takes about 70 s longer. With quiet mode on, the dock
+travel is already held to the level's top speed, so the gentler ramps cost less on top: a tool
+change at night (200 mm/s) went from 4.71 s to 4.96 s, one at silent (170 mm/s, 1200 mm/s²) from
+4.87 s to 5.53 s.
+
+Only moves are counted. The sensor checks are not moves, and neither is the firmware's 2.5 s wait
+for the grip sensor fan; the stock moves already take longer than that, so the wait does not grow.
+
+### Why it should be safe
+
+From the source, not from a printer:
+
+- **Lower is the gentle direction.** Snapmaker's code calls 5000 "lower acceleration to switch
+  toolhead" (`extruder.py` line 1547), against 10000 for print travel. The Extended Firmware's
+  Max Speed tweak goes the other way, to 12000 and 25000, and its file notes that tool
+  confirmation retries were seen at about twice its 12000.
+- **No check is timed by the moves.** The firmware confirms a park and a pick by reading the dock
+  sensors after the moves have finished (`wait_moves()`, then up to 10 reads 0.2 s apart;
+  `extruder.py` lines 1613 to 1642 and 1714 to 1769). The sensor module only records pin states
+  (`klippy/extras/park_detector.py`). The one timed wait is the 2.5 s minimum above.
+- **The strokes that enter the dock and grab the tool keep their speed.** In simulation all 12
+  reach the same 60 and 10 mm/s as stock, and every move outside the tool changes and every limit
+  was identical to a print without the file.
+- **Floor: 1000 mm/s².** The firmware never moves the carriage slower than that itself (X and Y
+  homing, `M204 S1000`). `HUSH_DOCK` will not go below it. In `hush_dock.cfg` it is up to you.
+
+Not touched, on purpose: the purge, cut-off and wipe after a tool change set their own
+`M204 S10000`. The cut-off is six 9.5 mm strokes at 83 mm/s (`INNER_CUTOFF_BASE_DISCARD` in
+`lava/fluidd.cfg`), and a weaker stroke can leave filament attached. See the
+[safety table](#safety-what-each-firmware-routine-gets).
+
+### Install `hush_dock.cfg`
+
+Install while no print is running.
+
+**Extended Firmware:** with Advanced Mode on, upload `hush_dock.cfg` to `extended/klipper/` in
+Fluidd and press **Firmware Restart**. It loads after the Extended Firmware's own
+`10_max_speed.cfg`, so with Max Speed on, tool changes run at 2500 and keep Max Speed's speeds.
+
+**Stock firmware**, with Advanced Mode on:
+
+1. Upload `hush_dock.cfg` next to `printer.cfg`.
+2. In `printer.cfg`, add this line **at the end**, just above the line
+   `#*# <---------------------- SAVE_CONFIG ---------------------->`:
+
+   ```
+   [include hush_dock.cfg]
+   ```
+
+   **Not at the top** next to `[include hush.cfg]`. There `printer.cfg`'s own `switch_accel: 5000`
+   is read after it and wins, and the file does nothing.
+3. Save and restart. A firmware update removes the line; add it again.
+
+To check: `klippy.log` lists the loaded config at every start. Each `[extruder]` section in it
+should show `switch_accel = 2500`. To change the value, edit the four lines in `hush_dock.cfg`
+(1200 is the silent level's acceleration; keep all four the same, because a tool change uses the
+value of the tool being picked up for the park of the old one too).
+
+To undo: delete the include line (stock) and the file, and restart.
+
+### Install the live module (root needed)
+
+1. Over SSH, copy `extras/hush_dock.py` to `/home/lava/klipper/klippy/extras/`. That is where
+   the Extended Firmware puts its own Klipper modules.
+2. Upload `extras/hush_dock_live.cfg` where `hush.cfg` is (Extended: `extended/klipper/`; stock:
+   next to `printer.cfg`, with `[include hush_dock_live.cfg]` anywhere in it).
+3. Restart. `HUSH_DOCK` should answer `Hush dock: tool changes at 5000 mm/s2 (configured: 5000).`
+
+| Command | What it does |
+|---|---|
+| `HUSH_DOCK ACCEL=2500` | From the next tool change on, 2500 mm/s² or the configured value if that is lower. Below 1000 it uses 1000. |
+| `HUSH_DOCK RESET=1` | Back to the configured value. |
+| `HUSH_DOCK` | Says what is in force. |
+
+The value lasts until `RESET=1` or a Klipper restart, also after the print ends. With the module
+loaded, quiet mode (`HUSH`) sets it to the level's XY acceleration (night 2500, silent 1200;
+evening's 5000 is stock), and every way out of quiet mode puts it back. A bad value is refused
+with a message and nothing changes; the command never raises an error, so it is safe to type
+during a print.
+
+Before a firmware update, delete `hush_dock_live.cfg`: the update removes the Python file, and
+Klipper does not start with the section and without the module. Whether the Python file survives
+an ordinary restart of the printer was not checked. Snapmaker resets system changes on a restart
+unless `/oem/.debug` exists, and the Extended Firmware documents that flag for `/etc` only (its
+`docs/data_persistence.md`).
+
+### Not verified
+
+- Anything on a printer: the sound, the grab, the park, the timing.
+- The value of `switch_accel` in `printer_v2.cfg` (the second mainboard). It is not in
+  Snapmaker's public source.
+- That the printer's Python runs the module. The firmware's own code needs Python 3.6 or later,
+  and so does the module.
+
 ## Limitations
 
 What a pure-macro pack cannot do on this firmware:
 
 1. **Tool-change acceleration (5000) and pause and resume travel acceleration (10000)** are set
-   inside firmware code. No macro can lower them.
+   inside firmware code. No macro can lower them. The tool change's can be lowered by a config
+   file: see [Softer tool changes](#softer-tool-changes-optional).
 2. **One XY top speed.** The firmware has one limit for print moves and travel moves, and the
    firmware's own wipe needs 166.7 mm/s. So live mode cannot slow print moves on their own, and
    silent tops out at 170 mm/s.
@@ -459,6 +594,17 @@ the computer it was written on.
 From Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of `docker run`, or write the
 folders as `D:/...`.
 
+The optional tool change files have their own tests, D1 to D4 and the timing V2, in the same
+image (about 15 s):
+
+```
+docker run --rm --entrypoint python3 -v "$PWD/firmware:/fw:ro" u1-hush-fwtest /fw/test/dock_tests.py
+```
+
+They check, from the firmware's plan of every move, that each tool change runs at the lower
+acceleration and that nothing else changes. With `--undo` the same checks run with none of the
+files installed, and every test must fail. `--jinja old` runs them under Jinja2 2.11.3.
+
 `hush.cfg` must offer the same levels as the G-code rewriter (`packages/core/src/levels.ts`).
 One more test, outside the image because it reads the rewriter's TypeScript with bun, fails
 when they drift:
@@ -479,6 +625,10 @@ every push.
 |---|---|
 | `hush.cfg` | The macros. The only file a printer needs. |
 | `hush_aux_fan.cfg` | Optional auxiliary fan ceiling. |
+| `hush_dock.cfg` | Optional. Lowers the tool change acceleration for good. Must load after `printer.cfg`'s `[extruder]` sections. |
+| `extras/hush_dock.py` | Optional, needs root. The `HUSH_DOCK` command, to lower it for a while. |
+| `extras/hush_dock_live.cfg` | Loads `hush_dock.py`. Only with that file in place. |
+| `test/dock_tests.py` | The tests of the three files above. |
 | `test/Dockerfile` | Builds the test image from Snapmaker's firmware source at a pinned commit. |
 | `test/run_tests.py` | The tests. Each one states what it proves. |
 | `test/levels_match.py` | Fails when `hush.cfg` and the rewriter's `levels.ts` disagree. |

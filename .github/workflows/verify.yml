@@ -159,3 +159,37 @@ jobs:
             verify/out/prove-checks.log
             verify/out/matrix/
           if-no-files-found: warn
+
+  macro-pack:
+    name: Live macro pack and softer tool changes through the U1 firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the macro pack test image
+        uses: docker/build-push-action@v6
+        with:
+          context: firmware/test
+          build-args: U1_KLIPPER_REF=${{ env.U1_KLIPPER_REF }}
+          tags: u1-hush-fwtest
+          load: true
+          cache-from: type=gha,scope=u1-hush-fwtest-${{ env.U1_KLIPPER_REF }}
+          cache-to: type=gha,mode=max,scope=u1-hush-fwtest-${{ env.U1_KLIPPER_REF }}
+
+      - name: firmware/hush.cfg, every fixture test under both Jinja2 releases
+        run: docker run --rm -v "$PWD/firmware:/fw:ro" u1-hush-fwtest --jobs 4
+
+      - name: Softer tool changes, D1 to D4
+        run: docker run --rm --entrypoint python3 -v "$PWD/firmware:/fw:ro" u1-hush-fwtest /fw/test/dock_tests.py
+
+      # Without this, a runner whose checks passed on anything would still be green.
+      - name: Every softer tool change test fails with the change taken away
+        run: |
+          code=0
+          docker run --rm --entrypoint python3 -v "$PWD/firmware:/fw:ro" u1-hush-fwtest /fw/test/dock_tests.py --undo > undo.log 2>&1 || code=$?
+          cat undo.log
+          test "$code" = 1
+          grep -q "^0 passed, 4 failed" undo.log
