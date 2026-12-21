@@ -1,9 +1,22 @@
 import type { ReactNode } from 'react';
+import { LEVELS, STOCK } from '@u1-hush/core';
+import type { QuietPolicy } from '@u1-hush/core';
 import { REPO_URL } from '../components/Chrome';
 import { PrintSteps } from '../components/PrintSteps';
+import { LEVEL_LOOK, QUIET_LEVELS } from '../lib/levels';
+import { formatNumber } from '../lib/format';
+import {
+  DOCK_FAST_MOVE_SPEED,
+  SLICED_XY_ACCEL,
+  formatKiloHertzRange,
+  formatShare,
+  fullStepRate,
+} from '../lib/physics';
 import { PATHS } from '../lib/route';
 
 const EVIDENCE_URL = `${REPO_URL}/blob/main/verify/EVIDENCE.md`;
+const WHY_URL = `${REPO_URL}/blob/main/docs/WHY-QUIETER.md`;
+const DOCK_URL = `${REPO_URL}/blob/main/firmware/README.md#softer-tool-changes-optional`;
 
 interface Source {
   source: string;
@@ -104,6 +117,180 @@ const LEVERS: Array<{ lever: string; command: ReactNode; where: string }> = [
   },
 ];
 
+interface WhyRow {
+  label: string;
+  unit: string;
+  hint: string;
+  /** `null` is the stock printer running the file as sliced. */
+  cell: (policy: QuietPolicy | null) => string;
+}
+
+const travelSpeed = (policy: QuietPolicy | null): number => policy?.travelSpeed ?? STOCK.maxVelocity;
+
+/** Read from the engine's `LEVELS`, so the page cannot drift from the caps Hush writes. */
+const WHY_ROWS: WhyRow[] = [
+  {
+    label: 'Travel speed',
+    unit: 'mm/s',
+    hint: 'Moves that do not extrude',
+    cell: (p) => formatNumber(travelSpeed(p)),
+  },
+  {
+    label: 'Motor full steps per second',
+    unit: 'kHz',
+    hint: 'At that speed: along X or Y, then on a diagonal',
+    cell: (p) => formatKiloHertzRange(fullStepRate(travelSpeed(p))),
+  },
+  {
+    label: 'Hardest push at an XY start or stop',
+    unit: '× stock',
+    hint: `Mass × XY acceleration, ${formatNumber(SLICED_XY_ACCEL)} mm/s² as sliced`,
+    cell: (p) => formatShare(p?.accel ?? SLICED_XY_ACCEL, SLICED_XY_ACCEL),
+  },
+  {
+    label: 'Kick at a square corner',
+    unit: '× stock',
+    hint: `In proportion to corner speed, ${STOCK.squareCornerVelocity} mm/s stock`,
+    cell: (p) => formatShare(p?.squareCornerVelocity ?? STOCK.squareCornerVelocity, STOCK.squareCornerVelocity),
+  },
+  {
+    label: 'Push at a Z start or stop',
+    unit: '× stock',
+    hint: `Bed mass × Z acceleration, ${STOCK.maxZAccel} mm/s² stock`,
+    cell: (p) => formatShare(p?.zAccel ?? STOCK.maxZAccel, STOCK.maxZAccel),
+  },
+  {
+    label: 'Dock fast moves',
+    unit: 'mm/s',
+    hint: 'Their acceleration stays at 5,000 mm/s²',
+    cell: (p) => formatNumber(p?.dockSpeed ?? DOCK_FAST_MOVE_SPEED),
+  },
+];
+
+function WhyQuieter() {
+  return (
+    <section aria-labelledby="why-title">
+      <h2 id="why-title">Why slower is quieter</h2>
+      <p>
+        Nobody has measured a U1 running Hush yet, so this section claims no decibels. It shows what each cap changes in
+        the machine, with numbers that follow exactly from the printer's own configuration (<code>lava/printer.cfg</code>{' '}
+        in firmware 2.2.0). The mass of the moving parts is not published, so forces are shown as a share of stock: the
+        mass cancels.
+      </p>
+      <div className="table-scroll">
+        <table className="data-table caps-table why-table">
+          <caption className="sr-only">What each level changes in the machine, against the stock printer</caption>
+          <thead>
+            <tr>
+              <th scope="col">What changes</th>
+              <th scope="col" className="num">
+                <span className="legend__swatch level-fill--normal" aria-hidden="true" /> Stock
+              </th>
+              {QUIET_LEVELS.map((id) => (
+                <th key={id} scope="col" className="num">
+                  <span className={`legend__swatch level-fill--${id}`} aria-hidden="true" /> {LEVEL_LOOK[id].name}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {WHY_ROWS.map((row) => (
+              <tr key={row.label}>
+                <th scope="row">
+                  {row.label}
+                  <span className="unit"> {row.unit}</span>
+                  <span className="caps-table__hint">{row.hint}</span>
+                </th>
+                <td className="num" data-label="Stock">
+                  {row.cell(null)}
+                </td>
+                {QUIET_LEVELS.map((id) => (
+                  <td key={id} className="num" data-label={LEVEL_LOOK[id].name}>
+                    {row.cell(LEVELS[id])}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <dl className="definition-list">
+        <div>
+          <dt>Pitch</dt>
+          <dd>
+            One motor turn moves the belt 40 mm in 200 full steps, so a motor makes 5 full steps per millimetre. On a
+            CoreXY a diagonal move turns one motor √2 times faster than the nozzle. At the stock 500 mm/s that is 2,500 to
+            3,500 steps a second, inside the 1 to 5 kHz band where hearing is most sensitive (the ISO 226 equal-loudness
+            contours). Night moves it down to {formatKiloHertzRange(fullStepRate(travelSpeed(LEVELS.night)))} kHz. Which
+            tone owners hear most has not been measured, but every tone tied to a motor's turning moves with its speed.
+          </dd>
+        </div>
+        <div>
+          <dt>Push</dt>
+          <dd>
+            Every start and stop pushes the moving parts with mass × acceleration, and the frame takes the same push back.
+            The sliced file sets acceleration again at every change of feature: 2,024 times in the four-colour sample, 879
+            of them to 10,000 mm/s². Hush lowers every line above the level's cap to the cap, so the hardest pushes shrink
+            by the share in the table.
+          </dd>
+        </div>
+        <div>
+          <dt>Corners</dt>
+          <dd>
+            Klipper takes a 90° corner at the square corner velocity and changes direction there at once. The kick is in
+            proportion to that speed, so a lower corner speed shrinks it by the same share wherever the corner limit is
+            the one in force.
+          </dd>
+        </div>
+        <div>
+          <dt>Z thump</dt>
+          <dd>
+            Snapmaker's wiki says the Z motor "generates an instantaneous reverse force during fast direction changes",
+            which reaches the plastic base, and recommends 200 mm/s² instead of 500. That force is the bed's mass × Z
+            acceleration. For the stock profile's 0.4 mm hop only the acceleration cap matters: at each level's Z
+            acceleration the hop never reaches that level's Z speed cap.
+          </dd>
+        </div>
+        <div>
+          <dt>Tool changes</dt>
+          <dd>
+            The dock's fast moves slow from 400 mm/s to the level's dock speed. In the firmware, 3.04 s of dock motion
+            becomes 3.89 s at 200 mm/s. Their acceleration (<code>switch_accel 5000</code>) and the 10,000 mm/s² inside
+            each toolhead's first purge are set in the printer's configuration, and a print file cannot change them. The
+            10 mm/s grab is already slower than any cap. Owners with Advanced Mode can halve the dock's acceleration with{' '}
+            <a href={DOCK_URL} rel="noreferrer">
+              an optional config file
+            </a>
+            .
+          </dd>
+        </div>
+        <div>
+          <dt>The cost</dt>
+          <dd>
+            On the four-colour sample, motion time grows by 10.5 % at Evening, 29.9 % at Night and 62.3 % at Silent. Time
+            grows less than speed falls, because much of a print never reaches the caps.
+          </dd>
+        </div>
+        <div>
+          <dt>How to check it</dt>
+          <dd>
+            Turn on A/B test mode when you <a href={`#${PATHS.quiet}`}>quiet a file</a>: one ordinary print alternates
+            normal and quiet blocks. The <a href={`#${PATHS.meter}`}>noise meter</a> on a phone 1 m away reports quiet
+            minus normal, or says it cannot tell. If the whine is a motor tone, a spectrum app will also show its pitch
+            drop in the quiet blocks, in step with the travel speed.
+          </dd>
+        </div>
+      </dl>
+      <p>
+        <a href={WHY_URL} rel="noreferrer">
+          Read the full derivation, with every source line
+        </a>
+        .
+      </p>
+    </section>
+  );
+}
+
 export function HowPage() {
   return (
     <article className="page page--narrow prose">
@@ -169,9 +356,15 @@ export function HowPage() {
           A file cannot control everything on stock firmware. The acceleration inside the tool-change routine (
           <code>switch_accel 5000</code>) is set in the printer's configuration. The fan burst before a tool change, and
           the hotend, mainboard and power-supply fans, are out of reach too. Hush does not change them and does not claim
-          to.
+          to. The tool-change acceleration can be lowered from the printer's side instead, with{' '}
+          <a href={DOCK_URL} rel="noreferrer">
+            an optional config file
+          </a>{' '}
+          for owners with Advanced Mode (checked in the firmware's code, not yet on a printer).
         </p>
       </section>
+
+      <WhyQuieter />
 
       <section>
         <h2>What Hush rewrites</h2>

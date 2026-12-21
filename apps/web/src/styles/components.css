@@ -698,6 +698,55 @@ select:disabled {
   }
 }
 
+/* Five columns do not fit a phone, and the level columns are the point: the row label takes its own line. */
+@media (max-width: 640px) {
+  .why-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .why-table,
+  .why-table tbody {
+    display: block;
+  }
+
+  .why-table tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 8px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .why-table th,
+  .why-table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .why-table tbody th {
+    grid-column: 1 / -1;
+    margin-bottom: 8px;
+  }
+
+  .why-table td.num {
+    text-align: left;
+    font-size: 0.875rem;
+  }
+
+  .why-table td::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-2);
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
+
 /* ---------- Disclosure ---------- */
 
 .disclosure {

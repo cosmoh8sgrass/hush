@@ -27,13 +27,34 @@ Three levels: **Evening**, **Night** and **Silent**. Geometry, extrusion, temper
 
 ![A result in the web app](docs/images/result.png)
 
+## Why slower is quieter
+
+Nobody has measured a U1 running Hush yet, so this is physics, not a decibel claim. The machine numbers come from the printer's own `printer.cfg` in firmware 2.2.0 and from the sliced file.
+
+- **Pitch.** An X or Y motor turn is 40 mm of belt in 200 full steps, so a motor makes 5 full steps per mm. At the stock 500 mm/s that is 2.5 to 3.5 kHz (a CoreXY diagonal turns one motor √2 times faster), inside the 1 to 5 kHz band where hearing is most sensitive (ISO 226). Night moves it to 1.0 to 1.4 kHz.
+- **Push.** Every start and stop pushes the frame with mass × acceleration. The mass is not published, but it cancels: Night's 2,500 mm/s² pushes a quarter as hard as the sliced 10,000.
+- **Corners and Z.** The kick at a corner scales with the square corner velocity. The Z "thump", which Snapmaker's wiki puts down to the Z motor's reverse force, scales with Z acceleration.
+- **Limits.** The dock's acceleration (`switch_accel 5000`) and the 10,000 mm/s² inside each toolhead's first purge are set in the printer's config, so no print file can change them. Owners with Advanced Mode can lower the dock's acceleration with an optional config file: see [Softer tool changes](firmware/README.md#softer-tool-changes-optional).
+
+| | Stock | Evening | Night | Silent |
+|---|---:|---:|---:|---:|
+| Travel speed, mm/s | 500 | 300 | 200 | 120 |
+| Motor full steps per second at that speed, kHz | 2.5–3.5 | 1.5–2.1 | 1.0–1.4 | 0.60–0.85 |
+| Hardest push at an XY start or stop, × stock | 1 | 0.5 | 0.25 | 0.12 |
+| Kick at a square corner, × stock | 1 | 1 | 0.75 | 0.63 |
+| Push at a Z start or stop, × stock | 1 | 0.5 | 0.4 | 0.3 |
+
+Whether that sounds quieter is what the A/B test in [Help measure it](#help-measure-it) settles. The full derivation, with every source line: [docs/WHY-QUIETER.md](docs/WHY-QUIETER.md).
+
 ## Three ways to use it
 
 1. **Web app**: https://u1-hush.cosmocodm2518.workers.dev. Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
 2. **Command line**: `hush my-print.gcode.3mf --level night --quiet-hours 22:00-07:00`. Also `hush undo`, `hush info`, `hush send` (upload to the printer on your network) and `hush ui` (the web app on your own computer, with printer upload). Single-file programs for Windows, macOS and Linux. See [packages/cli](packages/cli/README.md).
-3. **Live mode on the printer** (optional macro pack): `HUSH LEVEL=night` from the Fluidd console quiets a print that is already running. See [firmware](firmware/README.md).
+3. **Live mode on the printer** (optional macro pack): `HUSH LEVEL=night` from the Fluidd console quiets a print that is already running. An optional extra softens the tool change itself (its acceleration, 5,000 → 2,500 mm/s²), which no print file can do. See [firmware](firmware/README.md).
 
 To print the quiet file: upload it in Fluidd (or with `hush send`) and start it from the touchscreen. Starting a multi-colour print from Fluidd skips the U1's automatic filament-to-toolhead mapping (a known limitation, forum t/43291), so the touchscreen is the safe route.
+
+If you cancel a quiet print, restart the printer before the next one (or type `SET_VELOCITY_LIMIT VELOCITY=500 SQUARE_CORNER_VELOCITY=8`, `SET_MAX_Z_ACCEL A=500` and `SET_MAX_Z_VELOCITY V=30`). Klipper keeps the last limits it was given, so otherwise the next print can start with quiet limits: slower, never unsafe. What the firmware does on pause, cancel, runout and power loss: [ARCHITECTURE.md, boundary conditions](docs/ARCHITECTURE.md#boundary-conditions).
 
 ## Evidence
 
@@ -42,9 +63,10 @@ Nobody on this project owns a U1 yet, so every claim below was checked against *
 | Check | Result |
 |---|---|
 | Hush's output accepted by the firmware, no error, no unknown command | **54 of 54** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test); **504 of 504** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
-| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,357,708 moves** (10.1 million on the wider set). The same moves as sliced: 1,194,250 over the caps |
-| Layers outside quiet hours are untouched | 2,642 of 2,642 time exactly as in the original |
-| Predicted time vs the firmware's own planner | within **0.34 s on a 93-minute print** (0.006 %) |
+| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,361,198 moves** (10.1 million on the wider set). The same moves as sliced: 1,196,896 over the caps |
+| Layers outside quiet hours are untouched | 2,640 of 2,640 time exactly as in the original |
+| Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %) |
+| Softer tool changes (optional extra) | every tool-change move planned at 2,500 mm/s² instead of 5,000, nothing else changed; 4 of 4 tests, all 4 fail with the extra removed |
 | `undo` gives back the original | byte for byte, 54 of 54 |
 | `.gcode.3mf` checksum the firmware verifies | 18 of 18 correct |
 
@@ -55,8 +77,8 @@ Every check in that matrix was shown to fail on a deliberately broken file. CI r
 | Sample | As sliced | Evening | Night | Silent |
 |---|---:|---:|---:|---:|
 | One colour, 130 layers | 18 min 11 s | +11.5 % | +34.9 % | +79.5 % |
-| Two materials, PLA + PETG | 33 min 36 s | +9.8 % | +28.7 % | +65.9 % |
-| Four colours, 120 tool changes | 56 min 55 s | +10.5 % | +29.9 % | +63.7 % |
+| Two materials, PLA + PETG | 33 min 36 s | +9.8 % | +28.7 % | +65.8 % |
+| Four colours, 120 tool changes | 56 min 55 s | +10.5 % | +29.9 % | +62.3 % |
 
 On a whole print the share is smaller, because the start routine and heating do not change: for the four-colour sample Hush predicts 1 h 16 min → 1 h 26 min at Night (+14 %). That includes an estimate for heating, which batch mode cannot check.
 
@@ -101,7 +123,7 @@ The simulator ports Klipper's look-ahead planner and replays the U1's tool-chang
 | [`packages/acoustics`](packages/acoustics) | Phone noise meter: capture, A-weighting, A/B analysis |
 | [`packages/cli`](packages/cli) | `hush` command line tool |
 | [`apps/web`](apps/web) | Web app (static, on Cloudflare) |
-| [`firmware`](firmware) | Optional Klipper macro pack for live mode |
+| [`firmware`](firmware) | Optional Klipper macro pack for live mode, and softer tool changes |
 | [`verify`](verify) | Snapmaker's firmware code in Docker: acceptance, caps, timing |
 | [`tools/slice`](tools/slice) | Headless Snapmaker Orca 2.4.3 that makes the test prints |
 | [`fixtures/corpus`](fixtures/corpus) | Committed sample prints |
