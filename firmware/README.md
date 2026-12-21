@@ -1,0 +1,471 @@
+# Hush live mode: quiet a running print from the console
+
+`hush.cfg` is a set of Klipper macros for the Snapmaker U1. Type `HUSH` in the Fluidd console
+during a print and the printer holds lower speed and acceleration limits until you type
+`HUSH_OFF` or the print ends. The limits stay in place through tool changes and through the
+slicer's own acceleration lines, which a limit typed by hand does not.
+
+This is the on-printer part of [Hush](../README.md). The main Hush tool rewrites sliced G-code
+and needs nothing installed on the printer. This part is for a print that is already running.
+
+> **Status: checked in simulation only. It has not been run on a physical U1.**
+> Everything below was checked by running Snapmaker's published firmware source
+> ([u1-klipper](https://github.com/Snapmaker/u1-klipper), firmware 2.2.0) in Klipper's batch mode
+> on a computer. No motor has moved under these macros. Read
+> [What was not verified](#what-was-not-verified) before you load it, and do the
+> [ten-minute test](#ten-minute-owner-test) with a hand near the stop button.
+
+## What it does
+
+- `HUSH` holds a ceiling over XY top speed, XY acceleration, corner speed, bed speed and bed
+  acceleration, from the first layer on.
+- It only lowers limits. If the print asks for less than a ceiling, the print's value is used.
+  (One side effect on planned corner speeds is described under [Corner speed](#corner-speed).)
+- It lasts across tool changes, pause and resume, and the slicer's `SET_VELOCITY_LIMIT` lines.
+- `HUSH_OFF` gives back what the print last asked for. (Two cases where the print stays slower
+  for a moment are items 9 and 10 under [Limitations](#limitations).)
+- When the print finishes, is cancelled or stops on an error, quiet mode ends by itself and the
+  limits are restored.
+- While it is off it changes nothing: in simulation a print with the file installed and quiet
+  mode off is move for move the same print.
+
+## What it does not do
+
+- It does not change the tool path, temperatures, flow, heaters or the hotend fans.
+- It does not edit or replace any stock macro. It wraps two stock commands,
+  `SET_VELOCITY_LIMIT` and `M204`, and passes every line on to the stock code.
+- It does not slow the start sequence (homing, bed levelling, nozzle cleaning, first purge).
+- It does not slow the purge, filament cut-off and nozzle wipe behind the bed.
+- It cannot lower the acceleration of the tool change itself. See [Limitations](#limitations).
+- It cannot slow print moves and travel moves separately. The G-code rewriter can.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `HUSH` | Quiet mode at the default level (`night`). |
+| `HUSH LEVEL=evening` | Also `night` or `silent`. Typing it again with another level changes level. |
+| `HUSH NOW=1` | Do not wait for the first layer. Only for files with no layer counter. Only accepted while a print is running. |
+| `HUSH_OFF` | Quiet mode off. Limits go back to what the print last asked for. |
+| `HUSH_STATUS` | What is in force, what the print asked for, and why quiet mode is waiting if it is. |
+| `HUSH_IN MINUTES=30` | Quiet mode in 30 minutes. `MINUTES=0` means now. 0 to 10080. |
+| `HUSH_IN MINUTES=30 FOR=480 LEVEL=silent` | The same, then off again 480 minutes after it came on. |
+| `HUSH_CANCEL_TIMERS` | Remove pending timers. Quiet mode itself stays as it is. |
+
+Good to know:
+
+- `HUSH` typed with no print running waits, and comes on at the first layer of the next print.
+- `HUSH` typed during the start sequence, a pause or a firmware routine also waits.
+  `HUSH_STATUS` says which.
+- **Do not type `HUSH NOW=1` before the first layer has begun.** It skips the wait for the
+  layer counter, so the ceilings would apply to whatever is left of the start sequence.
+- Timers count minutes from the moment you type them. Macros have no clock, so there is no
+  "at 22:00".
+- A pending timer outlives the print. If the print ends first, the timer still fires and arms
+  quiet mode for the next print. `HUSH_CANCEL_TIMERS` removes it. So does a restart.
+- Quiet mode and timers are kept in memory only. After a Klipper restart or a power-loss
+  recovery the printer is on stock limits.
+- To keep quiet mode armed for every print, set `variable_keep: True` in `hush.cfg`.
+
+## Levels
+
+The values are the policy table in [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
+
+| | evening | night | silent | stock config |
+|---|---|---|---|---|
+| XY top speed, mm/s | 300 | 200 | 170 | 500 |
+| XY acceleration, mm/s² | 5000 | 2500 | 1200 | 20000 (sliced files ask for up to 10000) |
+| Corner speed, mm/s | 8 | 6 | 5 | 8 |
+| Bed speed, mm/s | 20 | 15 | 10 | 30 |
+| Bed acceleration, mm/s² | 300 | 200 | 150 | 500 |
+| Auxiliary fan, only with `hush_aux_fan.cfg` | not changed | 50 % at most | 50 % at most | |
+
+Two floors apply, set at the top of `hush.cfg`:
+
+- **XY top speed is never set below 170 mm/s.** The policy table says 120 for silent. The
+  firmware's own nozzle wipe runs at 166.7 mm/s and its cut-off strokes at 83.3 mm/s, and a
+  top-speed limit cannot tell them from a travel move. So live silent tops out at 170.
+- **Bed speed is never set below 10 mm/s.** The firmware homes the bed at 10 mm/s by motor
+  stall detection.
+
+## Install
+
+Install while no print is running. Both ways end with a Klipper restart.
+
+### Extended Firmware
+
+The [Extended Firmware](https://github.com/paxx12-snapmaker-u1/SnapmakerU1-Extended-Firmware)
+includes every `.cfg` file in `config/extended/klipper/` by itself and keeps that folder across
+firmware updates (its `docs/klipper_includes.md`).
+
+1. In Fluidd open **Configuration**, go to `extended/klipper/`, and upload `hush.cfg`.
+2. Press **Firmware Restart**.
+
+### Stock firmware
+
+1. On the touchscreen switch on **Advanced Mode** (Settings > Maintenance). Without it the
+   configuration folder is read-only in Fluidd.
+2. In Fluidd open **Configuration** and upload `hush.cfg` next to `printer.cfg`.
+3. Open `printer.cfg`. Directly below its first line, `[include fluidd.cfg]`, add:
+
+   ```
+   [include hush.cfg]
+   ```
+
+4. Save and restart.
+
+A firmware update rewrites `printer.cfg`, so the include line is gone afterwards and the
+console no longer knows `HUSH`. Add the line again.
+
+Some U1 boards use `printer_v2.cfg` instead. The line belongs in whichever file your printer
+loads. Only `printer.cfg` is in Snapmaker's public source, so only that one was tested.
+
+These steps were written from the firmware and Extended Firmware sources. Nobody has walked
+through them on a printer for this project.
+
+### Optional: auxiliary fan ceiling
+
+`hush_aux_fan.cfg` is a second, separate file. With it, `M106 P2` (the auxiliary fan) is held at
+or under the level's `aux_fan` percentage while quiet mode is on. Install it the same way, next
+to `hush.cfg` (stock: one more line, `[include hush_aux_fan.cfg]`).
+
+It is separate because it wraps two more stock commands, `M106` and `M107`, which every fan
+change of every print then passes through, and because less cooling can hurt overhangs and
+bridges. Only `P2` is ever changed. The part cooling fans pass through untouched. The hotend
+fans cannot be reached from `M106` at all, and Hush has no command that touches them.
+
+On the Extended Firmware every file in the folder is loaded, so copy this file there only if
+you want it.
+
+### Check that it loaded
+
+1. Klipper starts with no error. An error that names `hush.cfg` means it did not load: remove
+   it and please report the message.
+2. `HUSH_STATUS` answers, for a freshly started printer:
+   `Hush: off. 500 mm/s top speed, 20000 mm/s2 acceleration and 8 mm/s corner speed are in force.`
+3. `SET_VELOCITY_LIMIT` with nothing after it still prints the stock report: `max_velocity`,
+   `max_accel`, `minimum_cruise_ratio`, `square_corner_velocity`.
+
+Fluidd's macro list will show `HUSH`, `HUSH_OFF`, `HUSH_STATUS`, `HUSH_IN` and
+`HUSH_CANCEL_TIMERS`, and also `SET_VELOCITY_LIMIT` and `M204`, because wrapping a command makes
+it a macro. That is expected. (How Fluidd shows them was not checked.)
+
+### Uninstall
+
+Stock: delete the `[include hush.cfg]` line (and the fan line). Extended Firmware: delete the
+file from `extended/klipper/`. Then restart Klipper. Hush writes nothing to disk and edits no
+other file, so there is nothing else to undo.
+
+## Without installing anything
+
+Three stock commands, typed in the console during a print, give part of the effect:
+
+```
+SET_VELOCITY_LIMIT VELOCITY=200
+SET_MAX_Z_ACCEL A=200
+SET_MAX_Z_VELOCITY V=15
+```
+
+They do not end with the print. The top speed stays until you undo it or Klipper restarts. The
+two bed limits also go back to stock at the next bed levelling, which resets them. To undo by
+hand:
+
+```
+SET_VELOCITY_LIMIT VELOCITY=500
+SET_MAX_Z_ACCEL A=500
+SET_MAX_Z_VELOCITY V=30
+```
+
+Keep `VELOCITY` at 170 or more and `V` at 10 or more, for the reasons under [Levels](#levels).
+
+What you cannot hold this way is **acceleration**. Snapmaker Orca writes
+`SET_VELOCITY_LIMIT ACCEL=...` before nearly every feature: 367 to 4,165 times per file in the
+five sample files used here, once every 0.6 s on average in the busiest one. An `ACCEL` you
+type is overwritten by the next such line. Holding a ceiling over those lines is the reason
+`hush.cfg` exists.
+
+## How it works
+
+- **Two wrapped commands.** `SET_VELOCITY_LIMIT` and `M204` are renamed with Klipper's
+  `rename_existing` and replaced by short macros. Off, the macro hands the line to the stock
+  command unchanged. On, it does three things with no move in between: put back what the print
+  last asked for, run the stock command on the original line, then read the result and lower
+  whatever is above a ceiling. The wrapper never parses or rebuilds the line, so unknown
+  parameters, `ACCEL_TO_DECEL`, `MINIMUM_CRUISE_RATIO` and bad input are handled by the
+  firmware's own code.
+- **A check every 2 seconds**, only while quiet mode is armed or on. It decides when quiet mode
+  may start (print running, first layer reached, no firmware routine busy), notices that the
+  print is over, and re-applies a ceiling after a firmware routine that writes acceleration
+  directly (`RESTORE_GCODE_STATE`, the tool change, resume).
+- **Stepping aside.** While the firmware reports one of its own routines running (its main
+  state or action code), or the head is behind the bed (Y above 285, where purge, cut-off and
+  wipe happen), `M204` passes through untouched and the corner speed is handed back.
+- **Bed limits** are lowered once with Snapmaker's `SET_MAX_Z_VELOCITY` and `SET_MAX_Z_ACCEL`,
+  and put back to the values in the loaded config.
+- **No errors.** On this firmware an error in a line of the file cancels the print. Hush's own
+  macros are written never to raise one: on anything unexpected they do nothing and say so in
+  the console. No test saw one raise.
+
+## Safety: what each firmware routine gets
+
+"Sliced moves" are the moves the G-code file asks for. Everything else below is a routine the
+firmware runs by itself. The last column says what the simulation covered.
+
+| Routine | With quiet mode on | Judgement | Simulated |
+|---|---|---|---|
+| Start sequence: homing, bed levelling (with its bed shake), nozzle cleaning, first purge | Untouched. Quiet mode does not start before the slicer's layer counter reaches 1. | Not slowed. | Partly. A reduced start block ran identical to stock. Real homing and probing cannot run without hardware. |
+| Purge, 5 s cool, filament cut-off, nozzle wipe and discard after a tool change (`SM_PRINT_PREEXTRUDE_FILAMENT`) | The strokes behind the bed are planned exactly as stock, at the routine's own `M204 S10000` and stock corner speed. Only the travel there and back is held to the top-speed ceiling. | Not slowed where it matters. This was the design goal: a weak cut-off stroke can leave filament attached. | Yes. Every such stroke was compared with stock. |
+| Tool change (dock, undock) | Travel to the dock is held to the top-speed ceiling (400 mm/s in stock). The dock strokes at 60 and 10 mm/s keep their speed. Acceleration stays at the firmware's 5000 mm/s². Corners inside the dock path follow the level's corner speed: at night level a dock stroke lost at most 0.20 mm/s of peak speed. | Slower travel only. Acceptable. Not as quiet as the rest of the print, because Hush cannot lower the 5000. | Yes. |
+| Pause | Travel to the park position at the ceiling instead of 500 mm/s. Acceleration 10000 as stock. | Slower travel only. Acceptable. | Yes. |
+| Resume: purge, cut-off, wipe, return | Strokes behind the bed exactly as stock. Return travel held to the ceiling. A check during the pause changes nothing, and quiet mode carries on after the resume. | Not slowed where it matters. | Yes. |
+| Filament runout, auto feed, replenish, auto unload, manual load | The firmware announces these. Hush then starts nothing, corrects nothing and passes `M204` through. The top-speed ceiling stays, at 170 mm/s or more. | Not slowed, by design. | Only the announcement, set by hand. The routines need sensors that batch mode does not have. |
+| End of print and cancel (`PRINT_END`, `CANCEL_PRINT`) | Their parking moves run under the ceilings. Within about 2 s the limits are restored and quiet mode is off. | Slower parking only. Acceptable. | Yes, for a finished, a cancelled and an error-stopped print. |
+| Nozzle check of defect detection (`INNER_DETECT_NOZZLE_STAGE_1`, a travel to X195 Y16 and back) | Held under the ceilings like a sliced travel move. | Slower travel only. Should be acceptable. | **No.** Defect detection does not run in batch mode. |
+| Timelapse | Any head move it makes is held under the ceilings. | Slower only. | **No.** |
+| Homing during a print | Not expected to happen. XY homing (40 mm/s, `M204 S1000`) is under every ceiling. Bed homing speed is kept by the 10 mm/s floor, but bed acceleration would be the level's 150 to 300 instead of 500. The effect of that on stall detection is unknown. | **Unknown.** If you ever home during a paused print, type `HUSH_OFF` first. | **No.** |
+| Power-loss recovery | Klipper restarts, so quiet mode is off and limits are stock. | Not affected. | **No.** |
+| Hotend fans, heaters, extrusion, pressure advance, input shaping, speed factor | Never touched. The two files contain no move, heater, pin or fan command, except the wrapped `M106`/`M107` in the fan file. Retractions accelerate at the lower of the level's acceleration and the extruder's own 5000 mm/s², as they do under any lower print acceleration. | Not affected. | Yes, by a check of the files and of every fan command issued. |
+
+Conclusions:
+
+1. The routines that grip, cut or wipe (cut-off, wipe, purge, dock strokes) keep their designed
+   speed and acceleration. In simulation every one of those strokes behind the bed was planned
+   exactly as stock.
+2. What is slowed inside firmware routines is plain travel: to the dock, to the purge position,
+   to the park position, and the parking at the end. That costs time, not function.
+3. The tool change stays at 5000 mm/s² and pause and resume travel at 10000 mm/s². That is not
+   a risk, it is a gap: those moments are louder than the rest of a quiet print.
+4. Three things were not simulated and are judged from reading the source only: defect
+   detection, timelapse, and homing during a print.
+
+## Corner speed
+
+One finding goes against "Hush only ever lowers". No limit is ever higher than stock, and no
+move ever has a higher acceleration than stock. But at a corner between an XY move and a move
+that also moves the bed, the planned corner speed can be slightly **higher** than stock.
+
+Why: Klipper works out the corner speed from the corner speed setting and from the ratio of the
+move's own acceleration to the XY acceleration limit. A bed move's own acceleration comes from
+the bed limit. Lower the XY limit by more than the bed limit and that ratio goes up. The factor
+is
+
+```
+sqrt( (bed accel with Hush / stock bed accel)
+    * (stock XY accel / XY accel with Hush)
+    * (corner speed with Hush / stock corner speed)^2 )
+```
+
+| Case, for a file that asks for 10000 mm/s² | Factor | Seen in simulation |
+|---|---|---|
+| night, its own corner speed in force | 0.95 | never faster |
+| silent, its own corner speed in force | 0.99 | never faster |
+| evening, always | 1.10 | ring file: 391 moves, at most 56.70 against 51.76 mm/s |
+| night, in the few seconds after a firmware routine | 1.26 | bed file: 48 moves, at most 34.56 against 27.53 mm/s |
+| silent, in the few seconds after a firmware routine | 1.58 | helado file: 4 moves, at most 2.83 against 1.79 mm/s |
+| `HUSH_OFF` typed during a pause, until the file's next limit line | 2.00 | fixture: 2 moves, 3.58 against 1.79 mm/s |
+
+"After a firmware routine": Hush hands the corner speed back to the routine so that its
+strokes are exactly stock, and gets it back at the next check (2 s at most) or at the file's
+next `SET_VELOCITY_LIMIT` line, whichever comes first.
+
+The largest difference seen is 7.03 mm/s, at corners with bed moves only, and the acceleration
+in those moves is never above stock. They are reported because they are faster than stock, not
+because they are thought to be a risk. Nobody has checked what they do on a real bed.
+
+A file that asks for more than 10000 mm/s² gets larger factors. The same arithmetic applies to
+any tool that lowers XY acceleration more than bed acceleration, including the G-code rewriter.
+For evening, a bed acceleration of 250 instead of 300 would bring the factor to 1.00 for a file
+that asks for 10000.
+
+## Limitations
+
+What a pure-macro pack cannot do on this firmware:
+
+1. **Tool-change acceleration (5000) and pause and resume travel acceleration (10000)** are set
+   inside firmware code. No macro can lower them.
+2. **One XY top speed.** The firmware has one limit for print moves and travel moves, and the
+   firmware's own wipe needs 166.7 mm/s. So live mode cannot slow print moves on their own, and
+   silent tops out at 170 mm/s.
+3. **No signal when a firmware routine ends.** Hush finds out at its next check or at the next
+   limit line. Until then the print's own corner speed is in force (see above).
+4. **Bed limits cannot be read by a macro.** Hush reports them from its own record. If the file
+   itself sets `SET_MAX_Z_ACCEL` or `SET_MAX_Z_VELOCITY` during quiet mode, the file's value
+   wins and Hush does not notice.
+5. **The first layer is known only from the slicer's layer counter.** A file without one needs
+   `HUSH NOW=1`, typed after the start sequence.
+6. **The end of a print is noticed by looking every 2 s**, so the end or cancel routine runs
+   under the ceilings.
+7. **No clock and no saved state.** Timers are minutes from now, and everything is forgotten on
+   a restart.
+8. **Changes apply to moves planned after the command.** Moves already queued, a second or two
+   of printing, keep their old limits. `HUSH` and `HUSH_OFF` are not instant.
+9. **`M204` is followed downwards only**, because firmware routines leave `M204 S10000` behind.
+   A file that sets its acceleration with `M204` and not `SET_VELOCITY_LIMIT` may stay below
+   stock after `HUSH_OFF` until its next `SET_VELOCITY_LIMIT` line. Never above.
+10. **`HUSH_OFF` during a pause.** Resume restores the acceleration that the pause saved, which
+    is the lowered one. The print stays at it until the file's next limit line. Never above
+    stock.
+11. **A rejected line shows the renamed command** in its error, for example
+    `Error on '_HUSH_BASE_SET_VELOCITY_LIMIT ACCEL=abc': unable to parse abc`. After a rejected
+    line typed in the console, the print's own limits are in force until the next check.
+12. **Every wrapped line costs host time.** In the test container, in the last run, a
+    `SET_VELOCITY_LIMIT` line took 23 microseconds in stock firmware, 62 with the file
+    installed and off, and 341 with night on. The run before gave 24, 68 and 399. The sample
+    files have such a line every 0.6 to 4.2 s on average. The printer's processor is slower by
+    an unknown factor. This was not measured on a printer.
+13. **Another config that defines `[gcode_macro SET_VELOCITY_LIMIT]` or `[gcode_macro M204]`**
+    (or `M106`, `M107` with the fan file) clashes with Hush. Do not install both.
+14. **Macro bodies cannot hold comments** on this config reader, so the reasons are written
+    above each section of `hush.cfg`.
+15. **Corners with bed moves can be planned faster than stock.** See
+    [Corner speed](#corner-speed).
+
+## What was verified in simulation
+
+How: Snapmaker's `klippy.py` at commit `ec74215` (firmware 2.2.0) is started in batch mode on
+its shipped `lava/printer.cfg` and `lava/fluidd.cfg`, with `hush.cfg` included by one line
+exactly as in the stock install above. A small test module records every move the motion
+planner plans and the limits in force. Each scenario is run with and without Hush and the two
+are compared. Each scenario runs under Jinja2 2.11.3, which the firmware's requirements file
+pins, and under Jinja2 3.1.4.
+
+Last full run: **59 tests passed, 0 failed**. 94 firmware runs for the tests on a short
+two-tool fixture file and 30 runs of five real sliced files.
+
+| Tests | What was checked | Result |
+|---|---|---|
+| L1 to L4 | The firmware starts with the files included. No stock setting, macro or command is changed. | 189 stock sections compared option by option, none differs. 615 stock commands compared, only `SET_VELOCITY_LIMIT` and `M204` (and `M106`, `M107` with the fan file) changed hands, with their stock code intact under the new name. |
+| O1 to O3 | Installed and off, the print is the same print. | 205 planned moves, all limits and the console output identical. 11,284 commands to the motor controllers in 252 streams identical, 10,760 of them step commands. |
+| N1 to N5 | `HUSH` in the middle of a print, each level, through two tool changes. | Night: 62 sliced moves, all at or under 2500 mm/s² and 200 mm/s. 44 of them are above that in stock. 50 purge, cut-off and wipe strokes identical to stock. 28 tool-change moves keep 5000 mm/s². |
+| R1 to R7 | `HUSH_OFF`, cancel, error stop. | After `HUSH_OFF` every later move is identical to stock. After a cancelled and an error-stopped print the limits are back at what stock leaves (500 mm/s, 10000 mm/s², corner 8, bed 30 mm/s and 500 mm/s²) and quiet mode is off. |
+| S1 to S6 | Waiting. | Armed before the print: the start runs at stock limits and quiet mode comes on at layer 1. A second print started straight after the first is not caught in quiet mode. `HUSH_STATUS` gives the reason for waiting, and on a freshly started printer prints the line under "Check that it loaded". |
+| K1, C1 | `variable_keep`, changing level while on. | As described above. |
+| W1 to W3, E1 | 18 odd console lines and 5 rejected ones through the wrappers. | The limit in force is always the lower of stock's and the ceiling. The stock command gets the text exactly as typed. Rejected lines give the stock message and the print carries on. |
+| A1, B1 | A firmware routine that announces itself. A broken level table. | Hush steps aside. A level with a missing or bad value is refused, nothing is half applied. |
+| T1 to T4 | Timers. | T1 and T3 let the real timers fire, with delays of 1.2 s and 2.4 s. T2 refuses 9 bad inputs. **T4 calls the timers' bodies by hand: it shows what a timer does when it fires, not that it fires.** No test waited for a timer of minutes. |
+| P1 to P3 | Pause and resume. | Both routines complete. 75 strokes behind the bed identical to stock. `HUSH` typed during a pause waits for the resume. |
+| X1 to X4 | The fan file. | Auxiliary fan held at 50 % where stock has 70 %. Part cooling fan equal at every check. `M107 P2` from the print is respected. The only fan command Hush issued itself was `M106.9 P2 S127.5`. |
+| F1 to F5 | Five real Snapmaker Orca files, each off, on, and on then off. | See the next table. |
+
+| Real file | Lines | Planned moves | Level | Sliced moves under Hush, all within the ceilings | Of those, above the ceilings in stock | Identical to stock after `HUSH_OFF` |
+|---|---|---|---|---|---|---|
+| bed-for-late-interface | 121,057 | 110,370 | night | 105,081 | 102,635 | 53,413 |
+| helado-pipewrx | 131,366 | 117,700 | silent | 111,644 | 110,425 | 47,061 |
+| ring | 24,317 | 19,423 | evening | 17,432 | 14,326 | 11,298 |
+| sign | 39,532 | 32,699 | night | 28,714 | 24,958 | 17,419 |
+| tower-right-edge | 39,644 | 33,018 | silent | 29,013 | 28,813 | 17,507 |
+
+For each real file, installed and off, every planned move and every step command was identical
+to stock: between 887,607 and 1,196,031 step commands per file.
+
+Two things about the comparison itself:
+
+- The raw command stream to the controllers is not the same byte for byte even between two runs
+  of unchanged stock firmware. The order in which streams are interleaved depends on real time,
+  and two kinds of command are timed by the wall clock: driver reads (`spi_send`) and the hotend
+  fan pins. The tests compare each stream on its own, leave those two kinds out, name them, and
+  run a stock-against-stock control for every real file.
+- A check is only worth what it would catch. For every claim of "never faster" the test also
+  counts how many moves are above the ceilings in stock, so a pass cannot come from a file that
+  was slow anyway.
+
+## What was not verified
+
+- **Anything on a physical U1.** No motion, no noise, no print quality, no heat.
+- **The real start sequence.** The start block of each file is reduced for batch mode. Homing,
+  probing, the bed shake and nozzle cleaning did not run.
+- **Hardware-bound parts of the firmware**, which are switched off in the test config: homing,
+  phase stepping, power-loss check, timelapse, filament detection and RFID, accelerometers and
+  resonance testing, the cloud link. Commands that belong to them are skipped.
+- **Filament runout, auto feed, defect detection.** They need sensors.
+- **Power-loss recovery.**
+- **The Extended Firmware.** The tests include the file by a line in `printer.cfg`. Whether
+  another file in the Extended Firmware already wraps the same commands was not checked.
+- **`printer_v2.cfg`** and firmware versions other than 2.2.0.
+- **Which Jinja2 a printer runs.** Both candidates pass.
+- **Timers of real length.** The longest timer a test waited for was 2.4 s.
+- **Fluidd**: macro buttons, parameter fields, the upload steps.
+- **Reading the bed limits by hand.** The source says `SET_MAX_Z_ACCEL` and `SET_MAX_Z_VELOCITY`
+  with nothing after them print the value in force. No test exercised that.
+- **Host load on the printer's processor.**
+
+## Ten-minute owner test
+
+Use a small two-colour print of ten minutes or so. Stay at the printer. If anything looks
+wrong, type `HUSH_OFF`, or stop the print.
+
+1. **Loaded.** After the restart there is no error. `HUSH_STATUS` answers `Hush: off. ...`.
+2. **Idle.** Type `HUSH`. Expect `Hush: night is WAITING. No limit is changed yet.` Type
+   `HUSH_OFF`. Expect `Hush: off. It was still waiting, so no limit had been changed.`
+3. **Off is off.** Start the print without Hush. Homing, bed levelling, nozzle cleaning, the
+   first purge and the first layer must look and sound as they always do.
+4. **On.** On layer 2 or later type `HUSH`. Expect `Hush: night is ON. Ceilings: 200 mm/s top
+   speed, 2500 mm/s2 acceleration, 6 mm/s corner speed, bed 15 mm/s and 200 mm/s2.` Two lines
+   from the firmware about the bed limits (`printer max z ...`) come with it. The printer
+   should get quieter within a few seconds. Type `SET_VELOCITY_LIMIT`: it should report
+   `max_velocity` 200 and `max_accel` 2500 or less.
+5. **Tool change. This is the step that matters.** Watch one tool change closely. The tool
+   must dock and the next one undock cleanly. Behind the bed the purge must be cut off and
+   dropped, and the nozzle wiped, as on any other print. A purge strand dragged back onto the
+   print means the cut-off failed: type `HUSH_OFF` and please report it.
+6. **Still on.** After the tool change type `HUSH_STATUS`. It should still say `night is ON`,
+   with 2500 or less in force.
+7. **Pause and resume.** Press pause on the touchscreen, wait for the head to park, press
+   resume. The print must carry on in the right place. A few seconds later `HUSH_STATUS` must
+   show the night values in force again: 200, 2500 or less, and 6.
+8. **Off.** Type `HUSH_OFF`. The printer should be back to normal noise within a few seconds.
+9. **Cancel.** Type `HUSH` again, wait for `ON`, then cancel the print on the touchscreen.
+   Within a few seconds the console should say `Hush: the print is over. Limits are restored
+   and quiet mode is off.` `SET_VELOCITY_LIMIT` should report `max_velocity` 500.
+10. **Next print.** Start any print. Its start sequence must be normal.
+
+If a step goes differently, the firmware version, stock or Extended, the console text and
+`klippy.log` are what a report needs.
+
+## Running the tests
+
+Docker is all that is needed. The image holds Snapmaker's firmware source and nothing from this
+repository: `firmware/` is mounted when the tests run.
+
+```
+docker build -t u1-hush-fwtest firmware/test
+docker run --rm -v "$PWD/firmware:/fw:ro" u1-hush-fwtest
+```
+
+That runs the 44 fixture tests and reports the real-file tests as skipped. Those need a folder
+of U1 G-code sliced with Snapmaker Orca, which this repository does not ship:
+
+```
+docker run --rm -v "$PWD/firmware:/fw:ro" -v "$PWD/corpus/dryrun:/corpus:ro" u1-hush-fwtest
+```
+
+Options go after the image name: `--only N1,R1` runs named tests (`F` for the real files),
+`--jinja old` or `--jinja new` picks one Jinja2, `--jobs 4` sets how many firmware runs go in
+parallel, `--no-bench` leaves out the timing. The exit status is 0 when every test passed, 1
+when one failed, 2 when the harness itself broke. The full run took four to five minutes on
+the computer it was written on.
+
+From Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of `docker run`, or write the
+folders as `D:/...`.
+
+## Files
+
+| File | What it is |
+|---|---|
+| `hush.cfg` | The macros. The only file a printer needs. |
+| `hush_aux_fan.cfg` | Optional auxiliary fan ceiling. |
+| `test/Dockerfile` | Builds the test image from Snapmaker's firmware source at a pinned commit. |
+| `test/run_tests.py` | The tests. Each one states what it proves. |
+| `test/hush_harness.py` | The Klipper module that records planned moves and limits during a test run. |
+| `test/fixtures/two_tools.gcode` | A short two-tool print used by the fixture tests. |
+
+## Licence and credits
+
+GPL-3.0-or-later, like the rest of Hush.
+
+The way the shipped config is made to load without hardware, the image build and the reduced
+start block are adapted from [u1-dryrun](https://github.com/DesignMaster-Solutions/u1-dryrun)
+(GPL-3.0). The files that use it name it and say what was changed.
+
+The firmware under test is Snapmaker's [u1-klipper](https://github.com/Snapmaker/u1-klipper),
+a fork of [Klipper](https://www.klipper3d.org/) (GPL-3.0).

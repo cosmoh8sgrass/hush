@@ -1,0 +1,136 @@
+{
+  "slicer": {"name": "Snapmaker Orca", "version": "2.4.3"},
+  "defaults": {
+    "machine": "Snapmaker U1 (0.4 nozzle)",
+    "process": "0.20mm Standard @Snapmaker U1 (0.4 nozzle)",
+    "center": [135.5, 136.0],
+    "export_3mf": true,
+    "overrides": {
+      "process": {"curr_bed_type": "Textured PEI Plate"}
+    }
+  },
+  "jobs": [
+    {
+      "name": "box-1t-pla",
+      "description": "Calibration-style block on one toolhead: holes, a bridge and two overhangs.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/box.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    },
+    {
+      "name": "tower-1t-pla",
+      "description": "Ladder 100 mm tall: 500 layers, two islands on most layers, so a Z-hop on every layer.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/tower.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    },
+    {
+      "name": "plate-1t-pla",
+      "description": "200 mm frame with nine pads: long fast travels on every layer.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/plate.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    },
+    {
+      "name": "duo-2t-pla",
+      "description": "Two nested parts in two colours with the prime tower; both colours on every layer.",
+      "toolheads": 2,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF", "#161616"],
+      "assemble": true,
+      "objects": [
+        {"model": "models/duo_body.stl", "filament": 1},
+        {"model": "models/duo_core.stl", "filament": 2}
+      ],
+      "expect": {"tools": [0, 1], "prime_tower": true, "toolchanges": "every-layer"}
+    },
+    {
+      "name": "quad-4t-pla",
+      "description": "Four nested parts in four colours with the prime tower; all four on every layer.",
+      "toolheads": 4,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": ["#FFFFFF", "#161616", "#E63946", "#2A9D8F"],
+      "assemble": true,
+      "objects": [
+        {"model": "models/quad_a.stl", "filament": 1},
+        {"model": "models/quad_b.stl", "filament": 2},
+        {"model": "models/quad_c.stl", "filament": 3},
+        {"model": "models/quad_d.stl", "filament": 4}
+      ],
+      "expect": {"tools": [0, 1, 2, 3], "prime_tower": true, "toolchanges": "every-layer"}
+    },
+    {
+      "name": "duo-2t-pla-petg",
+      "description": "PLA block with supports whose interface layers are PETG: mixed material, few tool changes.",
+      "toolheads": 2,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PETG @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF", "#2A9D8F"],
+      "objects": [{"model": "models/box.stl", "filament": 1}],
+      "overrides": {
+        "process": {"enable_support": "1", "support_interface_filament": "2"}
+      },
+      "expect": {"tools": [0, 1], "prime_tower": true, "toolchanges": "interface-layers"}
+    },
+    {
+      "name": "quad-4t-notower",
+      "description": "The four-colour model with the prime tower switched off: tool changes without CP TOOLCHANGE markers.",
+      "toolheads": 4,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": ["#FFFFFF", "#161616", "#E63946", "#2A9D8F"],
+      "assemble": true,
+      "objects": [
+        {"model": "models/quad_a.stl", "filament": 1},
+        {"model": "models/quad_b.stl", "filament": 2},
+        {"model": "models/quad_c.stl", "filament": 3},
+        {"model": "models/quad_d.stl", "filament": 4}
+      ],
+      "overrides": {
+        "process": {"enable_prime_tower": "0"}
+      },
+      "expect": {"tools": [0, 1, 2, 3], "prime_tower": false, "toolchanges": "every-layer"}
+    },
+    {
+      "name": "box-1t-pla-normalhop",
+      "description": "The block again with Z-hop type Normal instead of Auto, so both hop styles are in the corpus.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/box.stl", "filament": 1}],
+      "overrides": {
+        "machine": {"z_hop_types": "Normal Lift"}
+      },
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0, "z_hop_types": "Normal Lift"}
+    },
+    {
+      "name": "long-4t-pla",
+      "description": "A larger four-colour model, several hours long, for quiet-hours demos.",
+      "toolheads": 4,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": ["#FFFFFF", "#161616", "#E63946", "#2A9D8F"],
+      "assemble": true,
+      "objects": [
+        {"model": "models/long_a.stl", "filament": 1},
+        {"model": "models/long_b.stl", "filament": 2},
+        {"model": "models/long_c.stl", "filament": 3},
+        {"model": "models/long_d.stl", "filament": 4}
+      ],
+      "expect": {"tools": [0, 1, 2, 3], "prime_tower": true, "toolchanges": "every-layer",
+                 "estimate_hours": [3, 6]}
+    }
+  ]
+}

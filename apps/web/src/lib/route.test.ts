@@ -1,0 +1,64 @@
+import { describe, expect, it } from 'vitest';
+import { buildHash, meterLink, parseHash, planFromRoute } from './route';
+
+describe('parseHash', () => {
+  it('reads an empty hash as the home page', () => {
+    expect(parseHash('')).toEqual({ path: '/', query: {} });
+    expect(parseHash('#')).toEqual({ path: '/', query: {} });
+    expect(parseHash('#/')).toEqual({ path: '/', query: {} });
+  });
+
+  it('reads a path and ignores a trailing slash', () => {
+    expect(parseHash('#/quiet').path).toBe('/quiet');
+    expect(parseHash('#/how/').path).toBe('/how');
+    expect(parseHash('#meter').path).toBe('/meter');
+  });
+
+  it('reads query values after the path', () => {
+    expect(parseHash('#/meter?plan=1.0.5k.N8cG8c&x=1')).toEqual({
+      path: '/meter',
+      query: { plan: '1.0.5k.N8cG8c', x: '1' },
+    });
+  });
+
+  it('decodes percent escapes but leaves plus signs alone', () => {
+    expect(parseHash('#/meter?plan=a%2Fb+c').query['plan']).toBe('a/b+c');
+  });
+
+  it('keeps a value that contains an equals sign', () => {
+    expect(parseHash('#/meter?plan=abc==').query['plan']).toBe('abc==');
+  });
+
+  it('survives a broken escape instead of throwing', () => {
+    expect(parseHash('#/meter?plan=%E0%A4%A').query['plan']).toBe('%E0%A4%A');
+  });
+});
+
+describe('planFromRoute', () => {
+  it('returns the plan text on the meter route', () => {
+    expect(planFromRoute(parseHash('#/meter?plan=H1-0.2-0K0.18C.08C'))).toBe('H1-0.2-0K0.18C.08C');
+  });
+
+  it('returns null without a plan, with an empty plan, or on another route', () => {
+    expect(planFromRoute(parseHash('#/meter'))).toBeNull();
+    expect(planFromRoute(parseHash('#/meter?plan='))).toBeNull();
+    expect(planFromRoute(parseHash('#/quiet?plan=H1-0-0K0'))).toBeNull();
+  });
+});
+
+describe('buildHash and meterLink', () => {
+  it('round-trips through parseHash', () => {
+    const hash = buildHash('/meter', { plan: 'a/b+c d' });
+    expect(parseHash(hash)).toEqual({ path: '/meter', query: { plan: 'a/b+c d' } });
+  });
+
+  it('builds a link that replaces any existing hash and query', () => {
+    expect(meterLink('https://example.test/app/?mock=1#/quiet', 'N8c', false)).toBe(
+      'https://example.test/app/#/meter?plan=N8c',
+    );
+  });
+
+  it('keeps the sample marker for sample data', () => {
+    expect(meterLink('https://example.test/', 'N8c', true)).toBe('https://example.test/?mock=1#/meter?plan=N8c');
+  });
+});

@@ -1,0 +1,278 @@
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { formatCompact, formatDuration, formatNumber } from '../lib/format';
+import { bandPosition, maxValue, mergeBands, seriesTotal, toBands, trimEmptyTail, type Band } from '../lib/histogram';
+import { useWidth } from '../lib/hooks';
+import { niceTicks, timeUnitFor } from '../lib/scale';
+import { ChartFrame, Tooltip } from './ChartFrame';
+
+export interface CapLine {
+  value: number;
+  label: string;
+}
+
+interface BandChartProps {
+  title: string;
+  subtitle: ReactNode;
+  /** What the bands measure, for the axis title: "Speed". */
+  quantity: string;
+  unit: string;
+  edges: readonly number[];
+  before: readonly number[];
+  after: readonly number[];
+  afterLabel: string;
+  /** Level key that colours the "after" bars. */
+  afterSwatch: string;
+  caps: CapLine[];
+}
+
+const LEFT = 38;
+const RIGHT = 8;
+const PLOT_HEIGHT = 168;
+const AXIS_HEIGHT = 42;
+const HEAD_HEIGHT = 20;
+const CAP_ROW_HEIGHT = 15;
+const MIN_BAND_WIDTH = 28;
+const MAX_BAR_WIDTH = 24;
+const BAR_GAP = 2;
+
+function range(band: Band, unit: string, joiner: string): string {
+  if (band.upper === null) return `above ${formatNumber(band.lower)} ${unit}`;
+  return `${formatNumber(band.lower)}${joiner}${formatNumber(band.upper)} ${unit}`;
+}
+
+/** Bar with a rounded data end and a square foot on the baseline. */
+function barPath(x: number, baseline: number, width: number, height: number): string {
+  const r = Math.min(4, width / 2, height);
+  const top = baseline - height;
+  return `M${x},${baseline}V${top + r}Q${x},${top} ${x + r},${top}H${x + width - r}Q${x + width},${top} ${x + width},${top + r}V${baseline}Z`;
+}
+
+function describe(name: string, bands: readonly Band[], series: number, unit: string): string {
+  let peak: Band | null = null;
+  let highest: Band | null = null;
+  for (const band of bands) {
+    const value = band.values[series] ?? 0;
+    if (value <= 0) continue;
+    highest = band;
+    if (!peak || value > (peak.values[series] ?? 0)) peak = band;
+  }
+  if (!peak || !highest) return `${name}: no time recorded.`;
+  return `${name}: most time at ${range(peak, unit, ' to ')}, highest band used ${range(highest, unit, ' to ')}.`;
+}
+
+export function BandChart(props: BandChartProps) {
+  const { title, subtitle, quantity, unit, edges, before, after, afterLabel, afterSwatch, caps } = props;
+  const [ref, width] = useWidth<HTMLDivElement>();
+  const [active, setActive] = useState<number | null>(null);
+
+  const fine = useMemo(() => {
+    const keep = Math.max(0, ...caps.map((c) => c.value));
+    return trimEmptyTail(toBands(edges, [before, after]), keep);
+  }, [edges, before, after, caps]);
+
+  const plotWidth = Math.max(0, width - LEFT - RIGHT);
+  const bands = useMemo(
+    () => mergeBands(fine, Math.max(3, Math.floor(plotWidth / MIN_BAND_WIDTH))),
+    [fine, plotWidth],
+  );
+
+  const peak = maxValue(bands);
+  const timeUnit = timeUnitFor(peak);
+  const ticks = niceTicks(peak / timeUnit.seconds, 4);
+  const yMax = (ticks[ticks.length - 1] ?? 1) * timeUnit.seconds;
+
+  const top = HEAD_HEIGHT + caps.length * CAP_ROW_HEIGHT;
+  const baseline = top + PLOT_HEIGHT;
+  const height = baseline + AXIS_HEIGHT;
+  const bandWidth = bands.length > 0 ? plotWidth / bands.length : 0;
+  const barWidth = Math.max(3, Math.min(MAX_BAR_WIDTH, (bandWidth - 8 - BAR_GAP) / 2));
+  const y = (seconds: number): number => baseline - (seconds / yMax) * PLOT_HEIGHT;
+
+  const boundaries = bands.map((b) => b.lower).concat(bands[bands.length - 1]?.upper ?? []);
+  const widest = Math.max(1, ...boundaries.map((v) => formatCompact(v).length));
+  const labelEvery = Math.max(1, Math.ceil((widest * 6.4 + 10) / Math.max(1, bandWidth)));
+
+  const names = ['As sliced', afterLabel] as const;
+  const summary = `${describe(names[0], fine, 0, unit)} ${describe(names[1], fine, 1, unit)}`;
+  const activeBand = active !== null ? bands[active] : undefined;
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const last = bands.length - 1;
+    let next: number | null | undefined;
+    if (event.key === 'ArrowRight') next = Math.min(last, (active ?? -1) + 1);
+    else if (event.key === 'ArrowLeft') next = Math.max(0, (active ?? bands.length) - 1);
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+    else if (event.key === 'Escape') next = null;
+    if (next === undefined) return;
+    event.preventDefault();
+    setActive(next);
+  };
+
+  const empty = peak <= 0;
+
+  const chart = empty ? (
+    <p className="chart__empty">No motion was recorded for this stretch.</p>
+  ) : (
+    <div
+      ref={ref}
+      className="chart__plot"
+      tabIndex={0}
+      role="group"
+      aria-label={`${title}. Use the left and right arrow keys to read each band.`}
+      onKeyDown={onKeyDown}
+      onBlur={() => setActive(null)}
+      onPointerLeave={() => setActive(null)}
+    >
+      {width > 0 ? (
+        <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary}>
+          <text className="axis-title" x={0} y={12}>
+            {timeUnit.plural} in each band
+          </text>
+
+          {ticks.map((tick) => (
+            <g key={tick}>
+              <line className={tick === 0 ? 'axis-line' : 'grid-line'} x1={LEFT} x2={width - RIGHT} y1={y(tick * timeUnit.seconds)} y2={y(tick * timeUnit.seconds)} />
+              <text className="tick-label" x={LEFT - 6} y={y(tick * timeUnit.seconds) + 4} textAnchor="end">
+                {tick}
+              </text>
+            </g>
+          ))}
+
+          {activeBand && active !== null ? (
+            <rect className="hover-column" x={LEFT + active * bandWidth} y={top} width={bandWidth} height={PLOT_HEIGHT} />
+          ) : null}
+
+          {bands.map((band, i) => {
+            const centre = LEFT + (i + 0.5) * bandWidth;
+            return (
+              <g key={`${band.lower}-${band.upper}`}>
+                {[0, 1].map((series) => {
+                  const value = band.values[series] ?? 0;
+                  if (value <= 0) return null;
+                  const barHeight = Math.max(1.5, baseline - y(value));
+                  const x = series === 0 ? centre - BAR_GAP / 2 - barWidth : centre + BAR_GAP / 2;
+                  return (
+                    <path
+                      key={series}
+                      className={series === 0 ? 'level-fill--normal' : `level-fill--${afterSwatch}`}
+                      d={barPath(x, baseline, barWidth, barHeight)}
+                    />
+                  );
+                })}
+              </g>
+            );
+          })}
+
+          {caps.map((cap, row) => {
+            const x = LEFT + bandPosition(bands, cap.value) * bandWidth;
+            const labelY = HEAD_HEIGHT + row * CAP_ROW_HEIGHT + 11;
+            const flip = x > width - 110;
+            return (
+              <g key={cap.label}>
+                <line className="reference-line" x1={x} x2={x} y1={labelY - 9} y2={baseline} />
+                <text className="reference-label" x={flip ? x - 5 : x + 5} y={labelY} textAnchor={flip ? 'end' : 'start'}>
+                  {cap.label}
+                </text>
+              </g>
+            );
+          })}
+
+          {boundaries.map((value, i) => {
+            if (i % labelEvery !== 0) return null;
+            const x = LEFT + i * bandWidth;
+            const atEnd = i === bands.length;
+            return (
+              <text key={value} className="tick-label" x={x} y={baseline + 16} textAnchor={atEnd ? 'end' : 'middle'}>
+                {formatCompact(value)}
+              </text>
+            );
+          })}
+          <text className="axis-title" x={LEFT + plotWidth / 2} y={baseline + 36} textAnchor="middle">
+            {quantity}, {unit}
+          </text>
+
+          {bands.map((band, i) => (
+            <rect
+              key={`hit-${band.lower}`}
+              className="hit-area"
+              x={LEFT + i * bandWidth}
+              y={top}
+              width={bandWidth}
+              height={PLOT_HEIGHT + 4}
+              onPointerEnter={() => setActive(i)}
+              onPointerDown={() => setActive(i)}
+            />
+          ))}
+        </svg>
+      ) : null}
+
+      {activeBand && active !== null ? (
+        <Tooltip x={LEFT + (active + 0.5) * bandWidth} y={top + 4} chartWidth={width}>
+          <p className="chart-tooltip__title">{range(activeBand, unit, '–')}</p>
+          {[0, 1].map((series) => (
+            <p key={series} className="chart-tooltip__row">
+              <span className={`chart-tooltip__key level-fill--${series === 0 ? 'normal' : afterSwatch}`} />
+              <strong>{formatDuration(activeBand.values[series] ?? 0)}</strong>
+              <span>{names[series]}</span>
+            </p>
+          ))}
+        </Tooltip>
+      ) : null}
+
+      <p className="sr-only" aria-live="polite">
+        {activeBand
+          ? `${range(activeBand, unit, ' to ')}: as sliced ${formatDuration(activeBand.values[0] ?? 0)}, ${afterLabel} ${formatDuration(activeBand.values[1] ?? 0)}.`
+          : ''}
+      </p>
+    </div>
+  );
+
+  const table = (
+    <table className="data-table">
+      <caption className="sr-only">{title}</caption>
+      <thead>
+        <tr>
+          <th scope="col">
+            {quantity}, {unit}
+          </th>
+          <th scope="col" className="num">
+            As sliced
+          </th>
+          <th scope="col" className="num">
+            {afterLabel}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {fine.map((band) => (
+          <tr key={`${band.lower}-${band.upper}`}>
+            <th scope="row">{range(band, '', '–').trim()}</th>
+            <td className="num">{formatDuration(band.values[0] ?? 0)}</td>
+            <td className="num">{formatDuration(band.values[1] ?? 0)}</td>
+          </tr>
+        ))}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          <td className="num">{formatDuration(seriesTotal(fine, 0))}</td>
+          <td className="num">{formatDuration(seriesTotal(fine, 1))}</td>
+        </tr>
+      </tfoot>
+    </table>
+  );
+
+  return (
+    <ChartFrame
+      title={title}
+      subtitle={subtitle}
+      legend={[
+        { swatch: 'normal', label: names[0] },
+        { swatch: afterSwatch, label: names[1] },
+      ]}
+      chart={chart}
+      table={table}
+    />
+  );
+}

@@ -1,0 +1,11 @@
+# Hashed build output never changes, so the browser may keep it without asking again.
+# This is what lets the engine worker restart with no network once the page has loaded.
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

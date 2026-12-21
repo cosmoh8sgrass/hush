@@ -1,0 +1,155 @@
+/*
+ * Design tokens. Dark is the default because Hush is used at night; light follows the
+ * system setting or the owner's explicit choice (data-theme on <html>).
+ *
+ * Level colours come from a palette validated for protanopia and deuteranopia against
+ * both chart surfaces (all pairs, OKLab ΔE ≥ 12). They are still never the only cue:
+ * every use carries a label, and each level has its own bar mark.
+ * Text tokens meet WCAG AA (4.5:1) on --bg, --surface and --surface-2.
+ */
+
+:root {
+  color-scheme: dark;
+
+  --bg: #080c18;
+  --bg-glow: rgba(241, 215, 160, 0.07);
+  --surface: #0f1526;
+  --surface-2: #171f36;
+  --border: #2b3552;
+  --control-border: #66718f;
+
+  --text: #e8ebf4;
+  --text-2: #aeb7cc;
+  --text-3: #8f99b2;
+
+  --accent: #f1d7a0;
+  --button-bg: #f1d7a0;
+  --button-bg-hover: #f8e6c0;
+  --button-ink: #1a1405;
+
+  --danger: #ff9a9a;
+  --danger-surface: #2a1620;
+  --warning: #fbb315;
+  --warning-surface: #2a2210;
+  --good: #6fd3a0;
+  --good-surface: #10261f;
+  --info-surface: #151d36;
+
+  --sample-bg: #3a2c0a;
+  --sample-ink: #f8e6c0;
+
+  --level-normal: #5f6a88;
+  --level-evening: #e76624;
+  --level-night: #338ced;
+  --level-silent: #00a888;
+  --on-level: #0b0b0b;
+  --on-level-normal: #ffffff;
+
+  --grid: #232c47;
+  --axis: #4a567a;
+  --quiet-band: #2b3770;
+  --quiet-column: rgba(120, 140, 255, 0.07);
+  --hover-wash: rgba(255, 255, 255, 0.07);
+  --tooltip-bg: #1f2946;
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+
+  --radius: 12px;
+  --radius-small: 8px;
+  --page-width: 1080px;
+  --page-narrow: 760px;
+  --gutter: 20px;
+}
+
+/* Light theme. The same block is repeated for the system setting and for an explicit choice. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme='dark']) {
+    color-scheme: light;
+
+    --bg: #f4f2ec;
+    --bg-glow: rgba(24, 32, 58, 0.05);
+    --surface: #ffffff;
+    --surface-2: #ebe8df;
+    --border: #d9d4c7;
+    --control-border: #767d90;
+
+    --text: #131a2e;
+    --text-2: #465069;
+    --text-3: #5a647c;
+
+    --accent: #754b00;
+    --button-bg: #18203a;
+    --button-bg-hover: #2a355c;
+    --button-ink: #fbf3dd;
+
+    --danger: #a32020;
+    --danger-surface: #fbeaea;
+    --warning: #8a4b00;
+    --warning-surface: #fbf1dc;
+    --good: #0b6b3a;
+    --good-surface: #e6f4ec;
+    --info-surface: #eef1f9;
+
+    --sample-bg: #fdefc4;
+    --sample-ink: #4a3300;
+
+    --level-normal: #4a5368;
+    --level-evening: #e76624;
+    --level-night: #257de0;
+    --level-silent: #00a888;
+
+    --grid: #e9e6dd;
+    --axis: #a9a496;
+    --quiet-band: #d3dbf4;
+    --quiet-column: rgba(40, 60, 160, 0.06);
+    --hover-wash: rgba(19, 26, 46, 0.06);
+    --tooltip-bg: #ffffff;
+    --shadow: 0 10px 30px rgba(19, 26, 46, 0.16);
+  }
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: #f4f2ec;
+  --bg-glow: rgba(24, 32, 58, 0.05);
+  --surface: #ffffff;
+  --surface-2: #ebe8df;
+  --border: #d9d4c7;
+  --control-border: #767d90;
+
+  --text: #131a2e;
+  --text-2: #465069;
+  --text-3: #5a647c;
+
+  --accent: #754b00;
+  --button-bg: #18203a;
+  --button-bg-hover: #2a355c;
+  --button-ink: #fbf3dd;
+
+  --danger: #a32020;
+  --danger-surface: #fbeaea;
+  --warning: #8a4b00;
+  --warning-surface: #fbf1dc;
+  --good: #0b6b3a;
+  --good-surface: #e6f4ec;
+  --info-surface: #eef1f9;
+
+  --sample-bg: #fdefc4;
+  --sample-ink: #4a3300;
+
+  --level-normal: #4a5368;
+  --level-evening: #e76624;
+  --level-night: #257de0;
+  --level-silent: #00a888;
+
+  --grid: #e9e6dd;
+  --axis: #a9a496;
+  --quiet-band: #d3dbf4;
+  --quiet-column: rgba(40, 60, 160, 0.06);
+  --hover-wash: rgba(19, 26, 46, 0.06);
+  --tooltip-bg: #ffffff;
+  --shadow: 0 10px 30px rgba(19, 26, 46, 0.16);
+}

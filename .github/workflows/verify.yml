@@ -1,0 +1,155 @@
+name: verify
+
+# Runs Snapmaker's U1 firmware code in Klipper batch mode (see verify/README.md).
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Snapmaker firmware 2.2.0. verify/Dockerfile has the same default.
+  U1_KLIPPER_REF: ec74215
+
+jobs:
+  firmware-harness:
+    name: Fixtures through the U1 firmware
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      # The firmware stage (ARM compiler, MCU dictionaries) only rebuilds when the Dockerfile
+      # or the pinned commit changes; every other run takes it from the cache.
+      - name: Build the harness image
+        uses: docker/build-push-action@v6
+        with:
+          context: verify
+          build-args: U1_KLIPPER_REF=${{ env.U1_KLIPPER_REF }}
+          tags: u1-hush-verify
+          load: true
+          cache-from: type=gha,scope=u1-hush-verify-${{ env.U1_KLIPPER_REF }}
+          cache-to: type=gha,mode=max,scope=u1-hush-verify-${{ env.U1_KLIPPER_REF }}
+
+      - name: The committed fixtures are what the generator writes
+        run: |
+          python3 verify/fixtures/make_fixtures.py
+          git diff --exit-code -- verify/fixtures
+
+      - name: The firmware accepts the fixtures, and tracing does not change the motion
+        run: |
+          bash verify/verify.sh --prove-passive \
+            verify/fixtures/single-tool.gcode \
+            verify/fixtures/tool-change-tower.gcode \
+            verify/fixtures/spiral-zhop.gcode \
+            verify/fixtures/four-toolheads.gcode
+
+      # Without this, a harness that accepted everything would still be green.
+      - name: The firmware rejects a file that leaves the bed
+        run: |
+          line="$(grep -n 'off the bed on purpose' verify/fixtures/must-be-rejected.gcode | cut -d: -f1)"
+          code=0
+          bash verify/verify.sh --out verify/out/rejected verify/fixtures/must-be-rejected.gcode || code=$?
+          test "$code" = 2
+          python3 - "$line" <<'EOF'
+          import json, sys
+          accept = json.load(open("verify/out/rejected/must-be-rejected.gcode/accept.json"))
+          assert accept["ok"] is False, accept
+          assert accept["errors"][0]["line"] == int(sys.argv[1]), accept["errors"]
+          assert "Move out of range" in accept["errors"][0]["message"], accept["errors"]
+          EOF
+
+      - name: The lever measurements in verify/EVIDENCE.md still hold
+        run: bash verify/experiments.sh --check
+
+      - name: compare.py passes a timeline against itself and fails one that is 3% off
+        run: |
+          timeline=verify/out/tool-change-tower.gcode/timeline.json
+          python3 verify/compare.py "$timeline" "$timeline" --out "$RUNNER_TEMP/compare-same.json"
+          python3 - "$timeline" "$RUNNER_TEMP/off.json" <<'EOF'
+          import json, sys
+          timeline = json.load(open(sys.argv[1]))
+          timeline["total"] *= 1.03
+          for layer in timeline["layers"]:
+              layer["duration"] *= 1.03
+          json.dump(timeline, open(sys.argv[2], "w"))
+          EOF
+          code=0
+          python3 verify/compare.py "$timeline" "$RUNNER_TEMP/off.json" --out "$RUNNER_TEMP/compare-off.json" || code=$?
+          test "$code" = 1
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: verify-out
+          path: |
+            verify/out/**/*.json
+            verify/out/**/results.md
+            verify/out/**/klippy.log
+            verify/out/**/klippy.stderr
+          if-no-files-found: warn
+
+  hush-output:
+    name: Run Hush, then verify its output
+    # Switched off until the CLI's arguments are settled. To switch on: fill in the two steps
+    # marked TO FILL IN and delete the next line.
+    if: ${{ false }}
+    needs: firmware-harness
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: oven-sh/setup-bun@v2
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run Hush on a fixture
+        # TO FILL IN: the CLI's arguments. This step has to read
+        # verify/fixtures/tool-change-tower.gcode and leave Hush's output in hush-out/, with the
+        # simulator's timeline for that output next to it. No arguments are written here on
+        # purpose: they are the CLI's to define.
+        run: bun packages/cli/src/main.ts
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the harness image
+        uses: docker/build-push-action@v6
+        with:
+          context: verify
+          build-args: U1_KLIPPER_REF=${{ env.U1_KLIPPER_REF }}
+          tags: u1-hush-verify
+          load: true
+          cache-from: type=gha,scope=u1-hush-verify-${{ env.U1_KLIPPER_REF }}
+
+      - name: The firmware accepts what Hush wrote
+        run: bash verify/verify.sh --prove-passive hush-out/*.gcode
+
+      - name: Hush's time prediction matches the firmware's planner
+        # TO FILL IN: the path of the simulator's timeline, in the shape of
+        # verify/out/<file name>/timeline.json (see verify/README.md).
+        run: |
+          python3 verify/compare.py \
+            verify/out/tool-change-tower.gcode/timeline.json \
+            hush-out/tool-change-tower.timeline.json
+
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hush-output
+          path: |
+            hush-out/
+            verify/out/**/*.json
+          if-no-files-found: warn

@@ -1,0 +1,139 @@
+import type { LevelId, QuietPolicy } from './types.js';
+
+/**
+ * Limits the firmware starts a print with. Hush restores to these (or to whatever the
+ * file itself last set) when a quiet stretch ends.
+ * Source: Snapmaker `u1-klipper` commit ec74215 (firmware 2.2.0).
+ */
+export const STOCK = {
+  /** `lava/printer.cfg` `[printer] max_velocity: 500`, mm/s. */
+  maxVelocity: 500,
+  /** `lava/printer.cfg` `[printer] square_corner_velocity: 8`, mm/s. */
+  squareCornerVelocity: 8,
+  /** `lava/printer.cfg` `[printer] max_z_velocity: 30`, mm/s. */
+  maxZVelocity: 30,
+  /** `lava/printer.cfg` `[printer] max_z_accel: 500`, mm/s^2. */
+  maxZAccel: 500,
+  /** `lava/fluidd.cfg` `INNER_PREEXTRUDE_FILAMENT` runs `M204 S10000`, mm/s^2. */
+  preExtrudeAccel: 10000,
+} as const;
+
+/**
+ * Built-in levels. The numbers are the "Quiet policies" table in docs/ARCHITECTURE.md;
+ * they are starting values to be replaced by measurements from the noise meter.
+ */
+export const LEVELS: Record<LevelId, QuietPolicy> = {
+  normal: {
+    id: 'normal',
+    label: 'Normal',
+    travelSpeed: null,
+    printSpeed: null,
+    accel: null,
+    squareCornerVelocity: null,
+    zAccel: null,
+    zVelocity: null,
+    dockSpeed: null,
+    auxFanMax: null,
+    partFanMax: null,
+  },
+  evening: {
+    id: 'evening',
+    label: 'Evening',
+    // Stock profiles travel at 500 mm/s; 300 is the first step down.
+    travelSpeed: 300,
+    // Stock outer walls run at 200 mm/s, so this trims only infill and inner walls.
+    printSpeed: 200,
+    // Half the stock default_acceleration of 10,000 mm/s^2.
+    accel: 5000,
+    // Same as stock `square_corner_velocity: 8`; the evening level leaves cornering alone.
+    squareCornerVelocity: 8,
+    // Between stock `max_z_accel: 500` and the 200 Snapmaker's wiki recommends.
+    zAccel: 300,
+    // Two thirds of stock `max_z_velocity: 30`.
+    zVelocity: 20,
+    // Below the dock's `fast_move_speed: 400` (lava/printer.cfg).
+    dockSpeed: 300,
+    auxFanMax: null,
+    partFanMax: null,
+  },
+  night: {
+    id: 'night',
+    label: 'Night',
+    // Owners report that halving travel speed alone cuts noise markedly (forum t/42545); this is below half.
+    travelSpeed: 200,
+    printSpeed: 140,
+    // Owners report lower acceleration removes the motor whine (r/snapmaker); a quarter of stock.
+    accel: 2500,
+    squareCornerVelocity: 6,
+    // Snapmaker wiki, Z "thump": "set the Z-axis acceleration to 200".
+    zAccel: 200,
+    // Half of stock `max_z_velocity: 30`.
+    zVelocity: 15,
+    // Half of the dock's `fast_move_speed: 400`.
+    dockSpeed: 200,
+    // At most half duty on the cavity fan; stock PLA profiles ask for 70 %.
+    auxFanMax: 0.5,
+    partFanMax: null,
+  },
+  silent: {
+    id: 'silent',
+    label: 'Silent',
+    travelSpeed: 120,
+    printSpeed: 80,
+    accel: 1200,
+    // Klipper's own default square_corner_velocity.
+    squareCornerVelocity: 5,
+    zAccel: 150,
+    // A third of stock `max_z_velocity: 30`.
+    zVelocity: 10,
+    dockSpeed: 150,
+    // Off. `hush` raises this to 0.5 for filaments whose profile relies on the cavity fan.
+    auxFanMax: 0,
+    partFanMax: null,
+  },
+};
+
+/** Quiet levels from quietest to loudest; the finish-by search walks this towards the end. */
+export const QUIET_ORDER: ReadonlyArray<Exclude<LevelId, 'normal'>> = ['silent', 'night', 'evening'];
+
+/** True when a policy changes nothing, like `LEVELS.normal`. */
+export function isIdentityPolicy(policy: QuietPolicy): boolean {
+  return (
+    policy.travelSpeed === null &&
+    policy.printSpeed === null &&
+    policy.accel === null &&
+    policy.squareCornerVelocity === null &&
+    policy.zAccel === null &&
+    policy.zVelocity === null &&
+    policy.dockSpeed === null &&
+    policy.auxFanMax === null &&
+    policy.partFanMax === null
+  );
+}
+
+function check(name: string, value: number | null, min: number, max: number, inclusiveMin: boolean): void {
+  if (value === null) return;
+  const lowOk = inclusiveMin ? value >= min : value > min;
+  if (!Number.isFinite(value) || !lowOk || value > max) {
+    throw new RangeError(`Quiet policy: ${name} is ${value}, which the firmware would reject or which is unsafe.`);
+  }
+}
+
+/**
+ * Reject caps the firmware would refuse (`F0`, `VELOCITY=0`) or that would stall a print.
+ * The lower bounds are deliberately loose; they exist to catch unit mistakes.
+ */
+export function validatePolicy(policy: QuietPolicy): void {
+  if (!/^[A-Za-z0-9_.-]{1,32}$/.test(policy.id)) {
+    throw new RangeError(`Quiet policy: id "${policy.id}" must be 1-32 characters of A-Z, a-z, 0-9, "_", "." or "-".`);
+  }
+  check('travelSpeed', policy.travelSpeed, 1, 1000, true);
+  check('printSpeed', policy.printSpeed, 1, 1000, true);
+  check('accel', policy.accel, 50, 100000, true);
+  check('squareCornerVelocity', policy.squareCornerVelocity, 0, 100, true);
+  check('zAccel', policy.zAccel, 10, 10000, true);
+  check('zVelocity', policy.zVelocity, 1, 1000, true);
+  check('dockSpeed', policy.dockSpeed, 10, 1000, true);
+  check('auxFanMax', policy.auxFanMax, 0, 1, true);
+  check('partFanMax', policy.partFanMax, 0, 1, true);
+}

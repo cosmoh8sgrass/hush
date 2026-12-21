@@ -1,0 +1,270 @@
+.chart {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  min-width: 0;
+}
+
+.chart__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.chart__head figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.chart__title {
+  font-weight: 650;
+  font-size: 1.0625rem;
+}
+
+.chart__subtitle {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.chart__head .button {
+  flex: none;
+  margin: -6px -8px 0 0;
+}
+
+.chart__body {
+  min-width: 0;
+}
+
+.chart__plot {
+  position: relative;
+  min-width: 0;
+  border-radius: var(--radius-small);
+}
+
+.chart__plot svg {
+  overflow: visible;
+  max-width: 100%;
+}
+
+.chart__note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-2);
+  font-size: 0.8125rem;
+}
+
+.chart__note:empty {
+  display: none;
+}
+
+.chart__empty {
+  padding: 24px 0;
+  color: var(--text-2);
+}
+
+.chart-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .chart-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- SVG text and furniture ---------- */
+
+.chart svg text,
+.night-strip svg text {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  fill: var(--text-2);
+}
+
+.chart svg .tick-label,
+.night-strip svg .tick-label {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart svg .tick-label--day {
+  font-family: var(--font-sans);
+}
+
+.chart svg .axis-title {
+  font-size: 12px;
+}
+
+.chart svg .lane-title,
+.night-strip svg .lane-title {
+  font-size: 12px;
+  fill: var(--text);
+}
+
+.grid-line {
+  stroke: var(--grid);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.axis-line {
+  stroke: var(--axis);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.reference-line {
+  stroke: var(--text-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.chart svg .reference-label {
+  fill: var(--text);
+  font-size: 11px;
+}
+
+.hover-column {
+  fill: var(--hover-wash);
+}
+
+.hit-area {
+  fill: transparent;
+  cursor: default;
+}
+
+.quiet-band {
+  fill: var(--quiet-band);
+}
+
+.quiet-column {
+  fill: var(--quiet-column);
+}
+
+.chart svg .quiet-band__label,
+.night-strip svg .quiet-band__label {
+  fill: var(--text);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.chart svg .segment-label,
+.night-strip svg .segment-label {
+  fill: var(--on-level);
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.chart svg .segment-label--normal {
+  fill: var(--on-level-normal);
+}
+
+.chart svg rect.is-active {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.switch-mark {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.switch-leader {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.chart svg .switch-label {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.chart svg .switch-label--layer {
+  fill: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* ---------- Tooltip ---------- */
+
+.chart-tooltip {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--tooltip-bg);
+  box-shadow: var(--shadow);
+  font-size: 0.8125rem;
+  pointer-events: none;
+}
+
+.chart-tooltip__title {
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-tooltip__row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+.chart-tooltip__row strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.chart-tooltip__key {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+@media (forced-colors: active) {
+  .grid-line,
+  .axis-line,
+  .switch-leader {
+    stroke: GrayText;
+  }
+
+  .reference-line,
+  .switch-mark {
+    stroke: CanvasText;
+  }
+
+  .quiet-band {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .chart svg .segment-label {
+    fill: HighlightText;
+  }
+}

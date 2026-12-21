@@ -1,0 +1,327 @@
+# @u1-hush/acoustics
+
+Measurement code for the Hush noise meter: turn a phone into an instrument that can say, with an error bar, how much quieter a print is in quiet mode than in normal mode.
+
+It answers one question well: **by how many decibels did the level at the phone change between the normal and the quiet parts of one print?** It does not measure sound pressure level, and it says so wherever a number is shown.
+
+- Zero runtime dependencies. The FFT, the filters and the statistics are in this package.
+- Everything except `src/capture.ts` is pure and runs in Node, Bun or a browser.
+- **Raw audio is never stored and never uploaded.** Samples are reduced to level values as they arrive and then dropped. See [Privacy](#privacy).
+
+## Contents
+
+- [How the measurement works](#how-the-measurement-works)
+- [Using it](#using-it)
+- [What the numbers mean](#what-the-numbers-mean)
+- [The A/B analysis](#the-ab-analysis)
+- [How to read a result](#how-to-read-a-result)
+- [Measured accuracy](#measured-accuracy)
+- [Limits](#limits)
+- [Privacy](#privacy)
+- [Demo page](#demo-page)
+- [Tests](#tests)
+- [API summary](#api-summary)
+
+## How the measurement works
+
+Hush makes one print file in which blocks of layers alternate between normal and quiet settings. The phone records the whole print from one fixed spot. Afterwards the level trace is lined up with the plan, and the normal blocks are compared with the quiet blocks next to them.
+
+Interleaving is the point. Normal and quiet blocks are minutes apart, in the same room, on the same phone, at the same distance, with the same microphone gain. Whatever the phone gets wrong, it gets wrong the same way in both, so it cancels in the difference. Two separate recordings on two evenings do not have that property (`compareTwoRecordings` exists for them, and never gives full confidence without a background level).
+
+## Using it
+
+```ts
+import { MeterSession, acquireCheck, analyzeAB, decodePlan, summarise, exportRecording } from '@u1-hush/acoustics';
+
+// 1. Five-second self-test. Call from a tap: browsers only open audio on a user gesture.
+const check = await acquireCheck();
+console.log(check.verdict); // "Ready: 48 kHz, microphone processing off, level -52.3 dBFS(A), no clipping."
+
+// 2. Record the print.
+const plan = decodePlan(planTextFromTheHushPage);
+const session = new MeterSession({ plan });
+session.on('level', ({ db }) => showLevel(db)); // every 125 ms
+session.on('spectrum', ({ bandsDb, tone }) => drawBars(bandsDb)); // every second
+session.on('warning', ({ message }) => show(message));
+const info = await session.start(); // info.agcActive: false | true | 'unknown'
+await session.requestWakeLock(); // phones stop the microphone when the screen locks
+// … with the printer idle, before the print starts:
+session.setBackgroundFromLast(10);
+// … when the print is done:
+const recording = await session.stop();
+
+// 3. Analyse.
+const result = analyzeAB(recording, plan);
+const { headline, lines, verdictLevel } = summarise(result);
+// "Quiet blocks were 6.0 dB(A) lower (95 % interval 5.9 to 6.0, 11 block pairs)"
+
+// 4. Keep or send the reduced data (about 60 bytes per second, no audio).
+const json = exportRecording(recording);
+```
+
+The plan type is defined here and is all the analysis needs from the rest of Hush:
+
+```ts
+interface PlanTimeline {
+  totalSeconds: number;
+  segments: { quiet: boolean; level: string; start: number; end: number }[]; // seconds from print start
+}
+```
+
+`encodePlan(plan)` gives a short URL-safe text (167 characters for a 22-block plan, small enough for a QR code); `decodePlan` reads that, JSON, base64 of JSON, or a link with a `plan=` parameter.
+
+## What the numbers mean
+
+**dBFS(A)** is the A-weighted level relative to the phone's own digital full scale. A sine wave that just reaches full scale reads 0 dBFS (the AES17 convention), so real signals read negative. It is not dB SPL. To turn it into a sound pressure level you would need the sensitivity of that phone's microphone and the gain of its audio path, and neither is known. Two phones side by side will show different dBFS(A) for the same sound. What carries over from phone to phone is the **difference** between two levels measured by the same phone in the same session.
+
+| Quantity | Definition used here |
+| --- | --- |
+| Fast level | LAeq over 125 ms frames. Frame *k* ends at sample `round((k+1) · 0.125 · fs)`, so frames stay on time at 44.1 kHz, where 125 ms is not a whole number of samples. |
+| Leq | Energy average: `10·log10(mean(10^(L/10)))`. Never an average of decibel values. |
+| L10, L50, L90 | Level exceeded 10 %, 50 % and 90 % of the time. L10 is the loud moments, L90 the quiet floor. |
+| Background subtraction | `10·log10(10^(Ltotal/10) − 10^(Lbg/10))`, refused when the total is under 3 dB above the background, because there the result is mostly measurement error. |
+| Spectrum | Welch average: 8192-point FFT, Hann window, 50 % overlap, bins scaled so they sum to the mean square of the signal. |
+| Third-octave bands | 24 bands, 50 Hz to 10 kHz, base-10 centres `1000·10^(n/10)`, edges `fc·10^(±1/20)`. A bin that straddles an edge is split in proportion. Bands above Nyquist are reported as missing, not as a number. |
+| Tone | A spectral peak whose power (5 bins, the Hann main lobe) is at least 8 dB above the noise that would fill the same 5 bins, taken as 5 times the median bin power within a sixth of an octave either side, the peak itself excluded (10 dB for the per-second tracker, whose spectra are noisier). Reported with frequency, level and prominence. This is a simple, documented criterion in the spirit of tone-to-noise ratio; it is not ISO 1996-2 or ECMA-74. |
+| Impulse | A fast frame at least 6 dB above the median of the preceding 2 s, counted once, with 0.5 s before the next can count. Reported with time, peak level and rise. Clunks and thumps, not ticks shorter than a frame. |
+
+### A-weighting filter
+
+The filter is the IEC 61672 analogue prototype (double pole at 20.6 Hz, poles at 107.7 Hz and 737.9 Hz, double pole at 12 194 Hz, four zeros at 0 Hz) turned into three digital second-order sections. The low-frequency sections use the bilinear transform with pre-warping. The 12.2 kHz double pole lies above half of Nyquist at phone sample rates, where the bilinear transform bends the curve by several dB around 10 kHz, so that section is instead a squared first-order low-pass matched to the analogue magnitude at 0 Hz, at Nyquist and at one frequency in between, chosen per sample rate to minimise the worst deviation. Gain is set to exactly 0 dB at 1 kHz.
+
+| Sample rate | Worst deviation from the analogue curve, 20 Hz to 12.5 kHz | At 4 kHz | At 10 kHz |
+| --- | --- | --- | --- |
+| 44.1 kHz | 0.23 dB | 0.13 dB | 0.11 dB |
+| 48 kHz | 0.19 dB | 0.11 dB | 0.09 dB |
+
+For scale, IEC 61672 class 1 allows ±1.0 dB at 4 kHz and +2.0/−3.0 dB at 10 kHz. `aWeightingDesignErrorDb(fs)` reports the figure for any rate. The filter is not the limit of this instrument; the microphone is.
+
+## The A/B analysis
+
+`analyzeAB(trace, plan, options)` works on the level trace alone.
+
+1. **Reduce to one-second levels** (energy average of the fast frames).
+2. **Set aside noise that is not the printer.** A second is discarded when it is more than `max(10 dB, 5 robust σ)` above the running median of the surrounding 61 s (shorter for plans with short blocks), together with its neighbours. A door, a voice or a dropped tool goes; a 6 dB block step never comes close. The rule does not look at the plan, so it cannot favour either condition. Its cost: a real printer event louder than 10 dB above its surroundings for a second or more is also left out of the level (short thumps are counted as impulses instead and stay in). The number of seconds discarded is reported.
+3. **Align.** The printer does not start when the recording starts, and it does not run exactly at the planned pace. The model is `t = offset + stretch · p` (recording time `t`, plan time `p`), stretch from 0.9 to 1.15 by default. For a candidate alignment each block gets a mean level, leaving out a guard interval (default 8 s) after and before each switch, and each neighbouring normal/quiet pair gives a difference *d*. The score is `mean(d)·√n / √(var(d) + (2 dB)²)`, scaled by the share of the plan's pairs that the recording covers. A coarse grid (step one guard interval) finds the region; a fine stage with a 2 s guard and sub-frame block edges settles in the middle of the plateau where every switch sits inside the guard. Two details that matter and are easy to get wrong:
+   - the fine stage scores a fixed set of blocks, so the fit is not rewarded for sliding a block that the recording cut short into view;
+   - the outer quarter of the first and last block is left out of the search, because what comes before and after the print (usually a silent printer) would otherwise reward a fit that lets its last quiet block run on into the silence.
+4. **Check that the fit means something.** The fitted pattern is subtracted from the trace and the whole search is run again on what is left. That second score is what this recording produces with no pattern in it: its own drift, its own noise, its own silent edges. The fit must score at least **twice** that (and the residual is never taken as less than 1) or the result is "no measurable difference". This is the step that stops the method from always finding something: a search over thousands of alignments will find a 1 dB "pattern" in pure noise.
+5. **Check the direction.** The search is run for quiet-is-quieter and for quiet-is-louder. The expected direction is reported unless the other scores more than 10 % higher. If the two score within 30 % of each other, the block order is flagged as unconfirmed: the recording fits the plan nearly as well shifted by one block with the labels swapped.
+6. **Compute the difference.** Every block is paired with each of its neighbours (21 pairs for 22 blocks) and the result is the mean of the pair differences. Pairing each block with both neighbours cancels any steady drift of the whole level. The pairs overlap, so the standard error uses the number of independent pairs (`floor(blocks/2)`, here 11): `SE = SD(pairs)/√n`, and the 95 % interval is Student's t with `n − 1` degrees of freedom. Block-to-block variation (different layers print different things) is what this interval is built from, which is why it is honest about a short test.
+
+Also reported: Leq, L10/L50/L90 and their differences per condition; impulses per minute per condition (the switches themselves are excluded); how often a tone stood out; the long-term third-octave spectrum per condition and the bands with the largest reduction (among bands that carry sound, so a 30 dB drop in an inaudible band does not top the list); and the background level, given or taken from the recording before and after the print (which needs at least 20 s of it).
+
+## How to read a result
+
+`summarise(result)` gives a headline, supporting lines and one of three verdict levels.
+
+| Verdict | Meaning |
+| --- | --- |
+| `good` | The plan was found in the recording, at least four independent block pairs were used, the whole 95 % interval is beyond 1 dB (about the smallest change most people hear), and none of the reservations below apply. |
+| `weak` | A difference was measured, with at least one reservation. The reasons are listed in plain words. |
+| `invalid` | No usable measurement: the recording is too short, or the plan could not be found in it. |
+
+Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-audible`, `marginal-fit` (the fit only just passed), `order-unconfirmed`, `quiet-louder`, `near-background` (quiet blocks under 3 dB above the room), `clipping`, `agc-on`, `agc-suspected`, `many-outliers`.
+
+Flags (`result.flags`): `aligned`, `enoughBlocks`, `aboveBackground` (`true`, `false` or `'unknown'`), `clipping`, `orderConfirmed`, `agcSuspected`, `quietLouder`.
+
+Things worth knowing when reading the headline:
+
+- **"No measurable difference" has two causes that the sound alone cannot tell apart:** quiet mode did nothing audible at the phone, or the recording is not of this plan. The text says so.
+- **The interval is about this print on this phone in this spot.** It covers block-to-block variation. It does not cover a different model, a different room or a different microphone position.
+- **Near the background, the figure understates the printer.** If the quiet blocks are close to the room noise, the room fills in what the printer stopped making. The corrected figure is shown only when the quiet blocks clear the background by 3 dB.
+- **Loudness.** "10 dB is about half as loud" is a rule of thumb for mid-level, mid-frequency sound. The summary uses it, labelled as such, and only when the whole interval is above 1 dB.
+
+## Measured accuracy
+
+From `bun scripts/accuracy.ts`: synthetic traces built from a plan with a known difference, random offset (−60 to 240 s) and stretch (0.92 to 1.12). Plans have 22 blocks of 90 to 240 s (about an hour) unless stated. "Realistic" noise is 2 dB of frame noise correlated over 5 s, plus a 1 dB random level offset per block, plus 3 dB per hour of drift.
+
+| Case | Runs | Reported a difference | High confidence | Offset error rms / worst | Timing error at mid-print, rms | Difference error rms / worst | Interval held the truth |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 6 dB, 1 dB independent noise, 1 s frames | 200 | 100 % | 200 | 0.29 s / 1.05 s | 0.23 s | 0.04 dB / 0.10 dB | 96.0 % |
+| same, 125 ms frames (capture format) | 100 | 100 % | 100 | 0.11 s / 0.33 s | 0.05 s | 0.01 dB / 0.04 dB | 96.0 % |
+| 6 dB, realistic noise | 200 | 100 % | 180 | 1.3 s / 3.0 s | 0.83 s | 0.48 dB / 1.29 dB | 95.0 % |
+| 3 dB, realistic noise | 200 | 94 % | 94 | 3.0 s / 20 s | 1.8 s | 0.47 dB / 1.29 dB | 95.7 % |
+| 1 dB, 2 dB independent noise | 200 | 76 % | 0 | 3.4 s / 22 s | 1.8 s | 0.07 dB / 0.20 dB | 97.4 % |
+| 6 dB, realistic noise, 10 blocks | 200 | 100 % | 166 | 3.7 s / 30 s | 1.2 s | 0.80 dB / 2.59 dB | 92.5 % |
+| 6 dB, realistic, only the middle 60 % of the print recorded | 200 | 99 % | 83 | 11 s / 55 s | 1.7 s | 0.65 dB / 1.91 dB | 94.9 % |
+| quiet blocks 3 dB **louder**, realistic | 200 | 94 % | 0 | 12 s / 164 s | 9.5 s | 0.59 dB / 5.06 dB | 95.7 % |
+| **no difference**, 1 dB independent noise | 400 | **0 %** | 0 | | | | |
+| **no difference**, realistic noise | 400 | **0.8 %** | 0 | | | | |
+| **no difference**, realistic noise, 10 blocks | 400 | **3.3 %** | 0 | | | | |
+
+How to read the table:
+
+- With realistic noise the difference error is mostly not the method's: the generator gives every block its own 1 dB offset, so the blocks really do differ from the nominal figure. The interval is built from that scatter and holds the truth about 95 % of the time, as it should.
+- An offset and a stretch error trade against each other, so the offset column alone overstates the timing error. The mid-print column is the error that matters, and it stays well inside the 8 s guard.
+- When nothing was there, the analysis reported a difference in 0 to 3.3 % of runs, and in none of 1200 with high confidence. Short plans are the weak spot: with 10 blocks, chance alone lines up a pattern of around 2 dB (2.6 dB at worst) about once in thirty tries. It comes out flagged `weak`.
+- When the quiet blocks were in fact louder, one run in 200 got the direction wrong, and none is ever given high confidence.
+
+**These figures bound what the arithmetic can do, not what a phone can do.** Synthetic traces are the method's best case: the timing really is one offset and one stretch, and the noise really is what the generator says. No measurement of a real printer went into this table.
+
+Unit-level accuracy (see the tests): a full-scale 1 kHz sine reads 0 dBFS(A) within 0.02 dB at 44.1 and 48 kHz; halving the amplitude lowers it by 6.02 dB; two uncorrelated equal sources read 3.01 dB above one (within 0.05 dB); band levels sum to the signal's mean square.
+
+## Limits
+
+**The microphone is not calibrated.** Absolute levels mean nothing outside the session. Only differences within one recording are reported as findings.
+
+**Phone microphones are not flat.** Most roll off below 100 to 200 Hz, many have a resonance of several dB between 5 and 10 kHz, and some apply a fixed high-pass filter. An A-weighted difference is therefore weighted by the phone's own response as well. If quiet mode mostly removes low-frequency rumble, a phone will under-report the change. The band table shows where the change was, as that phone heard it.
+
+**Automatic gain control can erase the result.** AGC turns quiet sound up and loud sound down, which is the opposite of what a meter needs. The session asks for `echoCancellation: false`, `noiseSuppression: false` and `autoGainControl: false`, reads back `track.getSettings()`, and exposes `agcActive` as `false`, `true` or `'unknown'`. What this can and cannot catch:
+
+| Situation | What happens |
+| --- | --- |
+| Browser reports AGC on | Warning at once; any result is `weak` with reason `agc-on`. |
+| Browser does not report it | `'unknown'`; the result carries a caution. |
+| Browser reports off, system applies slow gain control anyway | Inside each block the level creeps back towards the other condition. The analysis compares the first and last third of every block, and flags `agc-suspected` when blocks converge. |
+| Fast gain control | The blocks are flattened before the guard interval ends. The result is "no measurable difference". Nothing in the trace distinguishes this from a quiet mode that does nothing, and the summary says that. |
+
+How that plays out on a simulated first-order gain control (true difference 6 dB, three runs per time constant):
+
+| Time constant | Outcome |
+| --- | --- |
+| 3 s | "No measurable difference", not flagged as gain control |
+| 10 s, 20 s | "No measurable difference"; flagged `agc-suspected` in 2 of 3 runs |
+| 40 s | No figure given; flagged `agc-suspected` in 3 of 3 |
+| 80 s | 4.6 dB reported, `weak`, flagged `agc-suspected` |
+| 160 s | 5.5 dB reported, `weak`, flagged `agc-suspected` |
+| 400 s | 5.9 dB reported, `good`, not flagged (0.1 dB low) |
+
+So gain control makes the method under-report or give up; on this model it never produced a confident wrong figure. A real phone's gain control is not a first-order model, and a fast one is invisible here. A result of "no measurable difference" on a phone whose browser did not confirm that gain control is off should be repeated on a second phone before it is believed.
+
+**Noise suppression** is worse than AGC for this purpose: it is designed to remove steady noise such as fans and motors. It is requested off and reported the same way. iOS Safari and some Android builds route the microphone through voice processing regardless of what a web page asks.
+
+**Placement.** The difference depends on where the phone is. Close to the printer (under about half a metre) the phone hears mostly the nearest source, and a small move changes the level by several dB; on the same table it also picks up vibration through the surface. Across the room it hears the room's reverberant level, which is closer to what a person hears, but nearer the background. Put the phone where the listener would be, off the printer's table, on something soft, and do not touch it during the print. A result is for that spot.
+
+**Background noise.** A quiet block can only be measured down to the room. Within 3 dB of the background the analysis says so and stops correcting. A refrigerator, traffic or a computer fan that changes during the print adds scatter; the interleaved design turns a slow change into noise instead of bias, but a change that happens to coincide with the blocks is indistinguishable from the printer. Measure at a quiet time, and set the background level from ten seconds with the printer idle.
+
+**Clipping.** Samples at or above 0.99 of full scale are counted. More than 1 % of clipped seconds lowers confidence, because clipping flattens the loud condition and shrinks the difference.
+
+**One offset and one stretch.** The alignment assumes the print ran at a steady pace. A pause (filament change, door opened, a long purge) shifts everything after it; the fit then covers one side of the pause, the other side shows as smeared blocks, and confidence drops or alignment fails. A gap in capture (phone locked, tab suspended) is handled: the trace stays on the wall clock and the missing time is left out.
+
+**The plan must have uneven blocks.** If all blocks are about the same length, the recording fits nearly as well shifted by one block with normal and quiet swapped, and the analysis cannot tell which blocks were the quiet ones from the sound. A spread of 90 to 150 s is not enough; 90 to 240 s is. `planAmbiguity(plan)` rates a plan before it is printed; `regular: true` means change it. Starting the meter before the print begins also removes the doubt, because the first block is then unmistakable.
+
+**What changes with the block may not be only the quiet settings.** If each block is one layer, alternate layers differ in infill direction, and that alone changes the sound. Blocks should span several layers, and block boundaries should not line up with a layer pattern of period two.
+
+**Low-frequency resolution.** At 48 kHz an 8192-point FFT has 5.9 Hz bins. The 50 Hz band is about 11.5 Hz wide, two bins, so levels in the lowest bands scatter more than the rest, especially in per-second spectra. Phones hear little there anyway.
+
+**Short events.** The fast frame is 125 ms. A click of a few milliseconds is spread over that frame and needs to be loud to register as an impulse.
+
+**Two separate recordings.** `compareTwoRecordings` compares two recordings made at different times. Its interval covers only the variation inside each recording. Anything that changed in between (the phone moved, a window opened, a different gain) goes straight into the result. It refuses full confidence unless a background level is given and lies at least 10 dB below the quieter recording. Prefer the interleaved test.
+
+**Not tested on hardware.** Everything above is verified on synthetic signals and in desktop Chrome with a simulated microphone. No real phone and no real printer were available. See [Tests](#tests) for the list.
+
+## Privacy
+
+Audio samples exist only in the page's memory and only for a fraction of a second: they arrive in chunks of 2048 samples, are reduced to levels, and the longest-lived copy is the 8192-sample window the FFT is working on (0.17 s at 48 kHz). The package has no code that stores, encodes or sends audio, and makes no network requests at all.
+
+What a `Recording` holds, and so what `exportRecording` writes:
+
+| Field | Content |
+| --- | --- |
+| `levels` | One A-weighted level per 125 ms, stored to 0.01 dB |
+| `bands` | 24 third-octave levels per second, stored to 0.5 dB |
+| `tones` | Per second: frequency (to 1 Hz) and prominence of the strongest tone, if any |
+| `clippedSeconds`, `clippedSamples`, `peak`, `gaps` | Overload and interruptions |
+| `sampleRate`, `requested`, `granted`, `agcActive`, `processor` | How the browser captured |
+| `startedAt`, `backgroundDb`, `note`, `plan` | When, the idle level, the owner's free text, the plan |
+| `userAgent` | The browser's user agent string. Leave it out with `includeUserAgent: false`. |
+
+That is about 60 characters per second: 0.7 MB for a three-hour print. Speech cannot be reconstructed from eight level values and one 24-band spectrum per second. The data does show when the room was loud, so it is still the owner's to share or not.
+
+## Demo page
+
+`demo/` is one HTML file and one TypeScript entry, no framework. It runs the self-test, shows the live level and spectrum, records, takes a pasted plan or a built-in one, and shows the result with the fitted plan drawn over the trace. It can save and reload recordings.
+
+```sh
+pnpm exec vite demo            # serve on http://localhost:5173 (stop it with Ctrl+C)
+bun build demo/index.html --outdir /some/folder   # or build static files
+```
+
+A microphone needs https or localhost. To try it without one, choose **Built-in test signal** and **Quick demo plan**: a Web Audio graph plays noise that follows the plan with an exact 6.02 dB step, starting 4 s late and running 3 % slow, through the same `MeterSession` a microphone would use. The quick plan (10 blocks of 8 to 22 s) is far too short to measure a printer with; it exists to watch the pipeline work in two and a half minutes.
+
+`?auto=1&source=synthetic&plan=quick` runs the whole flow without clicks and leaves what happened in `window.__hush`. `processor=script` forces the ScriptProcessor fallback.
+
+## Tests
+
+```sh
+pnpm exec vitest run            # from packages/acoustics
+pnpm exec tsc -p tsconfig.json  # typecheck
+bun scripts/accuracy.ts         # the accuracy table above, about two minutes
+```
+
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+
+Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
+
+| Run | Result |
+| --- | --- |
+| Microphone path with Chrome's simulated microphone, AudioWorklet | Constraints granted and read back (`autoGainControl`, `noiseSuppression`, `echoCancellation` all false), 95 level frames in 12 s, no gaps, clipping of the simulated beep detected, 1.7 kB export |
+| Same, ScriptProcessor fallback forced | 63 frames in 8 s, no gaps, same level as the worklet path within 0.1 dB |
+| Built-in test signal, quick plan, full A/B flow | 6.02 dB reported for a true 6.02 dB (interval 6.00 to 6.04), offset 3.9 s for a true 4 s, stretch 1.032 for a true 1.03, the 1180 Hz tone found |
+
+That browser run found a bug the unit tests had missed (the audio-thread code reallocated its buffer from an array it had just transferred away); it is fixed and now has a test that fails without the fix.
+
+**Not tested, because it needs hardware that was not available:**
+
+- any real phone: whether iOS Safari and Android Chrome honour the three constraints, what `getSettings` reports there, whether capture survives an hour with the screen on, how often the system suspends the page;
+- the AGC detection against a real phone's gain control (it is tuned on a first-order model);
+- any real printer: how large the block-to-block scatter is, whether one offset and one stretch describe a real print, how the difference depends on placement;
+- microphone response, and whether the tone and impulse criteria match what people hear from this machine.
+
+## API summary
+
+```ts
+// Levels
+frameLevels(pcm: Float32Array, sampleRate: number, frameSeconds?: number, weighting?: 'A' | 'Z'): Float32Array
+leq(levelsDb): number
+percentileLevels(levelsDb): { l10: number; l50: number; l90: number }
+subtractBackground(totalDb, backgroundDb, minExcessDb?): { db: number | null; reliable: boolean; excessDb: number; upperBoundDb: number }
+class AWeightingFilter { constructor(sampleRate); process(input, output?): Float32Array; reset(): void; responseDb(hz): number }
+aWeightingDb(hz): number                       // the analogue curve
+aWeightingFilterResponseDb(sampleRate, hz): number
+
+// Spectrum
+powerSpectrum(pcm, sampleRate, fftSize?): PowerSpectrum
+thirdOctaveLevels(spectrum): Float32Array      // 24 bands, THIRD_OCTAVE_CENTRES_HZ
+longTermSpectrum(pcm, sampleRate, fftSize?): LongTermSpectrum
+findTones(spectrum, options?): { frequencyHz: number; levelDb: number; prominenceDb: number }[]
+detectImpulses(levelsDb, frameSeconds, options?): { timeSeconds: number; peakDb: number; riseDb: number }[]
+
+// Streaming reduction (what the capture controller runs)
+class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Array, wallMs?: number): void; insertGap(seconds): void; toTrace(): LevelTrace }
+
+// A/B
+analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
+compareTwoRecordings(normal: LevelTrace, quiet: LevelTrace, options?: CompareOptions): ComparisonResult
+summarise(result: ABResult | ComparisonResult): { headline: string; lines: string[]; verdictLevel: 'good' | 'weak' | 'invalid' }
+
+// Plans
+encodePlan(plan): string
+decodePlan(text): PlanTimeline
+planAmbiguity(plan): { swapRisk: number; swapShiftSeconds: number; regular: boolean; blocks: number }
+makeTestPlan(options?): PlanTimeline
+
+// Capture (browser only)
+class MeterSession {
+  constructor(options?: { stream?; audioContext?; deviceId?; plan?; note?; includeUserAgent?; forceScriptProcessor?; analyzer? })
+  static isSupported(): boolean
+  on(event: 'level' | 'spectrum' | 'clipping' | 'elapsed' | 'gap' | 'warning' | 'state', handler): () => void
+  start(): Promise<MeterInfo>
+  requestWakeLock(): Promise<boolean>
+  setBackgroundFromLast(seconds: number): number | null
+  snapshot(): Recording
+  stop(): Promise<Recording>
+}
+acquireCheck(options?: { seconds?; stream?; audioContext?; deviceId?; onLevel? }): Promise<AcquireCheckResult>
+
+// Recordings
+exportRecording(recording: Recording): string
+importRecording(input: string | object): Recording
+```
+
+`LevelTrace` is `{ frameSeconds, levels: Float32Array, impulses?, bands?, tones?, clippedSeconds?, backgroundDb?, agcActive? }`; a `Recording` is a `LevelTrace` with capture details, so `analyzeAB` takes either.
+
+## Licence
+
+GPL-3.0-or-later.

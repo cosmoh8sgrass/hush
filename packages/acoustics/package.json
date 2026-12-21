@@ -9,6 +9,8 @@
   },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "accuracy": "bun scripts/accuracy.ts",
+    "demo": "vite demo"
   }
 }

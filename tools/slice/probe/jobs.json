@@ -1,0 +1,26 @@
+{
+  "slicer": {"name": "Snapmaker Orca", "version": "2.4.3"},
+  "defaults": {
+    "machine": "Snapmaker U1 (0.4 nozzle)",
+    "process": "0.20mm Standard @Snapmaker U1 (0.4 nozzle)",
+    "center": [135.5, 136.0],
+    "export_3mf": true,
+    "overrides": {
+      "process": {"curr_bed_type": "Textured PEI Plate"}
+    }
+  },
+  "jobs": [
+    {
+      "name": "pp-probe",
+      "description": "The block with a post-processing script set, to see whether the command line runs it.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/box.stl", "filament": 1}],
+      "overrides": {
+        "process": {"post_process": ["/work/tools/slice/probe/pp_probe.sh"]}
+      },
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    }
+  ]
+}
