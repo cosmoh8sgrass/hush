@@ -19,6 +19,25 @@ export const STOCK = {
 } as const;
 
 /**
+ * Lowest dock speed cap, mm/s. The cap is a top speed for every move, and two firmware
+ * routines can run under it: `PRINT_END` calls `SM_PRINT_END_AUTO_UNLOAD_FILAMENT` when the
+ * owner has chosen to unload filament at the end, and a print paused on a tool change runs
+ * `INNER_RESUME` before the line that lifts the cap. Both wipe the nozzle with
+ * `INNER_ROUGHLY_CLEAN_NOZZLE_BASE_DISCARD` at F10000, 166.7 mm/s (lava/fluidd.cfg). 170 keeps
+ * that wipe at its designed speed; it is the same floor as `min_velocity` in firmware/hush.cfg.
+ */
+export const MIN_DOCK_SPEED = 170;
+
+/**
+ * Lowest Z speed cap, mm/s. A cancelled print leaves the Z limits it was running with, and
+ * the next print homes Z with a stall-detection move at `[stepper_z] homing_speed: 10`
+ * (lava/printer.cfg; klippy/extras/homing_xyz_override.py `_z_hop_move`), which the Z speed
+ * limit slows like any other Z move (klippy/kinematics/corexy.py `check_move`). Same floor as
+ * `min_z_velocity` in firmware/hush.cfg.
+ */
+export const MIN_Z_VELOCITY = 10;
+
+/**
  * Built-in levels. The numbers are the "Quiet policies" table in docs/ARCHITECTURE.md;
  * they are starting values to be replaced by measurements from the noise meter.
  */
@@ -90,9 +109,10 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
     // Klipper's own default square_corner_velocity.
     squareCornerVelocity: 5,
     zAccel: 150,
-    // A third of stock `max_z_velocity: 30`.
+    // A third of stock `max_z_velocity: 30`, and no lower than MIN_Z_VELOCITY.
     zVelocity: 10,
-    dockSpeed: 150,
+    // MIN_DOCK_SPEED: lower would slow the firmware's own nozzle wipe.
+    dockSpeed: MIN_DOCK_SPEED,
     // Off. `hush` raises this to 0.5 for filaments whose profile relies on the cavity fan.
     auxFanMax: 0,
     partFanMax: null,
@@ -125,9 +145,16 @@ function check(name: string, value: number | null, min: number, max: number, inc
   }
 }
 
+function floor(name: string, value: number | null, min: number, why: string): void {
+  if (value !== null && value < min) {
+    throw new RangeError(`Quiet policy: ${name} is ${value}, below ${min}: ${why}`);
+  }
+}
+
 /**
- * Reject caps the firmware would refuse (`F0`, `VELOCITY=0`) or that would stall a print.
- * The lower bounds are deliberately loose; they exist to catch unit mistakes.
+ * Reject caps the firmware would refuse (`F0`, `VELOCITY=0`), that would stall a print, or
+ * that would also slow a firmware routine that needs its speed. Apart from those two floors
+ * the lower bounds are deliberately loose; they exist to catch unit mistakes.
  */
 export function validatePolicy(policy: QuietPolicy): void {
   if (!/^[A-Za-z0-9_.-]{1,32}$/.test(policy.id)) {
@@ -139,7 +166,9 @@ export function validatePolicy(policy: QuietPolicy): void {
   check('squareCornerVelocity', policy.squareCornerVelocity, 0, 100, true);
   check('zAccel', policy.zAccel, 10, 10000, true);
   check('zVelocity', policy.zVelocity, 1, 1000, true);
+  floor('zVelocity', policy.zVelocity, MIN_Z_VELOCITY, 'a cancelled print would leave Z homing of the next print slower than the firmware homes it.');
   check('dockSpeed', policy.dockSpeed, 10, 1000, true);
+  floor('dockSpeed', policy.dockSpeed, MIN_DOCK_SPEED, "the cap would also slow the firmware's own nozzle wipe (166.7 mm/s).");
   check('auxFanMax', policy.auxFanMax, 0, 1, true);
   check('partFanMax', policy.partFanMax, 0, 1, true);
 }

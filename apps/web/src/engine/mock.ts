@@ -85,7 +85,7 @@ const LEVELS: LevelTable = {
     squareCornerVelocity: 5,
     zAccel: 150,
     zVelocity: 10,
-    dockSpeed: 150,
+    dockSpeed: 170,
     auxFanMax: 0,
   },
 };

@@ -22,8 +22,8 @@ Every file was run twice, with the tracer and without it. "Tracer on/off: identi
 | `SET_MAX_Z_VELOCITY V=15` is accepted and changes Z-hop time | **Accepted, but it changes nothing for a 0.4 mm hop.** The hop peaks at 14.2 mm/s, below the cap. |
 | The slicer's `SET_VELOCITY_LIMIT ACCEL=… ACCEL_TO_DECEL=…` lines take effect | **True.** The firmware holds exactly those values and plans every XY move with them. |
 | After `SM_PRINT_PREEXTRUDE_FILAMENT` the acceleration is 10000 again | **False.** After the call the acceleration is what it was before the call. Most calls do nothing at all. |
-| Hush's output keeps every move in a quiet layer at or under the level's caps, in the firmware's own planner | **True in all 54 runs** of the 6 committed sample files (section 4): 0 of 1,357,708 planned moves over a cap, where 1,194,250 of the same moves are over it as sliced. Layers Hush leaves as sliced plan to the same time (2,642 compared). |
-| Hush's time prediction matches the firmware's planner | **Within 0.008 %** on every whole print of section 4; the largest difference is 0.341 s of 5589.3 s. |
+| Hush's output keeps every move in a quiet layer at or under the level's caps, in the firmware's own planner | **True in all 54 runs** of the 6 committed sample files (section 4): 0 of 1,361,198 planned moves over a cap, where 1,196,896 of the same moves are over it as sliced. Layers Hush leaves as sliced plan to the same time (2,640 compared). |
+| Hush's time prediction matches the firmware's planner | **Within 0.008 %** on every whole print of section 4; the largest difference is 0.341 s of 5543.0 s. |
 
 ## 0. Real sliced files
 
@@ -196,20 +196,20 @@ One effect of batch mode had to be designed around. klippy reads the file 4096 b
 <!-- matrix:fixtures -->
 Written by `bash verify/matrix.sh`; do not edit by hand. Rows: `verify/evidence/matrix.json`.
 
-Engine: the working tree at `22270af-dirty`, Hush version 0.1.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
+Engine: the working tree at `v0.1.0-dirty`, Hush version 0.1.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
 
 | | |
 |---|---|
 | Files | 6 |
 | Runs (file or plate × 3 levels × 3 plans) | 54 |
 | Accepted by the firmware, no error, no unknown command | 54 |
-| Largest simulator error, whole print | -0.341 s (-0.006 %) of 5589.3 s, quad-4t-pla.gcode silent whole print |
+| Largest simulator error, whole print | -0.341 s (-0.006 %) of 5543.0 s, quad-4t-pla.gcode silent whole print |
 | Largest simulator error in per cent, whole print | -0.008 % (-0.085 s of 1124.6 s), box-1t-pla-normalhop.gcode evening quiet hours |
 | Largest simulator error, one layer of 5 s or more | -0.109 % (-0.0869 s), layer 0 of box-1t-pla.gcode evening quiet hours |
-| Planned moves in quiet layers checked against the caps | 1,357,708 |
-| Moves in the same layers of the input that break the caps | 1,194,250 |
+| Planned moves in quiet layers checked against the caps | 1,361,198 |
+| Moves in the same layers of the input that break the caps | 1,196,896 |
 | Cap violations in Hush's output | 0 |
-| Normal layers timed against the input | 2,642, 0 different |
+| Normal layers timed against the input | 2,640, 0 different |
 | `unhush` gives back the input byte for byte | 54 of 54 |
 | `.gcode.3mf`: `.md5` matches, other members untouched | 18 of 18 |
 | Failed runs | 0 |
@@ -221,9 +221,9 @@ Time cost of a whole quiet print: firmware planner time from the first layer to 
 | box-1t-pla-normalhop.gcode | 18 min 24 s | 20 min 37 s (+12.1 %) | 24 min 57 s (+35.6 %) | 33 min 06 s (+79.9 %) |
 | box-1t-pla.gcode | 18 min 11 s | 20 min 16 s (+11.5 %) | 24 min 32 s (+34.9 %) | 32 min 39 s (+79.5 %) |
 | box-1t-pla.gcode.3mf | 18 min 11 s | 20 min 16 s (+11.5 %) | 24 min 32 s (+34.9 %) | 32 min 39 s (+79.5 %) |
-| duo-2t-pla-petg.gcode | 33 min 36 s | 36 min 54 s (+9.8 %) | 43 min 14 s (+28.7 %) | 55 min 45 s (+65.9 %) |
-| quad-4t-pla.gcode | 56 min 55 s | 1 h 02 min (+10.5 %) | 1 h 13 min (+29.9 %) | 1 h 33 min (+63.7 %) |
-| quad-4t-pla.gcode.3mf | 56 min 55 s | 1 h 02 min (+10.5 %) | 1 h 13 min (+29.9 %) | 1 h 33 min (+63.7 %) |
+| duo-2t-pla-petg.gcode | 33 min 36 s | 36 min 54 s (+9.8 %) | 43 min 14 s (+28.7 %) | 55 min 42 s (+65.8 %) |
+| quad-4t-pla.gcode | 56 min 55 s | 1 h 02 min (+10.5 %) | 1 h 13 min (+29.9 %) | 1 h 32 min (+62.3 %) |
+| quad-4t-pla.gcode.3mf | 56 min 55 s | 1 h 02 min (+10.5 %) | 1 h 13 min (+29.9 %) | 1 h 32 min (+62.3 %) |
 
 | File | Level | Plan | Quiet layers | Firmware | Firmware total (s) | Simulator error | Moves checked | Breaking the caps in the input | Violations | Normal layers equal | unhush | Result |
 |---|---|---|---:|---|---:|---:|---:|---:|---:|---|---|---|
@@ -260,27 +260,27 @@ Time cost of a whole quiet print: firmware planner time from the first layer to 
 | duo-2t-pla-petg.gcode | night | whole print | 130 of 130 | accepted | 2594.021 | -0.042 s (-0.002 %) | 61,518 | 59,312 | 0 | none left | identical | pass |
 | duo-2t-pla-petg.gcode | night | quiet hours | 15 of 130 | accepted | 2077.992 | -0.011 s (-0.001 %) | 8,966 | 8,390 | 0 | 113 of 113 | identical | pass |
 | duo-2t-pla-petg.gcode | night | A/B test | 66 of 130 | accepted | 2227.657 | -0.038 s (-0.002 %) | 23,024 | 22,258 | 0 | 55 of 55 | identical | pass |
-| duo-2t-pla-petg.gcode | silent | whole print | 130 of 130 | accepted | 3345.045 | -0.070 s (-0.002 %) | 61,518 | 60,435 | 0 | none left | identical | pass |
+| duo-2t-pla-petg.gcode | silent | whole print | 130 of 130 | accepted | 3341.943 | -0.070 s (-0.002 %) | 61,518 | 60,435 | 0 | none left | identical | pass |
 | duo-2t-pla-petg.gcode | silent | quiet hours | 11 of 130 | accepted | 2132.647 | -0.010 s (-0.000 %) | 6,535 | 6,333 | 0 | 117 of 117 | identical | pass |
-| duo-2t-pla-petg.gcode | silent | A/B test | 67 of 130 | accepted | 2550.218 | -0.009 s (-0.000 %) | 23,732 | 23,515 | 0 | 54 of 54 | identical | pass |
+| duo-2t-pla-petg.gcode | silent | A/B test | 67 of 130 | accepted | 2547.420 | -0.009 s (-0.000 %) | 23,732 | 23,515 | 0 | 54 of 54 | identical | pass |
 | quad-4t-pla.gcode | evening | whole print | 40 of 40 | accepted | 3775.023 | -0.310 s (-0.008 %) | 78,550 | 58,606 | 0 | none left | identical | pass |
 | quad-4t-pla.gcode | evening | quiet hours | 7 of 40 | accepted | 3470.159 | -0.116 s (-0.003 %) | 12,117 | 9,149 | 0 | 31 of 31 | identical | pass |
 | quad-4t-pla.gcode | evening | A/B test | 18 of 40 | accepted | 3583.567 | -0.116 s (-0.003 %) | 35,473 | 26,384 | 0 | 15 of 15 | identical | pass |
 | quad-4t-pla.gcode | night | whole print | 40 of 40 | accepted | 4436.274 | -0.220 s (-0.005 %) | 78,550 | 73,964 | 0 | none left | identical | pass |
 | quad-4t-pla.gcode | night | quiet hours | 6 of 40 | accepted | 3544.326 | -0.116 s (-0.003 %) | 10,386 | 7,852 | 0 | 32 of 32 | identical | pass |
 | quad-4t-pla.gcode | night | A/B test | 18 of 40 | accepted | 3888.888 | -0.116 s (-0.003 %) | 35,473 | 33,487 | 0 | 15 of 15 | identical | pass |
-| quad-4t-pla.gcode | silent | whole print | 40 of 40 | accepted | 5589.349 | -0.341 s (-0.006 %) | 78,550 | 75,440 | 0 | none left | identical | pass |
-| quad-4t-pla.gcode | silent | quiet hours | 5 of 40 | accepted | 3634.716 | -0.116 s (-0.003 %) | 8,641 | 6,532 | 0 | 33 of 33 | identical | pass |
-| quad-4t-pla.gcode | silent | A/B test | 18 of 40 | accepted | 4440.840 | -0.116 s (-0.003 %) | 35,473 | 34,952 | 0 | 15 of 15 | identical | pass |
+| quad-4t-pla.gcode | silent | whole print | 40 of 40 | accepted | 5542.990 | -0.341 s (-0.006 %) | 78,550 | 75,440 | 0 | none left | identical | pass |
+| quad-4t-pla.gcode | silent | quiet hours | 6 of 40 | accepted | 3672.546 | -0.116 s (-0.003 %) | 10,386 | 7,855 | 0 | 32 of 32 | identical | pass |
+| quad-4t-pla.gcode | silent | A/B test | 18 of 40 | accepted | 4419.861 | -0.116 s (-0.003 %) | 35,473 | 34,952 | 0 | 15 of 15 | identical | pass |
 | quad-4t-pla.gcode.3mf | evening | whole print | 40 of 40 | accepted | 3775.023 | -0.310 s (-0.008 %) | 78,550 | 58,606 | 0 | none left | identical | pass |
 | quad-4t-pla.gcode.3mf | evening | quiet hours | 7 of 40 | accepted | 3470.159 | -0.116 s (-0.003 %) | 12,117 | 9,149 | 0 | 31 of 31 | identical | pass |
 | quad-4t-pla.gcode.3mf | evening | A/B test | 18 of 40 | accepted | 3583.567 | -0.116 s (-0.003 %) | 35,473 | 26,384 | 0 | 15 of 15 | identical | pass |
 | quad-4t-pla.gcode.3mf | night | whole print | 40 of 40 | accepted | 4436.274 | -0.220 s (-0.005 %) | 78,550 | 73,964 | 0 | none left | identical | pass |
 | quad-4t-pla.gcode.3mf | night | quiet hours | 6 of 40 | accepted | 3544.326 | -0.116 s (-0.003 %) | 10,386 | 7,852 | 0 | 32 of 32 | identical | pass |
 | quad-4t-pla.gcode.3mf | night | A/B test | 18 of 40 | accepted | 3888.888 | -0.116 s (-0.003 %) | 35,473 | 33,487 | 0 | 15 of 15 | identical | pass |
-| quad-4t-pla.gcode.3mf | silent | whole print | 40 of 40 | accepted | 5589.349 | -0.341 s (-0.006 %) | 78,550 | 75,440 | 0 | none left | identical | pass |
-| quad-4t-pla.gcode.3mf | silent | quiet hours | 5 of 40 | accepted | 3634.716 | -0.116 s (-0.003 %) | 8,641 | 6,532 | 0 | 33 of 33 | identical | pass |
-| quad-4t-pla.gcode.3mf | silent | A/B test | 18 of 40 | accepted | 4440.840 | -0.116 s (-0.003 %) | 35,473 | 34,952 | 0 | 15 of 15 | identical | pass |
+| quad-4t-pla.gcode.3mf | silent | whole print | 40 of 40 | accepted | 5542.990 | -0.341 s (-0.006 %) | 78,550 | 75,440 | 0 | none left | identical | pass |
+| quad-4t-pla.gcode.3mf | silent | quiet hours | 6 of 40 | accepted | 3672.546 | -0.116 s (-0.003 %) | 10,386 | 7,855 | 0 | 32 of 32 | identical | pass |
+| quad-4t-pla.gcode.3mf | silent | A/B test | 18 of 40 | accepted | 4419.861 | -0.116 s (-0.003 %) | 35,473 | 34,952 | 0 | 15 of 15 | identical | pass |
 <!-- /matrix:fixtures -->
 
 ### Every check can fail
@@ -310,7 +310,7 @@ Written by `bash verify/matrix.sh --prove-checks`; do not edit by hand. Each row
 <!-- matrix:corpus -->
 Written by `bash verify/matrix.sh --corpus`; do not edit by hand. Rows: `verify/evidence/matrix-corpus.json`.
 
-Engine: the working tree at `22270af-dirty`, Hush version 0.1.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
+Engine: the working tree at `v0.1.0-dirty`, Hush version 0.1.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
 
 | | |
 |---|---|
@@ -320,13 +320,74 @@ Engine: the working tree at `22270af-dirty`, Hush version 0.1.0, format 2. Firmw
 | Largest simulator error, whole print | -0.423 s (-0.023 %) of 1872.7 s, quad-4t-notower.gcode night quiet hours |
 | Largest simulator error in per cent, whole print | -0.072 % (-0.318 s of 441.8 s), pair-1t-pla-byobject.gcode silent A/B test |
 | Largest simulator error, one layer of 5 s or more | -2.963 % (-0.2548 s), layer 79 of pair-1t-pla-byobject.gcode evening whole print |
-| Planned moves in quiet layers checked against the caps | 10,118,153 |
-| Moves in the same layers of the input that break the caps | 8,793,709 |
+| Planned moves in quiet layers checked against the caps | 10,124,051 |
+| Moves in the same layers of the input that break the caps | 8,797,923 |
 | Cap violations in Hush's output | 0 |
-| Normal layers timed against the input | 21,070, 0 different |
+| Normal layers timed against the input | 21,066, 0 different |
 | `unhush` gives back the input byte for byte | 504 of 504 |
 | `.gcode.3mf`: `.md5` matches, other members untouched | 243 of 243 |
 | Failed runs | 0 |
+
+Time cost of a whole quiet print: firmware planner time from the first layer to `PRINT_END`, heating not counted.
+
+| File | As sliced | Evening | Night | Silent |
+|---|---:|---:|---:|---:|
+| bed-for-late-interface-orca-2.4.1.gcode | 24 min 21 s | 28 min 03 s (+15.1 %) | 34 min 13 s (+40.5 %) | 44 min 12 s (+81.5 %) |
+| box-1t-pla-normalhop.gcode | 18 min 24 s | 20 min 37 s (+12.1 %) | 24 min 57 s (+35.6 %) | 33 min 06 s (+79.9 %) |
+| box-1t-pla-normalhop.gcode.3mf | 18 min 24 s | 20 min 37 s (+12.1 %) | 24 min 57 s (+35.6 %) | 33 min 06 s (+79.9 %) |
+| box-1t-pla.gcode | 18 min 11 s | 20 min 16 s (+11.5 %) | 24 min 32 s (+34.9 %) | 32 min 39 s (+79.5 %) |
+| box-1t-pla.gcode.3mf | 18 min 11 s | 20 min 16 s (+11.5 %) | 24 min 32 s (+34.9 %) | 32 min 39 s (+79.5 %) |
+| cup-1t-pla-vase.gcode | 10 min 59 s | 11 min 03 s (+0.7 %) | 11 min 14 s (+2.2 %) | 11 min 39 s (+6.0 %) |
+| cup-1t-pla-vase.gcode.3mf | 10 min 59 s | 11 min 03 s (+0.7 %) | 11 min 14 s (+2.2 %) | 11 min 39 s (+6.0 %) |
+| duo-2t-pla-petg.gcode | 33 min 36 s | 36 min 54 s (+9.8 %) | 43 min 14 s (+28.7 %) | 55 min 42 s (+65.8 %) |
+| duo-2t-pla-petg.gcode.3mf | 33 min 36 s | 36 min 54 s (+9.8 %) | 43 min 14 s (+28.7 %) | 55 min 42 s (+65.8 %) |
+| duo-2t-pla.gcode | 31 min 26 s | 34 min 57 s (+11.2 %) | 42 min 05 s (+33.8 %) | 54 min 49 s (+74.4 %) |
+| duo-2t-pla.gcode.3mf | 31 min 26 s | 34 min 57 s (+11.2 %) | 42 min 05 s (+33.8 %) | 54 min 49 s (+74.4 %) |
+| helado-pipewrx-orca-2.4.1.gcode | 36 min 49 s | 38 min 54 s (+5.6 %) | 50 min 15 s (+36.5 %) | 1 h 14 min (+101.1 %) |
+| long-4t-pla.gcode | 4 h 53 min | 5 h 27 min (+11.7 %) | 6 h 39 min (+36.3 %) | 8 h 47 min (+79.6 %) |
+| long-4t-pla.gcode.3mf | 4 h 53 min | 5 h 27 min (+11.7 %) | 6 h 39 min (+36.3 %) | 8 h 47 min (+79.6 %) |
+| mini-1t-abs.gcode | 12 min 41 s | 13 min 14 s (+4.3 %) | 14 min 10 s (+11.7 %) | 16 min 05 s (+26.7 %) |
+| mini-1t-abs.gcode.3mf | 12 min 41 s | 13 min 14 s (+4.3 %) | 14 min 10 s (+11.7 %) | 16 min 05 s (+26.7 %) |
+| mini-1t-asa.gcode | 12 min 39 s | 13 min 11 s (+4.3 %) | 14 min 06 s (+11.6 %) | 15 min 59 s (+26.4 %) |
+| mini-1t-asa.gcode.3mf | 12 min 39 s | 13 min 11 s (+4.3 %) | 14 min 06 s (+11.6 %) | 15 min 59 s (+26.4 %) |
+| mini-1t-pla-012.gcode | 14 min 08 s | 14 min 49 s (+4.9 %) | 16 min 40 s (+18.0 %) | 20 min 19 s (+43.7 %) |
+| mini-1t-pla-012.gcode.3mf | 14 min 08 s | 14 min 49 s (+4.9 %) | 16 min 40 s (+18.0 %) | 20 min 19 s (+43.7 %) |
+| mini-1t-pla-028.gcode | 6 min 27 s | 7 min 02 s (+9.2 %) | 8 min 06 s (+25.7 %) | 10 min 17 s (+59.4 %) |
+| mini-1t-pla-028.gcode.3mf | 6 min 27 s | 7 min 02 s (+9.2 %) | 8 min 06 s (+25.7 %) | 10 min 17 s (+59.4 %) |
+| mini-1t-pla-06nozzle.gcode | 5 min 19 s | 5 min 40 s (+6.6 %) | 6 min 16 s (+18.0 %) | 7 min 30 s (+41.2 %) |
+| mini-1t-pla-06nozzle.gcode.3mf | 5 min 19 s | 5 min 40 s (+6.6 %) | 6 min 16 s (+18.0 %) | 7 min 30 s (+41.2 %) |
+| mini-1t-pla-arc.gcode | 8 min 08 s | 8 min 55 s (+9.6 %) | 10 min 19 s (+26.8 %) | 13 min 00 s (+59.7 %) |
+| mini-1t-pla-arc.gcode.3mf | 8 min 08 s | 8 min 55 s (+9.6 %) | 10 min 19 s (+26.8 %) | 13 min 00 s (+59.7 %) |
+| mini-1t-pla-fuzzy.gcode | 9 min 11 s | 10 min 01 s (+9.1 %) | 12 min 16 s (+33.6 %) | 15 min 57 s (+73.6 %) |
+| mini-1t-pla-fuzzy.gcode.3mf | 9 min 11 s | 10 min 01 s (+9.1 %) | 12 min 16 s (+33.6 %) | 15 min 57 s (+73.6 %) |
+| mini-1t-pla-hq.gcode | 9 min 16 s | 9 min 39 s (+4.2 %) | 10 min 48 s (+16.5 %) | 13 min 14 s (+42.7 %) |
+| mini-1t-pla-hq.gcode.3mf | 9 min 16 s | 9 min 39 s (+4.2 %) | 10 min 48 s (+16.5 %) | 13 min 14 s (+42.7 %) |
+| mini-1t-pla-ironing.gcode | 10 min 15 s | 11 min 05 s (+8.0 %) | 12 min 34 s (+22.5 %) | 15 min 24 s (+50.2 %) |
+| mini-1t-pla-ironing.gcode.3mf | 10 min 15 s | 11 min 05 s (+8.0 %) | 12 min 34 s (+22.5 %) | 15 min 24 s (+50.2 %) |
+| mini-1t-pla-timelapse.gcode | 8 min 09 s | 8 min 56 s (+9.6 %) | 10 min 20 s (+26.8 %) | 13 min 00 s (+59.7 %) |
+| mini-1t-pla-timelapse.gcode.3mf | 8 min 09 s | 8 min 56 s (+9.6 %) | 10 min 20 s (+26.8 %) | 13 min 00 s (+59.7 %) |
+| mini-1t-pla.gcode | 8 min 09 s | 8 min 56 s (+9.6 %) | 10 min 20 s (+26.8 %) | 13 min 00 s (+59.7 %) |
+| mini-1t-pla.gcode.3mf | 8 min 09 s | 8 min 56 s (+9.6 %) | 10 min 20 s (+26.8 %) | 13 min 00 s (+59.7 %) |
+| mini-1t-tpu.gcode | 14 min 31 s | 15 min 04 s (+3.7 %) | 15 min 58 s (+10.0 %) | 17 min 52 s (+23.1 %) |
+| mini-1t-tpu.gcode.3mf | 14 min 31 s | 15 min 04 s (+3.7 %) | 15 min 58 s (+10.0 %) | 17 min 52 s (+23.1 %) |
+| pair-1t-pla-byobject.gcode | 6 min 39 s | 7 min 01 s (+5.5 %) | 7 min 37 s (+14.5 %) | 8 min 52 s (+33.3 %) |
+| pair-1t-pla-byobject.gcode.3mf | 6 min 39 s | 7 min 01 s (+5.5 %) | 7 min 37 s (+14.5 %) | 8 min 52 s (+33.3 %) |
+| pair-2t-pla-2plates.gcode.3mf plate_1.gcode | 8 min 09 s | 8 min 56 s (+9.7 %) | 10 min 20 s (+26.8 %) | 13 min 01 s (+59.7 %) |
+| pair-2t-pla-2plates.gcode.3mf plate_2.gcode | 16 min 16 s | 17 min 52 s (+9.8 %) | 20 min 48 s (+27.8 %) | 25 min 45 s (+58.3 %) |
+| plate-1t-pla.gcode | 33 min 22 s | 38 min 19 s (+14.8 %) | 47 min 33 s (+42.5 %) | 1 h 04 min (+92.0 %) |
+| plate-1t-pla.gcode.3mf | 33 min 22 s | 38 min 19 s (+14.8 %) | 47 min 33 s (+42.5 %) | 1 h 04 min (+92.0 %) |
+| quad-4t-notower.gcode | 29 min 35 s | 34 min 04 s (+15.1 %) | 42 min 52 s (+44.9 %) | 56 min 02 s (+89.3 %) |
+| quad-4t-notower.gcode.3mf | 29 min 35 s | 34 min 04 s (+15.1 %) | 42 min 52 s (+44.9 %) | 56 min 02 s (+89.3 %) |
+| quad-4t-pla.gcode | 56 min 55 s | 1 h 02 min (+10.5 %) | 1 h 13 min (+29.9 %) | 1 h 32 min (+62.3 %) |
+| quad-4t-pla.gcode.3mf | 56 min 55 s | 1 h 02 min (+10.5 %) | 1 h 13 min (+29.9 %) | 1 h 32 min (+62.3 %) |
+| ring-orcaslicer-2.4.2.gcode | 1 h 34 min | 1 h 36 min (+2.9 %) | 1 h 59 min (+26.3 %) | 3 h 01 min (+92.6 %) |
+| sign-orca-2.4.1.gcode | 1 h 58 min | 2 h 02 min (+3.1 %) | 2 h 29 min (+26.0 %) | 3 h 45 min (+90.1 %) |
+| tee-2t-pla-tree.gcode | 11 min 01 s | 12 min 08 s (+10.1 %) | 14 min 06 s (+28.0 %) | 17 min 39 s (+60.2 %) |
+| tee-2t-pla-tree.gcode.3mf | 11 min 01 s | 12 min 08 s (+10.1 %) | 14 min 06 s (+28.0 %) | 17 min 39 s (+60.2 %) |
+| tower-1t-pla.gcode | 41 min 56 s | 44 min 42 s (+6.6 %) | 48 min 30 s (+15.7 %) | 55 min 42 s (+32.8 %) |
+| tower-1t-pla.gcode.3mf | 41 min 56 s | 44 min 42 s (+6.6 %) | 48 min 30 s (+15.7 %) | 55 min 42 s (+32.8 %) |
+| tower-right-edge-orca-2.4.1.3mf | 1 h 58 min | 2 h 02 min (+3.2 %) | 2 h 29 min (+26.2 %) | 3 h 46 min (+90.4 %) |
+| tower-right-edge-orca-2.5.0-alpha.gcode | 1 h 59 min | 2 h 02 min (+3.3 %) | 2 h 30 min (+26.2 %) | 3 h 46 min (+90.4 %) |
 
 | File | Runs | Accepted | Largest simulator error, whole print | Moves checked | Violations | Result |
 |---|---:|---:|---:|---:|---:|---|
@@ -373,10 +434,10 @@ Engine: the working tree at `22270af-dirty`, Hush version 0.1.0, format 2. Firmw
 | pair-2t-pla-2plates.gcode.3mf | 18 | 18 | -0.011 % (-0.056 s) | 164,986 | 0 | pass |
 | plate-1t-pla.gcode | 9 | 9 | -0.003 % (-0.053 s) | 152,686 | 0 | pass |
 | plate-1t-pla.gcode.3mf | 9 | 9 | -0.003 % (-0.053 s) | 152,686 | 0 | pass |
-| quad-4t-notower.gcode | 9 | 9 | -0.023 % (-0.421 s) | 249,818 | 0 | pass |
-| quad-4t-notower.gcode.3mf | 9 | 9 | -0.023 % (-0.421 s) | 249,818 | 0 | pass |
-| quad-4t-pla.gcode | 9 | 9 | -0.008 % (-0.310 s) | 373,213 | 0 | pass |
-| quad-4t-pla.gcode.3mf | 9 | 9 | -0.008 % (-0.310 s) | 373,213 | 0 | pass |
+| quad-4t-notower.gcode | 9 | 9 | -0.023 % (-0.421 s) | 251,022 | 0 | pass |
+| quad-4t-notower.gcode.3mf | 9 | 9 | -0.023 % (-0.421 s) | 251,022 | 0 | pass |
+| quad-4t-pla.gcode | 9 | 9 | -0.008 % (-0.310 s) | 374,958 | 0 | pass |
+| quad-4t-pla.gcode.3mf | 9 | 9 | -0.008 % (-0.310 s) | 374,958 | 0 | pass |
 | ring-orcaslicer-2.4.2.gcode | 9 | 9 | -0.001 % (-0.056 s) | 93,747 | 0 | pass |
 | sign-orca-2.4.1.gcode | 9 | 9 | -0.001 % (-0.066 s) | 151,580 | 0 | pass |
 | tee-2t-pla-tree.gcode | 9 | 9 | -0.007 % (-0.075 s) | 134,285 | 0 | pass |

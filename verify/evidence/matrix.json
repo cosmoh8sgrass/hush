@@ -1,7 +1,7 @@
 {
   "what": "Hush's output checked with Snapmaker's firmware code in Klipper batch mode. One row per run and plate. See verify/matrix.py for each check.",
   "engine": {
-    "git": "22270af-dirty",
+    "git": "v0.1.0-dirty",
     "hushVersion": "0.1.0, format 2"
   },
   "firmware": "ec74215dee209a47fcde0f5db42894fd1d4f2532",
@@ -44,7 +44,7 @@
       "squareCornerVelocity": 5,
       "zAccel": 150,
       "zVelocity": 10,
-      "dockSpeed": 150,
+      "dockSpeed": 170,
       "auxFanMax": 0,
       "partFanMax": null
     }
@@ -59,7 +59,7 @@
       "run": "quad-4t-pla.gcode silent whole print",
       "seconds": -0.3413,
       "pct": -0.006,
-      "firmwareTotal": 5589.3494
+      "firmwareTotal": 5542.9896
     },
     "worstTotalErrorPct": {
       "run": "box-1t-pla-normalhop.gcode evening quiet hours",
@@ -73,10 +73,10 @@
       "error": -0.0869,
       "run": "box-1t-pla.gcode evening quiet hours"
     },
-    "movesChecked": 1357708,
-    "aboveCapsInInput": 1194250,
+    "movesChecked": 1361198,
+    "aboveCapsInInput": 1196896,
     "capViolations": 0,
-    "normalLayersCompared": 2642,
+    "normalLayersCompared": 2640,
     "normalLayersDifferent": 0,
     "unhushIdentical": 54,
     "containers": 18,
@@ -772,7 +772,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -994,7 +994,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -1767,7 +1767,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -1989,7 +1989,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -2786,7 +2786,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -3016,7 +3016,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -3830,7 +3830,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -3840,7 +3840,7 @@
             },
             "dock": {
               "moves": 140,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -3887,13 +3887,13 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3345.045,
-          "simulatorTotal": 3344.9752,
+          "firmwareTotal": 3341.9435,
+          "simulatorTotal": 3341.8737,
           "error": -0.0698,
           "errorPct": -0.002,
           "worstLayer": {
             "index": 56,
-            "errorPct": -0.084,
+            "errorPct": -0.085,
             "error": -0.062
           }
         },
@@ -4062,7 +4062,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -4072,7 +4072,7 @@
             },
             "dock": {
               "moves": 126,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -4119,8 +4119,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2550.2183,
-          "simulatorTotal": 2550.2093,
+          "firmwareTotal": 2547.4203,
+          "simulatorTotal": 2547.4113,
           "error": -0.009,
           "errorPct": -0.0,
           "worstLayer": {
@@ -4886,7 +4886,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -4896,7 +4896,7 @@
             },
             "dock": {
               "moves": 1680,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -4943,13 +4943,13 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 5589.3494,
-          "simulatorTotal": 5589.0081,
+          "firmwareTotal": 5542.9896,
+          "simulatorTotal": 5542.6483,
           "error": -0.3413,
           "errorPct": -0.006,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.097,
+            "errorPct": -0.098,
             "error": -0.3414
           }
         },
@@ -4981,7 +4981,7 @@
     {
       "plate": null,
       "layers": 40,
-      "quietLayers": 5,
+      "quietLayers": 6,
       "checks": {
         "firmware": {
           "ok": true,
@@ -5003,42 +5003,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 8641,
+          "checked": 10386,
           "violations": 0,
           "byCap": {},
           "categories": {
             "Z only": {
-              "moves": 143,
+              "moves": 171,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 210,
-              "maxSpeed": 150.0,
+              "moves": 252,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 264,
+              "moves": 316,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall, left as sliced": {
-              "moves": 1964,
+              "moves": 2357,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 5498,
+              "moves": 6600,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 593,
+              "moves": 721,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 233,
+              "moves": 285,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -5050,14 +5050,14 @@
           },
           "examples": [],
           "protectSurface": true,
-          "aboveCapsInInput": 6532,
+          "aboveCapsInInput": 7855,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3634.7164,
-          "simulatorTotal": 3634.6007,
+          "firmwareTotal": 3672.5462,
+          "simulatorTotal": 3672.4305,
           "error": -0.1157,
           "errorPct": -0.003,
           "worstLayer": {
@@ -5068,7 +5068,7 @@
         },
         "normal layers": {
           "ok": true,
-          "compared": 33,
+          "compared": 32,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -5123,7 +5123,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -5133,7 +5133,7 @@
             },
             "dock": {
               "moves": 756,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -5175,8 +5175,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 4440.8399,
-          "simulatorTotal": 4440.7236,
+          "firmwareTotal": 4419.861,
+          "simulatorTotal": 4419.7447,
           "error": -0.1163,
           "errorPct": -0.003,
           "worstLayer": {
@@ -5966,7 +5966,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -5976,7 +5976,7 @@
             },
             "dock": {
               "moves": 1680,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -6023,13 +6023,13 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 5589.3494,
-          "simulatorTotal": 5589.0081,
+          "firmwareTotal": 5542.9896,
+          "simulatorTotal": 5542.6483,
           "error": -0.3413,
           "errorPct": -0.006,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.097,
+            "errorPct": -0.098,
             "error": -0.3414
           }
         },
@@ -6065,7 +6065,7 @@
     {
       "plate": "plate_1.gcode",
       "layers": 40,
-      "quietLayers": 5,
+      "quietLayers": 6,
       "checks": {
         "firmware": {
           "ok": true,
@@ -6087,42 +6087,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 8641,
+          "checked": 10386,
           "violations": 0,
           "byCap": {},
           "categories": {
             "Z only": {
-              "moves": 143,
+              "moves": 171,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 210,
-              "maxSpeed": 150.0,
+              "moves": 252,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 264,
+              "moves": 316,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall, left as sliced": {
-              "moves": 1964,
+              "moves": 2357,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 5498,
+              "moves": 6600,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 593,
+              "moves": 721,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 233,
+              "moves": 285,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -6134,14 +6134,14 @@
           },
           "examples": [],
           "protectSurface": true,
-          "aboveCapsInInput": 6532,
+          "aboveCapsInInput": 7855,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3634.7164,
-          "simulatorTotal": 3634.6007,
+          "firmwareTotal": 3672.5462,
+          "simulatorTotal": 3672.4305,
           "error": -0.1157,
           "errorPct": -0.003,
           "worstLayer": {
@@ -6152,7 +6152,7 @@
         },
         "normal layers": {
           "ok": true,
-          "compared": 33,
+          "compared": 32,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -6211,7 +6211,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -6221,7 +6221,7 @@
             },
             "dock": {
               "moves": 756,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -6263,8 +6263,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 4440.8399,
-          "simulatorTotal": 4440.7236,
+          "firmwareTotal": 4419.861,
+          "simulatorTotal": 4419.7447,
           "error": -0.1163,
           "errorPct": -0.003,
           "worstLayer": {

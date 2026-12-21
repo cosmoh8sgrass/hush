@@ -469,6 +469,16 @@ describe('hush, guards and warnings', () => {
     expect(() => hush(file.bytes, { level: only({ travelSpeed: 0 }) }, sim())).toThrow(RangeError);
     expect(() => hush(file.bytes, { level: 'night', marginMinutes: -5 }, sim())).toThrow(RangeError);
   });
+
+  // A dock cap below the firmware's F10000 nozzle wipe slows that wipe (see the rewrite test),
+  // and a Z speed cap below the 10 mm/s Z homing speed slows the stall-detection homing of the
+  // next print when a quiet print is cancelled (lava/printer.cfg [stepper_z] homing_speed).
+  it('rejects a custom policy whose dock or Z speed cap would slow a firmware routine', () => {
+    const file = crossingFile(2);
+    expect(() => hush(file.bytes, { level: only({ dockSpeed: 150 }) }, sim())).toThrow(/dockSpeed/);
+    expect(() => hush(file.bytes, { level: only({ zVelocity: 5 }) }, sim())).toThrow(/zVelocity/);
+    expect(() => hush(file.bytes, { level: only({ dockSpeed: 170, zVelocity: 10 }) }, sim())).not.toThrow();
+  });
 });
 
 describe('hush with the real simulator', () => {

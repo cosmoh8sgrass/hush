@@ -1,7 +1,7 @@
 {
   "what": "Hush's output checked with Snapmaker's firmware code in Klipper batch mode. One row per run and plate. See verify/matrix.py for each check.",
   "engine": {
-    "git": "22270af-dirty",
+    "git": "v0.1.0-dirty",
     "hushVersion": "0.1.0, format 2"
   },
   "firmware": "ec74215dee209a47fcde0f5db42894fd1d4f2532",
@@ -44,7 +44,7 @@
       "squareCornerVelocity": 5,
       "zAccel": 150,
       "zVelocity": 10,
-      "dockSpeed": 150,
+      "dockSpeed": 170,
       "auxFanMax": 0,
       "partFanMax": null
     }
@@ -73,10 +73,10 @@
       "error": -0.2548,
       "run": "pair-1t-pla-byobject.gcode evening whole print"
     },
-    "movesChecked": 10118153,
-    "aboveCapsInInput": 8793709,
+    "movesChecked": 10124051,
+    "aboveCapsInInput": 8797923,
     "capViolations": 0,
-    "normalLayersCompared": 21070,
+    "normalLayersCompared": 21066,
     "normalLayersDifferent": 0,
     "unhushIdentical": 504,
     "containers": 243,
@@ -200,7 +200,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -305,7 +306,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -427,7 +429,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -548,7 +551,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -655,7 +659,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -773,7 +778,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -806,7 +812,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -816,7 +822,7 @@
             },
             "dock": {
               "moves": 28,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -863,14 +869,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2652.8407,
-          "simulatorTotal": 2652.825,
+          "firmwareTotal": 2652.2165,
+          "simulatorTotal": 2652.2008,
           "error": -0.0157,
           "errorPct": -0.001,
           "worstLayer": {
             "index": 47,
-            "errorPct": -0.013,
-            "error": -0.0079
+            "errorPct": -0.014,
+            "error": -0.008
           }
         },
         "normal layers": {
@@ -895,7 +901,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -1003,7 +1010,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -1036,7 +1044,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -1046,7 +1054,7 @@
             },
             "dock": {
               "moves": 14,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -1093,14 +1101,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1894.2208,
-          "simulatorTotal": 1894.2114,
+          "firmwareTotal": 1893.9305,
+          "simulatorTotal": 1893.9211,
           "error": -0.0094,
           "errorPct": -0.0,
           "worstLayer": {
             "index": 47,
-            "errorPct": -0.013,
-            "error": -0.0079
+            "errorPct": -0.014,
+            "error": -0.008
           }
         },
         "normal layers": {
@@ -1126,7 +1134,8 @@
       "failed": [],
       "input": "bed-for-late-interface-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1461.3798
     },
     {
       "plate": null,
@@ -1235,7 +1244,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -1340,7 +1350,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -1447,7 +1458,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -1558,7 +1570,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -1665,7 +1678,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -1778,7 +1792,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -1811,7 +1826,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -1890,7 +1905,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -1998,7 +2014,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -2031,7 +2048,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -2112,7 +2129,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -2225,7 +2243,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -2334,7 +2353,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -2445,7 +2465,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -2560,7 +2581,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -2671,7 +2693,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -2788,7 +2811,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -2821,7 +2845,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -2904,7 +2928,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -3016,7 +3041,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": "plate_1.gcode",
@@ -3049,7 +3075,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -3134,7 +3160,8 @@
       "failed": [],
       "input": "box-1t-pla-normalhop.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1103.8552
     },
     {
       "plate": null,
@@ -3243,7 +3270,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -3348,7 +3376,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -3455,7 +3484,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -3566,7 +3596,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -3673,7 +3704,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -3786,7 +3818,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -3819,7 +3852,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -3898,7 +3931,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -4006,7 +4040,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -4039,7 +4074,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -4120,7 +4155,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -4233,7 +4269,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -4342,7 +4379,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -4453,7 +4491,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -4568,7 +4607,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -4679,7 +4719,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -4796,7 +4837,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -4829,7 +4871,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -4912,7 +4954,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -5024,7 +5067,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": "plate_1.gcode",
@@ -5057,7 +5101,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -5142,7 +5186,8 @@
       "failed": [],
       "input": "box-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1091.2002
     },
     {
       "plate": null,
@@ -5251,7 +5296,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5333,7 +5379,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5416,7 +5463,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5527,7 +5575,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5610,7 +5659,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5694,7 +5744,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5727,7 +5778,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -5806,7 +5857,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5890,7 +5942,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -5975,7 +6028,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6088,7 +6142,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6174,7 +6229,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6261,7 +6317,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6376,7 +6433,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6463,7 +6521,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6551,7 +6610,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6584,7 +6644,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -6667,7 +6727,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6755,7 +6816,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 658.8934
     },
     {
       "plate": "plate_1.gcode",
@@ -6844,7 +6906,8 @@
       "failed": [],
       "input": "cup-1t-pla-vase.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 658.8934
     },
     {
       "plate": null,
@@ -6963,7 +7026,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7068,7 +7132,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7183,7 +7248,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7304,7 +7370,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7411,7 +7478,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7533,7 +7601,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7566,7 +7635,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -7576,7 +7645,7 @@
             },
             "dock": {
               "moves": 140,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -7623,13 +7692,13 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3345.045,
-          "simulatorTotal": 3344.9752,
+          "firmwareTotal": 3341.9435,
+          "simulatorTotal": 3341.8737,
           "error": -0.0698,
           "errorPct": -0.002,
           "worstLayer": {
             "index": 56,
-            "errorPct": -0.084,
+            "errorPct": -0.085,
             "error": -0.062
           }
         },
@@ -7655,7 +7724,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7763,7 +7833,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -7796,7 +7867,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -7806,7 +7877,7 @@
             },
             "dock": {
               "moves": 126,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -7853,8 +7924,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2550.2183,
-          "simulatorTotal": 2550.2093,
+          "firmwareTotal": 2547.4203,
+          "simulatorTotal": 2547.4113,
           "error": -0.009,
           "errorPct": -0.0,
           "worstLayer": {
@@ -7886,7 +7957,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8009,7 +8081,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8118,7 +8191,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8237,7 +8311,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8362,7 +8437,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8473,7 +8549,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8599,7 +8676,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8632,7 +8710,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -8642,7 +8720,7 @@
             },
             "dock": {
               "moves": 140,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -8689,13 +8767,13 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3345.045,
-          "simulatorTotal": 3344.9752,
+          "firmwareTotal": 3341.9435,
+          "simulatorTotal": 3341.8737,
           "error": -0.0698,
           "errorPct": -0.002,
           "worstLayer": {
             "index": 56,
-            "errorPct": -0.084,
+            "errorPct": -0.085,
             "error": -0.062
           }
         },
@@ -8725,7 +8803,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8837,7 +8916,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": "plate_1.gcode",
@@ -8870,7 +8950,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -8880,7 +8960,7 @@
             },
             "dock": {
               "moves": 126,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -8927,8 +9007,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2550.2183,
-          "simulatorTotal": 2550.2093,
+          "firmwareTotal": 2547.4203,
+          "simulatorTotal": 2547.4113,
           "error": -0.009,
           "errorPct": -0.0,
           "worstLayer": {
@@ -8964,7 +9044,8 @@
       "failed": [],
       "input": "duo-2t-pla-petg.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2015.8161
     },
     {
       "plate": null,
@@ -9083,7 +9164,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9193,7 +9275,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9303,7 +9386,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9424,7 +9508,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9536,7 +9621,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9653,7 +9739,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9686,7 +9773,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -9696,7 +9783,7 @@
             },
             "dock": {
               "moves": 840,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -9743,8 +9830,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3307.6757,
-          "simulatorTotal": 3307.5623,
+          "firmwareTotal": 3289.0597,
+          "simulatorTotal": 3288.9463,
           "error": -0.1134,
           "errorPct": -0.003,
           "worstLayer": {
@@ -9775,7 +9862,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9813,7 +9901,7 @@
             },
             "dock": {
               "moves": 84,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -9855,9 +9943,9 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2000.8293,
-          "simulatorTotal": 2000.791,
-          "error": -0.0383,
+          "firmwareTotal": 1998.9678,
+          "simulatorTotal": 1998.9294,
+          "error": -0.0384,
           "errorPct": -0.002,
           "worstLayer": {
             "index": 0,
@@ -9888,7 +9976,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -9921,7 +10010,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -9931,7 +10020,7 @@
             },
             "dock": {
               "moves": 336,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -9973,8 +10062,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2487.3711,
-          "simulatorTotal": 2487.3366,
+          "firmwareTotal": 2479.9075,
+          "simulatorTotal": 2479.873,
           "error": -0.0345,
           "errorPct": -0.001,
           "worstLayer": {
@@ -10006,7 +10095,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10129,7 +10219,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10243,7 +10334,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10357,7 +10449,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10482,7 +10575,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10598,7 +10692,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10719,7 +10814,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10752,7 +10848,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -10762,7 +10858,7 @@
             },
             "dock": {
               "moves": 840,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -10809,8 +10905,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3307.6757,
-          "simulatorTotal": 3307.5623,
+          "firmwareTotal": 3289.0597,
+          "simulatorTotal": 3288.9463,
           "error": -0.1134,
           "errorPct": -0.003,
           "worstLayer": {
@@ -10845,7 +10941,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10883,7 +10980,7 @@
             },
             "dock": {
               "moves": 84,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -10925,9 +11022,9 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2000.8293,
-          "simulatorTotal": 2000.791,
-          "error": -0.0383,
+          "firmwareTotal": 1998.9678,
+          "simulatorTotal": 1998.9294,
+          "error": -0.0384,
           "errorPct": -0.002,
           "worstLayer": {
             "index": 0,
@@ -10962,7 +11059,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": "plate_1.gcode",
@@ -10995,7 +11093,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -11005,7 +11103,7 @@
             },
             "dock": {
               "moves": 336,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -11047,8 +11145,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2487.3711,
-          "simulatorTotal": 2487.3366,
+          "firmwareTotal": 2479.9075,
+          "simulatorTotal": 2479.873,
           "error": -0.0345,
           "errorPct": -0.001,
           "worstLayer": {
@@ -11084,7 +11182,8 @@
       "failed": [],
       "input": "duo-2t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1886.3925
     },
     {
       "plate": null,
@@ -11203,7 +11302,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -11313,7 +11413,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -11428,7 +11529,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -11549,7 +11651,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -11661,7 +11764,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -11778,7 +11882,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -11811,7 +11916,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -11821,7 +11926,7 @@
             },
             "dock": {
               "moves": 252,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -11868,8 +11973,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 4451.6712,
-          "simulatorTotal": 4451.623,
+          "firmwareTotal": 4444.0813,
+          "simulatorTotal": 4444.0331,
           "error": -0.0482,
           "errorPct": -0.001,
           "worstLayer": {
@@ -11900,7 +12005,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -11938,7 +12044,7 @@
             },
             "dock": {
               "moves": 70,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -11980,8 +12086,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2306.7978,
-          "simulatorTotal": 2306.7928,
+          "firmwareTotal": 2304.6566,
+          "simulatorTotal": 2304.6516,
           "error": -0.005,
           "errorPct": -0.0,
           "worstLayer": {
@@ -12013,7 +12119,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -12051,7 +12158,7 @@
             },
             "dock": {
               "moves": 140,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -12093,8 +12200,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3143.8652,
-          "simulatorTotal": 3143.8512,
+          "firmwareTotal": 3139.7143,
+          "simulatorTotal": 3139.7003,
           "error": -0.014,
           "errorPct": -0.0,
           "worstLayer": {
@@ -12126,7 +12233,8 @@
       "failed": [],
       "input": "helado-pipewrx-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2209.4824
     },
     {
       "plate": null,
@@ -12245,7 +12353,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -12355,7 +12464,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -12465,7 +12575,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -12586,7 +12697,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -12698,7 +12810,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -12810,7 +12923,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -12843,7 +12957,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -12853,7 +12967,7 @@
             },
             "dock": {
               "moves": 7560,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -12900,14 +13014,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 31830.065,
-          "simulatorTotal": 31829.8074,
+          "firmwareTotal": 31620.5987,
+          "simulatorTotal": 31620.3411,
           "error": -0.2576,
           "errorPct": -0.001,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.044,
-            "error": -0.2575
+            "errorPct": -0.045,
+            "error": -0.2576
           }
         },
         "normal layers": {
@@ -12932,7 +13046,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -12970,7 +13085,7 @@
             },
             "dock": {
               "moves": 756,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -13012,8 +13127,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 18844.0639,
-          "simulatorTotal": 18843.9574,
+          "firmwareTotal": 18823.0913,
+          "simulatorTotal": 18822.9848,
           "error": -0.1065,
           "errorPct": -0.001,
           "worstLayer": {
@@ -13045,7 +13160,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -13083,7 +13199,7 @@
             },
             "dock": {
               "moves": 3864,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -13125,9 +13241,9 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 24473.1721,
-          "simulatorTotal": 24472.9537,
-          "error": -0.2184,
+          "firmwareTotal": 24365.9145,
+          "simulatorTotal": 24365.6962,
+          "error": -0.2183,
           "errorPct": -0.001,
           "worstLayer": {
             "index": 0,
@@ -13158,7 +13274,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -13281,7 +13398,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -13395,7 +13513,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -13509,7 +13628,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -13634,7 +13754,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -13750,7 +13871,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -13866,7 +13988,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -13899,7 +14022,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -13909,7 +14032,7 @@
             },
             "dock": {
               "moves": 7560,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -13956,14 +14079,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 31830.065,
-          "simulatorTotal": 31829.8074,
+          "firmwareTotal": 31620.5987,
+          "simulatorTotal": 31620.3411,
           "error": -0.2576,
           "errorPct": -0.001,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.044,
-            "error": -0.2575
+            "errorPct": -0.045,
+            "error": -0.2576
           }
         },
         "normal layers": {
@@ -13992,7 +14115,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -14030,7 +14154,7 @@
             },
             "dock": {
               "moves": 756,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -14072,8 +14196,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 18844.0639,
-          "simulatorTotal": 18843.9574,
+          "firmwareTotal": 18823.0913,
+          "simulatorTotal": 18822.9848,
           "error": -0.1065,
           "errorPct": -0.001,
           "worstLayer": {
@@ -14109,7 +14233,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": "plate_1.gcode",
@@ -14147,7 +14272,7 @@
             },
             "dock": {
               "moves": 3864,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -14189,9 +14314,9 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 24473.1721,
-          "simulatorTotal": 24472.9537,
-          "error": -0.2184,
+          "firmwareTotal": 24365.9145,
+          "simulatorTotal": 24365.6962,
+          "error": -0.2183,
           "errorPct": -0.001,
           "worstLayer": {
             "index": 0,
@@ -14226,7 +14351,8 @@
       "failed": [],
       "input": "long-4t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 17604.0657
     },
     {
       "plate": null,
@@ -14335,7 +14461,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -14440,7 +14567,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -14552,7 +14680,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -14661,7 +14790,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -14766,7 +14896,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -14878,7 +15009,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -14911,7 +15043,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -14987,7 +15119,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -15092,7 +15225,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -15125,7 +15259,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -15204,7 +15338,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -15317,7 +15452,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -15426,7 +15562,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -15542,7 +15679,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -15655,7 +15793,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -15764,7 +15903,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -15880,7 +16020,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -15913,7 +16054,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -15993,7 +16134,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -16102,7 +16244,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 761.4678
     },
     {
       "plate": "plate_1.gcode",
@@ -16135,7 +16278,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -16218,7 +16361,8 @@
       "failed": [],
       "input": "mini-1t-abs.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 761.4678
     },
     {
       "plate": null,
@@ -16327,7 +16471,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -16432,7 +16577,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -16544,7 +16690,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -16653,7 +16800,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -16758,7 +16906,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -16870,7 +17019,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -16903,7 +17053,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -16979,7 +17129,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -17084,7 +17235,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -17117,7 +17269,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -17196,7 +17348,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -17309,7 +17462,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -17418,7 +17572,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -17534,7 +17689,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -17647,7 +17803,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -17756,7 +17913,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -17872,7 +18030,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -17905,7 +18064,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -17985,7 +18144,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -18094,7 +18254,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 758.653
     },
     {
       "plate": "plate_1.gcode",
@@ -18127,7 +18288,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -18210,7 +18371,8 @@
       "failed": [],
       "input": "mini-1t-asa.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 758.653
     },
     {
       "plate": null,
@@ -18319,7 +18481,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -18424,7 +18587,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -18536,7 +18700,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -18647,7 +18812,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -18754,7 +18920,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -18867,7 +19034,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -18900,7 +19068,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -18979,7 +19147,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -19087,7 +19256,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -19120,7 +19290,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -19201,7 +19371,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -19314,7 +19485,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -19423,7 +19595,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -19539,7 +19712,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -19654,7 +19828,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -19765,7 +19940,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -19882,7 +20058,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -19915,7 +20092,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -19998,7 +20175,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -20110,7 +20288,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 847.7972
     },
     {
       "plate": "plate_1.gcode",
@@ -20143,7 +20322,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -20228,7 +20407,8 @@
       "failed": [],
       "input": "mini-1t-pla-012.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 847.7972
     },
     {
       "plate": null,
@@ -20337,7 +20517,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -20442,7 +20623,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -20554,7 +20736,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -20665,7 +20848,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -20772,7 +20956,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -20885,7 +21070,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -20918,7 +21104,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -20997,7 +21183,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -21105,7 +21292,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -21138,7 +21326,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -21219,7 +21407,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -21332,7 +21521,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -21441,7 +21631,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -21557,7 +21748,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -21672,7 +21864,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -21783,7 +21976,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -21900,7 +22094,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -21933,7 +22128,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -22016,7 +22211,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -22128,7 +22324,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 386.8349
     },
     {
       "plate": "plate_1.gcode",
@@ -22161,7 +22358,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -22246,7 +22443,8 @@
       "failed": [],
       "input": "mini-1t-pla-028.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 386.8349
     },
     {
       "plate": null,
@@ -22355,7 +22553,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -22460,7 +22659,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -22527,7 +22727,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -22638,7 +22839,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -22745,7 +22947,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -22812,7 +23015,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -22845,7 +23049,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -22924,7 +23128,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -23032,7 +23237,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -23099,7 +23305,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23212,7 +23419,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23321,7 +23529,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23392,7 +23601,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23507,7 +23717,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23618,7 +23829,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23689,7 +23901,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23722,7 +23935,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -23805,7 +24018,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23917,7 +24131,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 318.5175
     },
     {
       "plate": "plate_1.gcode",
@@ -23988,7 +24203,8 @@
       "failed": [],
       "input": "mini-1t-pla-06nozzle.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 318.5175
     },
     {
       "plate": null,
@@ -24097,7 +24313,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24202,7 +24419,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24314,7 +24532,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24425,7 +24644,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24532,7 +24752,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24645,7 +24866,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24678,7 +24900,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -24757,7 +24979,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24865,7 +25088,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -24898,7 +25122,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -24979,7 +25203,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25092,7 +25317,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25201,7 +25427,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25317,7 +25544,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25432,7 +25660,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25543,7 +25772,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25660,7 +25890,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25693,7 +25924,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -25776,7 +26007,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25888,7 +26120,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.3967
     },
     {
       "plate": "plate_1.gcode",
@@ -25921,7 +26154,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -26006,7 +26239,8 @@
       "failed": [],
       "input": "mini-1t-pla-arc.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.3967
     },
     {
       "plate": null,
@@ -26115,7 +26349,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26220,7 +26455,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26327,7 +26563,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26438,7 +26675,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26545,7 +26783,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26653,7 +26892,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26686,7 +26926,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -26765,7 +27005,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26873,7 +27114,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -26982,7 +27224,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27095,7 +27338,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27204,7 +27448,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27315,7 +27560,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27430,7 +27676,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27541,7 +27788,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27653,7 +27901,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27686,7 +27935,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -27769,7 +28018,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27881,7 +28131,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 551.1506
     },
     {
       "plate": "plate_1.gcode",
@@ -27994,7 +28245,8 @@
       "failed": [],
       "input": "mini-1t-pla-fuzzy.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 551.1506
     },
     {
       "plate": null,
@@ -28103,7 +28355,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28208,7 +28461,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28315,7 +28569,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28426,7 +28681,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28533,7 +28789,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28641,7 +28898,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28674,7 +28932,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -28753,7 +29011,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28861,7 +29120,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -28970,7 +29230,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29083,7 +29344,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29192,7 +29454,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29303,7 +29566,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29418,7 +29682,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29529,7 +29794,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29641,7 +29907,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29674,7 +29941,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -29757,7 +30024,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29869,7 +30137,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 556.3746
     },
     {
       "plate": "plate_1.gcode",
@@ -29982,7 +30251,8 @@
       "failed": [],
       "input": "mini-1t-pla-hq.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 556.3746
     },
     {
       "plate": null,
@@ -30091,7 +30361,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30196,7 +30467,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30303,7 +30575,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30414,7 +30687,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30521,7 +30795,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30629,7 +30904,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30662,7 +30938,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -30741,7 +31017,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30849,7 +31126,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -30958,7 +31236,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31071,7 +31350,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31180,7 +31460,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31291,7 +31572,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31406,7 +31688,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31517,7 +31800,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31629,7 +31913,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31662,7 +31947,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -31745,7 +32030,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31857,7 +32143,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 615.3242
     },
     {
       "plate": "plate_1.gcode",
@@ -31970,7 +32257,8 @@
       "failed": [],
       "input": "mini-1t-pla-ironing.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 615.3242
     },
     {
       "plate": null,
@@ -32079,7 +32367,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32184,7 +32473,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32296,7 +32586,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32407,7 +32698,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32514,7 +32806,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32627,7 +32920,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32660,7 +32954,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -32739,7 +33033,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32847,7 +33142,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -32880,7 +33176,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -32961,7 +33257,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33074,7 +33371,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33183,7 +33481,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33299,7 +33598,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33414,7 +33714,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33525,7 +33826,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33642,7 +33944,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33675,7 +33978,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -33758,7 +34061,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33870,7 +34174,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.6142
     },
     {
       "plate": "plate_1.gcode",
@@ -33903,7 +34208,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -33988,7 +34293,8 @@
       "failed": [],
       "input": "mini-1t-pla-timelapse.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.6142
     },
     {
       "plate": null,
@@ -34097,7 +34403,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34202,7 +34509,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34314,7 +34622,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34425,7 +34734,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34532,7 +34842,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34645,7 +34956,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34678,7 +34990,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -34757,7 +35069,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34865,7 +35178,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -34898,7 +35212,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -34979,7 +35293,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35092,7 +35407,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35201,7 +35517,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35317,7 +35634,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35432,7 +35750,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35543,7 +35862,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35660,7 +35980,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35693,7 +36014,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -35776,7 +36097,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35888,7 +36210,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.5762
     },
     {
       "plate": "plate_1.gcode",
@@ -35921,7 +36244,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -36006,7 +36329,8 @@
       "failed": [],
       "input": "mini-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.5762
     },
     {
       "plate": null,
@@ -36115,7 +36439,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36220,7 +36545,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36332,7 +36658,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36443,7 +36770,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36550,7 +36878,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36663,7 +36992,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36696,7 +37026,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -36775,7 +37105,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36883,7 +37214,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -36916,7 +37248,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -36997,7 +37329,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37110,7 +37443,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37219,7 +37553,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37335,7 +37670,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37450,7 +37786,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37561,7 +37898,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37678,7 +38016,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37711,7 +38050,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -37794,7 +38133,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37906,7 +38246,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 871.2693
     },
     {
       "plate": "plate_1.gcode",
@@ -37939,7 +38280,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -38024,7 +38365,8 @@
       "failed": [],
       "input": "mini-1t-tpu.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 871.2693
     },
     {
       "plate": null,
@@ -38133,7 +38475,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38238,7 +38581,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38350,7 +38694,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38461,7 +38806,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38568,7 +38914,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38681,7 +39028,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38714,7 +39062,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -38793,7 +39141,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38901,7 +39250,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 399.1395
     },
     {
       "plate": null,
@@ -38934,7 +39284,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -39015,7 +39365,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39128,7 +39479,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39237,7 +39589,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39353,7 +39706,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39468,7 +39822,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39579,7 +39934,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39696,7 +40052,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39729,7 +40086,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -39812,7 +40169,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39924,7 +40282,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -39957,7 +40316,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -40042,7 +40401,8 @@
       "failed": [],
       "input": "pair-1t-pla-byobject.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 399.1395
     },
     {
       "plate": "plate_1.gcode",
@@ -40155,7 +40515,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -40278,7 +40639,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -40387,7 +40749,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -40501,7 +40864,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -40617,7 +40981,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -40738,7 +41103,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -40853,7 +41219,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -40978,7 +41345,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -41089,7 +41457,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -41205,7 +41574,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -41322,7 +41692,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -41439,7 +41810,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -41472,7 +41844,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -41555,7 +41927,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -41588,7 +41961,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -41598,7 +41971,7 @@
             },
             "dock": {
               "moves": 560,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -41645,14 +42018,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1557.5809,
-          "simulatorTotal": 1557.5398,
-          "error": -0.0411,
+          "firmwareTotal": 1545.1682,
+          "simulatorTotal": 1545.1272,
+          "error": -0.041,
           "errorPct": -0.003,
           "worstLayer": {
             "index": 0,
             "errorPct": -0.038,
-            "error": -0.0411
+            "error": -0.041
           }
         },
         "normal layers": {
@@ -41681,7 +42054,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -41793,7 +42167,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -41831,7 +42206,7 @@
             },
             "dock": {
               "moves": 56,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -41873,8 +42248,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1025.2985,
-          "simulatorTotal": 1025.2985,
+          "firmwareTotal": 1024.0572,
+          "simulatorTotal": 1024.0572,
           "error": 0.0,
           "errorPct": 0.0,
           "worstLayer": {
@@ -41910,7 +42285,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 976.1083
     },
     {
       "plate": "plate_1.gcode",
@@ -41943,7 +42319,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -42028,7 +42404,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 488.7432
     },
     {
       "plate": "plate_2.gcode",
@@ -42066,7 +42443,7 @@
             },
             "dock": {
               "moves": 168,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -42108,8 +42485,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1131.9569,
-          "simulatorTotal": 1131.9559,
+          "firmwareTotal": 1128.2332,
+          "simulatorTotal": 1128.2322,
           "error": -0.001,
           "errorPct": -0.0,
           "worstLayer": {
@@ -42146,7 +42523,8 @@
       "failed": [],
       "input": "pair-2t-pla-2plates.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 976.1083
     },
     {
       "plate": null,
@@ -42255,7 +42633,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -42360,7 +42739,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -42472,7 +42852,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -42583,7 +42964,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -42690,7 +43072,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -42803,7 +43186,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -42836,7 +43220,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -42915,7 +43299,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -43023,7 +43408,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -43056,7 +43442,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -43137,7 +43523,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -43250,7 +43637,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -43359,7 +43747,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -43475,7 +43864,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -43590,7 +43980,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -43701,7 +44092,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -43818,7 +44210,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -43851,7 +44244,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -43934,7 +44327,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -44046,7 +44440,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": "plate_1.gcode",
@@ -44079,7 +44474,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -44164,7 +44559,8 @@
       "failed": [],
       "input": "plate-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2001.5623
     },
     {
       "plate": null,
@@ -44283,7 +44679,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -44393,7 +44790,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -44505,7 +44903,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -44626,7 +45025,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -44738,7 +45138,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -44855,7 +45256,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -44888,7 +45290,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -44898,7 +45300,7 @@
             },
             "dock": {
               "moves": 1680,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -44945,8 +45347,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3416.2694,
-          "simulatorTotal": 3415.9694,
+          "firmwareTotal": 3361.5917,
+          "simulatorTotal": 3361.2917,
           "error": -0.3,
           "errorPct": -0.009,
           "worstLayer": {
@@ -44977,12 +45379,13 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
       "layers": 40,
-      "quietLayers": 4,
+      "quietLayers": 5,
       "checks": {
         "firmware": {
           "ok": true,
@@ -45004,42 +45407,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 4876,
+          "checked": 6080,
           "violations": 0,
           "byCap": {},
           "categories": {
             "Z only": {
-              "moves": 69,
+              "moves": 88,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 168,
-              "maxSpeed": 150.0,
+              "moves": 210,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 114,
+              "moves": 144,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall, left as sliced": {
-              "moves": 1572,
+              "moves": 1964,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 2708,
+              "moves": 3385,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 212,
+              "moves": 250,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 147,
+              "moves": 183,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -45051,15 +45454,15 @@
           },
           "examples": [],
           "protectSurface": true,
-          "aboveCapsInInput": 3192,
+          "aboveCapsInInput": 3976,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1901.0212,
-          "simulatorTotal": 1900.5983,
-          "error": -0.4229,
+          "firmwareTotal": 1925.7471,
+          "simulatorTotal": 1925.3241,
+          "error": -0.423,
           "errorPct": -0.022,
           "worstLayer": {
             "index": 0,
@@ -45069,7 +45472,7 @@
         },
         "normal layers": {
           "ok": true,
-          "compared": 34,
+          "compared": 33,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -45090,7 +45493,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -45123,7 +45527,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -45133,7 +45537,7 @@
             },
             "dock": {
               "moves": 672,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -45175,10 +45579,10 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2401.1976,
-          "simulatorTotal": 2400.7803,
-          "error": -0.4173,
-          "errorPct": -0.017,
+          "firmwareTotal": 2379.2257,
+          "simulatorTotal": 2378.8085,
+          "error": -0.4172,
+          "errorPct": -0.018,
           "worstLayer": {
             "index": 0,
             "errorPct": -0.21,
@@ -45208,7 +45612,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -45331,7 +45736,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -45445,7 +45851,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -45561,7 +45968,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -45686,7 +46094,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -45802,7 +46211,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -45923,7 +46333,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -45956,7 +46367,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -45966,7 +46377,7 @@
             },
             "dock": {
               "moves": 1680,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -46013,8 +46424,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3416.2694,
-          "simulatorTotal": 3415.9694,
+          "firmwareTotal": 3361.5917,
+          "simulatorTotal": 3361.2917,
           "error": -0.3,
           "errorPct": -0.009,
           "worstLayer": {
@@ -46049,12 +46460,13 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
       "layers": 40,
-      "quietLayers": 4,
+      "quietLayers": 5,
       "checks": {
         "firmware": {
           "ok": true,
@@ -46076,42 +46488,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 4876,
+          "checked": 6080,
           "violations": 0,
           "byCap": {},
           "categories": {
             "Z only": {
-              "moves": 69,
+              "moves": 88,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 168,
-              "maxSpeed": 150.0,
+              "moves": 210,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 114,
+              "moves": 144,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall, left as sliced": {
-              "moves": 1572,
+              "moves": 1964,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 2708,
+              "moves": 3385,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 212,
+              "moves": 250,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 147,
+              "moves": 183,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -46123,15 +46535,15 @@
           },
           "examples": [],
           "protectSurface": true,
-          "aboveCapsInInput": 3192,
+          "aboveCapsInInput": 3976,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1901.0212,
-          "simulatorTotal": 1900.5983,
-          "error": -0.4229,
+          "firmwareTotal": 1925.7471,
+          "simulatorTotal": 1925.3241,
+          "error": -0.423,
           "errorPct": -0.022,
           "worstLayer": {
             "index": 0,
@@ -46141,7 +46553,7 @@
         },
         "normal layers": {
           "ok": true,
-          "compared": 34,
+          "compared": 33,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -46166,7 +46578,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": "plate_1.gcode",
@@ -46199,7 +46612,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -46209,7 +46622,7 @@
             },
             "dock": {
               "moves": 672,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -46251,10 +46664,10 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 2401.1976,
-          "simulatorTotal": 2400.7803,
-          "error": -0.4173,
-          "errorPct": -0.017,
+          "firmwareTotal": 2379.2257,
+          "simulatorTotal": 2378.8085,
+          "error": -0.4172,
+          "errorPct": -0.018,
           "worstLayer": {
             "index": 0,
             "errorPct": -0.21,
@@ -46288,7 +46701,8 @@
       "failed": [],
       "input": "quad-4t-notower.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 1775.4319
     },
     {
       "plate": null,
@@ -46407,7 +46821,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -46517,7 +46932,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -46632,7 +47048,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -46753,7 +47170,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -46865,7 +47283,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -46982,7 +47401,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -47015,7 +47435,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -47025,7 +47445,7 @@
             },
             "dock": {
               "moves": 1680,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -47072,13 +47492,13 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 5589.3494,
-          "simulatorTotal": 5589.0081,
+          "firmwareTotal": 5542.9896,
+          "simulatorTotal": 5542.6483,
           "error": -0.3413,
           "errorPct": -0.006,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.097,
+            "errorPct": -0.098,
             "error": -0.3414
           }
         },
@@ -47104,12 +47524,13 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
       "layers": 40,
-      "quietLayers": 5,
+      "quietLayers": 6,
       "checks": {
         "firmware": {
           "ok": true,
@@ -47131,42 +47552,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 8641,
+          "checked": 10386,
           "violations": 0,
           "byCap": {},
           "categories": {
             "Z only": {
-              "moves": 143,
+              "moves": 171,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 210,
-              "maxSpeed": 150.0,
+              "moves": 252,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 264,
+              "moves": 316,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall, left as sliced": {
-              "moves": 1964,
+              "moves": 2357,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 5498,
+              "moves": 6600,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 593,
+              "moves": 721,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 233,
+              "moves": 285,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -47178,14 +47599,14 @@
           },
           "examples": [],
           "protectSurface": true,
-          "aboveCapsInInput": 6532,
+          "aboveCapsInInput": 7855,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3634.7164,
-          "simulatorTotal": 3634.6007,
+          "firmwareTotal": 3672.5462,
+          "simulatorTotal": 3672.4305,
           "error": -0.1157,
           "errorPct": -0.003,
           "worstLayer": {
@@ -47196,7 +47617,7 @@
         },
         "normal layers": {
           "ok": true,
-          "compared": 33,
+          "compared": 32,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -47217,7 +47638,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -47250,7 +47672,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -47260,7 +47682,7 @@
             },
             "dock": {
               "moves": 756,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -47302,8 +47724,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 4440.8399,
-          "simulatorTotal": 4440.7236,
+          "firmwareTotal": 4419.861,
+          "simulatorTotal": 4419.7447,
           "error": -0.1163,
           "errorPct": -0.003,
           "worstLayer": {
@@ -47335,7 +47757,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -47458,7 +47881,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -47572,7 +47996,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -47691,7 +48116,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -47816,7 +48242,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -47932,7 +48359,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -48053,7 +48481,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -48086,7 +48515,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -48096,7 +48525,7 @@
             },
             "dock": {
               "moves": 1680,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -48143,13 +48572,13 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 5589.3494,
-          "simulatorTotal": 5589.0081,
+          "firmwareTotal": 5542.9896,
+          "simulatorTotal": 5542.6483,
           "error": -0.3413,
           "errorPct": -0.006,
           "worstLayer": {
             "index": 0,
-            "errorPct": -0.097,
+            "errorPct": -0.098,
             "error": -0.3414
           }
         },
@@ -48179,12 +48608,13 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
       "layers": 40,
-      "quietLayers": 5,
+      "quietLayers": 6,
       "checks": {
         "firmware": {
           "ok": true,
@@ -48206,42 +48636,42 @@
           "note": "lines Hush changed or added before the first layer that the harness does not run; they set fans or the progress figure and move nothing"
         },
         "caps": {
-          "checked": 8641,
+          "checked": 10386,
           "violations": 0,
           "byCap": {},
           "categories": {
             "Z only": {
-              "moves": 143,
+              "moves": 171,
               "maxSpeed": 10.0,
               "maxAccel": 150.0
             },
             "dock": {
-              "moves": 210,
-              "maxSpeed": 150.0,
+              "moves": 252,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
-              "moves": 264,
+              "moves": 316,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall, left as sliced": {
-              "moves": 1964,
+              "moves": 2357,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 5498,
+              "moves": 6600,
               "maxSpeed": 80.0,
               "maxAccel": 1200.0
             },
             "travel": {
-              "moves": 593,
+              "moves": 721,
               "maxSpeed": 120.0,
               "maxAccel": 1200.0
             },
             "wipe": {
-              "moves": 233,
+              "moves": 285,
               "maxSpeed": 34.867,
               "maxAccel": 1200.0
             }
@@ -48253,14 +48683,14 @@
           },
           "examples": [],
           "protectSurface": true,
-          "aboveCapsInInput": 6532,
+          "aboveCapsInInput": 7855,
           "ok": true
         },
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3634.7164,
-          "simulatorTotal": 3634.6007,
+          "firmwareTotal": 3672.5462,
+          "simulatorTotal": 3672.4305,
           "error": -0.1157,
           "errorPct": -0.003,
           "worstLayer": {
@@ -48271,7 +48701,7 @@
         },
         "normal layers": {
           "ok": true,
-          "compared": 33,
+          "compared": 32,
           "different": [],
           "reference": "the input laid out like the output",
           "note": "layers next to a quiet one are left out: the planner looks ahead across the layer change"
@@ -48296,7 +48726,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": "plate_1.gcode",
@@ -48329,7 +48760,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -48339,7 +48770,7 @@
             },
             "dock": {
               "moves": 756,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -48381,8 +48812,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 4440.8399,
-          "simulatorTotal": 4440.7236,
+          "firmwareTotal": 4419.861,
+          "simulatorTotal": 4419.7447,
           "error": -0.1163,
           "errorPct": -0.003,
           "worstLayer": {
@@ -48418,7 +48849,8 @@
       "failed": [],
       "input": "quad-4t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 3414.8408
     },
     {
       "plate": null,
@@ -48527,7 +48959,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -48632,7 +49065,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -48744,7 +49178,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -48855,7 +49290,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -48962,7 +49398,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -49075,7 +49512,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -49108,7 +49546,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -49187,7 +49625,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -49295,7 +49734,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -49328,7 +49768,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -49409,7 +49849,8 @@
       "failed": [],
       "input": "ring-orcaslicer-2.4.2.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 5652.6621
     },
     {
       "plate": null,
@@ -49528,7 +49969,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -49638,7 +50080,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -49755,7 +50198,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -49876,7 +50320,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -49988,7 +50433,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -50106,7 +50552,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -50139,7 +50586,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -50149,7 +50596,7 @@
             },
             "dock": {
               "moves": 210,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -50196,14 +50643,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 13518.5847,
-          "simulatorTotal": 13518.5326,
-          "error": -0.0521,
+          "firmwareTotal": 13513.9083,
+          "simulatorTotal": 13513.8563,
+          "error": -0.052,
           "errorPct": -0.0,
           "worstLayer": {
             "index": 0,
             "errorPct": -0.004,
-            "error": -0.0521
+            "error": -0.052
           }
         },
         "normal layers": {
@@ -50228,7 +50675,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -50266,7 +50714,7 @@
             },
             "dock": {
               "moves": 56,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -50308,8 +50756,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 7663.8576,
-          "simulatorTotal": 7663.8272,
+          "firmwareTotal": 7662.6082,
+          "simulatorTotal": 7662.5778,
           "error": -0.0304,
           "errorPct": -0.0,
           "worstLayer": {
@@ -50341,7 +50789,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -50374,7 +50823,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -50384,7 +50833,7 @@
             },
             "dock": {
               "moves": 56,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -50426,8 +50875,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 10433.5278,
-          "simulatorTotal": 10433.5094,
+          "firmwareTotal": 10432.2785,
+          "simulatorTotal": 10432.2601,
           "error": -0.0184,
           "errorPct": -0.0,
           "worstLayer": {
@@ -50460,7 +50909,8 @@
       "failed": [],
       "input": "sign-orca-2.4.1.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7107.6293
     },
     {
       "plate": null,
@@ -50579,7 +51029,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -50684,7 +51135,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -50801,7 +51253,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -50922,7 +51375,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -51029,7 +51483,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -51147,7 +51602,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -51180,7 +51636,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -51190,7 +51646,7 @@
             },
             "dock": {
               "moves": 28,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -51237,14 +51693,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1059.5439,
-          "simulatorTotal": 1059.4691,
+          "firmwareTotal": 1058.9168,
+          "simulatorTotal": 1058.842,
           "error": -0.0748,
           "errorPct": -0.007,
           "worstLayer": {
             "index": 24,
             "errorPct": -0.092,
-            "error": -0.067
+            "error": -0.0671
           }
         },
         "normal layers": {
@@ -51269,7 +51725,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -51377,7 +51834,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -51486,7 +51944,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -51609,7 +52068,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -51718,7 +52178,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -51839,7 +52300,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -51964,7 +52426,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -52075,7 +52538,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -52197,7 +52661,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -52230,7 +52695,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -52240,7 +52705,7 @@
             },
             "dock": {
               "moves": 28,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -52287,14 +52752,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 1059.5439,
-          "simulatorTotal": 1059.4691,
+          "firmwareTotal": 1058.9168,
+          "simulatorTotal": 1058.842,
           "error": -0.0748,
           "errorPct": -0.007,
           "worstLayer": {
             "index": 24,
             "errorPct": -0.092,
-            "error": -0.067
+            "error": -0.0671
           }
         },
         "normal layers": {
@@ -52323,7 +52788,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -52435,7 +52901,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 661.0911
     },
     {
       "plate": "plate_1.gcode",
@@ -52548,7 +53015,8 @@
       "failed": [],
       "input": "tee-2t-pla-tree.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 661.0911
     },
     {
       "plate": null,
@@ -52657,7 +53125,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -52762,7 +53231,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -52872,7 +53342,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -52983,7 +53454,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -53090,7 +53562,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -53202,7 +53675,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -53235,7 +53709,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -53314,7 +53788,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -53422,7 +53897,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": null,
@@ -53530,7 +54006,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -53643,7 +54120,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -53752,7 +54230,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -53866,7 +54345,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -53981,7 +54461,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -54092,7 +54573,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -54208,7 +54690,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -54241,7 +54724,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -54324,7 +54807,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -54436,7 +54920,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -54548,7 +55033,8 @@
       "failed": [],
       "input": "tower-1t-pla.gcode.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 2516.3502
     },
     {
       "plate": "plate_1.gcode",
@@ -54671,7 +55157,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -54785,7 +55272,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -54906,7 +55394,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -55031,7 +55520,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -55147,7 +55637,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -55269,7 +55760,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -55302,7 +55794,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -55312,7 +55804,7 @@
             },
             "dock": {
               "moves": 210,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -55359,14 +55851,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 13572.4947,
-          "simulatorTotal": 13572.4433,
+          "firmwareTotal": 13564.2853,
+          "simulatorTotal": 13564.2339,
           "error": -0.0514,
           "errorPct": -0.0,
           "worstLayer": {
             "index": 0,
             "errorPct": -0.004,
-            "error": -0.0515
+            "error": -0.0514
           }
         },
         "normal layers": {
@@ -55395,7 +55887,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -55433,7 +55926,7 @@
             },
             "dock": {
               "moves": 56,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -55475,8 +55968,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 7689.9727,
-          "simulatorTotal": 7689.9423,
+          "firmwareTotal": 7687.7906,
+          "simulatorTotal": 7687.7602,
           "error": -0.0304,
           "errorPct": -0.0,
           "worstLayer": {
@@ -55512,7 +56005,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": "plate_1.gcode",
@@ -55545,7 +56039,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -55555,7 +56049,7 @@
             },
             "dock": {
               "moves": 56,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -55597,8 +56091,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 10460.8845,
-          "simulatorTotal": 10460.866,
+          "firmwareTotal": 10458.7025,
+          "simulatorTotal": 10458.684,
           "error": -0.0185,
           "errorPct": -0.0,
           "worstLayer": {
@@ -55635,7 +56129,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.4.1.3mf",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7123.9568
     },
     {
       "plate": null,
@@ -55754,7 +56249,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "evening",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -55864,7 +56360,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "evening",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -55981,7 +56478,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "evening",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -56102,7 +56600,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "night",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -56214,7 +56713,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "night",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -56332,7 +56832,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "night",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -56365,7 +56866,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -56375,7 +56876,7 @@
             },
             "dock": {
               "moves": 210,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -56422,14 +56923,14 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 13599.7784,
-          "simulatorTotal": 13599.7178,
+          "firmwareTotal": 13591.569,
+          "simulatorTotal": 13591.5084,
           "error": -0.0606,
           "errorPct": -0.0,
           "worstLayer": {
             "index": 0,
             "errorPct": -0.004,
-            "error": -0.0606
+            "error": -0.0607
           }
         },
         "normal layers": {
@@ -56454,7 +56955,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "silent",
-      "plan": "whole"
+      "plan": "whole",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -56492,7 +56994,7 @@
             },
             "dock": {
               "moves": 56,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -56534,8 +57036,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 7713.8725,
-          "simulatorTotal": 7713.8421,
+          "firmwareTotal": 7711.6904,
+          "simulatorTotal": 7711.66,
           "error": -0.0304,
           "errorPct": -0.0,
           "worstLayer": {
@@ -56567,7 +57069,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "silent",
-      "plan": "hours"
+      "plan": "hours",
+      "slicedTotal": 7140.2089
     },
     {
       "plate": null,
@@ -56600,7 +57103,7 @@
           "categories": {
             "PRINT_END": {
               "moves": 10,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "Z only": {
@@ -56610,7 +57113,7 @@
             },
             "dock": {
               "moves": 56,
-              "maxSpeed": 150.0,
+              "maxSpeed": 170.0,
               "maxAccel": 5000.0
             },
             "extrude only": {
@@ -56652,8 +57155,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 10477.315,
-          "simulatorTotal": 10477.2775,
+          "firmwareTotal": 10475.133,
+          "simulatorTotal": 10475.0955,
           "error": -0.0375,
           "errorPct": -0.0,
           "worstLayer": {
@@ -56686,7 +57189,8 @@
       "failed": [],
       "input": "tower-right-edge-orca-2.5.0-alpha.gcode",
       "level": "silent",
-      "plan": "ab"
+      "plan": "ab",
+      "slicedTotal": 7140.2089
     }
   ],
   "file": "verify/evidence/matrix-corpus.json"

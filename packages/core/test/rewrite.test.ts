@@ -275,6 +275,23 @@ describe('tool changes', () => {
     expect(result.edits.toolChangesWrapped).toBe(1);
   });
 
+  // lava/fluidd.cfg INNER_ROUGHLY_CLEAN_NOZZLE_BASE_DISCARD wipes the nozzle at F10000. It runs
+  // under the dock cap when PRINT_END unloads filament (SM_PRINT_END_AUTO_UNLOAD_FILAMENT) and
+  // when a print paused on a tool change resumes (INNER_RESUME), and a speed cap cannot tell it
+  // from a dock move.
+  it('never sets a dock cap that would slow the firmware\'s own nozzle wipe, at any built-in level', () => {
+    const file = fixture([layer(0.2, ['G1 X60 Y60 F6000', 'T1', 'SM_PRINT_PREEXTRUDE_FILAMENT INDEX=1', 'G1 X90 Y90 F6000'])]);
+    for (const level of ['evening', 'night', 'silent'] as const) {
+      const out = body(rewrite(file.bytes, file.index, [LEVELS[level]]).output);
+      const caps = out.flatMap((l) => {
+        const m = /^SET_VELOCITY_LIMIT VELOCITY=(\S+) ; hush\+$/.exec(l);
+        return m ? [Number(m[1])] : [];
+      });
+      expect(caps.length, level).toBe(4);
+      for (const cap of caps) expect(cap, level).toBeGreaterThanOrEqual(10000 / 60);
+    }
+  });
+
   it('leaves a tool change in a sliced layer alone', () => {
     const file = fixture([layer(0.2, ['G1 X60 Y60 F30000']), layer(0.4, ['T2', 'SM_PRINT_PREEXTRUDE_FILAMENT INDEX=2'])]);
     const result = rewrite(file.bytes, file.index, [night, null]);
