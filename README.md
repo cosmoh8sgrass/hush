@@ -6,7 +6,7 @@
 
 ![Hush home page](docs/images/home.png)
 
-A one-minute tour of the web app with a sample print: [docs/media/hush-demo.mp4](docs/media/hush-demo.mp4).
+A 100-second video (the problem, a tour of the web app with a sample print, the physics and the evidence): [docs/media/hush-demo.mp4](docs/media/hush-demo.mp4).
 
 ## Why
 

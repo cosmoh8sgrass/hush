@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Title cards of docs/media/hush-demo.mp4. Open with #intro, #problem, #physics, #evidence or #measure
+     and capture each at 1280x720; docs/media/README.md has the ffmpeg steps. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hush video cards</title>
+<style>
+  :root { --bg: #080b16; --panel: #10152a; --text: #eef0f8; --muted: #a3a9c2; --gold: #f2d49b; --blue: #3b8cf0; --slate: #5f6a8a; --line: #2a3150; --ok: #7ee0a1; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 720px; overflow: hidden; }
+  body { background: radial-gradient(1200px 700px at 85% -10%, #1b2140 0%, var(--bg) 60%); color: var(--text);
+         font-family: "Segoe UI", system-ui, sans-serif; }
+  section { display: none; width: 1280px; height: 720px; padding: 64px 80px; position: relative; }
+  section:target { display: block; }
+  .mark { width: 52px; height: 52px; }
+  .eyebrow { font-size: 18px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+  h1 { font-size: 76px; line-height: 1.04; font-weight: 700; letter-spacing: -1.5px; margin-top: 18px; }
+  h1 .gold, h2 .gold { color: var(--gold); }
+  h2 { font-size: 52px; line-height: 1.08; font-weight: 700; letter-spacing: -1px; margin-top: 12px; }
+  .sub { font-size: 30px; color: var(--muted); margin-top: 18px; }
+  ul { list-style: none; padding: 0; margin-top: 34px; }
+  li { font-size: 27px; line-height: 1.35; margin-top: 16px; padding-left: 34px; position: relative; }
+  li::before { content: ""; position: absolute; left: 0; top: 15px; width: 14px; height: 14px; border-radius: 4px; background: var(--blue); }
+  li b { color: var(--gold); font-weight: 600; }
+  .quote { position: absolute; left: 80px; right: 80px; bottom: 56px; border-left: 4px solid var(--gold); padding: 6px 0 6px 24px; }
+  .quote p { font-size: 27px; font-style: italic; }
+  .quote .who { font-size: 18px; color: var(--muted); margin-top: 8px; font-style: normal; }
+  table { border-collapse: collapse; margin-top: 30px; width: 100%; }
+  th, td { padding: 13px 16px; border-bottom: 1px solid var(--line); text-align: right; font-size: 24px; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-size: 20px; color: var(--muted); font-weight: 600; }
+  td { font-family: Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
+  td:first-child { white-space: normal; width: 52%; }
+  td:first-child { font-family: "Segoe UI", system-ui, sans-serif; }
+  td:first-child small { display: block; font-size: 16px; color: var(--muted); }
+  .foot { position: absolute; left: 80px; right: 80px; bottom: 44px; font-size: 20px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 34px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 24px; }
+  .stat .v { font-family: Consolas, monospace; font-size: 38px; color: var(--ok); }
+  .stat .k { font-size: 20px; color: var(--muted); margin-top: 6px; line-height: 1.3; }
+  ol { padding: 0; margin-top: 30px; counter-reset: s; list-style: none; }
+  ol li { padding-left: 58px; font-size: 28px; margin-top: 22px; }
+  ol li::before { counter-increment: s; content: counter(s); background: var(--gold); color: #12162a; font-weight: 700; font-size: 22px;
+                  width: 38px; height: 38px; border-radius: 50%; top: 0; display: flex; align-items: center; justify-content: center; }
+  .url { font-family: Consolas, monospace; font-size: 30px; color: var(--gold); }
+  .links { position: absolute; left: 80px; right: 80px; bottom: 56px; display: flex; flex-direction: column; gap: 10px; }
+  .links div { font-size: 22px; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<section id="intro">
+  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2d49b" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg>
+  <h1 style="margin-top: 120px"><span class="gold">Hush:</span> night mode<br>for the Snapmaker U1</h1>
+  <p class="sub">Quiet prints for the hours you choose. Stock firmware, free and open source.</p>
+</section>
+
+<section id="problem">
+  <p class="eyebrow">The problem</p>
+  <h2>The U1 is fast, and loud at night</h2>
+  <ul>
+    <li>Travel at <b>500 mm/s</b>, acceleration <b>10,000 mm/s²</b></li>
+    <li>A thump from the bed on every Z-hop, a clunk at the dock on every tool change</li>
+    <li>No quiet mode on the touchscreen, and slowing down by hand does not hold: the sliced file sets acceleration again <b>2,024 times</b> in one four-colour print</li>
+  </ul>
+  <div class="quote">
+    <p>"at the moment I can't run it overnight as its too loud and can be heard in the bedrooms"</p>
+    <p class="who">A U1 owner, "Persistent Quiet/Night Mode" request, Snapmaker forum t/42545</p>
+  </div>
+</section>
+
+<section id="physics">
+  <p class="eyebrow">Why slower is quieter</p>
+  <h2>Every number from the U1's own <span class="gold">printer.cfg</span></h2>
+  <table>
+    <tr><th></th><th>Stock</th><th>Evening</th><th>Night</th><th>Silent</th></tr>
+    <tr><td>Travel speed, mm/s</td><td>500</td><td>300</td><td>200</td><td>120</td></tr>
+    <tr><td>Motor full steps per second, kHz<small>5 steps per mm; inside the 1–5 kHz band where hearing is most sensitive at stock</small></td><td>2.5–3.5</td><td>1.5–2.1</td><td>1.0–1.4</td><td>0.60–0.85</td></tr>
+    <tr><td>Push at an XY start or stop, × stock<small>mass × acceleration; the mass cancels</small></td><td>1</td><td>0.5</td><td>0.25</td><td>0.12</td></tr>
+    <tr><td>Push at a Z start or stop, × stock</td><td>1</td><td>0.5</td><td>0.4</td><td>0.3</td></tr>
+    <tr><td>Dock fast moves, mm/s</td><td>400</td><td>300</td><td>200</td><td>170</td></tr>
+  </table>
+  <p class="foot">Physics, not a decibel claim: no U1 has been measured with Hush yet. Derivation: docs/WHY-QUIETER.md</p>
+</section>
+
+<section id="evidence">
+  <p class="eyebrow">Evidence</p>
+  <h2>Checked in <span class="gold">Snapmaker's own firmware code</span></h2>
+  <div class="grid">
+    <div class="stat"><div class="v">54 / 54</div><div class="k">outputs accepted by firmware 2.2.0 in Klipper batch mode<br>(504 / 504 on 25 more slicer jobs)</div></div>
+    <div class="stat"><div class="v">0 in 1.36 M</div><div class="k">planned moves in quiet layers over the level's caps<br>(0 in 10.1 M on the wider set)</div></div>
+    <div class="stat"><div class="v">0.34 s</div><div class="k">largest error of the time prediction,<br>on a 92-minute print</div></div>
+    <div class="stat"><div class="v">48 tests</div><div class="k">for the live macro pack and the optional<br>softer tool changes, run on every push</div></div>
+  </div>
+  <p class="foot">What it cannot show: how it sounds. That needs a real U1.</p>
+</section>
+
+<section id="measure">
+  <p class="eyebrow">Have a U1?</p>
+  <h2>Help measure it</h2>
+  <ol>
+    <li>Quiet an ordinary print of 30+ minutes with <b>A/B test mode</b> on</li>
+    <li>Open the meter on your phone, about 1 m from the printer</li>
+    <li>Post the result: quiet minus normal in dB, or "cannot tell"</li>
+  </ol>
+  <div class="links">
+    <div><span class="url">u1-hush.cosmocodm2518.workers.dev</span></div>
+    <div>Source, evidence and results: github.com/cosmoh8sgrass/u1-hush</div>
+  </div>
+</section>
+
+</body>
+</html>
