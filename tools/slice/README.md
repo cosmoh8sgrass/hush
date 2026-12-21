@@ -8,7 +8,7 @@ Nothing here depends on anybody else's sample files.
 |---|---|
 | Slicer | Snapmaker Orca **2.4.3**, Linux AppImage `Snapmaker_Orca_Linux_ubuntu_V2.4.3_x86_64.AppImage` (tag `v2.4.3`, commit `4e2cec3`), SHA-256 pinned in the `Dockerfile` |
 | Image | `u1-hush-slice`, 1.17 GB (Ubuntu 24.04 + GTK/WebKitGTK runtime + the unpacked slicer) |
-| Output | `corpus/hush/` (git-ignored): 9 `.gcode`, 9 `.gcode.3mf`, slicer logs, `manifest.json` |
+| Output | `corpus/hush/` (git-ignored): 25 jobs, 24 `.gcode` and 25 `.gcode.3mf` (one of them with two plates), slicer logs, `manifest.json` |
 | Committed | the scripts, `jobs.json`, the models in `models/`, and `CORPUS.md` (the manifest's facts) |
 
 ## Rebuild the corpus
@@ -20,7 +20,7 @@ sh tools/slice/run.sh
 ```
 
 That builds the image if it is missing (about 2 minutes, one 138 MB download), slices every job
-(about 20 seconds), runs the checks and rewrites `corpus/hush/manifest.json` and `CORPUS.md`.
+(under a minute), runs the checks and rewrites `corpus/hush/manifest.json` and `CORPUS.md`.
 The same thing step by step:
 
 ```sh
@@ -47,7 +47,7 @@ The G-code is byte-identical on every run: the slicer's clock is pinned (see "Fi
 | `check.py` | Sanity checks, `manifest.json`, `CORPUS.md`. `--fingerprint FILE...` prints marker counts for any G-code file. |
 | `jobs.json` | One entry per corpus file. |
 | `models/make_models.py` | Writes the test models as binary STL. Plain Python, deterministic (`--check` compares with the committed files). |
-| `models/*.stl` | The models, 13 files, 250 kB together. |
+| `models/*.stl` | The models, 18 files, 317 kB together. |
 | `probe/` | The post-processing script experiment (below). |
 | `CORPUS.md` | Written by `check.py --write`. |
 
@@ -85,7 +85,17 @@ The G-code is byte-identical on every run: the slicer's clock is pinned (see "Fi
   per-toolhead setting is applied to every toolhead.
 - `expect`: what `check.py` holds the output to. `toolchanges` is a number, `"every-layer"`
   (layers × (tools − 1)) or `"interface-layers"` (between one and two per layer that has support
-  interface). Optional: `z_hop_types`, `estimate_hours: [min, max]`.
+  interface). Optional: `z_hop_types`, `estimate_hours: [min, max]`, `settings` (values the
+  file's settings block must hold, as written there, for example `"layer_height": "0.12"`),
+  `types` (`;TYPE:` names that must appear), `arc_extrusions` (G2/G3 moves that extrude),
+  `spiral_vase` (walls that rise while they print) and `z_restarts` (how often the layer height
+  starts again from the bottom, once per object after the first when printing by object).
+- `machine`, `process` on a job replace the defaults for that job.
+- `plates`: instead of `objects`, a list of plates, each with its own `objects` and `expect`.
+  The job leaves the corpus as one `.gcode.3mf` with a `Metadata/plate_<n>.gcode` per plate and
+  no loose `.gcode`. The plates are handed to the slicer with `--load-assemble-list`.
+- `varies`: why this job's G-code is not byte-identical between runs. Only fuzzy skin has one:
+  the slicer draws new random numbers for it on every run.
 - Also: `export_3mf` (default true), `drop_wipe_tower_filament`, `extra_args`, `timeout`.
 
 ## The models
@@ -101,6 +111,10 @@ closed and wound correctly before writing it. All are centred on the origin and 
 | `duo_body`, `duo_core` | Square body with a round core, 12 mm tall |
 | `quad_a`…`quad_d` | Four nested parts, 44 mm, 8 mm tall |
 | `long_a`…`long_d` | The same shape at 80 mm, 36 mm tall |
+| `mini` | The block at a third of the volume: a round and a square hole, a 6 mm bridge, two 45° overhangs, a flat top. The control for the jobs that change one setting each |
+| `cup` | Solid cylinder 30 mm across and 30 mm tall, printed as one wall in spiral vase mode |
+| `tee` | A 6 mm stem with a 16 mm cap that overhangs it by 5 mm all round: needs support |
+| `pair_a`, `pair_b` | A square and a round post 100 mm apart, so the U1's 72.5 mm `extruder_clearance_radius` allows printing them one after the other |
 
 ## Checks (`check.py`)
 
@@ -113,13 +127,49 @@ is what the job implies; the prime tower setting is as expected and there is one
 `; CP TOOLCHANGE START` per tool change (none without a tower); the estimate is present or in
 the given range. For every `.gcode.3mf`: exactly one G-code member; its `.md5` member is the
 upper-case MD5 of that member; the member is byte-identical to the `.gcode`; `model_settings`
-points at it; `slice_info` gives the same time and `printer_model_id="SM_U1"`.
+points at it; `slice_info` gives the same time and `printer_model_id="SM_U1"`. A job with
+plates is held to each plate's `expect` in turn, inside its one `.gcode.3mf`.
+
+Where a job sets them: the settings named in `settings` hold the given values; the `types` are
+present; arcs extrude; a vase has moves that rise while they extrude and one closing pass more
+than the tail's layer count; the layer height starts again `z_restarts` times.
 
 A tool change is counted as a `T<n>` line that selects a different tool from the one before.
 The start block repeats `T<initial>` three or four times; those are not changes.
 
 Each check was seen to fail on a damaged copy (a removed `T1` and `;LAYER_CHANGE`, a 3MF whose
-G-code was edited without its `.md5`) before being trusted.
+G-code was edited without its `.md5`) before being trusted. The checks for the jobs that vary one
+setting were seen to fail when each of those files was replaced by `mini-1t-pla.gcode`, and the
+plate check when plate 2 of `pair-2t-pla-2plates` was replaced by plate 1 with its `.md5`
+rewritten.
+
+## Process presets for the U1
+
+Snapmaker Orca 2.4.3 ships 18 process presets for the U1 (`resources/profiles/Snapmaker/process/*@Snapmaker U1*`).
+For the 0.4 nozzle: 0.08, 0.12, 0.16, 0.20, 0.24 and 0.28 mm Standard, 0.10 mm Color Mixing and
+0.20 mm High Quality. For the 0.2 nozzle: 0.08 and 0.10 mm High Quality, 0.12 mm Standard. For the
+0.6 nozzle: 0.18, 0.24 and 0.30 mm Standard. For the 0.8 nozzle: 0.24, 0.32 and 0.40 mm Standard,
+0.40 mm Strength.
+
+**None is a silent or quiet preset**: no process or machine file for the U1 contains "silent",
+"quiet" or "stealth". The slower ones lower print moves only. `0.20mm High Quality`, sliced as
+`mini-1t-pla-hq` for a comparison at the same layer height, sets the default acceleration to
+4000 mm/s² (Standard: 10000), the outer wall to 60 mm/s and the inner wall to 150 mm/s;
+`0.12mm Standard` sets the same three values. No U1 process file sets its own travel speed, and
+in every preset sliced here (0.12, 0.20, 0.20 High Quality, 0.28, and 0.30 for the 0.6 nozzle)
+travel runs at 500 mm/s and 10000 mm/s², the moves Hush slows most.
+
+Measured with the firmware's planner (`verify/matrix.sh --corpus`, batch mode, no sound measured):
+
+| File | Planned time | Moves above the evening caps | Above the night caps |
+|---|---:|---:|---:|
+| `mini-1t-pla` (0.20 Standard), as sliced | 488.6 s | 6,755 of 9,460 (71.4 %) | 8,410 (88.9 %) |
+| `mini-1t-pla-hq` (0.20 High Quality), as sliced | 556.4 s | 2,713 of 9,489 (28.6 %) | 6,744 (71.1 %) |
+| `mini-1t-pla` through Hush, evening, whole print | 535.7 s | 0 | |
+| `mini-1t-pla` through Hush, night, whole print | 619.5 s | | 0 |
+
+The High Quality preset costs more time than Hush's evening level and still leaves most moves
+above the night caps.
 
 ## Workarounds, all of them
 

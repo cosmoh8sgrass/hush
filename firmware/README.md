@@ -69,7 +69,7 @@ Good to know:
 
 ## Levels
 
-The values are the policy table in [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md).
+The values are the G-code rewriter's levels, [`packages/core/src/levels.ts`](../packages/core/src/levels.ts), after the two floors below.
 
 | | evening | night | silent | stock config |
 |---|---|---|---|---|
@@ -77,7 +77,7 @@ The values are the policy table in [`docs/ARCHITECTURE.md`](../docs/ARCHITECTURE
 | XY acceleration, mm/s² | 5000 | 2500 | 1200 | 20000 (sliced files ask for up to 10000) |
 | Corner speed, mm/s | 8 | 6 | 5 | 8 |
 | Bed speed, mm/s | 20 | 15 | 10 | 30 |
-| Bed acceleration, mm/s² | 300 | 200 | 150 | 500 |
+| Bed acceleration, mm/s² | 250 | 200 | 150 | 500 |
 | Auxiliary fan, only with `hush_aux_fan.cfg` | not changed | 50 % at most | 50 % at most | |
 
 Two floors apply, set at the top of `hush.cfg`:
@@ -121,7 +121,18 @@ Some U1 boards use `printer_v2.cfg` instead. The line belongs in whichever file 
 loads. Only `printer.cfg` is in Snapmaker's public source, so only that one was tested.
 
 These steps were written from the firmware and Extended Firmware sources. Nobody has walked
-through them on a printer for this project.
+through them on a printer for this project. Where each one comes from:
+
+| Step | Source | Confirmed |
+|---|---|---|
+| Extended: every `.cfg` in `config/extended/klipper/` is included, and the folder survives updates | Extended Firmware `docs/klipper_includes.md` | From its documentation only |
+| Extended: the folder can be written from Fluidd | Extended Firmware `docs/klipper_includes.md`. Moonraker makes the `config` folder writable only when a flag file is present ([u1-moonraker](https://github.com/Snapmaker/u1-moonraker) `moonraker/server.py`, `FLUIDD_FLAG`), and the Extended Firmware ties that flag to **Advanced Mode** (its `docs/firmware_config.md`). | **Not confirmed** whether Advanced Mode must be on first. If the folder is read-only in Fluidd, switch it on as in stock step 1. |
+| Stock 1: Advanced Mode makes the configuration folder writable | The flag check is in Moonraker's source (above). That the stock touchscreen's Advanced Mode sets the flag comes from the Extended Firmware's documentation and community install guides; the touchscreen software is not public. | **Partly**: the flag in source, the switch not |
+| Stock 2: `hush.cfg` next to `printer.cfg` | Moonraker's `config` folder is `<data folder>/config`, and Moonraker warns when Klipper's config file is not inside it (u1-moonraker `components/file_manager/file_manager.py`) | Yes, from source |
+| Stock 3: `[include fluidd.cfg]` is the first line of `printer.cfg` | [u1-klipper](https://github.com/Snapmaker/u1-klipper) `lava/printer.cfg` at `ec74215`, line 1. The tests include `hush.cfg` exactly this way. | Yes, from source and in simulation |
+| Restart reloads the configuration | `FIRMWARE_RESTART`: "Restart firmware, host, and reload config" (u1-klipper `klippy/gcode.py`) | Yes, from source |
+| A firmware update rewrites `printer.cfg` | Extended Firmware `docs/data_persistence.md`, and other projects' install notes | From documentation only |
+| `printer_v2.cfg` on some boards | Extended Firmware documentation. Snapmaker's public `lava/` folder has only `printer.cfg`. | **Not confirmed** |
 
 ### Optional: auxiliary fan ceiling
 
@@ -222,7 +233,7 @@ firmware runs by itself. The last column says what the simulation covered.
 | End of print and cancel (`PRINT_END`, `CANCEL_PRINT`) | Their parking moves run under the ceilings. Within about 2 s the limits are restored and quiet mode is off. | Slower parking only. Acceptable. | Yes, for a finished, a cancelled and an error-stopped print. |
 | Nozzle check of defect detection (`INNER_DETECT_NOZZLE_STAGE_1`, a travel to X195 Y16 and back) | Held under the ceilings like a sliced travel move. | Slower travel only. Should be acceptable. | **No.** Defect detection does not run in batch mode. |
 | Timelapse | Any head move it makes is held under the ceilings. | Slower only. | **No.** |
-| Homing during a print | Not expected to happen. XY homing (40 mm/s, `M204 S1000`) is under every ceiling. Bed homing speed is kept by the 10 mm/s floor, but bed acceleration would be the level's 150 to 300 instead of 500. The effect of that on stall detection is unknown. | **Unknown.** If you ever home during a paused print, type `HUSH_OFF` first. | **No.** |
+| Homing during a print | Not expected to happen. XY homing (40 mm/s, `M204 S1000`) is under every ceiling. Bed homing speed is kept by the 10 mm/s floor, but bed acceleration would be the level's 150 to 250 instead of 500. The effect of that on stall detection is unknown. | **Unknown.** If you ever home during a paused print, type `HUSH_OFF` first. | **No.** |
 | Power-loss recovery | Klipper restarts, so quiet mode is off and limits are stock. | Not affected. | **No.** |
 | Hotend fans, heaters, extrusion, pressure advance, input shaping, speed factor | Never touched. The two files contain no move, heater, pin or fan command, except the wrapped `M106`/`M107` in the fan file. Retractions accelerate at the lower of the level's acceleration and the extruder's own 5000 mm/s², as they do under any lower print acceleration. | Not affected. | Yes, by a check of the files and of every fan command issued. |
 
@@ -259,7 +270,7 @@ sqrt( (bed accel with Hush / stock bed accel)
 |---|---|---|
 | night, its own corner speed in force | 0.95 | never faster |
 | silent, its own corner speed in force | 0.99 | never faster |
-| evening, always | 1.10 | ring file: 391 moves, at most 56.70 against 51.76 mm/s |
+| evening, always | 1.00 | never faster (ring file and fixture) |
 | night, in the few seconds after a firmware routine | 1.26 | bed file: 48 moves, at most 34.56 against 27.53 mm/s |
 | silent, in the few seconds after a firmware routine | 1.58 | helado file: 4 moves, at most 2.83 against 1.79 mm/s |
 | `HUSH_OFF` typed during a pause, until the file's next limit line | 2.00 | fixture: 2 moves, 3.58 against 1.79 mm/s |
@@ -274,8 +285,8 @@ because they are thought to be a risk. Nobody has checked what they do on a real
 
 A file that asks for more than 10000 mm/s² gets larger factors. The same arithmetic applies to
 any tool that lowers XY acceleration more than bed acceleration, including the G-code rewriter.
-For evening, a bed acceleration of 250 instead of 300 would bring the factor to 1.00 for a file
-that asks for 10000.
+Evening's bed acceleration is 250 for this reason: half of stock, the same share its XY ceiling
+takes of 10000, which makes its factor 1.00 for a file that asks for 10000.
 
 ## Limitations
 
@@ -309,8 +320,8 @@ What a pure-macro pack cannot do on this firmware:
     `Error on '_HUSH_BASE_SET_VELOCITY_LIMIT ACCEL=abc': unable to parse abc`. After a rejected
     line typed in the console, the print's own limits are in force until the next check.
 12. **Every wrapped line costs host time.** In the test container, in the last run, a
-    `SET_VELOCITY_LIMIT` line took 23 microseconds in stock firmware, 62 with the file
-    installed and off, and 341 with night on. The run before gave 24, 68 and 399. The sample
+    `SET_VELOCITY_LIMIT` line took 24 microseconds in stock firmware, 62 with the file
+    installed and off, and 355 with night on. The run before gave 23, 62 and 341. The sample
     files have such a line every 0.6 to 4.2 s on average. The printer's processor is slower by
     an unknown factor. This was not measured on a printer.
 13. **Another config that defines `[gcode_macro SET_VELOCITY_LIMIT]` or `[gcode_macro M204]`**
@@ -448,6 +459,20 @@ the computer it was written on.
 From Git Bash on Windows, put `MSYS_NO_PATHCONV=1` in front of `docker run`, or write the
 folders as `D:/...`.
 
+`hush.cfg` must offer the same levels as the G-code rewriter (`packages/core/src/levels.ts`).
+One more test, outside the image because it reads the rewriter's TypeScript with bun, fails
+when they drift:
+
+```
+python3 firmware/test/levels_match.py
+```
+
+It compares each level in `hush.cfg`, the values `run_tests.py` expects in force, and the level
+table above with `levels.ts`. Two rules connect them: the top speed is the level's travel speed
+(one limit for all moves, see Limitations), and the auxiliary fan is at most halved, never
+switched off, because a console command does not know the filament. The CI workflow runs it on
+every push.
+
 ## Files
 
 | File | What it is |
@@ -456,6 +481,7 @@ folders as `D:/...`.
 | `hush_aux_fan.cfg` | Optional auxiliary fan ceiling. |
 | `test/Dockerfile` | Builds the test image from Snapmaker's firmware source at a pinned commit. |
 | `test/run_tests.py` | The tests. Each one states what it proves. |
+| `test/levels_match.py` | Fails when `hush.cfg` and the rewriter's `levels.ts` disagree. |
 | `test/hush_harness.py` | The Klipper module that records planned moves and limits during a test run. |
 | `test/fixtures/two_tools.gcode` | A short two-tool print used by the fixture tests. |
 

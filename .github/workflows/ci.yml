@@ -1,0 +1,50 @@
+name: ci
+
+# Typecheck and test every workspace package, build the web app, and check that the macro pack
+# offers the same levels as the G-code rewriter. No Docker here; verify.yml runs the firmware.
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm's version comes from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The CLI's tests start bun, and the drift check below imports levels.ts with it.
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.4
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Typecheck every package
+        run: pnpm -r run typecheck
+
+      - name: Test every package
+        run: pnpm -r run test
+
+      - name: Build the web app
+        run: pnpm --filter @u1-hush/web run build
+
+      - name: firmware/hush.cfg holds the same levels as packages/core/src/levels.ts
+        run: python3 firmware/test/levels_match.py

@@ -98,32 +98,34 @@ jobs:
             verify/out/**/klippy.stderr
           if-no-files-found: warn
 
-  hush-output:
-    name: Run Hush, then verify its output
-    # Switched off until the CLI's arguments are settled. To switch on: fill in the two steps
-    # marked TO FILL IN and delete the next line.
-    if: ${{ false }}
-    needs: firmware-harness
+  matrix:
+    name: Hush's output through the U1 firmware
     runs-on: ubuntu-latest
+    # 3 to 4 minutes on 8 parallel runs on a 24-thread PC; a hosted runner has 4 cores, so expect
+    # roughly twice that. Not yet timed on GitHub.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
+      # pnpm's version comes from "packageManager" in package.json.
       - uses: pnpm/action-setup@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # The matrix runs Hush and the simulator with bun, straight from the TypeScript sources.
       - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.4
 
       - run: pnpm install --frozen-lockfile
 
-      - name: Run Hush on a fixture
-        # TO FILL IN: the CLI's arguments. This step has to read
-        # verify/fixtures/tool-change-tower.gcode and leave Hush's output in hush-out/, with the
-        # simulator's timeline for that output next to it. No arguments are written here on
-        # purpose: they are the CLI's to define.
-        run: bun packages/cli/src/main.ts
-
       - uses: docker/setup-buildx-action@v3
 
+      # Reads the cache the firmware-harness job writes. On a cold cache both jobs build the
+      # image; only that job writes it back, so the two never race for the same cache entry.
       - name: Build the harness image
         uses: docker/build-push-action@v6
         with:
@@ -133,23 +135,27 @@ jobs:
           load: true
           cache-from: type=gha,scope=u1-hush-verify-${{ env.U1_KLIPPER_REF }}
 
-      - name: The firmware accepts what Hush wrote
-        run: bash verify/verify.sh --prove-passive hush-out/*.gcode
-
-      - name: Hush's time prediction matches the firmware's planner
-        # TO FILL IN: the path of the simulator's timeline, in the shape of
-        # verify/out/<file name>/timeline.json (see verify/README.md).
+      # shell: bash adds pipefail, so the tee below cannot hide the matrix's exit status.
+      - name: Every fixture, level and plan through the firmware
+        shell: bash
         run: |
-          python3 verify/compare.py \
-            verify/out/tool-change-tower.gcode/timeline.json \
-            hush-out/tool-change-tower.timeline.json
+          mkdir -p verify/out
+          bash verify/matrix.sh --out verify/out/matrix 2>&1 | tee verify/out/matrix.log
+
+      # Without this, a matrix whose checks could not fail would still be green.
+      - name: Every check fails on a file broken for it
+        shell: bash
+        run: bash verify/matrix.sh --prove-checks --out verify/out/matrix 2>&1 | tee verify/out/prove-checks.log
 
       - name: Keep the results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hush-output
+          name: matrix
           path: |
-            hush-out/
-            verify/out/**/*.json
+            verify/evidence/matrix.json
+            verify/evidence/prove-checks.json
+            verify/out/matrix.log
+            verify/out/prove-checks.log
+            verify/out/matrix/
           if-no-files-found: warn

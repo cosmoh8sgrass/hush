@@ -47,10 +47,13 @@ class MoveNote:
         move = self.move()
         if move is None:
             return
+        # "d" is the planner's own X, Y, Z, E distance. "to" is rounded for reading, and a Z or E
+        # share worked out from two rounded positions can be off by enough to fail a limit check.
         self.tracer.emit({
             "k": "move", "n": self.line, "src": self.source, "end": end_time,
             "dur": move.accel_t + move.cruise_t + move.decel_t,
             "to": [round(v, 4) for v in move.end_pos],
+            "d": list(move.axes_d),
             "dist": move.move_d, "req": self.requested,
             "v0": move.start_v, "v": move.cruise_v, "v1": move.end_v, "a": move.accel,
         })

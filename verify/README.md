@@ -17,6 +17,7 @@ You need Docker and bash (Git Bash on Windows works).
 verify/verify.sh my-print.gcode                  # one or many .gcode, .gcode.gz or .3mf
 verify/verify.sh --prove-passive my-print.gcode  # also prove the measurement changed nothing
 verify/experiments.sh --check                    # re-measure every table in EVIDENCE.md
+bash verify/matrix.sh                            # Hush's own output for every fixture, level and plan
 python3 verify/compare.py verify/out/my-print.gcode/timeline.json simulator-timeline.json
 ```
 
@@ -74,7 +75,7 @@ Heating takes zero time in every number (see below). The firmware runs the pre-e
 | `detail.json` | More than the timeline: every line that changed a limit and the value the firmware held afterwards, each dock move of each tool change (requested and reached speed, acceleration, duration), each pre-extrude call with the limits before and after, `; verify-mark: <name>` comments with their time. |
 | `passive.json` | With `--prove-passive`: the comparison of the traced and the untraced run. |
 | `input.gcode` | Exactly what the firmware was fed. |
-| `trace.jsonl` | The raw events the times were built from. `--moves` adds every planned move. |
+| `trace.jsonl` | The raw events the times were built from. `--moves` adds every planned move: its line, the planner's exact X, Y, Z and E distances (`d`), the requested and planned speeds and its acceleration. |
 | `klippy.log`, `klippy-untraced.log`, `klippy.stderr`, `batch.json`, `cfg/` | The firmware's own log, the config it loaded, and the hardware stand-in's report. `lava_io: not found` in `klippy.stderr` is the firmware trying to power-cycle its boards; it is harmless. |
 
 ## How the times are taken without changing the motion
@@ -117,11 +118,12 @@ Batch mode has no boards, so nothing can be sensed. The harness lists exactly wh
 | **The print job** | The file is fed to the firmware's G-code input, not started as a print from storage. Layer and progress bookkeeping, power-loss recovery and print cancelling are not exercised. The harness tells the firmware which toolheads the file uses (`SET_PRINT_USED_EXTRUDERS`), which a print job does on a printer. |
 | **Lines after the first error** | Not run. |
 
-Three more differences from a printer:
+Four more differences from a printer:
 
 - **Queue restarts cost no time.** When the motion queue runs empty (a tool change, `M400`, a macro that waits for moves), a printer schedules the next move at least 0.25 s ahead of real time (`BUFFER_TIME_START` in `toolhead.py`). Batch mode has no real time and adds nothing. A real print is longer by that amount per stop.
 - **A long dwell is added before the file.** Some firmware timers fire on the wall clock, `print_time` seconds after start. A fixed `G4` of at least 960 s before the first line puts them out of reach, so the result does not depend on how fast the PC is. It is before time 0 and in no reported number.
 - **Python packages are newer** than the versions the firmware pins (`cffi`, `greenlet`, `Jinja2`). The planner is plain Python arithmetic and does not use them for motion.
+- **Where klippy's file reads fall changes a few hundredths of a second.** klippy reads its input 4096 bytes at a time (`gcode.py`, `_process_data`). Right after the firmware has waited, the planned time of the next layer depends on where those reads fall in the file. Adding 136 bytes of comments to the header of `box-1t-pla.gcode` changed its first layer from 79.8894 s to 79.8651 s; adding exactly 4096 or 8192 bytes changed nothing. Only two places were seen to move: the first layer after the start block, and a layer where a toolhead's first-use pre-extrude runs (`duo-2t-pla-petg.gcode` layer 56: 60.4574 s against 60.4581 s and 60.4497 s). Every other layer was identical to the 0.0001 s. The cause inside klippy was not found. The simulator does not model it, so its per-layer error on these files sits almost entirely in the first layer (about 0.07 s on `box-1t-pla.gcode`). The matrix's check for unchanged layers is built so that this effect cannot fail it or hide a real change (see below).
 
 ## What this proves, and what it cannot
 
@@ -139,6 +141,33 @@ It cannot show:
 - **heat**: heating and cooling times, and anything that depends on temperature.
 - **wall-clock time of a real print**. `total` is motion time as planned. Add heating, the start block and the queue restarts.
 - behaviour of **other firmware versions** until they are run.
+
+## The evidence matrix
+
+```bash
+bash verify/matrix.sh                    # fixtures/corpus/: 6 files, 54 runs, 3 to 4 minutes on 8 parallel runs
+bash verify/matrix.sh --prove-checks     # break an output once per check; each check has to catch it
+bash verify/matrix.sh --corpus           # every print file under corpus/ (git-ignored)
+bash verify/matrix.sh FILE...            # only these files
+```
+
+Options: `--jobs N` firmware runs in parallel (default: the number of processors, at most 8), `--out DIR` (default `verify/out/matrix`), `--keep` keeps the traces and outputs of passing runs. It needs Docker, bash, Python 3 and bun, with `pnpm install` done once.
+
+Each file is run through Hush (`matrix_hush.ts`, which calls `@u1-hush/core` with nothing but a level, quiet hours with a start time, or the A/B test) at three levels and with three plans: the whole print, quiet hours over 40 to 55 % of the print time, and the A/B test. The input and every output are run through the firmware with every planned move recorded. Each run has to pass every check:
+
+| Check | Fails when |
+|---|---|
+| hush | Hush throws, or a whole-print plan leaves the file unchanged |
+| plan | the quiet layers are not where the plan puts them, the header's `plan=` disagrees with the report, or the header's or the report's caps differ from `LEVELS` |
+| firmware | the firmware reports an error or an unknown command |
+| hush lines | a line Hush wrote was not run by the firmware (only `M106`, `M107` and `M73` in the start block may be left out by the harness: they move nothing) |
+| timing | the simulator's total or a layer of at least 5 s is off from the firmware's planner by more than `compare.py`'s limits (2 % and 5 %) |
+| caps | in a quiet layer, a move the firmware planned is faster or accelerates harder than the level allows, a move with Z goes over the bed limits, or the corner speed or bed limits in force are above the level's. Only the firmware's trace and the file's own layer markers are used. Not judged: a toolhead's first-use purge and wipe (the firmware's own `M204 S10000`), extrude-only moves, and outer walls when surface protection is on. Tool changes are judged against the level's dock speed. |
+| normal layers | a layer the plan leaves as sliced, and that is not next to a quiet one, takes a different time from the same layer of a control file by more than 0.00011 s. The control is the input laid out byte for byte like the output (each line Hush added blanked to a comment of the same length, each changed line put back as sliced and padded), so the 4096-byte reads fall in the same places. |
+| unhush | `unhush` of the output is not byte for byte the input |
+| container | `.gcode.3mf`: a plate's `.md5` member does not match it, another member changed, the plate's time in `slice_info.config` is not Hush's prediction, or reopening the saved file gives a different plate |
+
+Results: `verify/evidence/matrix.json` (one row per run), `verify/evidence/prove-checks.json`, and generated tables in [EVIDENCE.md](EVIDENCE.md). Exit code `0` every check passed, `1` a check failed, `2` the matrix itself could not run. The output files of failing runs, and the firmware's log, stay under `--out`.
 
 ## Comparing with the simulator
 
@@ -170,6 +199,9 @@ It cannot show:
 | `klippy_extras/hush_tracer.py` | Klipper module: the passive observer. |
 | `compare.py` | Firmware timeline against simulator timeline. |
 | `experiments.sh`, `experiments.py` | The lever experiments behind EVIDENCE.md. |
+| `matrix.sh`, `matrix.py` | The evidence matrix: Hush's output for every file, level and plan, checked with the firmware. |
+| `matrix_hush.ts` | Runs Hush and `unhush` for the matrix (bun). |
+| `evidence/` | The matrix's results, written by `matrix.sh`. |
 
 ## Credits and licence
 

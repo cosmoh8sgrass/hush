@@ -84,7 +84,7 @@ TEST_OWN_OPTIONS = (("virtual_sdcard", "path"), ("bed_mesh", "path"))
 
 LEVELS = {  # the ceilings hush.cfg is expected to hold, after its floors: (velocity, accel,
             # corner, z_velocity, z_accel)
-    "evening": (300.0, 5000.0, 8.0, 20.0, 300.0),
+    "evening": (300.0, 5000.0, 8.0, 20.0, 250.0),
     "night": (200.0, 2500.0, 6.0, 15.0, 200.0),
     "silent": (170.0, 1200.0, 5.0, 10.0, 150.0),
 }

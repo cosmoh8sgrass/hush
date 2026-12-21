@@ -11,7 +11,8 @@ byte-identical files, which keeps the sliced corpus reproducible.
 Every solid is an extrusion of a 2-D outline (with holes) along one axis. A model may
 hold several such solids; they overlap by a small amount where they join, which the
 slicer unions cleanly, whereas faces that only touch can leave a gap or a seam.
-All models sit on Z = 0 and are centred on the origin in X and Y.
+All models sit on Z = 0 and are centred on the origin in X and Y. The two `pair` models are
+centred as a set: each stands 50 mm to one side, so one job can place both with one offset.
 """
 import argparse
 import hashlib
@@ -248,11 +249,40 @@ def nested4(prefix, half, radii, h):
     }
 
 
+def mini():
+    """The block at a third of the volume, for jobs that vary one slicer setting: a round and a
+    square hole, a 6 mm bridge, two 45 degree overhangs and a flat top for ironing."""
+    base = prism(rect(-12, -12, 12, 12), [circle(-6, -7, 2.5, 32), rect(3, 4, 8, 9)], 0, 4)
+    wall_outline = [(-8, 3.5), (8, 3.5), (8, 9), (12, 13), (12, 15), (-12, 15), (-12, 13), (-8, 9)]
+    wall = prism(wall_outline, [rect(-3, 5.5, 3, 8.5)], -2.5, 2.5, axis="y")
+    return [base, wall]
+
+
+def cup():
+    """Solid cylinder 30 mm across and 30 mm tall. Spiral vase mode prints it as one wall."""
+    return [prism(circle(0, 0, 15), [], 0, 30)]
+
+
+def tee():
+    """A stem with a cap that overhangs it all round by 5 mm: the cap cannot print without support."""
+    return [prism(rect(-3, -3, 3, 3), [], 0, 6), prism(rect(-8, -8, 8, 8), [], 5.5, 8)]
+
+
+def pair(h=8.0):
+    """Two separate objects 100 mm apart. Printing by object needs the first one out of reach of
+    the toolhead while the second prints (extruder_clearance_radius is 72.5 mm on the U1)."""
+    return {
+        "pair_a": [prism(rect(-57, -7, -43, 7), [], 0, h)],
+        "pair_b": [prism(circle(50, 0, 7, 48), [], 0, h)],
+    }
+
+
 def all_models():
-    models = {"box": box(), "tower": tower(), "plate": plate()}
+    models = {"box": box(), "tower": tower(), "plate": plate(), "mini": mini(), "cup": cup(), "tee": tee()}
     models.update(duo())
     models.update(nested4("quad", 22, (17, 12, 7), 8.0))
     models.update(nested4("long", 40, (32, 23, 13), 36.0))
+    models.update(pair())
     return models
 
 

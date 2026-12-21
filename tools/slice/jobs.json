@@ -131,6 +131,200 @@
       ],
       "expect": {"tools": [0, 1, 2, 3], "prime_tower": true, "toolchanges": "every-layer",
                  "estimate_hours": [3, 6]}
+    },
+    {
+      "name": "mini-1t-pla",
+      "description": "Small block with the stock 0.20 mm preset: the control for the jobs that change one setting each.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0,
+                 "settings": {"layer_height": "0.2", "enable_arc_fitting": "0", "nozzle_diameter": "0.4,0.4,0.4,0.4"}}
+    },
+    {
+      "name": "mini-1t-pla-arc",
+      "description": "Arc fitting on: curved walls are written as G2/G3 moves that extrude.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "overrides": {
+        "process": {"enable_arc_fitting": "1"}
+      },
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0,
+                 "settings": {"enable_arc_fitting": "1"}, "arc_extrusions": true}
+    },
+    {
+      "name": "mini-1t-pla-012",
+      "description": "The stock 0.12 mm preset: thin layers, and lower default acceleration and wall speeds than 0.20 mm.",
+      "toolheads": 1,
+      "process": "0.12mm Standard @Snapmaker U1 (0.4 nozzle)",
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0, "settings": {"layer_height": "0.12"}}
+    },
+    {
+      "name": "mini-1t-pla-028",
+      "description": "The stock 0.28 mm preset: thick layers, so more plastic per second at the same speed.",
+      "toolheads": 1,
+      "process": "0.28mm Standard @Snapmaker U1 (0.4 nozzle)",
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0, "settings": {"layer_height": "0.28"}}
+    },
+    {
+      "name": "mini-1t-pla-ironing",
+      "description": "Ironing on top surfaces: a slow second pass with its own feature type.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "overrides": {
+        "process": {"ironing_type": "top"}
+      },
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0,
+                 "settings": {"ironing_type": "top"}, "types": ["Ironing"]}
+    },
+    {
+      "name": "mini-1t-pla-fuzzy",
+      "description": "Fuzzy skin on the outer walls: the outer wall becomes thousands of very short moves.",
+      "varies": "fuzzy skin moves each wall point by a random amount, and the slicer draws new numbers on every run.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "overrides": {
+        "process": {"fuzzy_skin": "external"}
+      },
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0, "settings": {"fuzzy_skin": "external"}}
+    },
+    {
+      "name": "cup-1t-pla-vase",
+      "description": "Spiral vase: one wall that rises all the time, so every printing move also moves Z.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/cup.stl", "filament": 1}],
+      "overrides": {
+        "process": {"spiral_mode": "1"}
+      },
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0, "spiral_vase": true}
+    },
+    {
+      "name": "pair-1t-pla-byobject",
+      "description": "Two objects printed one after the other: the layer height starts again for the second object.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [
+        {"model": "models/pair_a.stl", "filament": 1},
+        {"model": "models/pair_b.stl", "filament": 1}
+      ],
+      "overrides": {
+        "process": {"print_sequence": "by object"}
+      },
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0,
+                 "settings": {"print_sequence": "by object"}, "z_restarts": 1}
+    },
+    {
+      "name": "mini-1t-pla-timelapse",
+      "description": "The slicer's timelapse setting on Smooth with the command line told a timelapse is wanted. Every U1 file has the firmware's timelapse commands whatever this is set to.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "overrides": {
+        "process": {"timelapse_type": "1"}
+      },
+      "extra_args": ["--enable-timelapse"],
+      "expect": {"tools": [0], "prime_tower": true, "toolchanges": 0, "settings": {"timelapse_type": "1"}}
+    },
+    {
+      "name": "tee-2t-pla-tree",
+      "description": "Tree supports under an overhanging cap, with the support interface in a support filament on the second toolhead.",
+      "toolheads": 2,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker Support For PLA @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF", "#2A9D8F"],
+      "objects": [{"model": "models/tee.stl", "filament": 1}],
+      "overrides": {
+        "process": {"enable_support": "1", "support_type": "tree(auto)", "support_interface_filament": "2"}
+      },
+      "expect": {"tools": [0, 1], "prime_tower": true, "toolchanges": "interface-layers",
+                 "settings": {"enable_support": "1", "support_type": "tree(auto)", "support_interface_filament": "2"},
+                 "types": ["Support", "Support interface"]}
+    },
+    {
+      "name": "mini-1t-abs",
+      "description": "ABS: nozzle 265 °C, bed 100 °C, a 60 °C chamber temperature in its preset, part fan at most 50 %.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker ABS @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    },
+    {
+      "name": "mini-1t-tpu",
+      "description": "TPU 95A: a flexible filament with a flow limit of 9 mm³/s against PLA's 15, so the slicer itself prints it slower.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker TPU 95A HF @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    },
+    {
+      "name": "mini-1t-asa",
+      "description": "ASA: nozzle 270 °C, bed 100 °C, part fan at most 30 %.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker ASA @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    },
+    {
+      "name": "mini-1t-pla-hq",
+      "description": "The stock 0.20 mm High Quality preset: the slowest 0.20 mm process Snapmaker ships for the U1, with lower acceleration and wall speeds than Standard. No U1 process preset is named silent or quiet; this is the nearest one.",
+      "toolheads": 1,
+      "process": "0.20mm High Quality @Snapmaker U1 (0.4 nozzle)",
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0,
+                 "settings": {"default_acceleration": "4000,4000"}}
+    },
+    {
+      "name": "mini-1t-pla-06nozzle",
+      "description": "The 0.6 mm nozzle: its own machine, process (0.30 mm layers) and filament presets.",
+      "toolheads": 1,
+      "machine": "Snapmaker U1 (0.6 nozzle)",
+      "process": "0.30mm Standard @Snapmaker U1 (0.6 nozzle)",
+      "filaments": ["Snapmaker PLA Matte @U1 0.6 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/mini.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0,
+                 "settings": {"nozzle_diameter": "0.6,0.6,0.6,0.6", "layer_height": "0.3"}}
+    },
+    {
+      "name": "pair-2t-pla-2plates",
+      "description": "One package with two plates: the block in one colour on plate 1, two objects in two colours on plate 2.",
+      "toolheads": 2,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle", "Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF", "#161616"],
+      "plates": [
+        {
+          "objects": [{"model": "models/mini.stl", "filament": 1}],
+          "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+        },
+        {
+          "objects": [
+            {"model": "models/pair_a.stl", "filament": 1},
+            {"model": "models/pair_b.stl", "filament": 2}
+          ],
+          "expect": {"tools": [0, 1], "prime_tower": true, "toolchanges": "every-layer"}
+        }
+      ]
     }
   ]
 }

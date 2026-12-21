@@ -10,7 +10,8 @@ The image holds only the slicer; this script is run from the mounted repository:
 
 For each job it flattens the presets, applies the job's setting overrides, moves the
 models to the requested place on the plate, runs the slicer and copies the G-code
-(and the sliced .gcode.3mf) to the output directory.
+(and the sliced .gcode.3mf) to the output directory. A job with several plates gives
+one .gcode.3mf that holds every plate's G-code.
 """
 import argparse
 import json
@@ -74,6 +75,26 @@ def provide_printer_model(machine_preset):
         shutil.copyfile(src, dst)
 
 
+def write_assemble_list(plates, repo, work, cx, cy):
+    """Describe a project with several plates in the slicer's own format.
+
+    --load-assemble-list is the command line's way to say which object goes on which plate
+    (keys from src/Snapmaker_Orca.hpp at tag v2.4.3, JSON_ASSEMPLE_*). A position is given per
+    object and is relative to that object's plate.
+    """
+    listed = []
+    for plate in plates:
+        objects = [{"path": os.path.join(repo, "tools", "slice", obj["model"]), "count": 1,
+                    "filaments": [obj.get("filament", 1)], "pos_x": [cx], "pos_y": [cy], "pos_z": [0.0]}
+                   for obj in plate["objects"]]
+        listed.append({"plate_name": plate.get("name", ""), "need_arrange": False, "objects": objects})
+    path = os.path.join(work, "assemble_list.json")
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"plates": listed}, f, indent=1)
+        f.write("\n")
+    return path
+
+
 def apply_overrides(path, overrides):
     if not overrides:
         return
@@ -130,8 +151,12 @@ def run_job(job, repo, out_dir, keep_work, clock, verbose):
         cx, cy = job["center"]
         models_dir = os.path.join(work, "models")
         os.makedirs(models_dir)
+        plates = job.get("plates")
+        if plates and (job.get("objects") or job.get("assemble") or not job.get("export_3mf", True)):
+            raise SystemExit("%s: a job with plates has no objects of its own, cannot be assembled, "
+                             "and is exported as a .gcode.3mf" % name)
         models, ids = [], []
-        for obj in job["objects"]:
+        for obj in job.get("objects", []):
             src = os.path.join(repo, "tools", "slice", obj["model"])
             dst = os.path.join(models_dir, os.path.basename(obj["model"]))
             translate_stl(src, dst, cx, cy)
@@ -140,10 +165,15 @@ def run_job(job, repo, out_dir, keep_work, clock, verbose):
 
         slicer_out = os.path.join(work, "out")
         os.makedirs(slicer_out)
-        cmd = [os.path.join(ORCA_ROOT, "AppRun"), "--debug", "2", "--arrange", "0",
+        cmd = [os.path.join(ORCA_ROOT, "AppRun"), "--debug", "2",
                "--load-settings", "%s;%s" % (presets["machine"], presets["process"]),
-               "--load-filaments", ";".join(presets["filaments"]),
-               "--load-filament-ids", ",".join(ids)]
+               "--load-filaments", ";".join(presets["filaments"])]
+        if plates:
+            # --arrange counts as a transform, and the slicer refuses an assemble list together
+            # with any transform ("should not be used with transforms", return -2).
+            cmd += ["--load-assemble-list", write_assemble_list(plates, repo, work, cx, cy)]
+        else:
+            cmd += ["--arrange", "0", "--load-filament-ids", ",".join(ids)]
         if job.get("colours"):
             cmd += ["--filament-colour", ";".join(job["colours"])]
         if job.get("assemble"):
@@ -177,7 +207,12 @@ def run_job(job, repo, out_dir, keep_work, clock, verbose):
         threemf = os.path.join(slicer_out, name + ".gcode.3mf")
         status = {"name": name, "exit_code": proc.returncode, "seconds": round(elapsed, 1),
                   "slicer_result": result, "gcode": False, "gcode_3mf": False}
-        if os.path.exists(gcode):
+        if plates:
+            # Several plates leave the corpus as one package. Loose plate files would be the same
+            # G-code a second time under names that say nothing about the job.
+            status["gcode"] = all(os.path.exists(os.path.join(slicer_out, "plate_%d.gcode" % n))
+                                  for n in range(1, len(plates) + 1))
+        elif os.path.exists(gcode):
             shutil.copyfile(gcode, os.path.join(out_dir, name + ".gcode"))
             status["gcode"] = True
         if os.path.exists(threemf):
