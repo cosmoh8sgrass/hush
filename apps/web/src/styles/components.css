@@ -113,6 +113,11 @@
   color: var(--sample-ink);
 }
 
+.tag--untested {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
 /* ---------- Panels and notices ---------- */
 
 .panel {
@@ -279,6 +284,7 @@
 
 input[type='time'],
 input[type='datetime-local'],
+input[type='text'],
 select {
   min-height: 44px;
   padding: 0 12px;

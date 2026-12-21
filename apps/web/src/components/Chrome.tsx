@@ -1,4 +1,5 @@
 import { useTheme } from '../lib/hooks';
+import { LOCAL_MODE } from '../printer/local';
 import { PATHS } from '../lib/route';
 import { MoonIcon, MoonMark, SunIcon } from './icons';
 
@@ -57,7 +58,12 @@ export function Footer() {
           .
         </p>
         <p>Not affiliated with Snapmaker. Snapmaker and U1 are trademarks of their owner.</p>
-        <p>No analytics, no cookies, no uploads. The only thing this page ever downloads is itself.</p>
+        <p>
+          No analytics, no cookies, no uploads.{' '}
+          {LOCAL_MODE
+            ? 'This copy runs on your computer. It connects only to your computer and to the printer address you give it.'
+            : 'The page connects only to this site.'}
+        </p>
       </div>
     </footer>
   );

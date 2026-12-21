@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { REPO_URL } from '../components/Chrome';
+import { PrintSteps } from '../components/PrintSteps';
 import { PATHS } from '../lib/route';
+
+const EVIDENCE_URL = `${REPO_URL}/blob/main/verify/EVIDENCE.md`;
 
 interface Source {
   source: string;
@@ -179,9 +182,7 @@ export function HowPage() {
             cancelled print needs no clean-up for speed.
           </li>
           <li>
-            <strong>Acceleration.</strong> The slicer's own acceleration lines are lowered, keeping their ratio. After
-            each tool change in a quiet layer the cap is stated again, because the firmware's pre-extrude routine sets
-            acceleration back to 10,000.
+            <strong>Acceleration.</strong> The slicer's own acceleration lines are lowered, keeping their ratio.
           </li>
           <li>
             <strong>Dock speed.</strong> A speed limit is placed just before each tool change and removed straight after
@@ -205,8 +206,9 @@ export function HowPage() {
           </li>
         </ol>
         <p>
-          With <strong>Protect surface finish</strong> on, outer walls keep their sliced speed and acceleration. A speed
-          change part-way up a print can show as a change in sheen.
+          With <strong>Protect surface finish</strong> on, outer walls keep their sliced speed and acceleration, so they
+          stay as loud as sliced. It is on to start with when only your quiet hours are slowed, because a slowed outer
+          wall next to an untouched one can show as a change in sheen. For a whole print it starts off.
         </p>
       </section>
 
@@ -229,29 +231,35 @@ export function HowPage() {
         </p>
       </section>
 
-      <section>
-        <h2>What is checked, and what is not</h2>
-        <h3>Checked against Snapmaker's firmware code</h3>
+      <section aria-labelledby="evidence-title">
+        <h2 id="evidence-title">What has been checked</h2>
         <p>
-          The project builds Snapmaker's <code>u1-klipper</code> at the firmware 2.2.0 commit and runs it without a
-          printer, with the configuration Snapmaker ships. That gives two checks.
+          The project runs Snapmaker's own firmware code on a computer, with no printer attached: <code>u1-klipper</code>{' '}
+          at the firmware 2.2.0 commit, in Docker, with the configuration Snapmaker ships. That is how these were
+          measured.
         </p>
         <ul>
           <li>
-            <strong>Acceptance.</strong> The project's test prints are rewritten by Hush and run through the real firmware
-            code. Any error fails the check.
+            <strong>The firmware accepts the quiet files.</strong> Every Hush output tested was accepted by Snapmaker's
+            firmware code, with no errors.
           </li>
           <li>
-            <strong>Timing.</strong> The firmware's own per-layer times are compared with Hush's prediction for the same
-            file.
+            <strong>The predicted time is the firmware's time.</strong> On the four-colour sample at Silent, a 91-minute
+            print, Hush's predicted print time was within 0.35 seconds of the firmware's own planner.
           </li>
         </ul>
-        <h3>Not checked by that</h3>
+        <p>
+          <a href={EVIDENCE_URL} rel="noreferrer">
+            Read the evidence, with every table and how to run it again
+          </a>
+          .
+        </p>
+        <h3>Not checked yet</h3>
         <ul>
           <li>
-            <strong>Sound.</strong> No decibel figure is claimed, because nothing has been measured yet. Sound is to be
-            measured by owners on real printers with the <a href={`#${PATHS.meter}`}>noise meter</a>, and the results
-            published with the project.
+            <strong>Sound.</strong> No decibel figure is claimed, because nothing has been measured on a real printer yet.
+            Owners can measure their own printer with the <a href={`#${PATHS.meter}`}>noise meter</a>, and results will
+            be published with the project.
           </li>
           <li>
             <strong>The level numbers.</strong> The caps in each level are starting values taken from Snapmaker's wiki
@@ -265,6 +273,23 @@ export function HowPage() {
             allow, but Hush has no way to inspect a finished part.
           </li>
         </ul>
+      </section>
+
+      <section aria-labelledby="print-title">
+        <h2 id="print-title">How to print the quiet file</h2>
+        <PrintSteps
+          timed={false}
+          plainFile={
+            <>
+              A quiet <code>.gcode</code> file is ready as it is. For a <code>.gcode.3mf</code>, the result has a button
+              that saves its plate as plain G-code.
+            </>
+          }
+        />
+        <p>
+          With quiet hours, start the print close to the start time you gave Hush. Hush can also put the file on the
+          printer for you when it runs on your own computer: see <a href={`#${PATHS.printer}`}>On the printer</a>.
+        </p>
       </section>
 
       <section>
@@ -314,9 +339,14 @@ export function HowPage() {
       <section>
         <h2>Privacy</h2>
         <p>
-          Your file is opened, planned and rewritten inside this browser tab. The page is served as plain files with no
-          server code behind it, and it ships with a security policy that tells the browser to block every outgoing
-          connection. There are no analytics and no cookies.
+          Your file is opened, planned and rewritten inside this browser tab. The site is plain files with no server code
+          behind it, so there is nothing there that could receive a file.
+        </p>
+        <p>
+          You can check that the page sends your file nowhere. With every page the site sends a security policy header
+          that lets the page connect only to the site it came from, and the browser blocks any other connection. Your
+          browser's developer tools show it as <code>Content-Security-Policy</code>, with <code>connect-src 'self'</code>
+          . There are no analytics and no cookies.
         </p>
         <p>
           Hush is free software under the GPL-3.0-or-later licence.{' '}

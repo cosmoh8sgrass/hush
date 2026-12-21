@@ -6,10 +6,10 @@ import { workerEngine } from './client';
 import type { Engine, FileInfo, HushRun, LevelTable, RunHooks, RunRequest } from './types';
 
 export type {
-  EncodedPlan,
   Engine,
   EngineOptions,
   FileInfo,
+  HushErrorCode,
   HushRun,
   LevelTable,
   PlateInfo,
@@ -19,8 +19,6 @@ export type {
   RunRequest,
 } from './types';
 export { CancelledError, EngineError, isCancelled } from './types';
-export type { PlanSegment, PlanTimeline } from './plan';
-export { decodePlan, planTotals, segmentAt } from './plan';
 
 /**
  * Sample data is opt-in through the page URL (`?mock=1`) and nothing else. The default
@@ -48,4 +46,9 @@ export async function inspectFile(file: File, signal?: AbortSignal): Promise<Fil
 /** Quiet a file. Resolves with the quiet file and its report; rejects with `CancelledError` when aborted. */
 export async function runHush(file: File, request: RunRequest, hooks?: RunHooks): Promise<HushRun> {
   return (await getEngine()).run(file, request, hooks);
+}
+
+/** One plate of a quiet file as plain G-code, which is the form the printer lists and prints. */
+export async function plateGcode(file: Blob, fileName: string, plate: string, signal?: AbortSignal): Promise<Blob> {
+  return (await getEngine()).plateGcode(file, fileName, plate, signal);
 }

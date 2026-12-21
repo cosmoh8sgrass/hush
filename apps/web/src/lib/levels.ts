@@ -6,31 +6,18 @@ export const QUIET_LEVELS: readonly QuietLevelId[] = ['evening', 'night', 'silen
 
 interface LevelLook {
   name: string;
-  summary: string;
   /** How many of the three bars in the level mark are lit. Fewer bars, quieter. */
   bars: 1 | 2 | 3;
 }
 
 /**
- * Names and one-line descriptions are page copy. The numbers a level caps are never
- * written here: they are read from the engine's `LEVELS` table.
+ * Only the name and the mark are page copy. What a level is for and the numbers it caps
+ * are read from the engine's `LEVELS` table, so the page cannot drift from the engine.
  */
 export const LEVEL_LOOK: Record<QuietLevelId, LevelLook> = {
-  evening: {
-    name: 'Evening',
-    summary: 'A light touch. Slower travel and gentler tool changes while people are still up.',
-    bars: 3,
-  },
-  night: {
-    name: 'Night',
-    summary: 'For while the house sleeps. Uses the Z acceleration Snapmaker recommends against the thump.',
-    bars: 2,
-  },
-  silent: {
-    name: 'Silent',
-    summary: 'The most careful setting, and the slowest. For a printer near where you sleep.',
-    bars: 1,
-  },
+  evening: { name: 'Evening', bars: 3 },
+  night: { name: 'Night', bars: 2 },
+  silent: { name: 'Silent', bars: 1 },
 };
 
 function isQuietLevel(id: string): id is QuietLevelId {

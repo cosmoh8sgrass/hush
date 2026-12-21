@@ -3,9 +3,14 @@
 /assets/*
   Cache-Control: public, max-age=31556952, immutable
 
+# The page promises that a print file never leaves the browser. This policy makes the browser
+# enforce it, and lets anyone check it in the response headers: `connect-src 'self'` allows
+# requests to this site only (the bundled sample prints), and the site is static files with
+# no code that could take a file in. It is a header, not a <meta> tag, so that `hush ui` can
+# serve the same build from localhost with its own policy that lets the page reach a printer.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   X-Frame-Options: DENY
   Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
-  Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

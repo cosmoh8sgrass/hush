@@ -8,6 +8,7 @@ import {
   runHush,
   SAMPLE_MODE,
   type FileInfo,
+  type HushErrorCode,
   type HushRun,
 } from '../engine';
 import { useNow } from '../lib/hooks';
@@ -16,23 +17,24 @@ import { DropZone, FileCard } from './tool/DropZone';
 import { acceptsFileName, buildOptions, defaultForm, formSignature, sampleForm, type FormState, type Submitted } from './tool/form';
 import { Extras, LevelPicker, PlatePicker, WhenPicker, type LevelsState } from './tool/Options';
 import { Result } from './tool/Result';
+import { fetchSample, type SamplePrint } from './tool/samples';
 
 type Picked =
   | { status: 'none' }
   | { status: 'rejected'; message: string }
-  | { status: 'reading'; file: File }
-  | { status: 'ready'; file: File; info: FileInfo }
-  | { status: 'failed'; file: File; message: string };
+  | { status: 'reading'; file: File; samplePrint: boolean }
+  | { status: 'ready'; file: File; samplePrint: boolean; info: FileInfo }
+  | { status: 'failed'; file: File; samplePrint: boolean; message: string };
 
 type Job =
   | { status: 'idle' }
   | { status: 'running'; fraction: number; stage: string }
   | { status: 'done'; run: HushRun; submitted: Submitted; sourceName: string }
-  | { status: 'failed'; message: string; code: string | null }
+  | { status: 'failed'; message: string; code: HushErrorCode | null }
   | { status: 'cancelled' };
 
 /** The engine's code for a file that was not sliced for a U1. It refuses those unless told to go on. */
-const NOT_U1 = 'not-u1';
+const NOT_U1: HushErrorCode = 'not-u1';
 
 function messageOf(error: unknown): string {
   return error instanceof Error && error.message !== '' ? error.message : String(error);
@@ -49,7 +51,10 @@ export function ToolPage({ active }: { active: boolean }) {
   const [dragging, setDragging] = useState(false);
   // Set once the owner has chosen to process a file that was sliced for another printer. Per file.
   const [force, setForce] = useState(false);
+  const [loadingSample, setLoadingSample] = useState<string | null>(null);
 
+  // A sample print is run as soon as it is open, so a visitor sees a result after one click.
+  const runWhenReady = useRef(false);
   const inspectAbort = useRef<AbortController | null>(null);
   const runAbort = useRef<AbortController | null>(null);
   const resultHeading = useRef<HTMLHeadingElement | null>(null);
@@ -79,13 +84,14 @@ export function ToolPage({ active }: { active: boolean }) {
     [],
   );
 
-  const selectFile = useCallback((file: File) => {
+  const selectFile = useCallback((file: File, samplePrint: boolean = false) => {
     inspectAbort.current?.abort();
     runAbort.current?.abort();
     setJob({ status: 'idle' });
     setErrors([]);
     setPlates('all');
     setForce(false);
+    runWhenReady.current = samplePrint;
 
     if (!acceptsFileName(file.name)) {
       setPicked({
@@ -97,20 +103,47 @@ export function ToolPage({ active }: { active: boolean }) {
 
     const controller = new AbortController();
     inspectAbort.current = controller;
-    setPicked({ status: 'reading', file });
+    setPicked({ status: 'reading', file, samplePrint });
     inspectFile(file, controller.signal).then(
       (info) => {
         if (controller.signal.aborted) return;
-        setPicked({ status: 'ready', file, info });
+        setPicked({ status: 'ready', file, samplePrint, info });
         const only = info.plates.length === 1 ? info.plates[0] : undefined;
         setPlates(only ? only.name : 'all');
       },
       (error: unknown) => {
         if (controller.signal.aborted || isCancelled(error)) return;
-        setPicked({ status: 'failed', file, message: messageOf(error) });
+        setPicked({ status: 'failed', file, samplePrint, message: messageOf(error) });
       },
     );
   }, []);
+
+  const loadSample = useCallback(
+    (sample: SamplePrint) => {
+      // With sample data nothing is read, so there is nothing to fetch either.
+      if (SAMPLE_MODE) {
+        selectFile(new File(['; Hush sample data\n'], sample.fileName), true);
+        return;
+      }
+      inspectAbort.current?.abort();
+      const controller = new AbortController();
+      inspectAbort.current = controller;
+      setLoadingSample(sample.fileName);
+      setPicked({ status: 'none' });
+      fetchSample(sample, controller.signal)
+        .then(
+          (file) => {
+            if (!controller.signal.aborted) selectFile(file, true);
+          },
+          (error: unknown) => {
+            if (controller.signal.aborted || isCancelled(error)) return;
+            setPicked({ status: 'rejected', message: messageOf(error) });
+          },
+        )
+        .finally(() => setLoadingSample((current) => (current === sample.fileName ? null : current)));
+    },
+    [selectFile],
+  );
 
   // A file dropped anywhere on the page is taken, and a miss never makes the browser
   // navigate to the file and throw the page away.
@@ -143,6 +176,7 @@ export function ToolPage({ active }: { active: boolean }) {
   }, [active, selectFile]);
 
   const clearFile = (): void => {
+    runWhenReady.current = false;
     inspectAbort.current?.abort();
     runAbort.current?.abort();
     setPicked({ status: 'none' });
@@ -153,7 +187,7 @@ export function ToolPage({ active }: { active: boolean }) {
 
   const start = (forced: boolean = force): void => {
     if (picked.status !== 'ready') return;
-    const built = buildOptions(form, levels.table, Date.now());
+    const built = buildOptions(form, Date.now());
     if (!built.ok) {
       setErrors(built.errors);
       requestAnimationFrame(() => errorBox.current?.focus());
@@ -186,7 +220,6 @@ export function ToolPage({ active }: { active: boolean }) {
         if (controller.signal.aborted) return;
         cancelAnimationFrame(frame);
         setJob({ status: 'done', run, submitted: built.submitted, sourceName: file.name });
-        requestAnimationFrame(() => resultHeading.current?.focus());
       },
       (error: unknown) => {
         cancelAnimationFrame(frame);
@@ -199,6 +232,18 @@ export function ToolPage({ active }: { active: boolean }) {
       },
     );
   };
+
+  // After the commit, not in a frame callback: a result set from the engine's promise can
+  // reach the screen after the next frame, and the heading does not exist until it does.
+  useEffect(() => {
+    if (job.status === 'done') resultHeading.current?.focus();
+  }, [job]);
+
+  useEffect(() => {
+    if (picked.status !== 'ready' || !runWhenReady.current) return;
+    runWhenReady.current = false;
+    start();
+  }, [picked]);
 
   const processAnyway = (): void => {
     setForce(true);
@@ -228,7 +273,7 @@ export function ToolPage({ active }: { active: boolean }) {
         </h2>
         {picked.status === 'none' || picked.status === 'rejected' ? (
           <>
-            <DropZone onFile={selectFile} sample={SAMPLE_MODE} dragging={dragging} />
+            <DropZone onFile={selectFile} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
             {picked.status === 'rejected' ? <Notice tone="error">{picked.message}</Notice> : null}
           </>
         ) : (
@@ -238,6 +283,7 @@ export function ToolPage({ active }: { active: boolean }) {
               info={picked.status === 'ready' ? picked.info : null}
               status={picked.status}
               sample={SAMPLE_MODE}
+              samplePrint={picked.samplePrint}
               onReplace={clearFile}
               onCancel={clearFile}
             />
@@ -350,7 +396,13 @@ export function ToolPage({ active }: { active: boolean }) {
               ) : undefined
             }
           >
-            The engine reported: {job.message}
+            <p>The engine reported: {job.message}</p>
+            {job.code === NOT_U1 && ready ? (
+              <p>
+                Hush writes commands that only U1 firmware has. If you know this file is for a U1, you can process it
+                anyway.
+              </p>
+            ) : null}
           </Notice>
         ) : null}
 

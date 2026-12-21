@@ -73,6 +73,8 @@ function ask<T>(
   });
 }
 
+const GCODE_TYPE = 'text/x.gcode';
+
 let levels: Promise<LevelTable> | null = null;
 
 export const workerEngine: Engine = {
@@ -102,21 +104,27 @@ export const workerEngine: Engine = {
           return undefined;
         }
         if (m.type !== 'done') return undefined;
-        const first = m.plates[0];
-        if (!first) throw new Error('The engine returned no result.');
-        const isContainer = m.fileName.toLowerCase().endsWith('.3mf');
+        if (m.plates.length === 0) throw new Error('The engine returned no result.');
         return {
           output: new Blob([new Uint8Array(m.buffer, m.byteOffset, m.byteLength)], {
-            type: isContainer ? 'model/3mf' : 'text/x.gcode',
+            type: m.kind === 'gcode3mf' ? 'model/3mf' : GCODE_TYPE,
           }),
           fileName: m.fileName,
-          report: first.report,
-          plan: first.plan,
+          kind: m.kind,
           plates: m.plates,
           sample: false,
         };
       },
       hooks.signal,
+    );
+  },
+
+  plateGcode(file: Blob, fileName: string, plate: string, signal?: AbortSignal): Promise<Blob> {
+    return ask<Blob>(
+      { type: 'plate', file, fileName, plate },
+      (m) =>
+        m.type === 'plate' ? new Blob([new Uint8Array(m.buffer, m.byteOffset, m.byteLength)], { type: GCODE_TYPE }) : undefined,
+      signal,
     );
   },
 };

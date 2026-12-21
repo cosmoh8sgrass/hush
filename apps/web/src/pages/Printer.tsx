@@ -1,9 +1,16 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { REPO_URL } from '../components/Chrome';
 import { Notice } from '../components/Notice';
 import { CopyIcon } from '../components/icons';
 import { useCopy } from '../lib/hooks';
 import { PATHS } from '../lib/route';
+import { LOCAL_MODE } from '../printer/local';
+import { MacroControls } from '../printer/MacroControls';
+import { UntestedTag } from '../printer/PrinterAddress';
+import { usePrinter } from '../printer/usePrinter';
+
+const MACRO_NOTES_URL = `${REPO_URL}/blob/main/firmware/README.md`;
+const CLI_URL = `${REPO_URL}/tree/main/packages/cli`;
 
 const CONSOLE_LINES = ['SET_VELOCITY_LIMIT VELOCITY=200', 'SET_MAX_Z_ACCEL A=200', 'SET_MAX_Z_VELOCITY V=15'];
 const RESTORE_LINES = ['SET_VELOCITY_LIMIT VELOCITY=500', 'SET_MAX_Z_ACCEL A=500', 'SET_MAX_Z_VELOCITY V=30'];
@@ -45,6 +52,59 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
     ),
   },
 ];
+
+/** The hosted page may not connect to a printer, so it says how to get the copy that can. */
+function HostedLocalModeNote() {
+  return (
+    <>
+      <p>
+        When Hush runs on your own computer, this page can type the macro commands for you: buttons for Evening, Night,
+        Silent, quiet mode off, and status. The result page can also put a quiet file on the printer for you.
+      </p>
+      <p>
+        This copy of the page cannot do that, on purpose. It may only connect to the site it came from, which is how it
+        keeps your print files in your browser. The printer would refuse it as well: it only answers web pages from a
+        short list of addresses, and this site is not on that list.
+      </p>
+      <p>
+        To get the controls, run <code>hush ui</code> from the Hush command-line tool on a computer on the same network as
+        the printer. It opens this same page at <code>http://localhost:4874</code>, with the printer controls switched on.{' '}
+        <a href={CLI_URL} rel="noreferrer">
+          The command-line tool is in the repo
+        </a>
+        .
+      </p>
+      <p className="muted">
+        The controls have not been tried on a printer yet. They use the printer's own web interface, the same one Fluidd
+        uses, and they never start a print.
+      </p>
+    </>
+  );
+}
+
+/** Local mode: the printer's address, a connection test, and the macro buttons. */
+function LocalControls() {
+  const printer = usePrinter();
+  const { address, connection, check } = printer;
+  // A stored address is tested once on arrival, so the buttons are ready without a click.
+  useEffect(() => {
+    if (address.trim() !== '' && connection.status === 'idle') void check();
+    // Only on arrival: later address edits wait for the owner to press the button.
+  }, []);
+  return (
+    <>
+      <p>
+        This page runs on your own computer, so it can talk to the printer. The buttons type the macro pack's commands for
+        you and show the printer's answer. They need the macro pack on the printer.
+      </p>
+      <MacroControls />
+      <p className="muted small">
+        These controls have not been tried on a printer yet. They use the printer's own web interface, the same one
+        Fluidd uses, and they never start a print.
+      </p>
+    </>
+  );
+}
 
 function CodeBlock({ lines, label }: { lines: string[]; label: string }) {
   const [state, copy] = useCopy();
@@ -154,11 +214,18 @@ export function PrinterPage() {
         </ul>
         <p>
           Installing it means adding the file to the printer's configuration.{' '}
-          <a href={REPO_URL} rel="noreferrer">
-            The files and their notes are in the firmware folder of the repo
+          <a href={MACRO_NOTES_URL} rel="noreferrer">
+            Read the macro pack notes: install steps, what was checked, and a ten-minute test for owners
           </a>
           .
         </p>
+      </section>
+
+      <section aria-labelledby="local-title">
+        <h2 id="local-title">
+          Send commands from this page <UntestedTag />
+        </h2>
+        {LOCAL_MODE ? <LocalControls /> : <HostedLocalModeNote />}
       </section>
 
       <section>

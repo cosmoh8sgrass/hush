@@ -1,5 +1,5 @@
 import type { QuietWindow } from '@u1-hush/core';
-import type { EngineOptions, LevelTable, QuietLevelId } from '../../engine';
+import type { EngineOptions, QuietLevelId } from '../../engine';
 import { fromDateTimeInputValue, parseClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 
 export interface FormState {
@@ -11,15 +11,13 @@ export interface FormState {
   startValue: string;
   finishByOn: boolean;
   finishByValue: string;
-  protectSurface: boolean;
+  /** Null until the owner touches the switch; the timing then decides (see `protectsSurface`). */
+  protectSurface: boolean | null;
   limitAuxFan: boolean;
   abTest: boolean;
-  abBlockSeconds: number;
 }
 
 export const DEFAULT_WINDOW: QuietWindow = { start: '22:00', end: '07:00' };
-/** The first choice is the engine's own default block length. */
-export const AB_BLOCK_CHOICES = [90, 180, 300, 600] as const;
 
 export function defaultForm(): FormState {
   return {
@@ -30,10 +28,9 @@ export function defaultForm(): FormState {
     startValue: '',
     finishByOn: false,
     finishByValue: '',
-    protectSurface: true,
+    protectSurface: null,
     limitAuxFan: true,
     abTest: false,
-    abBlockSeconds: AB_BLOCK_CHOICES[0],
   };
 }
 
@@ -47,16 +44,31 @@ export function sampleForm(now: number): FormState {
   return { ...defaultForm(), when: 'hours', startMode: 'at', startValue: toDateTimeInputValue(start.getTime()) };
 }
 
+/** How the print is timed, which is what decides the default for "Protect surface finish". */
+export type Timing = 'whole' | 'hours' | 'ab';
+
+export function timingOf(form: FormState): Timing {
+  return form.abTest ? 'ab' : form.when;
+}
+
+/**
+ * Whether outer walls are left as sliced. The engine's own default is used until the owner
+ * chooses: on only when some layers stay as sliced, because only then can a slowed wall
+ * sit next to an untouched one and show as a change in sheen.
+ */
+export function protectsSurface(form: FormState): boolean {
+  return form.protectSurface ?? timingOf(form) === 'hours';
+}
+
 /**
  * What the result view needs to remember about the options a run was made with. The
- * start time and clock offset are not here: the report states the ones the engine used.
+ * start time, the clock offset and the switches are not here: the report states the ones
+ * the engine used.
  */
 export interface Submitted {
   /** Null when the whole print is quiet, and in A/B test mode. */
   quietHours: QuietWindow[] | null;
   marginMinutes: number;
-  protectSurface: boolean;
-  abBlockSeconds: number | null;
   /** Compared with the live form to tell when a result is out of date. */
   signature: string;
 }
@@ -71,11 +83,8 @@ export function formSignature(form: FormState): string {
   return JSON.stringify(form);
 }
 
-/**
- * Turn the form into engine options. `levels` may be null when the engine could not
- * provide its table; the aux-fan switch then has nothing to edit and the level id is sent as is.
- */
-export function buildOptions(form: FormState, levels: LevelTable | null, now: number): BuildResult {
+/** Turn the form into engine options, or say what is missing. */
+export function buildOptions(form: FormState, now: number): BuildResult {
   const errors: string[] = [];
 
   let startAt = now;
@@ -112,22 +121,18 @@ export function buildOptions(form: FormState, levels: LevelTable | null, now: nu
 
   if (errors.length > 0) return { ok: false, errors };
 
-  const base = levels?.[form.level];
-  // The contract has no switch for the auxiliary fan. Leaving it alone is expressed as
-  // the same policy with that one cap removed.
-  const level: EngineOptions['level'] =
-    !form.limitAuxFan && base && base.auxFanMax !== null ? { ...base, auxFanMax: null } : form.level;
-
   const options: EngineOptions = {
-    level,
+    level: form.level,
     startAt,
     utcOffsetMinutes: runtimeUtcOffset(startAt),
     marginMinutes: MARGIN_MINUTES,
-    protectSurface: form.protectSurface,
+    // Always sent, so the file is made with exactly what the switch showed.
+    protectSurface: protectsSurface(form),
+    limitAuxFan: form.limitAuxFan,
   };
   if (quietHours !== null) options.quietHours = quietHours;
   if (finishBy !== undefined) options.finishBy = finishBy;
-  if (form.abTest) options.abTest = { blockSeconds: form.abBlockSeconds };
+  if (form.abTest) options.abTest = true;
 
   return {
     ok: true,
@@ -135,8 +140,6 @@ export function buildOptions(form: FormState, levels: LevelTable | null, now: nu
     submitted: {
       quietHours,
       marginMinutes: MARGIN_MINUTES,
-      protectSurface: form.protectSurface,
-      abBlockSeconds: form.abTest ? form.abBlockSeconds : null,
       signature: formSignature(form),
     },
   };

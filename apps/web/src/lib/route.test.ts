@@ -1,3 +1,4 @@
+import { decodePlan, encodePlan, type PlanTimeline } from '@u1-hush/acoustics';
 import { describe, expect, it } from 'vitest';
 import { buildHash, meterLink, parseHash, planFromRoute } from './route';
 
@@ -60,5 +61,19 @@ describe('buildHash and meterLink', () => {
 
   it('keeps the sample marker for sample data', () => {
     expect(meterLink('https://example.test/', 'N8c', true)).toBe('https://example.test/?mock=1#/meter?plan=N8c');
+  });
+
+  it('carries the plan the tool writes to the meter page unchanged', () => {
+    const plan: PlanTimeline = {
+      totalSeconds: 1500,
+      segments: [
+        { quiet: false, level: 'normal', start: 0, end: 720 },
+        { quiet: true, level: 'night', start: 720, end: 1020 },
+        { quiet: false, level: 'normal', start: 1020, end: 1500 },
+      ],
+    };
+    const link = meterLink('https://example.test/app/#/quiet', encodePlan(plan), false);
+    const carried = planFromRoute(parseHash(link.slice(link.indexOf('#'))));
+    expect(decodePlan(carried ?? '')).toEqual(plan);
   });
 });

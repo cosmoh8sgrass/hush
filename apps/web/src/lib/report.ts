@@ -16,27 +16,94 @@ export interface Comparison {
   after: MotionStats;
   /**
    * What the numbers cover: the quiet layers of a partly quiet print, every layer of a
-   * fully quiet one (the start and end blocks are never rewritten, so they are left out),
-   * or the whole print when the report has no quiet layers.
+   * fully quiet one, or the whole print when the report has no quiet layers.
    */
   scope: 'quiet' | 'layers' | 'whole';
 }
 
-/** The scope of a comparison as the start of a sentence, a chart note and a report heading. */
-export const SCOPE_TEXT: Record<Comparison['scope'], { sentence: string; note: string; heading: string }> = {
-  quiet: { sentence: 'In the quiet stretches', note: 'Quiet stretches only.', heading: 'In the quiet stretches' },
-  layers: { sentence: 'Across all layers', note: 'All layers.', heading: 'All layers' },
-  whole: { sentence: 'Across the whole print', note: 'Whole print.', heading: 'Whole print' },
+/** The scope of a comparison as a chart note. */
+export const SCOPE_NOTE: Record<Comparison['scope'], string> = {
+  quiet: 'Quiet stretches only.',
+  layers: 'All layers.',
+  whole: 'Whole print.',
 };
 
 /**
- * The pair of stat blocks to compare. With quiet hours most of a print can be untouched,
- * and whole-print peaks would then show no change at all; the quiet stretches on their
- * own are the like-for-like view, so they are used whenever the report has them.
+ * Every move of the quiet stretches, before and after, for the charts of time spent at
+ * each speed and acceleration. With quiet hours most of a print can be untouched, so the
+ * quiet stretches on their own are the like-for-like view.
  */
 export function comparisonOf(report: HushReport): Comparison {
   if (report.quietStretch) return { ...report.quietStretch, scope: everyLayerQuiet(report) ? 'layers' : 'quiet' };
   return { before: report.before.stats, after: report.after.stats, scope: 'whole' };
+}
+
+export interface PeakChange {
+  from: number;
+  to: number;
+  /**
+   * The highest value among the moves Hush could not change, when that is above `to`.
+   * Shown next to the change so the lower number is never read as the whole print's peak.
+   */
+  stillReached: number | null;
+}
+
+export interface ControlledPeaks {
+  /** Start of a sentence that says which moves the peaks are taken over. */
+  scope: string;
+  speed: PeakChange;
+  accel: PeakChange;
+  zAccel: PeakChange;
+  zReversals: number;
+}
+
+/**
+ * Peaks before and after, over the moves Hush controls. A whole-print peak would be set
+ * by the few moves a file cannot reach (the firmware's own tool-change moves, protected
+ * outer walls) and would read as if nothing had changed. Null when no layer is quiet.
+ */
+export function controlledPeaks(report: HushReport): ControlledPeaks | null {
+  const controlled = report.quietControlled;
+  if (!controlled) return null;
+  const { before, after } = controlled;
+  const above = (to: number, peaks: number[]): number | null => {
+    const highest = Math.max(0, ...peaks);
+    return Math.round(highest) > Math.round(to) ? highest : null;
+  };
+  return {
+    scope: everyLayerQuiet(report) ? 'Highest on the moves Hush controls' : 'Highest on the moves Hush controls, in the quiet stretches',
+    speed: {
+      from: before.peakVelocity,
+      to: after.peakVelocity,
+      stillReached: above(after.peakVelocity, report.aboveCaps.map((entry) => entry.peakVelocity)),
+    },
+    accel: {
+      from: before.peakAccel,
+      to: after.peakAccel,
+      stillReached: above(after.peakAccel, report.aboveCaps.map((entry) => entry.peakAccel)),
+    },
+    zAccel: { from: before.zPeakAccel, to: after.zPeakAccel, stillReached: null },
+    zReversals: after.zReversals,
+  };
+}
+
+export interface AboveCapLine {
+  key: string;
+  /** The engine's own sentence for why these moves are out of reach. */
+  note: string;
+  /** How much of the quiet stretches that is, and how hard those moves run. */
+  detail: string;
+}
+
+/** The moves that still run above the level's caps in the quiet stretches, most time first. */
+export function aboveCapLines(report: HushReport): AboveCapLine[] {
+  return [...report.aboveCaps]
+    .sort((a, b) => b.seconds - a.seconds)
+    .map((entry, i) => ({
+      key: `${entry.reason}-${i}`,
+      note: entry.note,
+      detail: `${plural(entry.moves, 'move', 'moves')}, ${formatDuration(entry.seconds)} in total, up to ${formatNumber(entry.peakVelocity)} mm/s and ${formatNumber(entry.peakAccel)} mm/s²`,
+    }));
 }
 
 export interface Headline {
@@ -44,16 +111,8 @@ export interface Headline {
   follow: string;
 }
 
-/** Block lengths are short and exact, so seconds are kept: "90 seconds", "5 minutes". */
-export function formatBlockLength(seconds: number): string {
-  return seconds % 60 === 0 ? formatDurationWords(seconds) : `${seconds} seconds`;
-}
-
-/**
- * The result in two sentences. `abBlockSeconds` is the block length the owner asked for
- * in A/B test mode; the report itself only lists the blocks that came out of it.
- */
-export function headline(report: HushReport, abBlockSeconds: number | null): Headline {
+/** The result in two sentences. */
+export function headline(report: HushReport): Headline {
   const level = quietLevelLabel(report);
   const finish = formatClockWithDay(report.after.finishAt, report.startAt, report.utcOffsetMinutes);
   const added = report.timeAddedSeconds;
@@ -67,8 +126,7 @@ export function headline(report: HushReport, abBlockSeconds: number | null): Hea
 
   let lead: string;
   if (report.abBlocks !== null) {
-    const length = abBlockSeconds === null ? '' : ` of at least ${formatBlockLength(abBlockSeconds)}`;
-    lead = `This print will alternate between normal and ${level} mode in ${report.abBlocks.length} blocks${length}, so the two can be measured on one print.`;
+    lead = `This print will alternate between normal and ${level} mode in ${report.abBlocks.length} blocks, so the two can be measured on one print.`;
   } else if (everyLayerQuiet(report)) {
     lead = `All of this print will run in ${level} mode.`;
   } else {
@@ -111,7 +169,6 @@ export interface ReportTextInput {
   outputName: string;
   plateName: string | null;
   firmware: string;
-  abBlockSeconds: number | null;
   sample: boolean;
 }
 
@@ -121,10 +178,13 @@ export function reportText(input: ReportTextInput): string {
   const offset = report.utcOffsetMinutes;
   const startAt = report.startAt;
   const level = quietLevelLabel(report);
-  const { lead, follow } = headline(report, input.abBlockSeconds);
+  const { lead, follow } = headline(report);
   const clock = (ms: number): string => formatClockWithDay(ms, startAt, offset);
-  const compare = comparisonOf(report);
-  const arrow = (a: number, b: number, unit: string): string => `${formatNumber(a)} -> ${formatNumber(b)} ${unit}`;
+  const peaks = controlledPeaks(report);
+  const arrow = (change: PeakChange, unit: string): string =>
+    `${formatNumber(change.from)} -> ${formatNumber(change.to)} ${unit}${
+      change.stillReached === null ? '' : ` (moves Hush could not change reach ${formatNumber(change.stillReached)})`
+    }`;
   const sign = report.timeAddedSeconds < 0 ? '-' : '+';
 
   const out: string[] = [];
@@ -141,11 +201,19 @@ export function reportText(input: ReportTextInput): string {
   out.push(`Time added: ${sign}${formatDuration(report.timeAddedSeconds)} (${sign}${formatPercent(report.timeAddedPercent)})`);
   out.push(`Time in ${level} mode: ${formatDuration(report.quietSeconds)}`);
 
-  out.push('', `${SCOPE_TEXT[compare.scope].heading} (as sliced -> with Hush)`);
-  out.push(`Top speed: ${arrow(compare.before.peakVelocity, compare.after.peakVelocity, 'mm/s')}`);
-  out.push(`Peak XY acceleration: ${arrow(compare.before.peakAccel, compare.after.peakAccel, 'mm/s^2')}`);
-  out.push(`Z acceleration: ${arrow(compare.before.zPeakAccel, compare.after.zPeakAccel, 'mm/s^2')}`);
+  if (peaks) {
+    out.push('', `${peaks.scope} (as sliced -> with Hush)`);
+    out.push(`Top speed: ${arrow(peaks.speed, 'mm/s')}`);
+    out.push(`XY acceleration: ${arrow(peaks.accel, 'mm/s^2')}`);
+    out.push(`Z acceleration: ${arrow(peaks.zAccel, 'mm/s^2')}`);
+  }
   out.push(`Tool changes slowed: ${formatNumber(report.edits.toolChangesWrapped)} of ${formatNumber(report.before.stats.toolChanges)}`);
+
+  const above = aboveCapLines(report);
+  if (above.length > 0) {
+    out.push('', 'What Hush could not change');
+    for (const line of above) out.push(`- ${line.note} (${line.detail.replace('mm/s²', 'mm/s^2')})`);
+  }
 
   if (report.finishBy) {
     out.push('', `Finish by ${clock(report.finishBy.requested)}: ${report.finishBy.met ? 'met' : 'not met'}`);

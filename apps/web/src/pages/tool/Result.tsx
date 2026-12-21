@@ -2,22 +2,37 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { BandChart, type CapLine } from '../../charts/BandChart';
 import { TimelineChart } from '../../charts/TimelineChart';
 import { Notice } from '../../components/Notice';
+import { PrintSteps } from '../../components/PrintSteps';
 import { QrCode } from '../../components/QrCode';
 import { CheckIcon, CopyIcon, DownloadIcon, WarningIcon } from '../../components/icons';
-import type { HushRun, PlateOutcome } from '../../engine';
+import { plateGcode, type HushRun, type PlateOutcome } from '../../engine';
 import {
   formatBytes,
   formatClock,
   formatClockWithDay,
   formatDay,
   formatDuration,
+  formatElapsed,
   formatNumber,
   formatPercent,
+  plateFileName,
 } from '../../lib/format';
 import { useCopy } from '../../lib/hooks';
-import { levelKey } from '../../lib/levels';
-import { comparisonOf, editLines, headline, quietLevelLabel, reportText, SCOPE_TEXT } from '../../lib/report';
+import { levelKey, levelName } from '../../lib/levels';
+import {
+  aboveCapLines,
+  comparisonOf,
+  controlledPeaks,
+  editLines,
+  headline,
+  quietLevelLabel,
+  reportText,
+  SCOPE_NOTE,
+  type PeakChange,
+} from '../../lib/report';
 import { meterLink } from '../../lib/route';
+import { LOCAL_MODE } from '../../printer/local';
+import { SendToPrinter } from '../../printer/SendToPrinter';
 import type { Submitted } from './form';
 
 interface ResultProps {
@@ -30,6 +45,7 @@ interface ResultProps {
 
 export function Result({ run, submitted, sourceName, stale }: ResultProps) {
   const [plateIndex, setPlateIndex] = useState(0);
+  const [printOpen, setPrintOpen] = useState(false);
   const outcome = run.plates[Math.min(plateIndex, run.plates.length - 1)];
   const downloadUrl = useObjectUrl(run.output);
   const [copyState, copy] = useCopy();
@@ -40,7 +56,7 @@ export function Result({ run, submitted, sourceName, stale }: ResultProps) {
   const startAt = report.startAt;
   const level = quietLevelLabel(report);
   const swatch = levelKey(report.policy.id);
-  const { lead, follow } = headline(report, submitted.abBlockSeconds);
+  const { lead, follow } = headline(report);
   const changed = report.quietSeconds > 0;
 
   const text = reportText({
@@ -49,7 +65,6 @@ export function Result({ run, submitted, sourceName, stale }: ResultProps) {
     outputName: run.fileName,
     plateName: run.plates.length > 1 ? outcome.name : null,
     firmware: outcome.firmware,
-    abBlockSeconds: submitted.abBlockSeconds,
     sample: run.sample,
   });
 
@@ -96,7 +111,12 @@ export function Result({ run, submitted, sourceName, stale }: ResultProps) {
             <DownloadIcon size={18} /> Download the quiet file
           </button>
         ) : (
-          <a className="button button--primary" href={downloadUrl ?? undefined} download={run.fileName}>
+          <a
+            className="button button--primary"
+            href={downloadUrl ?? undefined}
+            download={run.fileName}
+            onClick={() => setPrintOpen(true)}
+          >
             <DownloadIcon size={18} /> Download the quiet file
           </a>
         )}
@@ -119,7 +139,28 @@ export function Result({ run, submitted, sourceName, stale }: ResultProps) {
         </p>
       </div>
 
-      <Tiles outcome={outcome} submitted={submitted} sample={run.sample} />
+      {run.sample ? null : (
+        <details className="disclosure" open={printOpen} onToggle={(event) => setPrintOpen(event.currentTarget.open)}>
+          <summary>How to print the quiet file</summary>
+          <div className="print-panel">
+            <PrintSteps
+              timed={submitted.quietHours !== null}
+              plainFile={
+                run.kind === 'gcode3mf' ? (
+                  <PlainGcode run={run} outcome={outcome} />
+                ) : (
+                  'Your quiet file is plain G-code already.'
+                )
+              }
+            />
+            {LOCAL_MODE ? <SendToPrinter run={run} outcome={outcome} /> : null}
+          </div>
+        </details>
+      )}
+
+      <Tiles outcome={outcome} sample={run.sample} />
+
+      {changed ? <NotChanged outcome={outcome} /> : null}
 
       {report.finishBy ? (
         <Notice
@@ -150,9 +191,7 @@ export function Result({ run, submitted, sourceName, stale }: ResultProps) {
         </section>
       </div>
 
-      {report.abBlocks !== null && changed ? (
-        <MeterHandOff encodedPlan={outcome.plan.encoded} sample={run.sample} />
-      ) : null}
+      {report.abBlocks !== null && changed ? <MeterHandOff outcome={outcome} sample={run.sample} /> : null}
 
       {outcome.slicerEstimateSec !== null && !run.sample ? (
         <p className="muted small">
@@ -173,6 +212,42 @@ function useObjectUrl(blob: Blob): string | null {
     return () => URL.revokeObjectURL(created);
   }, [blob]);
   return url;
+}
+
+function saveAs(blob: Blob, fileName: string): void {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  // The browser has taken the download by the next task; the URL would otherwise pin the file in memory.
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/** The shown plate of a quiet `.gcode.3mf` as a plain `.gcode` download, which is what the upload route needs. */
+function PlainGcode({ run, outcome }: { run: HushRun; outcome: PlateOutcome }) {
+  const [state, setState] = useState<'idle' | 'working' | { failed: string }>('idle');
+  const name = plateFileName(run.fileName, outcome.name, run.plates.length);
+  const save = (): void => {
+    setState('working');
+    plateGcode(run.output, run.fileName, outcome.name).then(
+      (blob) => {
+        saveAs(blob, name);
+        setState('idle');
+      },
+      (error: unknown) => setState({ failed: error instanceof Error ? error.message : String(error) }),
+    );
+  };
+  return (
+    <span className="plain-gcode">
+      <button type="button" className="button button--small" disabled={state === 'working'} onClick={save}>
+        <DownloadIcon size={16} /> Save {run.plates.length > 1 ? outcome.name : 'the plate'} as plain G-code
+      </button>
+      <span className="muted small" role="status">
+        {state === 'working' ? 'Unpacking.' : typeof state === 'object' ? `That did not work: ${state.failed}` : <span className="mono">{name}</span>}
+      </span>
+    </span>
+  );
 }
 
 function Tag({ children }: { children: ReactNode }) {
@@ -203,8 +278,12 @@ function Tile({ label, tag, value, unit, sub }: TileProps) {
   );
 }
 
+function sameNumber(a: number, b: number): boolean {
+  return Math.round(a) === Math.round(b);
+}
+
 function Change({ from, to }: { from: number; to: number }) {
-  if (Math.round(from) === Math.round(to)) return <>{formatNumber(to)}</>;
+  if (sameNumber(from, to)) return <>{formatNumber(to)}</>;
   return (
     <>
       <span className="sr-only">
@@ -219,21 +298,29 @@ function Change({ from, to }: { from: number; to: number }) {
   );
 }
 
-function Tiles({ outcome, submitted, sample }: { outcome: PlateOutcome; submitted: Submitted; sample: boolean }) {
+/** The sentence under a before → after tile: what the numbers cover, and what they leave out. */
+function peakNote(scope: string, change: PeakChange, unit: string): string {
+  const parts = [`${scope}.`];
+  if (sameNumber(change.from, change.to)) parts.push('This level does not lower it.');
+  if (change.stillReached !== null) {
+    parts.push(`Moves Hush could not change reach ${formatNumber(change.stillReached)} ${unit}: see the list below.`);
+  }
+  return parts.join(' ');
+}
+
+function Tiles({ outcome, sample }: { outcome: PlateOutcome; sample: boolean }) {
   const { report } = outcome;
   const from = (tag: TileProps['tag']): TileProps['tag'] => (sample ? 'Sample' : tag);
   const offset = report.utcOffsetMinutes;
   const startAt = report.startAt;
-  const compare = comparisonOf(report);
-  const scope = SCOPE_TEXT[compare.scope].sentence;
+  const peaks = controlledPeaks(report);
   const added = report.timeAddedSeconds;
   const sameDay = formatDay(report.after.finishAt, offset) === formatDay(startAt, offset);
   const policy = report.policy;
-  const wallsKept =
-    submitted.protectSurface && policy.accel !== null && compare.after.peakAccel > policy.accel
-      ? ' Outer walls keep their sliced value.'
-      : '';
   const toolChanges = report.before.stats.toolChanges;
+  // With no quiet layer the file is unchanged, and the print's own peaks are the honest thing to show.
+  const untouched = report.before.stats;
+  const unchangedNote = 'Whole print. No layer is quiet, so nothing was changed.';
 
   return (
     <div className="tiles">
@@ -256,23 +343,27 @@ function Tiles({ outcome, submitted, sample }: { outcome: PlateOutcome; submitte
       <Tile
         label="Top speed"
         tag={from('Simulated')}
-        value={<Change from={compare.before.peakVelocity} to={compare.after.peakVelocity} />}
+        value={peaks ? <Change from={peaks.speed.from} to={peaks.speed.to} /> : formatNumber(untouched.peakVelocity)}
         unit="mm/s"
-        sub={`${scope}.`}
+        sub={peaks ? peakNote(peaks.scope, peaks.speed, 'mm/s') : unchangedNote}
       />
       <Tile
-        label="Peak acceleration"
+        label="Acceleration"
         tag={from('Simulated')}
-        value={<Change from={compare.before.peakAccel} to={compare.after.peakAccel} />}
+        value={peaks ? <Change from={peaks.accel.from} to={peaks.accel.to} /> : formatNumber(untouched.peakAccel)}
         unit="mm/s²"
-        sub={`${scope}.${wallsKept}`}
+        sub={peaks ? peakNote(peaks.scope, peaks.accel, 'mm/s²') : unchangedNote}
       />
       <Tile
         label="Z acceleration"
         tag={from('Simulated')}
-        value={<Change from={compare.before.zPeakAccel} to={compare.after.zPeakAccel} />}
+        value={peaks ? <Change from={peaks.zAccel.from} to={peaks.zAccel.to} /> : formatNumber(untouched.zPeakAccel)}
         unit="mm/s²"
-        sub={`${scope}, over ${formatNumber(compare.after.zReversals)} Z reversals.`}
+        sub={
+          peaks
+            ? `${peakNote(peaks.scope, peaks.zAccel, 'mm/s²')} Counted over ${formatNumber(peaks.zReversals)} Z reversals.`
+            : unchangedNote
+        }
       />
       <Tile
         label="Tool changes slowed"
@@ -290,11 +381,43 @@ function Tiles({ outcome, submitted, sample }: { outcome: PlateOutcome; submitte
   );
 }
 
+/** What still runs above the level's caps in the quiet stretches, in the engine's own words. */
+function NotChanged({ outcome }: { outcome: PlateOutcome }) {
+  const { report } = outcome;
+  const lines = aboveCapLines(report);
+  return (
+    <section className="panel not-changed" aria-labelledby="not-changed-title">
+      <h3 id="not-changed-title">What Hush could not change</h3>
+      {lines.length === 0 ? (
+        <p>The simulation found no move above this level's caps in the quiet stretches.</p>
+      ) : (
+        <>
+          <p className="muted">These moves still run above this level's caps in the quiet stretches.</p>
+          <ul className="plain-list plain-list--warnings">
+            {lines.map((line) => (
+              <li key={line.key}>
+                <WarningIcon size={16} />
+                <span>
+                  {line.note}
+                  <span className="not-changed__detail">{line.detail}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="muted small">
+        The hotend, mainboard and power-supply fans are out of a file's reach as well, so Hush leaves them alone.
+      </p>
+    </section>
+  );
+}
+
 function BandCharts({ outcome, level, swatch, sample }: { outcome: PlateOutcome; level: string; swatch: string; sample: boolean }) {
   const { report, bins } = outcome;
   const compare = comparisonOf(report);
   const policy = report.policy;
-  const scope = SCOPE_TEXT[compare.scope].note;
+  const scope = SCOPE_NOTE[compare.scope];
   const origin = sample ? 'Sample data, not a simulation.' : 'Simulated';
   const afterLabel = `With Hush (${level})`;
 
@@ -313,7 +436,7 @@ function BandCharts({ outcome, level, swatch, sample }: { outcome: PlateOutcome;
     <div className="chart-pair">
       <BandChart
         title="Time at each speed"
-        subtitle={sample ? `${scope} ${origin}` : `${scope} ${origin} toolhead speed, before and after.`}
+        subtitle={sample ? `${scope} ${origin}` : `${scope} ${origin} toolhead speed of every move, before and after.`}
         quantity="Speed"
         unit="mm/s"
         edges={bins.velocity}
@@ -325,7 +448,7 @@ function BandCharts({ outcome, level, swatch, sample }: { outcome: PlateOutcome;
       />
       <BandChart
         title="Time at each acceleration"
-        subtitle={sample ? `${scope} ${origin}` : `${scope} ${origin} time spent speeding up or slowing down.`}
+        subtitle={sample ? `${scope} ${origin}` : `${scope} ${origin} time spent speeding up or slowing down, every move.`}
         quantity="Acceleration"
         unit="mm/s²"
         edges={bins.accel}
@@ -340,7 +463,8 @@ function BandCharts({ outcome, level, swatch, sample }: { outcome: PlateOutcome;
 }
 
 function Changes({ outcome }: { outcome: PlateOutcome }) {
-  const lines = editLines(outcome.report.edits);
+  const { report } = outcome;
+  const lines = editLines(report.edits);
   if (lines.length === 0) {
     return <p>Nothing. The quiet file is the same as the file you dropped.</p>;
   }
@@ -354,8 +478,9 @@ function Changes({ outcome }: { outcome: PlateOutcome }) {
         ))}
       </ul>
       <p className="muted small">
-        Geometry, extrusion and temperatures are not touched. Every changed or added line is marked with a{' '}
-        <code>; hush</code> comment, so you can search the file for them.
+        Made with "Protect surface finish" {report.protectSurface ? 'on' : 'off'} and "Limit the auxiliary fan"{' '}
+        {report.limitAuxFan ? 'on' : 'off'}. Geometry, extrusion and temperatures are not touched. Every changed or added
+        line is marked with a <code>; hush</code> comment, so you can search the file for them.
       </p>
     </>
   );
@@ -379,17 +504,30 @@ function Warnings({ outcome }: { outcome: PlateOutcome }) {
   );
 }
 
-function MeterHandOff({ encodedPlan, sample }: { encodedPlan: string; sample: boolean }) {
-  const link = meterLink(location.href, encodedPlan, sample);
+function MeterHandOff({ outcome, sample }: { outcome: PlateOutcome; sample: boolean }) {
+  const { report } = outcome;
+  const blocks = report.abBlocks ?? [];
+  const link = meterLink(location.href, outcome.meterPlan, sample);
   const [copyState, copy] = useCopy();
+  const quiet = blocks.filter((block) => block.quiet).length;
+  const level = quietLevelLabel(report);
   return (
     <section className="panel handoff" aria-labelledby="handoff-title">
       <div className="handoff__text">
-        <h3 id="handoff-title">Measure this print</h3>
-        <p>
-          Scan this code with the phone you will use as the meter. It opens the noise meter with this print's schedule, so
-          the meter knows which blocks are quiet and which are normal.
-        </p>
+        <h3 id="handoff-title">Measure this print with a phone</h3>
+        <ol className="print-steps">
+          <li>
+            <strong>Print the quiet file.</strong> A short test print is best: this file switches mode on purpose.
+          </li>
+          <li>
+            <strong>Open this link on your phone.</strong> Scanning the code is the quick way. It opens the noise meter
+            with this print's schedule, so the meter knows which blocks are quiet and which are normal.
+          </li>
+          <li>
+            <strong>Leave the phone about 1 m from the printer</strong> until the print ends, and keep the room as it
+            is.
+          </li>
+        </ol>
         <p className="handoff__link">
           <a href={link}>{link}</a>
         </p>
@@ -405,6 +543,53 @@ function MeterHandOff({ encodedPlan, sample }: { encodedPlan: string; sample: bo
           The schedule is in the part of the link after the # sign. Browsers keep that part to themselves: it is not sent
           to the server.
         </p>
+        <details className="disclosure">
+          <summary>
+            The block plan: {blocks.length - quiet} normal and {quiet} {level}
+          </summary>
+          <div className="table-scroll">
+            <table className="data-table">
+              <caption className="sr-only">Blocks of the A/B test, in print order. Times are predicted.</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="num">
+                    Block
+                  </th>
+                  <th scope="col">Mode</th>
+                  <th scope="col" className="num">
+                    Starts after
+                  </th>
+                  <th scope="col" className="num">
+                    Lasts
+                  </th>
+                  <th scope="col" className="num">
+                    Layers
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {blocks.map((block) => (
+                  <tr key={block.index}>
+                    <td className="num">{block.index + 1}</td>
+                    <td>
+                      <span className={`legend__swatch level-fill--${levelKey(block.level)}`} aria-hidden="true" />{' '}
+                      {levelName(block.level, report.policy)}
+                    </td>
+                    <td className="num">{formatElapsed(block.start)}</td>
+                    <td className="num">{formatElapsed(block.end - block.start)}</td>
+                    <td className="num">
+                      {block.firstLayer + 1}–{block.lastLayer + 1}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="muted small">
+              Predicted times from the start of the print, as hours, minutes and seconds. The layers before the first
+              block print as sliced.
+            </p>
+          </div>
+        </details>
       </div>
       <div className="handoff__code">
         <QrCode text={link} label="QR code that opens the noise meter with this print's schedule" />

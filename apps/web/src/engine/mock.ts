@@ -4,7 +4,8 @@
  * banner for as long as it is in use. Every number below is invented. Nothing here reads
  * the dropped file.
  */
-import { encodePlan, planTimeline } from '@u1-hush/core';
+import { encodePlan } from '@u1-hush/acoustics';
+import { planAbTest, planTimeline } from '@u1-hush/core';
 import type {
   AbBlock,
   EditCounts,
@@ -46,9 +47,47 @@ const NORMAL: QuietPolicy = {
 /** Mirrors the level table in docs/ARCHITECTURE.md so the sample looks like the real thing. */
 const LEVELS: LevelTable = {
   normal: NORMAL,
-  evening: { ...NORMAL, id: 'evening', label: 'Evening', travelSpeed: 300, printSpeed: 200, accel: 5000, squareCornerVelocity: 8, zAccel: 300, zVelocity: 20, dockSpeed: 300 },
-  night: { ...NORMAL, id: 'night', label: 'Night', travelSpeed: 200, printSpeed: 140, accel: 2500, squareCornerVelocity: 6, zAccel: 200, zVelocity: 15, dockSpeed: 200, auxFanMax: 0.5 },
-  silent: { ...NORMAL, id: 'silent', label: 'Silent', travelSpeed: 120, printSpeed: 80, accel: 1200, squareCornerVelocity: 5, zAccel: 150, zVelocity: 10, dockSpeed: 150, auxFanMax: 0 },
+  evening: {
+    ...NORMAL,
+    id: 'evening',
+    label: 'Evening',
+    description: 'A light touch. Slower travel and gentler tool changes while people are still up.',
+    travelSpeed: 300,
+    printSpeed: 200,
+    accel: 5000,
+    squareCornerVelocity: 8,
+    zAccel: 300,
+    zVelocity: 20,
+    dockSpeed: 300,
+  },
+  night: {
+    ...NORMAL,
+    id: 'night',
+    label: 'Night',
+    description: 'For while the house sleeps. Uses the Z acceleration Snapmaker recommends against the thump.',
+    travelSpeed: 200,
+    printSpeed: 140,
+    accel: 2500,
+    squareCornerVelocity: 6,
+    zAccel: 200,
+    zVelocity: 15,
+    dockSpeed: 200,
+    auxFanMax: 0.5,
+  },
+  silent: {
+    ...NORMAL,
+    id: 'silent',
+    label: 'Silent',
+    description: 'The most careful setting, and the slowest. For a printer near where you sleep.',
+    travelSpeed: 120,
+    printSpeed: 80,
+    accel: 1200,
+    squareCornerVelocity: 5,
+    zAccel: 150,
+    zVelocity: 10,
+    dockSpeed: 150,
+    auxFanMax: 0,
+  },
 };
 
 const QUIET_ORDER: QuietLevelId[] = ['silent', 'night', 'evening'];
@@ -244,40 +283,6 @@ interface Schedule {
   abBlocks: AbBlock[] | null;
 }
 
-/** Layers left as sliced before the first A/B block, as the engine does. */
-const AB_LEAD_LAYERS = 2;
-const AB_DEFAULT_BLOCK_S = 90;
-
-interface LayerSpan {
-  quiet: boolean;
-  firstLayer: number;
-  lastLayer: number;
-}
-
-/**
- * The engine's A/B rule: blocks alternate starting with a normal one, change at layer
- * boundaries, and each lasts at least `blockSeconds`. Layers left over at the end that
- * cannot fill a block extend the last one.
- */
-function abSpans(normal: number[], quiet: number[], blockSeconds: number): LayerSpan[] {
-  const spans: LayerSpan[] = [];
-  let i = Math.min(AB_LEAD_LAYERS, normal.length);
-  let mode = false;
-  while (i < normal.length) {
-    const first = i;
-    let duration = 0;
-    while (i < normal.length && duration < blockSeconds) {
-      duration += (mode ? quiet[i] : normal[i]) ?? 0;
-      i++;
-    }
-    const previous = spans[spans.length - 1];
-    if (duration < blockSeconds && previous) previous.lastLayer = i - 1;
-    else spans.push({ quiet: mode, firstLayer: first, lastLayer: i - 1 });
-    mode = !mode;
-  }
-  return spans;
-}
-
 function schedule(
   base: BaseLayer[],
   policy: QuietPolicy,
@@ -292,7 +297,7 @@ function schedule(
   const normalTimes = base.map((layer) => layer.motion + layer.toolChanges * TOOL_CHANGE_S);
   const quietTimes = base.map((layer) => layer.motion * profile.factor + layer.toolChanges * (TOOL_CHANGE_S + dockExtra));
 
-  const spans = options.abTest ? abSpans(normalTimes, quietTimes, options.abTest.blockSeconds ?? AB_DEFAULT_BLOCK_S) : null;
+  const spans = options.abTest ? planAbTest({ lead: 0, normal: normalTimes, quiet: quietTimes, tail: 0 }).blocks : null;
   const abQuiet = new Set<number>();
   for (const span of spans ?? []) {
     if (span.quiet) for (let i = span.firstLayer; i <= span.lastLayer; i++) abQuiet.add(i);
@@ -404,10 +409,13 @@ function resolvePolicy(level: EngineOptions['level']): QuietPolicy {
 function buildReport(print: SamplePrint, options: EngineOptions): HushReport {
   const startAt = options.startAt ?? Date.now();
   const offset = options.utcOffsetMinutes ?? runtimeUtcOffset(startAt);
-  const protectSurface = options.protectSurface ?? true;
+  // The engine's default: outer walls are only left alone when other layers stay as sliced.
+  const protectSurface = options.protectSurface ?? ((options.quietHours?.length ?? 0) > 0 && !options.abTest);
+  const limitAuxFan = options.limitAuxFan ?? true;
   const base = baseLayers(print);
   const normalProfile = profileFor(NORMAL, protectSurface);
-  const asked = resolvePolicy(options.level);
+  const level = resolvePolicy(options.level);
+  const asked = limitAuxFan ? level : { ...level, auxFanMax: null };
 
   const plan = (policy: QuietPolicy): { policy: QuietPolicy; profile: Profile; result: Schedule } => {
     const profile = profileFor(policy, protectSurface);
@@ -465,19 +473,52 @@ function buildReport(print: SamplePrint, options: EngineOptions): HushReport {
     START_BLOCK_S,
     END_BLOCK_S,
   );
-  const partlyQuiet = result.quietMotion > 0 && result.normalMotion > 0;
-  const quietStretch = partlyQuiet
+  const quietStretch =
+    result.quietMotion > 0
+      ? {
+          before: motionStats(
+            [{ motion: result.quietMotion, profile: normalProfile, policy: NORMAL }],
+            result.quietToolChanges,
+            result.quietToolChanges * TOOL_CHANGE_S,
+            0,
+            0,
+          ),
+          after: motionStats([{ motion: result.quietMotion, profile, policy }], result.quietToolChanges, quietTcTime, 0, 0),
+        }
+      : null;
+  // Travel is the fastest move in the sample and is always under Hush's control.
+  const quietControlled = quietStretch
     ? {
-        before: motionStats(
-          [{ motion: result.quietMotion, profile: normalProfile, policy: NORMAL }],
-          result.quietToolChanges,
-          result.quietToolChanges * TOOL_CHANGE_S,
-          0,
-          0,
-        ),
-        after: motionStats([{ motion: result.quietMotion, profile, policy }], result.quietToolChanges, quietTcTime, 0, 0),
+        before: quietStretch.before,
+        after: {
+          ...quietStretch.after,
+          peakVelocity: policy.travelSpeed ?? quietStretch.before.peakVelocity,
+          peakAccel: policy.accel ?? quietStretch.before.peakAccel,
+        },
       }
     : null;
+  const outerWall = FEATURES.find((feature) => feature.group === 'outer');
+  const aboveCaps: HushReport['aboveCaps'] = [];
+  if (quietStretch && protectSurface && outerWall && policy.accel !== null && outerWall.accel > policy.accel) {
+    aboveCaps.push({
+      reason: 'protected-surface',
+      note: 'Outer walls keep their sliced speed and acceleration, because "Protect surface finish" is on.',
+      moves: Math.round(result.quietMotion * outerWall.share * 6),
+      seconds: result.quietMotion * outerWall.share,
+      peakVelocity: Math.max(...outerWall.speeds.map(([edge]) => edge)),
+      peakAccel: outerWall.accel,
+    });
+  }
+  if (quietStretch && result.quietToolChanges > 0 && policy.accel !== null && policy.accel < 5000) {
+    aboveCaps.push({
+      reason: 'tool-change',
+      note: 'The firmware runs its own tool-change moves at 5,000 mm/s². A file cannot lower that.',
+      moves: result.quietToolChanges * 14,
+      seconds: result.quietToolChanges * 6,
+      peakVelocity: policy.dockSpeed ?? STOCK.dockSpeed,
+      peakAccel: 5000,
+    });
+  }
 
   const switches: SwitchPoint[] = [];
   result.layers.forEach((layer, i) => {
@@ -535,6 +576,11 @@ function buildReport(print: SamplePrint, options: EngineOptions): HushReport {
     timeAddedPercent: ((afterTime - beforeTime) / beforeTime) * 100,
     quietSeconds: result.quietSeconds,
     quietStretch,
+    quietControlled,
+    aboveCaps,
+    endQuiet: (result.layers[result.layers.length - 1]?.level ?? 'normal') !== 'normal',
+    protectSurface,
+    limitAuxFan,
     layers: result.layers,
     switches,
     edits,
@@ -578,6 +624,8 @@ function samplePlates(file: File): FileInfo {
   return { kind: 'gcode', fileName: file.name, plates: [{ name: file.name, bytes: 48_600_000 }] };
 }
 
+const SAMPLE_BODY = '; Hush sample data. No file was read or rewritten.\n';
+
 const STAGES = [
   'Reading the file',
   'Indexing layers and tool changes',
@@ -615,7 +663,6 @@ export const mockEngine: Engine = {
       .flatMap(({ plate, print }) => {
         if (!print) return [];
         const report = buildReport(print, request.options);
-        const timeline = planTimeline(report);
         return [
           {
             name: plate.name,
@@ -624,21 +671,23 @@ export const mockEngine: Engine = {
             firmware: FIRMWARE,
             slicerEstimateSec: Math.round(print.targetSeconds * 0.93),
             simWarnings: [],
-            plan: { timeline, encoded: encodePlan(timeline) },
+            meterPlan: encodePlan(planTimeline(report)),
           },
         ];
       });
-    const first = plates[0];
-    if (!first) throw new Error('None of the chosen plates are in this file.');
+    if (plates.length === 0) throw new Error('None of the chosen plates are in this file.');
 
     const run: HushRun = {
-      output: new Blob(['; Hush sample data. No file was read or rewritten.\n'], { type: 'text/plain' }),
+      output: new Blob([SAMPLE_BODY], { type: 'text/plain' }),
       fileName: quietFileName(file.name),
-      report: first.report,
-      plan: first.plan,
+      kind: info.kind,
       plates,
       sample: true,
     };
     return run;
+  },
+
+  async plateGcode() {
+    return new Blob([SAMPLE_BODY], { type: 'text/plain' });
   },
 };

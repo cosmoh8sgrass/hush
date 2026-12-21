@@ -1,7 +1,7 @@
 import type { HushReport, LayerPlan, QuietPolicy } from '@u1-hush/core';
 import type { MotionStats } from '@u1-hush/sim';
 import { describe, expect, it } from 'vitest';
-import { comparisonOf, editLines, everyLayerQuiet, formatBlockLength, headline, reportText } from './report';
+import { aboveCapLines, comparisonOf, controlledPeaks, editLines, everyLayerQuiet, headline, reportText } from './report';
 
 const IST = 330;
 // 22:15 IST on Mon 21 Dec 2026
@@ -70,21 +70,27 @@ function report(patch: Partial<HushReport> = {}): HushReport {
     startAt: START,
     utcOffsetMinutes: IST,
     abBlocks: null,
+    quietControlled: null,
+    aboveCaps: [],
+    endQuiet: true,
+    protectSurface: false,
+    limitAuxFan: true,
     ...patch,
   };
 }
 
-describe('formatBlockLength', () => {
-  it('keeps seconds when the length is not whole minutes', () => {
-    expect(formatBlockLength(90)).toBe('90 seconds');
-    expect(formatBlockLength(180)).toBe('3 minutes');
-    expect(formatBlockLength(60)).toBe('1 minute');
-  });
-});
+const TOOL_CHANGE_MOVES = {
+  reason: 'tool-change' as const,
+  note: 'The firmware runs its own tool-change moves at 5,000 mm/s².',
+  moves: 1764,
+  seconds: 780,
+  peakVelocity: 200,
+  peakAccel: 5000,
+};
 
 describe('headline', () => {
   it('states the quiet time, the finish and the cost', () => {
-    expect(headline(report(), null)).toEqual({
+    expect(headline(report())).toEqual({
       lead: '4 h 12 min of this print will run in Night mode.',
       follow: 'It will finish at 07:48 on Tue 22 Dec, 37 minutes later than normal.',
     });
@@ -93,29 +99,29 @@ describe('headline', () => {
   it('leaves the date out when the print ends the day it starts', () => {
     const short = report();
     short.after = { ...short.after, time: 3600, finishAt: START + 3600_000 };
-    expect(headline(short, null).follow).toBe('It will finish at 23:15, 37 minutes later than normal.');
+    expect(headline(short).follow).toBe('It will finish at 23:15, 37 minutes later than normal.');
   });
 
   it('says so when every layer is quiet', () => {
     const all = report();
     all.layers = all.layers.map((l) => ({ ...l, level: 'night' }));
-    expect(headline(all, null).lead).toBe('All of this print will run in Night mode.');
+    expect(headline(all).lead).toBe('All of this print will run in Night mode.');
   });
 
   it('says so when nothing was changed', () => {
     const none = report({ quietSeconds: 0, timeAddedSeconds: 0 });
-    expect(headline(none, null)).toEqual({
+    expect(headline(none)).toEqual({
       lead: 'No part of this print falls inside your quiet hours, so the file is unchanged.',
       follow: 'It will finish at 07:48 on Tue 22 Dec.',
     });
   });
 
   it('does not call a few seconds "later"', () => {
-    expect(headline(report({ timeAddedSeconds: 12 }), null).follow).toMatch(/about the same time as normal\.$/);
+    expect(headline(report({ timeAddedSeconds: 12 })).follow).toMatch(/about the same time as normal\.$/);
   });
 
   it('handles a print that gets shorter', () => {
-    expect(headline(report({ timeAddedSeconds: -300 }), null).follow).toMatch(/5 minutes earlier than normal\.$/);
+    expect(headline(report({ timeAddedSeconds: -300 })).follow).toMatch(/5 minutes earlier than normal\.$/);
   });
 
   it('describes A/B test mode by its blocks', () => {
@@ -124,14 +130,13 @@ describe('headline', () => {
       { index: 1, quiet: true, level: 'night', firstLayer: 10, lastLayer: 17, start: 800, end: 1100 },
       { index: 2, quiet: false, level: 'normal', firstLayer: 18, lastLayer: 25, start: 1100, end: 1400 },
     ];
-    expect(headline(report({ abBlocks }), 300).lead).toBe(
-      'This print will alternate between normal and Night mode in 3 blocks of at least 5 minutes, so the two can be measured on one print.',
+    expect(headline(report({ abBlocks })).lead).toBe(
+      'This print will alternate between normal and Night mode in 3 blocks, so the two can be measured on one print.',
     );
-    expect(headline(report({ abBlocks }), 90).lead).toContain('3 blocks of at least 90 seconds');
   });
 
   it('reads the clock offset from the report', () => {
-    expect(headline(report({ utcOffsetMinutes: 0 }), null).follow).toBe('It will finish at 02:18 on Tue 22 Dec, 37 minutes later than normal.');
+    expect(headline(report({ utcOffsetMinutes: 0 })).follow).toBe('It will finish at 02:18 on Tue 22 Dec, 37 minutes later than normal.');
   });
 });
 
@@ -163,6 +168,39 @@ describe('comparisonOf', () => {
   });
 });
 
+describe('controlledPeaks', () => {
+  const quietControlled = {
+    before: stats({ peakVelocity: 500, peakAccel: 10000, zPeakAccel: 500, zReversals: 40 }),
+    after: stats({ peakVelocity: 200, peakAccel: 2500, zPeakAccel: 200, zReversals: 40 }),
+  };
+
+  it('has nothing to show when no layer is quiet', () => {
+    expect(controlledPeaks(report())).toBeNull();
+  });
+
+  it('takes the peaks from the moves Hush controls, not the whole print', () => {
+    const peaks = controlledPeaks(report({ quietControlled }));
+    expect(peaks?.speed).toEqual({ from: 500, to: 200, stillReached: null });
+    expect(peaks?.accel).toEqual({ from: 10000, to: 2500, stillReached: null });
+    expect(peaks?.zAccel).toEqual({ from: 500, to: 200, stillReached: null });
+  });
+
+  it('names the higher peak of moves Hush could not change', () => {
+    const peaks = controlledPeaks(report({ quietControlled, aboveCaps: [TOOL_CHANGE_MOVES] }));
+    expect(peaks?.accel.stillReached).toBe(5000);
+    expect(peaks?.speed.stillReached).toBeNull();
+  });
+});
+
+describe('aboveCapLines', () => {
+  it('lists the moves that cost the most time first, in the engine’s words', () => {
+    const walls = { reason: 'protected-surface' as const, note: 'Outer walls keep their sliced speed.', moves: 13935, seconds: 2340, peakVelocity: 200, peakAccel: 5000 };
+    const lines = aboveCapLines(report({ aboveCaps: [TOOL_CHANGE_MOVES, walls] }));
+    expect(lines.map((line) => line.note)).toEqual([walls.note, TOOL_CHANGE_MOVES.note]);
+    expect(lines[1]?.detail).toBe('1,764 moves, 13 min in total, up to 200 mm/s and 5,000 mm/s²');
+  });
+});
+
 describe('editLines', () => {
   it('leaves out zero counts and uses the singular for one', () => {
     const lines = editLines(report().edits);
@@ -178,7 +216,6 @@ describe('reportText', () => {
     outputName: 'dragon_hush.gcode',
     plateName: null,
     firmware: '2.2.0 (u1-klipper ec74215)',
-    abBlockSeconds: null,
     sample: false,
   };
 
@@ -194,6 +231,13 @@ describe('reportText', () => {
     expect(text).toContain('firmware 2.2.0 (u1-klipper ec74215)');
     expect(text).not.toContain('SAMPLE DATA');
     expect(text).not.toContain('Warnings');
+  });
+
+  it('gives the controlled peaks next to what Hush could not change', () => {
+    const quietControlled = { before: stats({ peakAccel: 10000 }), after: stats({ peakAccel: 2500 }) };
+    const text = reportText({ ...input, report: report({ quietControlled, aboveCaps: [TOOL_CHANGE_MOVES] }) });
+    expect(text).toContain('XY acceleration: 10,000 -> 2,500 mm/s^2 (moves Hush could not change reach 5,000)');
+    expect(text).toContain('- The firmware runs its own tool-change moves at 5,000 mm/s². (1,764 moves, 13 min in total, up to 200 mm/s and 5,000 mm/s^2)');
   });
 
   it('marks sample data on the first line', () => {

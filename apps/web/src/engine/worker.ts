@@ -1,7 +1,8 @@
-import { encodePlan, hush, HushError, LEVELS, openPrintFile, planTimeline, savePrintFile } from '@u1-hush/core';
+import { encodePlan } from '@u1-hush/acoustics';
+import { hush, HushError, LEVELS, openPrintFile, planTimeline, savePrintFile } from '@u1-hush/core';
 import type { HushOptions, HushResult } from '@u1-hush/core';
 import { quietFileName } from '../lib/format';
-import type { WorkerRequest, WorkerResponse } from './protocol';
+import type { TransferredBytes, WorkerRequest, WorkerResponse } from './protocol';
 import type { EngineOptions, PlateOutcome } from './types';
 
 declare const self: DedicatedWorkerGlobalScope;
@@ -16,7 +17,6 @@ function describe(error: unknown): string {
 }
 
 function summarise(name: string, result: HushResult): PlateOutcome {
-  const timeline = planTimeline(result.report);
   return {
     name,
     report: result.report,
@@ -24,12 +24,18 @@ function summarise(name: string, result: HushResult): PlateOutcome {
     firmware: result.before.machine.firmware,
     slicerEstimateSec: result.before.index.meta.slicerEstimateSec,
     simWarnings: result.after.warnings.slice(0, 50),
-    plan: { timeline, encoded: encodePlan(timeline) },
+    meterPlan: encodePlan(planTimeline(result.report)),
   };
 }
 
-async function readFile(file: File): Promise<Uint8Array> {
+async function readFile(file: Blob): Promise<Uint8Array> {
   return new Uint8Array(await file.arrayBuffer());
+}
+
+/** A view over a SharedArrayBuffer cannot be transferred; copy in that unlikely case. */
+function transferable(bytes: Uint8Array): TransferredBytes {
+  const out = bytes.buffer instanceof ArrayBuffer ? bytes : new Uint8Array(bytes);
+  return { buffer: out.buffer as ArrayBuffer, byteOffset: out.byteOffset, byteLength: out.byteLength };
 }
 
 async function inspect(file: File): Promise<void> {
@@ -74,22 +80,19 @@ async function run(file: File, plates: string[] | 'all', options: EngineOptions)
   });
 
   post({ type: 'progress', fraction: 0.96, stage: 'Writing the quiet file' });
-  const saved = savePrintFile(original, printFile, replaced, { predictedSeconds });
-
-  // A view over a SharedArrayBuffer cannot be transferred; copy in that unlikely case.
-  const out = saved.buffer instanceof ArrayBuffer ? saved : new Uint8Array(saved);
-  const buffer = out.buffer as ArrayBuffer;
+  const saved = transferable(savePrintFile(original, printFile, replaced, { predictedSeconds }));
   post(
-    {
-      type: 'done',
-      buffer,
-      byteOffset: out.byteOffset,
-      byteLength: out.byteLength,
-      fileName: quietFileName(printFile.fileName),
-      plates: outcomes,
-    },
-    [buffer],
+    { type: 'done', ...saved, fileName: quietFileName(printFile.fileName), kind: printFile.kind, plates: outcomes },
+    [saved.buffer],
   );
+}
+
+async function plateGcode(file: Blob, fileName: string, plateName: string): Promise<void> {
+  const printFile = openPrintFile(await readFile(file), fileName);
+  const plate = printFile.plates.find((p) => p.name === plateName);
+  if (!plate) throw new Error(`${fileName} has no plate named "${plateName}".`);
+  const bytes = transferable(plate.gcode);
+  post({ type: 'plate', ...bytes }, [bytes.buffer]);
 }
 
 self.onmessage = (event: MessageEvent<WorkerRequest>) => {
@@ -103,6 +106,8 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
         return inspect(request.file);
       case 'run':
         return run(request.file, request.plates, request.options);
+      case 'plate':
+        return plateGcode(request.file, request.fileName, request.plate);
     }
   };
   job().catch((error: unknown) =>

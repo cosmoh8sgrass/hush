@@ -1,3 +1,4 @@
+import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_MIN_BLOCK_SECONDS } from '@u1-hush/core';
 import { useId } from 'react';
 import { Notice } from '../../components/Notice';
 import { Switch } from '../../components/Switch';
@@ -5,9 +6,8 @@ import { CloseIcon, LevelMark, PlusIcon } from '../../components/icons';
 import type { FileInfo, LevelTable } from '../../engine';
 import { formatBytes, formatClock, formatNumber, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 import { CAP_ROWS, formatCap, LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
-import { formatBlockLength } from '../../lib/report';
 import { windowMinutes } from '../../lib/timeline';
-import { AB_BLOCK_CHOICES, DEFAULT_WINDOW, type FormState } from './form';
+import { DEFAULT_WINDOW, protectsSurface, timingOf, type FormState, type Timing } from './form';
 
 type Patch = (patch: Partial<FormState>) => void;
 
@@ -74,7 +74,7 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
                   <span className="level-card__name">{look.name}</span>
                   <span className="level-card__check" aria-hidden="true" />
                 </span>
-                <span className="level-card__summary">{look.summary}</span>
+                {policy?.description ? <span className="level-card__summary">{policy.description}</span> : null}
                 {policy && policy.travelSpeed !== null && policy.accel !== null ? (
                   <span className="level-card__caps">
                     Travel up to {formatNumber(policy.travelSpeed)} mm/s
@@ -305,8 +305,18 @@ export function WhenPicker({ form, patch, now }: { form: FormState; patch: Patch
   );
 }
 
+/** Why "Protect surface finish" starts on or off for each way of timing the print. One sentence each. */
+const PROTECT_DEFAULT: Record<Timing, string> = {
+  whole: 'Off to start with for a whole print: every layer is slowed the same way, so there is no change part-way up to hide.',
+  hours: 'On to start with for quiet hours: a slowed outer wall next to an untouched one can show as a change in sheen.',
+  ab: 'Off to start with in A/B test mode: the test should hear every move the level can slow.',
+};
+
+// Uneven on purpose: the meter lines a recording up with the plan by the pattern of block
+// lengths, and blocks of one length would fit just as well one block late.
+const AB_DESCRIPTION = `The first ${AB_LEAD_LAYERS} layers print as sliced. After that the print alternates between normal and the quiet level in blocks of ${AB_MIN_BLOCK_SECONDS} seconds to ${AB_MAX_BLOCK_SECONDS / 60} minutes, longer where layers are long. One print gives a like-for-like comparison. Use it on a test print.`;
+
 export function Extras({ form, patch, levels }: { form: FormState; patch: Patch; levels: LevelsState }) {
-  const blockId = useId();
   const policy = levels.table?.[form.level];
   const levelHasFanCap = policy ? policy.auxFanMax !== null : true;
   const fanText = !policy
@@ -322,10 +332,10 @@ export function Extras({ form, patch, levels }: { form: FormState; patch: Patch;
       <legend>Extras</legend>
       <div className="switch-list">
         <Switch
-          checked={form.protectSurface}
+          checked={protectsSurface(form)}
           onChange={(checked) => patch({ protectSurface: checked })}
           label="Protect surface finish"
-          description="Outer walls keep their sliced speed and acceleration, because a speed change part-way up a print can show as a change in sheen."
+          description={`Outer walls keep their sliced speed and acceleration, so they stay as loud as sliced. ${PROTECT_DEFAULT[timingOf(form)]}`}
         />
         <Switch
           checked={form.limitAuxFan && levelHasFanCap}
@@ -338,25 +348,8 @@ export function Extras({ form, patch, levels }: { form: FormState; patch: Patch;
           checked={form.abTest}
           onChange={(checked) => patch({ abTest: checked })}
           label="A/B test mode (for measuring with the noise meter)"
-          description="The first two layers print as sliced. After that the print alternates between normal and the quiet level in short blocks, so one print gives a like-for-like comparison. Use it on a test print."
-        >
-          {form.abTest ? (
-            <label className="field field--inline" htmlFor={blockId}>
-              <span className="field__label">Each block lasts at least</span>
-              <select
-                id={blockId}
-                value={form.abBlockSeconds}
-                onChange={(event) => patch({ abBlockSeconds: Number(event.target.value) })}
-              >
-                {AB_BLOCK_CHOICES.map((seconds) => (
-                  <option key={seconds} value={seconds}>
-                    {formatBlockLength(seconds)}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-        </Switch>
+          description={AB_DESCRIPTION}
+        />
       </div>
     </fieldset>
   );

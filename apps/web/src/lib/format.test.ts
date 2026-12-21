@@ -13,6 +13,7 @@ import {
   localDayIndex,
   localDayStart,
   parseClock,
+  plateFileName,
   quietFileName,
   toDateTimeInputValue,
 } from './format';
@@ -134,6 +135,16 @@ describe('small formatters', () => {
     expect(formatBytes(900)).toBe('900 B');
     expect(formatBytes(832 * 1024)).toBe('832 KB');
     expect(formatBytes(184 * 1024 * 1024)).toBe('184 MB');
+  });
+});
+
+describe('plateFileName', () => {
+  it('names the only plate of a package after the package', () => {
+    expect(plateFileName('Dragon v2_hush.gcode.3mf', 'plate_1.gcode', 1)).toBe('Dragon v2_hush.gcode');
+  });
+
+  it('adds the plate number when the package has several', () => {
+    expect(plateFileName('Dragon v2_hush.gcode.3mf', 'plate_3.gcode', 2)).toBe('Dragon v2_hush_plate_3.gcode');
   });
 });
 

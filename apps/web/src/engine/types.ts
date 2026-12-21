@@ -1,8 +1,8 @@
-import type { HushOptions, HushReport, LevelId, QuietPolicy } from '@u1-hush/core';
+import type { HushErrorCode, HushOptions, HushReport, LevelId, QuietPolicy } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
-import type { PlanTimeline } from './plan';
 
 export type QuietLevelId = Exclude<LevelId, 'normal'>;
+export type { HushErrorCode };
 export type LevelTable = Record<LevelId, QuietPolicy>;
 
 /**
@@ -22,12 +22,6 @@ export interface FileInfo {
   plates: PlateInfo[];
 }
 
-export interface EncodedPlan {
-  timeline: PlanTimeline;
-  /** URL-safe text for `#/meter?plan=…`. */
-  encoded: string;
-}
-
 /** What the result page needs from one processed plate. The full simulations stay in the worker. */
 export interface PlateOutcome {
   name: string;
@@ -39,15 +33,14 @@ export interface PlateOutcome {
   /** The slicer's own estimate for the untouched file, when the file states one. */
   slicerEstimateSec: number | null;
   simWarnings: SimWarning[];
-  plan: EncodedPlan;
+  /** The plan as text for a meter link (`#/meter?plan=…`), in the noise meter's own format. */
+  meterPlan: string;
 }
 
 export interface HushRun {
   output: Blob;
   fileName: string;
-  /** Report and plan of the first processed plate; `plates` has all of them. */
-  report: HushReport;
-  plan: EncodedPlan;
+  kind: FileInfo['kind'];
   plates: PlateOutcome[];
   /** True when the numbers are invented sample data, never when they come from a file. */
   sample: boolean;
@@ -70,15 +63,17 @@ export interface Engine {
   loadLevels(): Promise<LevelTable>;
   inspect(file: File, signal?: AbortSignal): Promise<FileInfo>;
   run(file: File, request: RunRequest, hooks?: RunHooks): Promise<HushRun>;
+  /** The G-code of one plate of a print file, as a plain `.gcode` body. */
+  plateGcode(file: Blob, fileName: string, plate: string, signal?: AbortSignal): Promise<Blob>;
 }
 
 /**
- * An error the engine raised. `code` is set when the engine refused the file on purpose
- * (for example "not-u1"), so the page can offer the matching way forward.
+ * An error the engine raised. `code` is set when the engine refused the file on purpose,
+ * so the page can offer the matching way forward.
  */
 export class EngineError extends Error {
-  readonly code: string | null;
-  constructor(message: string, code: string | null) {
+  readonly code: HushErrorCode | null;
+  constructor(message: string, code: HushErrorCode | null) {
     super(message);
     this.name = 'EngineError';
     this.code = code;

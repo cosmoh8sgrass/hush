@@ -12,7 +12,7 @@ const STEPS = [
   },
   {
     title: 'Print the quiet file',
-    text: 'Download it and send it to the printer the way you always do.',
+    text: "Download it, upload it to the printer in Fluidd, and start it on the printer's touchscreen.",
   },
 ];
 
@@ -23,7 +23,7 @@ const FACTS = [
   },
   {
     title: 'Your file stays here',
-    text: 'The file is read and rewritten in your browser. It is never uploaded, and the page blocks its own network access.',
+    text: 'The file is read and rewritten in your browser and is never uploaded. The site tells your browser to block every connection to anywhere else.',
   },
   {
     title: 'The time cost comes first',
@@ -50,6 +50,7 @@ export function HomePage() {
               How it works
             </a>
           </div>
+          <p className="hero__note">No sliced file to hand? The tool has two sample prints to try.</p>
         </div>
         <NightStrip />
       </section>
@@ -105,7 +106,7 @@ export function HomePage() {
           <p>
             There is no decibel figure on this site, because the sound has not been measured yet. Hush reports what
             changes in the motion: speeds, accelerations and tool changes. How that sounds in your room is for owners
-            to measure, and the <a href={`#${PATHS.meter}`}>noise meter</a> is being built for that.
+            to measure. The <a href={`#${PATHS.meter}`}>noise meter</a> on this site does that with a phone.
           </p>
         </div>
       </section>

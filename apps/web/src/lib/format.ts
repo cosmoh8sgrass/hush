@@ -157,3 +157,17 @@ export function quietFileName(original: string): string {
   }
   return `${original}_hush.gcode`;
 }
+
+/**
+ * Name for one plate of a quiet `.gcode.3mf` saved as plain G-code: "<file>.gcode", or
+ * "<file>_plate_<n>.gcode" when the package has several plates. The command-line tool
+ * names the files it sends to a printer the same way, so both land under one name.
+ */
+export function plateFileName(quietName: string, plateName: string, plateCount: number): string {
+  const lower = quietName.toLowerCase();
+  const ext = ['.gcode.3mf', '.3mf', '.gcode'].find((candidate) => lower.endsWith(candidate)) ?? '';
+  const stem = quietName.slice(0, quietName.length - ext.length);
+  if (plateCount <= 1) return `${stem}.gcode`;
+  const plate = (plateName.split('/').pop() ?? plateName).replace(/\.gcode$/i, '');
+  return `${stem}_${plate}.gcode`;
+}

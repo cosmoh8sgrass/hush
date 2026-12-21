@@ -1,0 +1,23 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { openPrintFile } from '@u1-hush/core';
+import { indexGcode } from '@u1-hush/sim';
+import { describe, expect, it } from 'vitest';
+import { SAMPLE_PRINTS } from './samples';
+
+const read = (relative: string): Uint8Array => new Uint8Array(readFileSync(fileURLToPath(new URL(relative, import.meta.url))));
+
+describe('sample prints', () => {
+  it.each(SAMPLE_PRINTS)('$fileName is the committed slice, and its label states its layers and tool changes', (sample) => {
+    const bundled = read(`../../../public/samples/${sample.fileName}`);
+    expect(bundled).toEqual(read(`../../../../../fixtures/corpus/${sample.fileName}`));
+
+    const plates = openPrintFile(bundled, sample.fileName).plates;
+    expect(plates).toHaveLength(1);
+    const index = indexGcode(plates[0]?.gcode ?? new Uint8Array());
+    expect(index.meta.printerModel).toBe('Snapmaker U1');
+    expect(index.layers).toHaveLength(sample.layers);
+    expect(index.toolChanges).toHaveLength(sample.toolChanges);
+  });
+});
