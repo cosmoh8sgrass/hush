@@ -68,7 +68,7 @@ function run(c: Case) {
       ...c.trace,
     });
     const result: ABResult = analyzeAB(trace, plan, abOptions);
-    if (result.alignment) ratios.push(result.alignment.ratio);
+    if (result.alignment?.search) ratios.push(result.alignment.search.ratio);
     if (result.status !== 'ok' || !result.alignment || !result.difference) continue;
     ok++;
     if (result.confidence === 'high') high++;

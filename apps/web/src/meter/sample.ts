@@ -7,11 +7,14 @@ import { abOutcome, type Outcome } from './outcome';
  * generator was told to make.
  */
 export function sampleOutcome(): Outcome {
-  const plan = makeTestPlan({ blocks: 22, seed: 7 });
+  const lead = 300;
+  const offsetSeconds = 75;
+  const stretch = 1.02;
+  const plan = makeTestPlan({ blocks: 12, leadSeconds: lead, seed: 7 });
   const recording = syntheticRecording({
     plan,
-    offsetSeconds: 75,
-    stretch: 1.04,
+    offsetSeconds,
+    stretch,
     normalDb: -38,
     quietDb: -43,
     backgroundDb: -62,
@@ -22,5 +25,7 @@ export function sampleOutcome(): Outcome {
     highBandExtraDb: 4,
     seed: 11,
   });
+  // What an owner's one tap gives: the first layer, seen three seconds late.
+  recording.sync = [{ planSeconds: lead, recordingSeconds: offsetSeconds + stretch * lead + 3 }];
   return abOutcome(recording, plan);
 }

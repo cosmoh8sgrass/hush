@@ -5,10 +5,14 @@
  * Steps, in order:
  *  1. Reduce the trace to one-second frames and discard frames far louder
  *     than their surroundings (`flagOutliers`).
- *  2. Line the plan up with the trace (`searchAlignment`).
- *  3. Check the fit against the same search run on the trace with the fitted
- *     pattern removed. This is the guard against reporting a number when
- *     there is nothing to measure.
+ *  2. Place the plan in the recording. With moments the owner marked
+ *     (`trace.sync`) the times are known and nothing is searched for, so the
+ *     interval of step 4 holds as it stands and "no difference" is a result
+ *     like any other. Without them the plan is lined up by the sound alone
+ *     (`searchAlignment`), and
+ *  3. the fit is checked against the same search run on the trace with the
+ *     fitted pattern removed. This is the guard against reporting a number
+ *     when there is nothing to measure.
  *  4. Take the level of each block, leaving out a guard interval around every
  *     switch, and average the normal − quiet differences of neighbouring blocks.
  */
@@ -30,7 +34,7 @@ import {
 import { leq, percentileLevel, subtractBackground, MIN_BACKGROUND_EXCESS_DB } from './levels.js';
 import { planBlocks, type PlanBlock } from './plan.js';
 import { mean, meanInterval, median, standardDeviation } from './stats.js';
-import type { LevelTrace, PlanTimeline } from './types.js';
+import type { LevelTrace, PlanTimeline, SyncPoint } from './types.js';
 import { aWeightingDb } from './weighting.js';
 
 export const DEFAULT_GUARD_SECONDS = 8;
@@ -123,7 +127,9 @@ export type ABReason =
   /** More than a tenth of a condition's frames were discarded as outliers. */
   | 'many-outliers'
   /** The block pattern only just stands out from the rest of the recording. */
-  | 'marginal-fit';
+  | 'marginal-fit'
+  /** The moments the owner marked are not in the order, or not at the pace, the plan allows. */
+  | 'marks-disagree';
 
 export interface ABFlags {
   /** The plan's block pattern was found in the recording. */
@@ -141,10 +147,21 @@ export interface ABFlags {
 }
 
 export interface ABAlignment {
+  /** How the plan was placed: by moments the owner marked, or by its pattern in the sound. */
+  timing: 'marks' | 'sound';
   /** Recording time of the print start, seconds. */
   offsetSeconds: number;
   /** Real over predicted duration. */
   stretch: number;
+  /** Mean normal − quiet difference of the placed blocks, dB. Reported even when the fit is rejected. */
+  contrastDb: number;
+  /** Share of the plan's block pairs that the recording covers, 0..1. */
+  coverage: number;
+  /** How well the pattern stands out in the sound. Null when the times came from marks. */
+  search: ABSearch | null;
+}
+
+export interface ABSearch {
   /** Score of the fit (see align.ts). */
   score: number;
   /** Best score the same search reaches once the fitted pattern is subtracted from the trace. */
@@ -153,10 +170,6 @@ export interface ABAlignment {
   ratio: number;
   /** Score of the best fit in the opposite direction. */
   oppositeScore: number;
-  /** Mean normal − quiet difference seen by the search, dB. Reported even when the fit is rejected. */
-  contrastDb: number;
-  /** Share of the plan's block pairs that the recording covers, 0..1. */
-  coverage: number;
   candidates: number;
 }
 
@@ -246,9 +259,37 @@ interface LocatedBlock {
   used: boolean;
 }
 
+/** Recording time of a moment of the plan. */
+type Clock = (planSeconds: number) => number;
+
+/**
+ * The clock through the owner's marks: straight lines between neighbouring marks, and beyond
+ * them the average pace of the marked stretch, or the plan's own pace when there is one mark.
+ * Null when two marks are out of order or imply a pace outside `paceRange`, which a print does
+ * not reach but a mistaken tap does.
+ */
+function clockFromMarks(marks: readonly SyncPoint[], paceRange: [number, number]): Clock | null {
+  const sorted = marks.slice().sort((a, b) => a.planSeconds - b.planSeconds);
+  const paceBetween = (a: SyncPoint, b: SyncPoint): number => (b.recordingSeconds - a.recordingSeconds) / (b.planSeconds - a.planSeconds);
+  for (let i = 1; i < sorted.length; i++) {
+    const pace = paceBetween(sorted[i - 1]!, sorted[i]!);
+    if (!(pace >= paceRange[0] && pace <= paceRange[1])) return null;
+  }
+  const first = sorted[0]!;
+  const last = sorted[sorted.length - 1]!;
+  const average = sorted.length > 1 ? paceBetween(first, last) : 1;
+  return (p) => {
+    if (p <= first.planSeconds) return first.recordingSeconds + average * (p - first.planSeconds);
+    if (p >= last.planSeconds) return last.recordingSeconds + average * (p - last.planSeconds);
+    const i = sorted.findIndex((m) => m.planSeconds > p);
+    const a = sorted[i - 1]!;
+    return a.recordingSeconds + paceBetween(a, sorted[i]!) * (p - a.planSeconds);
+  };
+}
+
 function locateBlocks(
   blocks: readonly PlanBlock[],
-  fit: { offsetSeconds: number; stretch: number },
+  clock: Clock,
   series: AnalysisSeries,
   guard: number,
   minBlockSeconds: number,
@@ -257,8 +298,8 @@ function locateBlocks(
   const n = values.length;
   const minKept = Math.min(10, minBlockSeconds / 2) / dt;
   return blocks.map((block) => {
-    const start = fit.offsetSeconds + fit.stretch * block.start;
-    const end = fit.offsetSeconds + fit.stretch * block.end;
+    const start = clock(block.start);
+    const end = clock(block.end);
     const a = (start + guard) / dt;
     const b = (end - guard) / dt;
     const nominal = Math.max(0, Math.floor(b + 1e-9) - Math.ceil(a - 1e-9));
@@ -272,6 +313,29 @@ function locateBlocks(
     const used = nominal * dt >= minBlockSeconds && keptValues.length >= 0.5 * nominal && keptValues.length >= minKept;
     return { block, start, end, from, to, nominal, kept: keptValues.length, leqDb: used ? leq(keptValues) : NaN, used };
   });
+}
+
+/** Level differences of neighbouring normal/quiet blocks that both have data. */
+function pairUp(located: readonly LocatedBlock[]): { pairDifferences: number[]; independent: number; coverage: number } {
+  const pairDifferences: number[] = [];
+  let independent = 0;
+  let run = 0;
+  let possible = 0;
+  for (let j = 0; j < located.length; j++) {
+    const current = located[j]!;
+    const previous = j > 0 ? located[j - 1]! : null;
+    if (previous && previous.block.quiet !== current.block.quiet) possible++;
+    const linked = previous !== null && previous.used && current.used && previous.block.quiet !== current.block.quiet;
+    if (linked) {
+      pairDifferences.push(current.block.quiet ? previous!.leqDb - current.leqDb : current.leqDb - previous!.leqDb);
+      run++;
+    } else {
+      independent += Math.floor(run / 2);
+      run = current.used ? 1 : 0;
+    }
+  }
+  independent += Math.floor(run / 2);
+  return { pairDifferences, independent, coverage: possible > 0 ? pairDifferences.length / possible : 0 };
 }
 
 /** Subtracts the fitted square wave: +Δ/2 in normal blocks, −Δ/2 in quiet ones. */
@@ -424,83 +488,100 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   const screen = flagOutliers(raw, settings.outlierDb, window);
   const clean = applyMask(raw, screen.mask);
 
-  const params: AlignParams = {
-    guardSeconds: guard,
-    stretchRange: settings.stretchRange,
-    offsetRange: options.offsetRange,
-    minBlockSeconds: settings.minBlockSeconds,
-    coveragePreference: options.coveragePreference,
-  };
-  const search = searchAlignment(clean, blocks, params);
-  const positiveScore = search.positive ? search.positive.score : 0;
-  const negativeScore = search.negative ? -search.negative.score : 0;
-  if (!(positiveScore > 0) && !(negativeScore > 0)) {
-    return emptyResult('too-short', 'too-short', settings, screen, dt, agcActive);
+  const lineUp = trace.sync && trace.sync.length > 0 ? byMarks(trace.sync) : bySound();
+  if ('failed' in lineUp) return lineUp.failed;
+  const { alignment, located, pairDifferences, independent, orderConfirmed } = lineUp;
+
+  interface LineUp {
+    alignment: ABAlignment;
+    located: LocatedBlock[];
+    pairDifferences: number[];
+    independent: number;
+    orderConfirmed: boolean;
+    /** Whether the sound fits with the quiet blocks louder. Null when the times came from marks. */
+    swapped: boolean | null;
   }
 
-  const quietLouder = negativeScore > SWAP_MARGIN * positiveScore;
-  const fit = (quietLouder ? search.negative : search.positive)!;
-  const fitScore = quietLouder ? negativeScore : positiveScore;
-  const oppositeScore = quietLouder ? positiveScore : negativeScore;
-  const orderConfirmed = oppositeScore < ORDER_MARGIN * fitScore;
-
-  const located = locateBlocks(blocks, fit, clean, guard, settings.minBlockSeconds);
-  const pairDifferences: number[] = [];
-  let independent = 0;
-  let run = 0;
-  let possiblePairs = 0;
-  for (let j = 0; j < located.length; j++) {
-    const current = located[j]!;
-    const previous = j > 0 ? located[j - 1]! : null;
-    if (previous && previous.block.quiet !== current.block.quiet) possiblePairs++;
-    const linked = previous !== null && previous.used && current.used && previous.block.quiet !== current.block.quiet;
-    if (linked) {
-      pairDifferences.push(current.block.quiet ? previous!.leqDb - current.leqDb : current.leqDb - previous!.leqDb);
-      run++;
-    } else {
-      independent += Math.floor(run / 2);
-      run = current.used ? 1 : 0;
+  function byMarks(marks: readonly SyncPoint[]): LineUp | { failed: ABResult } {
+    const clock = clockFromMarks(marks, settings.stretchRange);
+    if (!clock) return { failed: emptyResult('not-aligned', 'marks-disagree', settings, screen, dt, agcActive) };
+    const located = locateBlocks(blocks, clock, clean, guard, settings.minBlockSeconds);
+    const paired = pairUp(located);
+    const from = blocks[0]?.start ?? 0;
+    const to = blocks[blocks.length - 1]?.end ?? plan.totalSeconds;
+    const alignment: ABAlignment = {
+      timing: 'marks',
+      offsetSeconds: clock(0),
+      stretch: to > from ? (clock(to) - clock(from)) / (to - from) : 1,
+      contrastDb: paired.pairDifferences.length > 0 ? mean(paired.pairDifferences) : NaN,
+      coverage: paired.coverage,
+      search: null,
+    };
+    if (paired.independent < 2 || paired.pairDifferences.length < 2) {
+      return { failed: emptyResult('too-short', 'too-short', settings, screen, dt, agcActive, alignment) };
     }
+    return { alignment, located, pairDifferences: paired.pairDifferences, independent: paired.independent, orderConfirmed: true, swapped: null };
   }
-  independent += Math.floor(run / 2);
 
-  // The pattern removed is the median pair difference, not the mean: one pair
-  // that straddles the start of the print can carry a 20 dB step, and
-  // subtracting a share of that from every block would plant a pattern in the
-  // residual that was never in the recording.
-  const typicalDifference = pairDifferences.length > 0 ? median(pairDifferences) : fit.contrastDb;
-  const residualSearch = searchAlignment(removePattern(clean, blocks, fit, typicalDifference), blocks, params);
-  // Floored so that a residual with no scoreable pattern at all cannot turn a negligible fit into a large ratio.
-  const residualScore = Math.max(
-    RESIDUAL_SCORE_FLOOR,
-    residualSearch.positive ? residualSearch.positive.score : 0,
-    residualSearch.negative ? -residualSearch.negative.score : 0,
-  );
-  const ratio = fitScore / residualScore;
-
-  const alignment: ABAlignment = {
-    offsetSeconds: fit.offsetSeconds,
-    stretch: fit.stretch,
-    score: fitScore,
-    residualScore,
-    ratio,
-    oppositeScore,
-    contrastDb: fit.contrastDb,
-    coverage: possiblePairs > 0 ? pairDifferences.length / possiblePairs : 0,
-    candidates: search.candidates + residualSearch.candidates,
-  };
-
-  if (independent < 2 || pairDifferences.length < 2) {
-    return emptyResult('too-short', 'too-short', settings, screen, dt, agcActive, alignment);
-  }
-  if (!(ratio >= settings.alignmentRatio)) {
-    const rejected = emptyResult('not-aligned', 'not-aligned', settings, screen, dt, agcActive, alignment);
-    // Gain control leaves a pattern in step with the plan but not shaped like clean blocks; say so rather than "no difference".
-    if (agcConvergence(located, clean, typicalDifference)) {
-      rejected.reasons.push('agc-suspected');
-      rejected.flags.agcSuspected = true;
+  function bySound(): LineUp | { failed: ABResult } {
+    const params: AlignParams = {
+      guardSeconds: guard,
+      stretchRange: settings.stretchRange,
+      offsetRange: options.offsetRange,
+      minBlockSeconds: settings.minBlockSeconds,
+      coveragePreference: options.coveragePreference,
+    };
+    const search = searchAlignment(clean, blocks, params);
+    const positiveScore = search.positive ? search.positive.score : 0;
+    const negativeScore = search.negative ? -search.negative.score : 0;
+    if (!(positiveScore > 0) && !(negativeScore > 0)) {
+      return { failed: emptyResult('too-short', 'too-short', settings, screen, dt, agcActive) };
     }
-    return rejected;
+
+    const swapped = negativeScore > SWAP_MARGIN * positiveScore;
+    const fit = (swapped ? search.negative : search.positive)!;
+    const fitScore = swapped ? negativeScore : positiveScore;
+    const oppositeScore = swapped ? positiveScore : negativeScore;
+
+    const located = locateBlocks(blocks, (p) => fit.offsetSeconds + fit.stretch * p, clean, guard, settings.minBlockSeconds);
+    const { pairDifferences, independent, coverage } = pairUp(located);
+
+    // The pattern removed is the median pair difference, not the mean: one pair
+    // that straddles the start of the print can carry a 20 dB step, and
+    // subtracting a share of that from every block would plant a pattern in the
+    // residual that was never in the recording.
+    const typicalDifference = pairDifferences.length > 0 ? median(pairDifferences) : fit.contrastDb;
+    const residualSearch = searchAlignment(removePattern(clean, blocks, fit, typicalDifference), blocks, params);
+    // Floored so that a residual with no scoreable pattern at all cannot turn a negligible fit into a large ratio.
+    const residualScore = Math.max(
+      RESIDUAL_SCORE_FLOOR,
+      residualSearch.positive ? residualSearch.positive.score : 0,
+      residualSearch.negative ? -residualSearch.negative.score : 0,
+    );
+    const ratio = fitScore / residualScore;
+
+    const alignment: ABAlignment = {
+      timing: 'sound',
+      offsetSeconds: fit.offsetSeconds,
+      stretch: fit.stretch,
+      contrastDb: fit.contrastDb,
+      coverage,
+      search: { score: fitScore, residualScore, ratio, oppositeScore, candidates: search.candidates + residualSearch.candidates },
+    };
+
+    if (independent < 2 || pairDifferences.length < 2) {
+      return { failed: emptyResult('too-short', 'too-short', settings, screen, dt, agcActive, alignment) };
+    }
+    if (!(ratio >= settings.alignmentRatio)) {
+      const rejected = emptyResult('not-aligned', 'not-aligned', settings, screen, dt, agcActive, alignment);
+      // Gain control leaves a pattern in step with the plan but not shaped like clean blocks; say so rather than "no difference".
+      if (agcConvergence(located, clean, typicalDifference)) {
+        rejected.reasons.push('agc-suspected');
+        rejected.flags.agcSuspected = true;
+      }
+      return { failed: rejected };
+    }
+    return { alignment, located, pairDifferences, independent, orderConfirmed: oppositeScore < ORDER_MARGIN * fitScore, swapped };
   }
 
   // Adjacent pairs share a block, so they are not independent samples. The
@@ -542,8 +623,8 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     backgroundDb = givenBackground;
   } else {
     const planEnd = Math.max(plan.totalSeconds, blocks[blocks.length - 1]!.end);
-    const before = Math.floor((fit.offsetSeconds - 10) / dt);
-    const after = Math.ceil((fit.offsetSeconds + fit.stretch * planEnd + 10) / dt);
+    const before = Math.floor((alignment.offsetSeconds - 10) / dt);
+    const after = Math.ceil((alignment.offsetSeconds + alignment.stretch * planEnd + 10) / dt);
     const edge: number[] = [];
     for (let i = 0; i < clean.values.length; i++) {
       if (i >= before && i < after) continue;
@@ -580,6 +661,8 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
 
   const agcSuspected = agcConvergence(located, clean, difference.meanDb);
   const enoughBlocks = independent >= settings.minPairs;
+  // With marked times a mean just below zero is noise, not a finding; only an interval wholly below zero is.
+  const quietLouder = lineUp.swapped ?? difference.ci95[1] < 0;
   const magnitudeLow = quietLouder ? -difference.ci95[1] : difference.ci95[0];
 
   const reasons: ABReason[] = [];
@@ -588,7 +671,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   if (!(magnitudeLow > 0)) reasons.push('interval-includes-zero');
   else if (!(magnitudeLow >= AUDIBLE_DIFFERENCE_DB)) reasons.push('below-audible');
   if (!orderConfirmed) reasons.push('order-unconfirmed');
-  if (ratio < MARGINAL_FIT_RATIO) reasons.push('marginal-fit');
+  if (alignment.search && alignment.search.ratio < MARGINAL_FIT_RATIO) reasons.push('marginal-fit');
   if (aboveBackground === false) reasons.push('near-background');
   if (clipping) reasons.push('clipping');
   if (agcActive === true) reasons.push('agc-on');

@@ -10,9 +10,10 @@
  *  3. starts one headless Chrome per file, with the file as the microphone
  *     (--use-fake-device-for-media-stream --use-file-for-fake-audio-capture);
  *  4. opens the meter link with the plan, on a 360 px wide phone screen, and taps
- *     through the whole flow: check, start, "print has started", automatic end;
- *  5. checks that the page reports the known difference, says "cannot tell" for the
- *     file without one, copies a result whose code reads back to the same figure,
+ *     through the whole flow: check, start, "the first layer is starting" when the sound
+ *     starts, a second tap at a later layer, automatic end;
+ *  5. checks that the page reports the known difference, says "no clear difference" for
+ *     the file without one, copies a result whose code reads back to the same figure,
  *     downloads the data and opens it again to the same figure;
  *  6. opens the sample result, in dark and light, and records two short prints
  *     without a plan, which must come out as "cannot tell" (each is under a minute).
@@ -287,7 +288,7 @@ interface CaseResult {
   failures: string[];
 }
 
-async function runCase(chrome: string, name: string, wav: string, url: string, stopAfterSeconds: number, expectDifference: boolean): Promise<CaseResult> {
+async function runCase(chrome: string, name: string, wav: string, url: string, plan: PlanTimeline, stopAfterSeconds: number, expectDifference: boolean): Promise<CaseResult> {
   const b = await launch(chrome, wav, name);
   const { page } = b;
   const res: CaseResult = { name, trust: '', figure: null, visibleFigure: '', interval: '', offsetText: '', copied: '', reopenedFigure: '', checks: [], failures: [] };
@@ -304,19 +305,31 @@ async function runCase(chrome: string, name: string, wav: string, url: string, s
     check(await evaluate<boolean>(page, hasText('The microphone works.')), 'microphone check passed');
 
     await tap(page, 'Start the meter');
-    await waitFor(page, hasText('The print has started'), 'the recording to start', 15_000);
-    await tap(page, 'The print has started');
+    await waitFor(page, hasText('The first layer is starting'), 'the recording to start', 15_000);
+    await scrollTo(page, '.hm-step--active');
+    await shot(page, `${name}-3-waiting`, false);
+    // What an owner sees, the script hears: the level jumps when the print's sound begins.
+    await waitFor(page, `parseFloat((document.querySelector('.hm-level__value')?.innerText ?? '-99').replace('\u2212', '-')) > -35`, 'the first layer to be heard', 60_000);
+    const firstLayerAt = Date.now();
+    await tap(page, 'The first layer is starting');
     await sleep(15_000);
     await scrollTo(page, '.hm-step--active');
-    await shot(page, `${name}-3-recording`, false);
+    await shot(page, `${name}-4-recording`, false);
     const live = await evaluate<string>(page, `document.querySelector('.hm-facts--live')?.innerText ?? ''`);
     check(/block \d+ of \d+/.test(live), `live view names the block printing now (${live.split('\n').slice(2, 4).join(': ')})`);
     const level = await evaluate<string>(page, `document.querySelector('.hm-level__value')?.innerText ?? ''`);
     check(/\d/.test(level), `live level shown (${level.replace(/\s+/g, ' ')})`);
 
+    const later = plan.segments.find((s) => s.start >= plan.totalSeconds / 2)!;
+    const button = `Layer ${later.layer} is starting`;
+    check(await evaluate<boolean>(page, hasText(button)), `a second tap is offered at layer ${later.layer}, in the later half of the print`);
+    await sleep(Math.max(0, firstLayerAt + 1000 * STRETCH * later.start - Date.now()));
+    await tap(page, button);
+    await waitFor(page, hasText('Timed twice.'), 'the second tap to register', 5_000);
+
     await waitFor(page, `document.querySelector('[data-trust]')`, 'the automatic end and the result', (stopAfterSeconds + 120) * 1000);
     await scrollTo(page, '.hm-step--active');
-    await shot(page, `${name}-4-result`);
+    await shot(page, `${name}-5-result`);
     res.trust = await evaluate<string>(page, `document.querySelector('[data-trust]').dataset.trust`);
     const figure = await evaluate<string>(page, `document.querySelector('[data-trust]').dataset.figure`);
     res.figure = figure === '' ? null : Number(figure);
@@ -329,8 +342,8 @@ async function runCase(chrome: string, name: string, wav: string, url: string, s
       check(res.figure !== null && Math.abs(res.figure - TRUE_DIFFERENCE_DB) <= TOLERANCE_DB, `figure ${res.figure} dB within ${TOLERANCE_DB} dB of the true ${TRUE_DIFFERENCE_DB} dB`);
       check(res.figure !== null && res.visibleFigure.replace('\u2212', '-').startsWith(res.figure.toFixed(1)), `visible figure "${res.visibleFigure}" matches`);
     } else {
-      check(res.trust === 'none' && res.figure === null, `no figure for a recording without a difference (trust: ${res.trust})`);
-      check(res.visibleFigure.includes('Cannot tell'), `page says "${res.visibleFigure}"`);
+      check(res.figure !== null && Math.abs(res.figure) <= TOLERANCE_DB, `figure ${res.figure} dB within ${TOLERANCE_DB} dB of no difference`);
+      check(await evaluate<boolean>(page, hasText('No clear difference.')), 'page says "No clear difference"');
     }
 
     await tap(page, 'Copy result');
@@ -338,10 +351,8 @@ async function runCase(chrome: string, name: string, wav: string, url: string, s
     res.copied = await evaluate<string>(page, 'navigator.clipboard.readText()');
     const decoded = decodeResult(res.copied);
     check(decoded.trust === res.trust, `copied code reads back with trust "${decoded.trust}"`);
-    check(
-      expectDifference ? decoded.difference !== null && Math.abs(decoded.difference.db - res.figure!) < 0.006 : !res.copied.includes('dB (95%'),
-      expectDifference ? `copied code reads back to ${decoded.difference?.db.toFixed(2)} dB` : 'copied text has no figure',
-    );
+    check(decoded.difference !== null && Math.abs(decoded.difference.db - res.figure!) < 0.006, `copied code reads back to ${decoded.difference?.db.toFixed(2)} dB`);
+    check(res.copied.includes('Timing: tapped by the owner') && decoded.alignment?.ratio === null, 'copied text and code say the blocks were timed by tap');
 
     const downloads = join(out, `downloads-${name}`);
     mkdirSync(downloads, { recursive: true });
@@ -369,7 +380,7 @@ async function runCase(chrome: string, name: string, wav: string, url: string, s
     res.reopenedFigure = await evaluate<string>(page, `document.querySelector('[data-trust]').dataset.figure`);
     check(res.reopenedFigure === figure, `reopened file gives the same result (${res.reopenedFigure || 'no figure'})`);
     await scrollTo(page, '.hm-panel');
-    await shot(page, `${name}-5-reopened`, false);
+    await shot(page, `${name}-6-reopened`, false);
 
     check(b.errors.length === 0, `no errors in the page console${b.errors.length ? `: ${b.errors.join(' / ')}` : ''}`);
   } catch (error) {
@@ -451,6 +462,7 @@ async function main(): Promise<number> {
   if (build.status !== 0) throw new Error('build failed');
 
   const plan = makeTestPlan({ blocks: 12, minSeconds: 8, maxSeconds: 22, seed: 5 });
+  plan.segments.forEach((s, i) => (s.layer = 1 + 4 * i));
   if (planAmbiguity(plan).regular) throw new Error('test plan is too regular');
   const stopAfter = Math.ceil(plan.totalSeconds * 1.15 + 60);
   // Long enough that the file is still playing when the page stops by itself.
@@ -464,8 +476,8 @@ async function main(): Promise<number> {
   const url = `http://127.0.0.1:${PORT}/#/meter?plan=${encodeURIComponent(encodePlan(plan))}`;
   try {
     const [difference, none] = await Promise.all([
-      runCase(chrome, 'difference', wavs.difference, url, stopAfter, true),
-      runCase(chrome, 'none', wavs.none, url, stopAfter, false),
+      runCase(chrome, 'difference', wavs.difference, url, plan, stopAfter, true),
+      runCase(chrome, 'none', wavs.none, url, plan, stopAfter, false),
     ]);
     const sample = await runSample(chrome, wavs.none);
     let failed = 0;

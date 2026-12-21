@@ -3,6 +3,7 @@ import {
   AB_LEAD_LAYERS,
   AB_MAX_BLOCK_SECONDS,
   AB_MIN_BLOCK_SECONDS,
+  AB_SHORTEST_BLOCK_SECONDS,
   parseWindows,
   planAbTest,
   planAllQuiet,
@@ -159,17 +160,16 @@ describe('planAbTest', () => {
     return sum;
   };
 
-  it('leaves the first two layers alone, then alternates blocks of 90 to 240 seconds and two layers or more, normal first', () => {
+  it('leaves the first two layers alone, then alternates blocks of about 90 to 240 seconds on a long print, normal first', () => {
     const t = layers(300, 20, 30);
     const plan = planAbTest(t);
     expect(plan.blocks[0]?.firstLayer).toBe(AB_LEAD_LAYERS);
     expect(plan.quiet.slice(0, AB_LEAD_LAYERS)).toEqual([false, false]);
     plan.blocks.forEach((b, i) => {
       expect(b.quiet).toBe(i % 2 === 1);
-      expect(b.lastLayer - b.firstLayer + 1).toBeGreaterThanOrEqual(2);
       expect(seconds(t, b)).toBeGreaterThanOrEqual(AB_MIN_BLOCK_SECONDS);
-      // A block closes on the first layer that reaches its aim, so it overshoots by less than one layer.
-      expect(seconds(t, b)).toBeLessThan(AB_MAX_BLOCK_SECONDS + (b.quiet ? 30 : 20));
+      // A block closes on the layer boundary nearest its aim.
+      expect(seconds(t, b)).toBeLessThanOrEqual(AB_MAX_BLOCK_SECONDS + (b.quiet ? 15 : 10));
       const next = plan.blocks[i + 1];
       if (next) expect(next.firstLayer).toBe(b.lastLayer + 1);
       for (let k = b.firstLayer; k <= b.lastLayer; k++) expect(plan.quiet[k]).toBe(b.quiet);
@@ -181,8 +181,16 @@ describe('planAbTest', () => {
     expect(plan.totalSeconds).toBe(total);
   });
 
+  it('shortens the blocks on a short print, so an 18-minute one still gives the meter its four pairs', () => {
+    const t = layers(130, 8, 10);
+    const plan = planAbTest(t);
+    expect(plan.blocks.length).toBeGreaterThanOrEqual(10);
+    // The last block may take leftovers, so only its lower bound holds.
+    for (const b of plan.blocks) expect(seconds(t, b)).toBeGreaterThanOrEqual(AB_SHORTEST_BLOCK_SECONDS);
+  });
+
   it('draws uneven block lengths from a fixed sequence, so the same file always gets the same plan', () => {
-    const t = layers(300, 10, 10);
+    const t = layers(1000, 3, 3);
     const plan = planAbTest(t);
     expect(planAbTest(t)).toEqual(plan);
     const lengths = plan.blocks.slice(0, -1).map((b) => seconds(t, b));
@@ -190,22 +198,24 @@ describe('planAbTest', () => {
     expect(new Set(lengths).size).toBeGreaterThan(lengths.length / 2);
   });
 
-  it('stretches the block lengths when two layers outlast the shortest block, so blocks still differ in length', () => {
-    const t = layers(200, 100, 130);
+  it('uses blocks of one, two and three layers when a layer outlasts the shortest block, so blocks still differ in length', () => {
+    const t = layers(60, 100, 130);
     const plan = planAbTest(t);
-    const counts = plan.blocks.map((b) => b.lastLayer - b.firstLayer + 1);
-    expect(Math.min(...counts)).toBeGreaterThanOrEqual(2);
-    expect(new Set(counts).size).toBeGreaterThanOrEqual(3);
-    const lengths = plan.blocks.slice(0, -1).map((b) => seconds(t, b));
-    expect(Math.max(...lengths) / Math.min(...lengths)).toBeGreaterThan(1.8);
-    expect(plan.blocks.length).toBeGreaterThanOrEqual(16);
+    const counts = plan.blocks.slice(0, -1).map((b) => b.lastLayer - b.firstLayer + 1);
+    expect(new Set(counts)).toEqual(new Set([1, 2, 3]));
+    expect(plan.blocks.length).toBeGreaterThanOrEqual(24);
   });
 
   it('adds leftover layers that cannot make a block of their own to the block before them', () => {
-    // After the lead-in, a block of 2 layers of 300 s, then one layer left over.
-    const plan = planAbTest(layers(5, 300, 500));
-    expect(plan.blocks).toEqual([{ quiet: false, firstLayer: 2, lastLayer: 4 }]);
-    expect(plan.quiet).toEqual([false, false, false, false, false]);
+    // After the lead-in, a block of 60 s layers, then 20 s left over at the end.
+    const t = layers(12, 60, 60);
+    t.normal[11] = 20;
+    t.quiet[11] = 20;
+    const plan = planAbTest(t);
+    const last = plan.blocks[plan.blocks.length - 1]!;
+    expect(last.lastLayer).toBe(11);
+    expect(seconds(t, last)).toBeGreaterThanOrEqual(AB_SHORTEST_BLOCK_SECONDS);
+    expect(plan.quiet[11]).toBe(last.quiet);
   });
 
   it('makes a single short block when that is all there is, and none when the print has only the lead-in layers', () => {

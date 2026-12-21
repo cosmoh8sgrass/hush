@@ -5,46 +5,35 @@
  */
 import type { HushReport, PlanSegment, PlanTimeline } from './types.js';
 
-/** Round to whole seconds, drop what rounds to nothing, merge neighbours at the same level, fill gaps as normal. */
-function tidy(timeline: PlanTimeline): PlanTimeline {
-  const segments: PlanSegment[] = [];
-  const add = (level: string, start: number, end: number): void => {
-    if (end <= start) return;
-    const last = segments[segments.length - 1];
-    if (last && last.level === level) last.end = end;
-    else segments.push({ quiet: level !== 'normal', level, start, end });
-  };
-  let clock = 0;
-  for (const s of timeline.segments) {
-    if (!Number.isFinite(s.start) || !Number.isFinite(s.end) || s.end < s.start) {
-      throw new RangeError('Plan: a segment has no valid start and end.');
-    }
-    if (s.quiet !== (s.level !== 'normal')) {
-      throw new RangeError(`Plan: a segment at level "${s.level}" is marked ${s.quiet ? 'quiet' : 'not quiet'}.`);
-    }
-    const start = Math.round(s.start);
-    const end = Math.round(s.end);
-    if (start < clock) throw new RangeError('Plan: segments overlap or are out of order.');
-    add('normal', clock, start);
-    add(s.level, start, end);
-    clock = end;
-  }
-  const total = Math.max(clock, Number.isFinite(timeline.totalSeconds) ? Math.round(timeline.totalSeconds) : 0);
-  add('normal', clock, total);
-  return { totalSeconds: total, segments };
-}
-
-/** When the print is quiet, in seconds from print start, taken from the final simulation in the report. */
+/**
+ * When the print is quiet, in seconds from print start, taken from the final simulation in the
+ * report. An A/B test lists its blocks and nothing else: the start routine, the two lead-in
+ * layers and the end block print as sliced but heat, probe and park, so counting them as
+ * normal printing would bias the comparison.
+ */
 export function planTimeline(report: HushReport): PlanTimeline {
-  const segments: PlanSegment[] = report.layers.map((layer) => ({
-    quiet: layer.level !== 'normal',
-    level: layer.level,
-    start: layer.startTime,
-    end: layer.endTime,
-  }));
-  // A quiet end block runs on to the end of the print; `tidy` fills the start block, and an
-  // end block left as sliced, in as normal.
-  const last = segments[segments.length - 1];
-  if (report.endQuiet && last && last.quiet) last.end = Math.max(last.end, report.after.time);
-  return tidy({ totalSeconds: report.after.time, segments });
+  const { layers } = report;
+  const segments: PlanSegment[] = [];
+  const add = (level: string, from: number, to: number): void => {
+    const first = layers[from] as HushReport['layers'][number];
+    const last = layers[to] as HushReport['layers'][number];
+    const start = Math.round(first.startTime);
+    const end = Math.round(last.endTime);
+    if (end > start) segments.push({ quiet: level !== 'normal', level, start, end, layer: from + 1 });
+  };
+  if (report.abBlocks) {
+    for (const block of report.abBlocks) add(block.level, block.firstLayer, block.lastLayer);
+  } else {
+    let from = 0;
+    layers.forEach((layer, i) => {
+      if (layers[i + 1]?.level === layer.level) return;
+      add(layer.level, from, i);
+      from = i + 1;
+    });
+  }
+  return {
+    totalSeconds: Math.round(report.after.time),
+    ...(layers[0] ? { firstLayerSeconds: Math.round(layers[0].startTime) } : {}),
+    segments,
+  };
 }

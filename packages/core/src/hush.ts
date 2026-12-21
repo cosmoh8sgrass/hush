@@ -438,7 +438,7 @@ export function hush(source: Uint8Array, options: HushOptions, deps: HushDeps = 
     } else if (chosen.blocks.length < AB_ENOUGH_BLOCKS) {
       warnings.push({
         code: 'ab-test-few-blocks',
-        message: `This print has room for only ${chosen.blocks.length} blocks of the A/B test. The noise meter needs at least ${AB_ENOUGH_BLOCKS}, half of them quiet, to give a confident answer, so a longer print will give a clearer result.`,
+        message: `This print has room for only ${chosen.blocks.length} blocks of the A/B test. The noise meter needs at least ${AB_ENOUGH_BLOCKS}, half of them quiet, to give an answer. Blocks can only switch between layers, so use a print with more layers.`,
       });
     }
   }

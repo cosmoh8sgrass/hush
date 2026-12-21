@@ -7,7 +7,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { planAmbiguity } from '@u1-hush/acoustics';
 import { indexGcode, simulate } from '@u1-hush/sim';
 import { unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
@@ -17,7 +16,6 @@ import { checkInvariants } from '../src/invariants.js';
 import { LEVELS } from '../src/levels.js';
 import { isHushed } from '../src/marker.js';
 import { md5Hex } from '../src/md5.js';
-import { planTimeline } from '../src/plan.js';
 import { dhms } from '../src/retime.js';
 import { rewrite } from '../src/rewrite.js';
 import { unhush } from '../src/unhush.js';
@@ -283,10 +281,9 @@ describe('corpus', () => {
             const blocks = ab.report.abBlocks ?? [];
             const fewBlocks = ab.report.warnings.some((w) => w.code === 'ab-test-few-blocks');
             expect(fewBlocks, `${level}: ${blocks.length} blocks`).toBe(blocks.length < 8 && blocks.some((b) => b.quiet));
-            if (blocks.some((b) => b.quiet)) {
-              // The meter must be able to tell the blocks apart by their lengths.
-              expect(planAmbiguity(planTimeline(ab.report)).regular, `${level}: A/B plan shape`).toBe(false);
-            }
+            // The meter needs four pairs. A print of 15 minutes and 40 layers has to give them; a flat one with few, long layers cannot.
+            const minutes = ab.report.layers.slice(2).reduce((sum, l) => sum + l.endTime - l.startTime, 0) / 60;
+            if (minutes >= 15 && ab.report.layers.length >= 40) expect(blocks.length, `${level}: ${minutes.toFixed(0)} min`).toBeGreaterThanOrEqual(8);
           }
         },
         LONG,

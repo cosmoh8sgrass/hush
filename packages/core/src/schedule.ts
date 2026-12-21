@@ -120,15 +120,18 @@ export interface AbPlan extends QuietPlan {
 /** Layers left as sliced before the first A/B block: first layers are slow and not representative. */
 export const AB_LEAD_LAYERS = 2;
 
-/**
- * Bounds of an A/B block's length, seconds of predicted time, while two layers take less
- * than the shortest block.
- */
+/** Bounds of an A/B block's length on a long print, seconds of predicted time. */
 export const AB_MIN_BLOCK_SECONDS = 90;
 export const AB_MAX_BLOCK_SECONDS = 240;
 
-/** Fewest layers in an A/B block, when the print has enough of them. */
-const AB_MIN_BLOCK_LAYERS = 2;
+/**
+ * Blocks to aim for. The meter compares neighbouring blocks, so its interval narrows with the
+ * number of pairs, and it needs at least four. Blocks get shorter on a short print to reach this.
+ */
+const AB_TARGET_BLOCKS = 20;
+
+/** Shortest block on any print: the meter discards 8 s on both sides of every switch. */
+export const AB_SHORTEST_BLOCK_SECONDS = 50;
 
 /** Seed of the block lengths. Fixed, so the same file always gets the same plan. */
 const AB_SEED = 0x48555348;
@@ -147,37 +150,43 @@ function seededRandom(seed: number): () => number {
 
 /**
  * Alternate normal and quiet blocks after `AB_LEAD_LAYERS` sliced layers, the first block
- * normal. The meter lines a recording up with the plan by the pattern of block lengths, and
- * blocks of one length would fit just as well one block late with normal and quiet swapped;
- * so each block aims at its own length from a fixed uneven sequence between
- * `AB_MIN_BLOCK_SECONDS` and `AB_MAX_BLOCK_SECONDS`. Blocks switch at layer boundaries and
- * take at least two layers. Where two layers take longer than the shortest block, every
- * block would be cut at two layers and come out the same length, so the range is
- * stretched in proportion from the time of the next two layers. Layers left over at the
- * end that cannot make a block of their own extend the last block.
+ * normal. Block lengths come from a fixed uneven sequence, because the meter can also line a
+ * recording up with the plan by the pattern of lengths alone, and blocks of one length would
+ * fit just as well one block late with normal and quiet swapped. The sequence runs between
+ * `AB_MIN_BLOCK_SECONDS` and `AB_MAX_BLOCK_SECONDS`, scaled down on a print too short for
+ * `AB_TARGET_BLOCKS` of those. Blocks switch at layer boundaries. Where one layer takes longer
+ * than the shortest block, every block would be cut at one layer and come out the same length,
+ * so the range is stretched in proportion from the time of the next layer. Layers left over at
+ * the end that cannot make a block of their own extend the last block.
+ *
+ * `packages/core/scripts/ab-study.ts` measures what these numbers do to the meter's answer.
  */
 export function planAbTest(times: LayerTimes): AbPlan {
   const n = times.normal.length;
   const quiet: boolean[] = new Array<boolean>(n).fill(false);
   const blocks: AbPlan['blocks'] = [];
   const random = seededRandom(AB_SEED);
+  const spread = AB_MAX_BLOCK_SECONDS / AB_MIN_BLOCK_SECONDS;
   let i = Math.min(AB_LEAD_LAYERS, n);
+  let available = 0;
+  for (let k = i; k < n; k++) available += ((times.normal[k] as number) + (times.quiet[k] as number)) / 2;
+  const wanted = available / AB_TARGET_BLOCKS / ((1 + spread) / 2);
+  const shortest = Math.min(AB_MIN_BLOCK_SECONDS, Math.max(AB_SHORTEST_BLOCK_SECONDS, wanted));
   let mode = false;
   while (i < n) {
     const layerTimes = mode ? times.quiet : times.normal;
-    let shortest = 0;
-    for (let k = i; k < Math.min(n, i + AB_MIN_BLOCK_LAYERS); k++) shortest += layerTimes[k] as number;
-    const base = Math.max(AB_MIN_BLOCK_SECONDS, shortest);
-    const aim = base + base * (AB_MAX_BLOCK_SECONDS / AB_MIN_BLOCK_SECONDS - 1) * random();
+    const base = Math.max(shortest, layerTimes[i] as number);
+    const aim = base + base * (spread - 1) * random();
     const first = i;
     let duration = 0;
-    while (i < n && (duration < aim || i - first < AB_MIN_BLOCK_LAYERS)) {
+    // Ends on the layer boundary nearest the aim, so that a print with long layers gets blocks of one layer too.
+    while (i < n && (duration < shortest || duration + (layerTimes[i] as number) / 2 < aim)) {
       duration += layerTimes[i] as number;
       quiet[i] = mode;
       i++;
     }
     const previous = blocks[blocks.length - 1];
-    if ((duration < AB_MIN_BLOCK_SECONDS || i - first < AB_MIN_BLOCK_LAYERS) && previous) {
+    if (duration < shortest && previous) {
       for (let k = first; k < i; k++) quiet[k] = previous.quiet;
       previous.lastLayer = i - 1;
     } else {

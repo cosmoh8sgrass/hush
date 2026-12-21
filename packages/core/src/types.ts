@@ -271,14 +271,18 @@ export interface HushReport {
 /** The plan as the noise meter needs it: when the print is quiet, in seconds from print start. */
 export interface PlanSegment {
   quiet: boolean;
-  /** Policy id; 'normal' for untouched stretches (start block, end block, normal layers). */
+  /** Policy id; 'normal' for untouched layers. */
   level: string;
   start: number;
   end: number;
+  /** Number of the segment's first layer as the printer shows it, counted from 1. */
+  layer: number;
 }
 
 export interface PlanTimeline {
   totalSeconds: number;
+  /** When the first layer is predicted to begin. Missing for a print without layers. */
+  firstLayerSeconds?: number;
   segments: PlanSegment[];
 }
 

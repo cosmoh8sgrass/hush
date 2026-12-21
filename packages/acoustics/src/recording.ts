@@ -11,7 +11,7 @@
 import type { StreamAnalyzer } from './analyzer.js';
 import { base64ToBytes, bytesToBase64 } from './base64.js';
 import { validatePlan } from './plan.js';
-import type { AudioProcessingSettings, BandTrace, Impulse, PlanTimeline, Recording, RecordingGap, ToneTrace } from './types.js';
+import type { AudioProcessingSettings, BandTrace, Impulse, PlanTimeline, Recording, RecordingGap, SyncPoint, ToneTrace } from './types.js';
 
 /** Stored for a level that is NaN (no audio). */
 const LEVEL_MISSING = -32768;
@@ -131,6 +131,7 @@ export function exportRecording(recording: Recording): string {
   if (recording.userAgent !== undefined) out.userAgent = recording.userAgent;
   if (recording.note !== undefined) out.note = recording.note;
   if (recording.plan) out.plan = recording.plan;
+  if (recording.sync) out.sync = recording.sync.map((p) => [round(p.planSeconds, 1), round(p.recordingSeconds, 1)]);
   return JSON.stringify(out);
 }
 
@@ -182,6 +183,9 @@ export function importRecording(input: string | object): Recording {
   if (typeof o.userAgent === 'string') recording.userAgent = o.userAgent;
   if (typeof o.note === 'string') recording.note = o.note;
   if (o.plan) recording.plan = validatePlan(o.plan);
+  if (Array.isArray(o.sync)) {
+    recording.sync = o.sync.map((p: number[]): SyncPoint => ({ planSeconds: Number(p[0]), recordingSeconds: Number(p[1]) }));
+  }
   return recording;
 }
 

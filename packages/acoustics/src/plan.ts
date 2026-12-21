@@ -49,21 +49,26 @@ export function validatePlan(value: unknown): PlanTimeline {
     if (!s || typeof s.start !== 'number' || typeof s.end !== 'number' || typeof s.quiet !== 'boolean') {
       throw new Error(`plan segment ${i} needs quiet, start and end`);
     }
-    return { quiet: s.quiet, level: typeof s.level === 'string' ? s.level : s.quiet ? 'quiet' : 'normal', start: s.start, end: s.end };
+    const level = typeof s.level === 'string' ? s.level : s.quiet ? 'quiet' : 'normal';
+    return { quiet: s.quiet, level, start: s.start, end: s.end, ...(typeof s.layer === 'number' ? { layer: s.layer } : {}) };
   });
-  return { totalSeconds: v.totalSeconds, segments };
+  return {
+    totalSeconds: v.totalSeconds,
+    ...(typeof v.firstLayerSeconds === 'number' ? { firstLayerSeconds: v.firstLayerSeconds } : {}),
+    segments,
+  };
 }
 
-const PLAN_PREFIX = 'hp1';
+const PLAN_PREFIX = 'hp2';
 
 /**
  * Compact, URL-safe text form of a plan, short enough for a QR code:
  *
- *   hp1~<total>~<level>,<level>…~<segment>-<segment>…
+ *   hp2~<total>~<first layer>~<level>,<level>…~<segment>-<segment>…
  *
- * Numbers are tenths of a second in base 36. A segment is
- * `<duration>.<n|q><level index>`, preceded by `<gap>_` when it does not start
- * where the previous one ended. Tenths of a second are ample: the analysis
+ * Times are tenths of a second in base 36; the first layer's is empty when unknown.
+ * A segment is `<duration>.<n|q><level index>`, preceded by `<gap>_` when it does not
+ * start where the previous one ended and followed by `.<layer>` when its layer is known. Tenths of a second are ample: the analysis
  * discards 8 s around every switch.
  */
 export function encodePlan(plan: PlanTimeline): string {
@@ -78,32 +83,47 @@ export function encodePlan(plan: PlanTimeline): string {
     const end = Math.round(s.end * 10);
     const gap = start - cursor;
     const head = gap > 0 ? `${gap.toString(36)}_` : '';
-    parts.push(`${head}${Math.max(0, end - start).toString(36)}.${s.quiet ? 'q' : 'n'}${index.toString(36)}`);
+    const layer = s.layer === undefined ? '' : `.${s.layer.toString(36)}`;
+    parts.push(`${head}${Math.max(0, end - start).toString(36)}.${s.quiet ? 'q' : 'n'}${index.toString(36)}${layer}`);
     cursor = end;
   }
-  return [PLAN_PREFIX, tenths(plan.totalSeconds), levels.map((l) => encodeURIComponent(l).replace(/~/g, '%7E')).join(','), parts.join('-')].join('~');
+  return [
+    PLAN_PREFIX,
+    tenths(plan.totalSeconds),
+    plan.firstLayerSeconds === undefined ? '' : tenths(plan.firstLayerSeconds),
+    levels.map((l) => encodeURIComponent(l).replace(/~/g, '%7E')).join(','),
+    parts.join('-'),
+  ].join('~');
 }
 
 function decodeCompactPlan(text: string): PlanTimeline {
   const fields = text.split('~');
-  if (fields.length !== 4) throw new Error('malformed plan text');
+  if (fields.length !== 5) throw new Error('malformed plan text');
   const totalSeconds = parseInt(fields[1]!, 36) / 10;
-  const levels = fields[2] === '' ? [] : fields[2]!.split(',').map(decodeURIComponent);
+  const firstLayerSeconds = fields[2] === '' ? undefined : parseInt(fields[2]!, 36) / 10;
+  if (firstLayerSeconds !== undefined && !Number.isFinite(firstLayerSeconds)) throw new Error('malformed first layer time');
+  const levels = fields[3] === '' ? [] : fields[3]!.split(',').map(decodeURIComponent);
   const segments: PlanSegment[] = [];
   let cursor = 0;
-  for (const part of fields[3] === '' ? [] : fields[3]!.split('-')) {
-    const m = /^(?:([0-9a-z]+)_)?([0-9a-z]+)\.([nq])([0-9a-z]+)$/.exec(part);
+  for (const part of fields[4] === '' ? [] : fields[4]!.split('-')) {
+    const m = /^(?:([0-9a-z]+)_)?([0-9a-z]+)\.([nq])([0-9a-z]+)(?:\.([0-9a-z]+))?$/.exec(part);
     if (!m) throw new Error(`malformed plan segment "${part}"`);
     const gap = m[1] ? parseInt(m[1], 36) : 0;
     const duration = parseInt(m[2]!, 36);
     const quiet = m[3] === 'q';
     const start = cursor + gap;
     const end = start + duration;
-    segments.push({ quiet, level: levels[parseInt(m[4]!, 36)] ?? (quiet ? 'quiet' : 'normal'), start: start / 10, end: end / 10 });
+    segments.push({
+      quiet,
+      level: levels[parseInt(m[4]!, 36)] ?? (quiet ? 'quiet' : 'normal'),
+      start: start / 10,
+      end: end / 10,
+      ...(m[5] ? { layer: parseInt(m[5], 36) } : {}),
+    });
     cursor = end;
   }
   if (!Number.isFinite(totalSeconds)) throw new Error('malformed plan total');
-  return { totalSeconds, segments };
+  return { totalSeconds, ...(firstLayerSeconds === undefined ? {} : { firstLayerSeconds }), segments };
 }
 
 /**
@@ -127,7 +147,7 @@ export interface TestPlanOptions {
   minSeconds?: number;
   /** Longest block in seconds, default 240. */
   maxSeconds?: number;
-  /** Seconds before the first block, default 0. */
+  /** Seconds before the first layer, where the first block starts. Default 0. */
   leadSeconds?: number;
   /** Default 1. */
   seed?: number;
@@ -156,7 +176,7 @@ export function makeTestPlan(options: TestPlanOptions = {}): PlanTimeline {
     segments.push({ quiet, level: quiet ? (options.quietLevel ?? 'night') : 'normal', start: t, end: t + duration });
     t += duration;
   }
-  return { totalSeconds: t, segments };
+  return { totalSeconds: t, firstLayerSeconds: options.leadSeconds ?? 0, segments };
 }
 
 /**

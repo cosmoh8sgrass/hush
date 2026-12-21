@@ -1,6 +1,12 @@
 import type { AcquireCheckResult } from '@u1-hush/acoustics';
 import type { Outcome } from './outcome';
 
+/** A moment of the plan the owner saw on the printer, and when, in epoch milliseconds. */
+export interface Mark {
+  planSeconds: number;
+  at: number;
+}
+
 /** Where a measurement with a plan stands. The page shows one view per phase. */
 export type PlanFlow =
   | { phase: 'place' }
@@ -8,8 +14,8 @@ export type PlanFlow =
   | { phase: 'checking' }
   | { phase: 'checked'; check: AcquireCheckResult }
   | { phase: 'starting' }
-  /** `printAt` is when the owner said the print started; until then the plan clock runs from `startedAt`. */
-  | { phase: 'recording'; startedAt: number; printAt: number | null }
+  /** `marks` in the order they were tapped. Empty until the first layer starts. */
+  | { phase: 'recording'; startedAt: number; marks: Mark[] }
   | { phase: 'analysing' }
   | { phase: 'done'; outcome: Outcome }
   | { phase: 'failed'; message: string };
@@ -20,7 +26,8 @@ export type FlowEvent =
   | { type: 'checked'; check: AcquireCheckResult }
   | { type: 'start' }
   | { type: 'started'; at: number }
-  | { type: 'print-started'; at: number }
+  | { type: 'mark'; mark: Mark }
+  | { type: 'undo-mark' }
   | { type: 'stop' }
   | { type: 'analysed'; outcome: Outcome }
   | { type: 'failed'; message: string }
@@ -47,9 +54,16 @@ export function flowReducer(state: PlanFlow, event: FlowEvent): PlanFlow {
     case 'start':
       return state.phase === 'checked' ? { phase: 'starting' } : state;
     case 'started':
-      return state.phase === 'starting' ? { phase: 'recording', startedAt: event.at, printAt: null } : state;
-    case 'print-started':
-      return state.phase === 'recording' ? { ...state, printAt: event.at } : state;
+      return state.phase === 'starting' ? { phase: 'recording', startedAt: event.at, marks: [] } : state;
+    case 'mark': {
+      if (state.phase !== 'recording') return state;
+      const last = state.marks[state.marks.length - 1];
+      // The page offers only later moments of the plan; a double tap would otherwise add the same one twice.
+      if (last && event.mark.planSeconds <= last.planSeconds) return state;
+      return { ...state, marks: [...state.marks, event.mark] };
+    }
+    case 'undo-mark':
+      return state.phase === 'recording' ? { ...state, marks: state.marks.slice(0, -1) } : state;
     case 'stop':
       return state.phase === 'recording' ? { phase: 'analysing' } : state;
     case 'analysed':

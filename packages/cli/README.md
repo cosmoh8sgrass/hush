@@ -102,7 +102,7 @@ A/B test: 6 blocks, 3 of them at Night, the rest as sliced
   Note: This print has room for only 6 blocks of the A/B test. The noise meter needs at least 8, half of them quiet, to give a confident answer, so a longer print will give a clearer result.
   ...
 Measure it with a phone: open this link, or scan the code, and start the meter when the print starts.
-https://u1-hush.cosmocodm2518.workers.dev/#/meter?plan=hp1~cp8~normal%2Cnight~5qo.n0-1e0.q1-1oa.n0-1ek.q1-1k4.n0-xm.q1
+https://u1-hush.cosmocodm2518.workers.dev/#/meter?plan=hp2~cp8~normal%2Cnight~5qo.n0-1e0.q1-1oa.n0-1ek.q1-1k4.n0-xm.q1
 ```
 
 The QR code is drawn only when the output is a terminal. Opening the link is the only time anything goes to the web site, and it is the phone that opens it.

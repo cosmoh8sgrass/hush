@@ -72,11 +72,13 @@ export function blockerText(blocker: Blocker, outcome: Outcome): string {
         ? 'The recording covers too little of the plan. Record the whole print, starting before it begins.'
         : 'At least one recording is under a minute long. Record a few minutes of each print.';
     case 'not-aligned':
-      return "The plan's pattern of quiet and normal blocks was not found in the sound. Either quiet mode made no difference this phone could hear, or this recording is not of this print. The sound alone cannot tell which.";
+      return "The plan's pattern of quiet and normal blocks was not found in the sound. Either quiet mode made no difference this phone could hear, or this recording is not of this print. The sound alone cannot tell which. Next time, tap when the first layer starts: the meter then knows the times and can give an answer either way.";
     case 'few-blocks':
       return 'Too few blocks were recorded for a figure. Record the whole print, or use a longer one.';
     case 'order-unconfirmed':
       return 'The blocks are so evenly spaced that the meter cannot tell which ones were quiet.';
+    case 'marks-disagree':
+      return 'The taps do not fit this print: they are too close together or too far apart. Record again, or open the saved data with the right plan.';
     case 'marginal-fit':
       return 'The pattern only just stands out from the noise, so its timing, and any figure, would not be reliable.';
     case 'clipping':
@@ -99,6 +101,7 @@ const BLOCKER_LABEL: Record<Blocker, string> = {
   'few-blocks': 'too few blocks',
   'order-unconfirmed': 'block order unclear',
   'marginal-fit': 'pattern too faint',
+  'marks-disagree': 'taps do not fit the plan',
   clipping: 'microphone overloaded',
   'agc-on': 'gain control on',
   'agc-suspected': 'gain control suspected',
@@ -116,15 +119,31 @@ export function trustSentence(outcome: Outcome): string {
       : 'Rough. Two separate prints can differ for reasons other than quiet mode, see below.';
   }
   const pairs = result.difference?.n ?? 0;
+  if (includesZero(verdict.figure)) {
+    return `No clear difference. ${pairs} independent block pairs were compared, and the interval includes zero.`;
+  }
   return verdict.trust === 'solid'
-    ? `Solid. The plan was found clearly in the sound, ${pairs} independent block pairs went into the figure, and the whole interval is more than 1 dB from zero.`
+    ? `Solid. ${timedByTap(outcome) ? 'The blocks were timed by your tap' : 'The plan was found clearly in the sound'}, ${pairs} independent block pairs went into the figure, and the whole interval is more than 1 dB from zero.`
     : 'Measured, with reservations listed below. Treat the figure as rough.';
 }
 
+/** Whether the owner's taps placed the plan, instead of a search of the sound. */
+export function timedByTap(outcome: Outcome): boolean {
+  return outcome.result.kind === 'ab' && outcome.result.alignment?.timing === 'marks';
+}
+
+function includesZero(figure: Outcome['verdict']['figure']): boolean {
+  return figure !== null && figure.ci95[0] <= 0 && figure.ci95[1] >= 0;
+}
+
 /** What the figure means in everyday terms. */
-export function meaningSentence(quietMinusNormalDb: number): string {
+export function meaningSentence(figure: NonNullable<Outcome['verdict']['figure']>): string {
+  const { quietMinusNormalDb, ci95 } = figure;
+  if (includesZero(figure)) {
+    const most = Math.max(Math.abs(ci95[0]), Math.abs(ci95[1])).toFixed(1);
+    return `This recording does not show quiet mode changing the level. If there is a change, it is most likely smaller than ${most} dB.`;
+  }
   const scale = '3 dB less is half the sound power; about 10 dB less sounds roughly half as loud.';
-  if (Math.abs(quietMinusNormalDb) < 0.05) return `No change. For scale: ${scale}`;
   if (quietMinusNormalDb > 0) {
     return `The quiet blocks were louder than the normal ones, the opposite of what quiet mode is for. Check that the link belongs to this print. For scale: ${scale}`;
   }
@@ -162,7 +181,7 @@ export function copyText(outcome: Outcome): string {
   if (verdict.figure) {
     const [lo, hi] = interval(verdict.figure.ci95, true);
     lines.push(`Quiet minus normal: ${signed(verdict.figure.quietMinusNormalDb, 1, true)} dB (95% interval ${lo} to ${hi} dB)`);
-    lines.push(`How sure: ${verdict.trust === 'solid' ? 'solid' : 'rough, with reservations'}`);
+    lines.push(`How sure: ${includesZero(verdict.figure) ? 'no clear difference, the interval includes zero' : verdict.trust === 'solid' ? 'solid' : 'rough, with reservations'}`);
   } else {
     lines.push('Quiet minus normal: cannot tell from this recording');
     lines.push(`Why: ${verdict.blockers.map((b) => BLOCKER_LABEL[b]).join('; ')}`);
@@ -174,6 +193,7 @@ export function copyText(outcome: Outcome): string {
     lines.push(`Level on this phone: normal ${level(shared.normal.leqDb, true)}, quiet ${level(shared.quiet.leqDb, true)} dBFS(A)`);
     lines.push(`Thumps per minute: normal ${perMinute(shared.normal.thumpsPerMinute)}, quiet ${perMinute(shared.quiet.thumpsPerMinute)}`);
   }
+  if (shared.kind === 'ab' && shared.alignment) lines.push(`Timing: ${timedByTap(outcome) ? 'tapped by the owner' : 'found in the sound'}`);
   const missing = verdict.missingSeconds > 0 ? `${formatDuration(verdict.missingSeconds)} missing` : 'nothing missing';
   lines.push(`Recording: ${formatDuration(shared.durationSeconds)}, ${missing}`);
   lines.push(`Microphone processing: ${processingText(outcome)}`);

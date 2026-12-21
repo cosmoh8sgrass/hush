@@ -283,6 +283,11 @@ describe('result code', () => {
     expect(code.length).toBeLessThanOrEqual(120);
   });
 
+  it('says when the owner timed the blocks, instead of a fit in the sound', () => {
+    const marked = decodeResult(encodeResult({ ...shared, alignment: { offsetSeconds: 75, stretch: 1.02, ratio: null } }));
+    expect(marked.alignment).toEqual({ offsetSeconds: 75, stretch: 1.02, ratio: null });
+  });
+
   it('reads back what was written, to the stored precision', () => {
     const back = decodeResult(code);
     expect(back.kind).toBe(shared.kind);
@@ -302,7 +307,7 @@ describe('result code', () => {
     expect(back.backgroundDb).toBeCloseTo(shared.backgroundDb!, 1);
     expect(back.alignment!.offsetSeconds).toBe(Math.round(shared.alignment!.offsetSeconds));
     expect(back.alignment!.stretch).toBeCloseTo(shared.alignment!.stretch, 4);
-    expect(back.alignment!.ratio).toBeCloseTo(shared.alignment!.ratio, 1);
+    expect(back.alignment!.ratio).toBeCloseTo(shared.alignment!.ratio!, 1);
     expect(back.capture).toEqual(shared.capture);
     expect(back.plan).toEqual({ ...shared.plan!, seconds: Math.round(shared.plan!.seconds) });
     expect(back.hushVersion).toBe('1.2.3');

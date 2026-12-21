@@ -147,6 +147,12 @@ describe('recording export and import', () => {
     expect(after.alignment!.offsetSeconds).toBeCloseTo(before.alignment!.offsetSeconds, 0);
   });
 
+  it("keeps the owner's marks, so a saved recording gives the same timing when it is opened again", () => {
+    const marked: Recording = { ...original, sync: [{ planSeconds: 420, recordingSeconds: 505.3 }, { planSeconds: 900, recordingSeconds: 989.1 }] };
+    expect(importRecording(exportRecording(marked)).sync).toEqual(marked.sync);
+    expect(restored.sync).toBeUndefined();
+  });
+
   it('refuses text that is not a recording', () => {
     expect(() => importRecording('{"format":"something-else"}')).toThrow(/not a Hush recording/);
     expect(() => importRecording(JSON.stringify({ ...JSON.parse(text), version: 2 }))).toThrow(/version/);
@@ -192,11 +198,24 @@ describe('plan text', () => {
 
   it('round-trips a plan through the compact form', () => {
     const text = encodePlan(plan);
-    expect(text.startsWith('hp1~')).toBe(true);
+    expect(text.startsWith('hp2~')).toBe(true);
     expect(decodePlan(text)).toEqual(plan);
     // Short enough for a QR code a phone reads easily.
     expect(text.length).toBeLessThan(200);
     expect(text).toMatch(/^[A-Za-z0-9~.,_%-]+$/);
+  });
+
+  it('carries when the first layer starts and the layer number of each block, which the owner taps by', () => {
+    const timed: PlanTimeline = {
+      totalSeconds: 1500,
+      firstLayerSeconds: 421.5,
+      segments: [
+        { quiet: false, level: 'normal', start: 450, end: 600, layer: 3 },
+        { quiet: true, level: 'night', start: 600, end: 700.2, layer: 41 },
+      ],
+    };
+    expect(decodePlan(encodePlan(timed))).toEqual(timed);
+    expect(decodePlan(JSON.stringify(timed))).toEqual(timed);
   });
 
   it('keeps gaps between segments, tenths of a second and awkward level names', () => {
@@ -223,8 +242,8 @@ describe('plan text', () => {
   });
 
   it('refuses text that is not a plan', () => {
-    expect(() => decodePlan('hp1~zz~normal')).toThrow();
-    expect(() => decodePlan('hp1~zz~normal~12x')).toThrow(/segment/);
+    expect(() => decodePlan('hp2~zz~normal')).toThrow();
+    expect(() => decodePlan('hp2~zz~~normal~12x')).toThrow(/segment/);
     expect(() => decodePlan('{"totalSeconds":10}')).toThrow(/not a plan/);
     expect(() => validatePlan({ totalSeconds: 10, segments: [{ start: 0, end: 5 }] })).toThrow(/segment 0/);
   });

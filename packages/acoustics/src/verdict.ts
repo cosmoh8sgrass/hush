@@ -26,6 +26,7 @@ export type Blocker =
   | 'few-blocks'
   | 'order-unconfirmed'
   | 'marginal-fit'
+  | 'marks-disagree'
   | 'clipping'
   | 'agc-on'
   | 'agc-suspected'
@@ -39,6 +40,7 @@ const BLOCKING: ReadonlySet<ABReason | CompareReason> = new Set<ABReason | Compa
   'few-blocks',
   'order-unconfirmed',
   'marginal-fit',
+  'marks-disagree',
   'clipping',
   'agc-on',
   'agc-suspected',

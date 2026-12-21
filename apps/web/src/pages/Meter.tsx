@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { decodePlan, planAmbiguity, planBlocks, type PlanTimeline } from '@u1-hush/acoustics';
+import { decodePlan, planBlocks, type PlanTimeline } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { UploadIcon } from '../components/icons';
 import { formatDuration } from '../lib/format';
@@ -155,8 +155,8 @@ export function MeterPage({ route }: { route: Route }) {
           result: quiet minus normal. 3 dB less is half the sound power. About 10 dB less sounds roughly half as loud.
         </p>
         <p>
-          If the recording is too weak to tell (too few blocks, the plan not found, an overloaded microphone, gain control, or the
-          phone stopped listening), the meter says so instead of showing a number.
+          If the recording is too weak to tell (too few blocks, an overloaded microphone, gain control, or the phone stopped
+          listening), the meter says so instead of showing a number. "No clear difference" is a result too: please post it.
         </p>
         <p>Nobody has measured a Snapmaker U1 with Hush yet. Every posted result helps.</p>
       </section>
@@ -169,7 +169,6 @@ function PlanSummary({ plan }: { plan: PlanTimeline }) {
   const quiet = blocks.filter((b) => b.quiet);
   const quietSeconds = quiet.reduce((t, b) => t + b.end - b.start, 0);
   const levels = Array.from(new Set(blocks.map((b) => b.level)));
-  const regular = planAmbiguity(plan).regular;
   return (
     <section className="panel hm-panel" aria-label="This print's plan">
       <h2>This print's plan</h2>
@@ -186,11 +185,6 @@ function PlanSummary({ plan }: { plan: PlanTimeline }) {
           </li>
         ))}
       </ul>
-      {regular ? (
-        <Notice tone="warning" title="The blocks in this plan are nearly the same length.">
-          The meter may not be able to tell which blocks were the quiet ones. Start the meter before the print to help it.
-        </Notice>
-      ) : null}
     </section>
   );
 }

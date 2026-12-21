@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assessCheck, type PlanTimeline } from '@u1-hush/acoustics';
-import { autoStopSeconds, planPosition } from './clock';
+import { autoStopAt, nextMarkPoint, planPosition, planSecondsAt } from './clock';
 import { FIRST_STEP, flowReducer, stepStatus, type FlowEvent, type PlanFlow } from './flow';
 
 const check = assessCheck({
@@ -25,10 +25,14 @@ describe('flowReducer', () => {
     expect(flowReducer(restarted, { type: 'checked', check })).toBe(restarted);
   });
 
-  it('keeps the print start the owner marked, and runs no further step out of order', () => {
+  it("keeps the owner's marks in plan order, drops a double tap, takes one back, and runs no step out of order", () => {
     const recording = play([{ type: 'open' }, { type: 'opened' }, { type: 'checked', check }, { type: 'start' }, { type: 'started', at: 1000 }]);
-    expect(recording).toEqual({ phase: 'recording', startedAt: 1000, printAt: null });
-    expect(flowReducer(recording, { type: 'print-started', at: 5000 })).toEqual({ phase: 'recording', startedAt: 1000, printAt: 5000 });
+    expect(recording).toEqual({ phase: 'recording', startedAt: 1000, marks: [] });
+    const first = { planSeconds: 420, at: 5000 };
+    const second = { planSeconds: 900, at: 485_000 };
+    const twice = play([{ type: 'mark', mark: first }, { type: 'mark', mark: { planSeconds: 420, at: 5200 } }, { type: 'mark', mark: second }], recording);
+    expect(twice).toEqual({ phase: 'recording', startedAt: 1000, marks: [first, second] });
+    expect(flowReducer(twice, { type: 'undo-mark' })).toEqual({ phase: 'recording', startedAt: 1000, marks: [first] });
     expect(flowReducer(recording, { type: 'open' })).toBe(recording);
     expect(stepStatus(recording, 'check')).toBe('done');
     expect(stepStatus(recording, 'record')).toBe('active');
@@ -38,20 +42,36 @@ describe('flowReducer', () => {
 
 describe('plan clock', () => {
   const plan: PlanTimeline = {
-    totalSeconds: 400,
+    totalSeconds: 700,
+    firstLayerSeconds: 300,
     segments: [
-      { quiet: false, level: 'normal', start: 0, end: 100 },
-      { quiet: true, level: 'night', start: 100, end: 250 },
-      { quiet: false, level: 'normal', start: 250, end: 400 },
+      { quiet: false, level: 'normal', start: 320, end: 400, layer: 3 },
+      { quiet: true, level: 'night', start: 400, end: 550, layer: 7 },
+      { quiet: false, level: 'normal', start: 550, end: 700, layer: 12 },
     ],
   };
 
   it('says which block should be printing and how long it has left', () => {
-    expect(planPosition(plan, 120)).toMatchObject({ state: 'in', index: 1, count: 3, remainingSeconds: 130, block: { level: 'night' } });
-    expect(planPosition(plan, 400)).toEqual({ state: 'after' });
+    expect(planPosition(plan, 310)).toEqual({ state: 'before', secondsToStart: 10 });
+    expect(planPosition(plan, 420)).toMatchObject({ state: 'in', index: 1, count: 3, remainingSeconds: 130, block: { level: 'night' } });
+    expect(planPosition(plan, 700)).toEqual({ state: 'after' });
   });
 
-  it('stops after the slowest pace the analysis accepts, with time to hear the room again', () => {
-    expect(autoStopSeconds(plan)).toBe(400 * 1.15 + 60);
+  it("runs from the owner's last mark, and does not guess before the first", () => {
+    expect(planSecondsAt([], 9_000)).toBeNull();
+    const marks = [{ planSeconds: 300, at: 1_000_000 }];
+    expect(planSecondsAt(marks, 1_060_000)).toBe(360);
+    expect(planSecondsAt([...marks, { planSeconds: 550, at: 1_300_000 }], 1_310_000)).toBe(560);
+  });
+
+  it('offers a second mark in the later half of the print, and none once that is past', () => {
+    expect(nextMarkPoint(plan, 300)).toEqual({ planSeconds: 550, layer: 12 });
+    expect(nextMarkPoint(plan, 570)).toEqual({ planSeconds: 550, layer: 12 });
+    expect(nextMarkPoint(plan, 600)).toBeNull();
+  });
+
+  it('stops after the slowest pace the analysis accepts, counted from the last mark, with time to hear the room again', () => {
+    expect(autoStopAt(plan, 5_000, [])).toBe(5_000 + 1000 * (805 + 60));
+    expect(autoStopAt(plan, 5_000, [{ planSeconds: 300, at: 900_000 }])).toBe(900_000 + 1000 * (460 + 60));
   });
 });

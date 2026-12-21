@@ -1,12 +1,12 @@
 import { useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
-import type { MeterSession, PlanTimeline } from '@u1-hush/acoustics';
+import type { MeterSession, PlanTimeline, Recording } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { CheckIcon, MicIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
 import { describeMicrophoneError, type MicInput } from './audio';
-import { autoStopSeconds, planPosition } from './clock';
+import { autoStopAt, markPoints, nextMarkPoint, planPosition, planSecondsAt } from './clock';
 import { blockLabel, LevelMeter, PlanStrip, ResultView } from './components';
-import { FIRST_STEP, flowReducer, stepStatus, type FlowStep, type PlanFlow, type StepStatus } from './flow';
+import { FIRST_STEP, flowReducer, stepStatus, type FlowStep, type Mark, type PlanFlow, type StepStatus } from './flow';
 import { useLive } from './live';
 import { abOutcome } from './outcome';
 import { checkAdvice, level } from './words';
@@ -29,6 +29,13 @@ function Step({ step, number, title, state, done, children }: { step: FlowStep; 
       {status === 'done' && done ? <p className="hm-step__done">{done}</p> : null}
     </li>
   );
+}
+
+/** The owner's marks as the analysis reads them: in seconds of the recording. */
+function withMarks(recording: Recording, marks: readonly Mark[]): Recording {
+  if (marks.length === 0) return recording;
+  const start = Date.parse(recording.startedAt);
+  return { ...recording, sync: marks.map((m) => ({ planSeconds: m.planSeconds, recordingSeconds: (m.at - start) / 1000 })) };
 }
 
 export function PlanMeter({ plan, mic }: { plan: PlanTimeline; mic: MicInput }) {
@@ -83,11 +90,12 @@ export function PlanMeter({ plan, mic }: { plan: PlanTimeline; mic: MicInput }) 
   };
 
   const stop = async (): Promise<void> => {
-    if (!session || stopping.current) return;
+    if (!session || stopping.current || state.phase !== 'recording') return;
     stopping.current = true;
+    const { marks } = state;
     dispatch({ type: 'stop' });
     try {
-      const result = await session.stop();
+      const result = withMarks(await session.stop(), marks);
       mic.close();
       setSession(null);
       // Lets "Working out the result" paint before the analysis holds the main thread.
@@ -106,12 +114,13 @@ export function PlanMeter({ plan, mic }: { plan: PlanTimeline; mic: MicInput }) 
     dispatch({ type: 'reset' });
   };
 
-  const printStart = state.phase === 'recording' ? (state.printAt ?? state.startedAt) : 0;
-  const printSeconds = state.phase === 'recording' ? Math.max(0, (now - printStart) / 1000) : 0;
-  const stopAt = autoStopSeconds(plan);
+  const marks = state.phase === 'recording' ? state.marks : [];
+  const planNow = planSecondsAt(marks, now);
+  const stopAt = state.phase === 'recording' ? autoStopAt(plan, state.startedAt, marks) : 0;
   useEffect(() => {
-    if (state.phase === 'recording' && printSeconds >= stopAt) void stop();
+    if (state.phase === 'recording' && now >= stopAt) void stop();
   });
+  const mark = (planSeconds: number): void => dispatch({ type: 'mark', mark: { planSeconds, at: Date.now() } });
 
   const steps = useRef<HTMLOListElement | null>(null);
   const showResult = state.phase === 'analysing' || state.phase === 'done';
@@ -120,7 +129,7 @@ export function PlanMeter({ plan, mic }: { plan: PlanTimeline; mic: MicInput }) 
     if (showResult) steps.current?.querySelector('.hm-step--active')?.scrollIntoView({ block: 'start' });
   }, [showResult]);
 
-  const position = planPosition(plan, printSeconds);
+  const position = planNow === null ? null : planPosition(plan, planNow);
   const clipping = live.lastClipSeconds !== null && live.elapsedSeconds - live.lastClipSeconds < CLIP_SHOWN_SECONDS;
   const missing = live.gaps.reduce((sum, g) => sum + g.seconds, 0);
 
@@ -166,18 +175,9 @@ export function PlanMeter({ plan, mic }: { plan: PlanTimeline; mic: MicInput }) 
           {state.phase === 'starting' ? <p role="status">Starting the meter.</p> : null}
           {state.phase === 'recording' ? (
             <div className="hm-live">
-              {state.printAt === null ? (
-                <div className="hm-callout">
-                  <p>
-                    <strong>Now start the print on the printer.</strong> Then tap the button below, so the meter knows when the print began.
-                  </p>
-                  <button type="button" className="button button--primary button--large hm-wide" onClick={() => dispatch({ type: 'print-started', at: Date.now() })}>
-                    The print has started
-                  </button>
-                </div>
-              ) : null}
+              <MarkPanel plan={plan} planNow={planNow} marks={marks} onMark={mark} onUndo={() => dispatch({ type: 'undo-mark' })} />
               <LevelMeter db={live.db} clipping={clipping} />
-              <PlanStrip plan={plan} atSeconds={state.printAt === null ? null : printSeconds} />
+              <PlanStrip plan={plan} atSeconds={planNow} />
               <dl className="hm-facts hm-facts--live">
                 <div>
                   <dt>Listening for</dt>
@@ -186,8 +186,8 @@ export function PlanMeter({ plan, mic }: { plan: PlanTimeline; mic: MicInput }) 
                 <div>
                   <dt>Printing now, going by the plan</dt>
                   <dd>
-                    {state.printAt === null
-                      ? 'Waiting for the print to start'
+                    {position === null
+                      ? 'Waiting for the first layer'
                       : position.state === 'in'
                         ? `${blockLabel(position.block.level)}: block ${position.index + 1} of ${position.count}, ${formatElapsed(position.remainingSeconds)} left`
                         : position.state === 'before'
@@ -201,15 +201,9 @@ export function PlanMeter({ plan, mic }: { plan: PlanTimeline; mic: MicInput }) 
                 </div>
                 <div>
                   <dt>Stops by itself</dt>
-                  <dd>in {formatElapsed(Math.max(0, stopAt - printSeconds))}, a while after the print should end</dd>
+                  <dd>in {formatElapsed(Math.max(0, (stopAt - now) / 1000))}, a while after the print should end</dd>
                 </div>
               </dl>
-              {state.printAt !== null ? (
-                <p className="small muted">
-                  The block shown is a guess from the plan's predicted times. The result does not rely on it: the analysis finds the
-                  blocks in the sound.
-                </p>
-              ) : null}
               {missing > 0 ? (
                 <Notice tone="warning" title={`The phone stopped listening for ${formatDuration(missing)}.`} live>
                   The screen locked, or this page went to the background. Keep the screen on and this page open. Short breaks are
@@ -282,7 +276,7 @@ function CheckResult({ state, onStart, onAgain }: { state: Extract<PlanFlow, { p
         <>
           <p>
             Start the meter <strong>before</strong> you start the print, and leave it running until the printer has gone quiet at the
-            end. The quiet moments before and after tell the meter how loud the room is.
+            end. You will tap once more, when the first layer starts.
           </p>
           <button type="button" className="button button--primary button--large hm-wide" onClick={onStart}>
             Start the meter
@@ -301,5 +295,75 @@ function CheckResult({ state, onStart, onAgain }: { state: Extract<PlanFlow, { p
         </div>
       )}
     </>
+  );
+}
+
+/**
+ * The taps that time the plan. The first is the one that counts: heating takes minutes more or
+ * less than predicted, and from the first layer on the predicted times hold.
+ */
+function MarkPanel({ plan, planNow, marks, onMark, onUndo }: { plan: PlanTimeline; planNow: number | null; marks: readonly Mark[]; onMark: (planSeconds: number) => void; onUndo: () => void }) {
+  const points = markPoints(plan);
+  const [late, setLate] = useState(points[0]?.planSeconds ?? 0);
+  if (plan.firstLayerSeconds === undefined) return null;
+  const firstLayer = plan.firstLayerSeconds;
+
+  if (planNow === null) {
+    return (
+      <div className="hm-callout">
+        <p>
+          <strong>Now start the print on the printer.</strong> It heats up first, for about {formatDuration(firstLayer)}. When the
+          nozzle starts to draw the first layer, tap the button. A few seconds early or late is fine.
+        </p>
+        <button type="button" className="button button--primary button--large hm-wide" onClick={() => onMark(firstLayer)}>
+          The first layer is starting
+        </button>
+        {points.length > 0 ? (
+          <details className="disclosure">
+            <summary>Missed it?</summary>
+            <p>Pick a layer that is still to come. Tap when the printer's screen, or Fluidd, changes to that number.</p>
+            <div className="hm-actions">
+              <label className="hm-late">
+                Layer{' '}
+                <select value={late} onChange={(event) => setLate(Number(event.currentTarget.value))}>
+                  {points.map((p) => (
+                    <option key={p.layer} value={p.planSeconds}>
+                      {p.layer}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button type="button" className="button button--large" onClick={() => onMark(late)}>
+                It is starting now
+              </button>
+            </div>
+          </details>
+        ) : null}
+      </div>
+    );
+  }
+
+  const next = marks.length < 2 ? nextMarkPoint(plan, planNow) : null;
+  return (
+    <div className="hm-callout hm-callout--set">
+      <p role="status">
+        <CheckIcon size={16} /> {marks.length < 2 ? 'Timed. The meter knows which blocks are quiet.' : 'Timed twice. Nothing more to do until the print ends.'}{' '}
+        <button type="button" className="button button--quiet button--small" onClick={onUndo}>
+          Undo the last tap
+        </button>
+      </p>
+      {next ? (
+        <>
+          <p>
+            <strong>Optional: tap once more later.</strong> When the printer's screen changes to layer {next.layer}
+            {next.planSeconds > planNow ? `, in about ${formatDuration(next.planSeconds - planNow)}` : ''}. It corrects the timing if the
+            print runs slower than predicted, which matters most with tool changes.
+          </p>
+          <button type="button" className="button button--large hm-wide" onClick={() => onMark(next.planSeconds)}>
+            Layer {next.layer} is starting
+          </button>
+        </>
+      ) : null}
+    </div>
   );
 }

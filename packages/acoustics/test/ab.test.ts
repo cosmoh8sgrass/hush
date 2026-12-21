@@ -3,6 +3,7 @@ import {
   THIRD_OCTAVE_CENTRES_HZ,
   abOptionsForPlan,
   analyzeAB,
+  judge,
   makeTestPlan,
   mean,
   planAmbiguity,
@@ -135,7 +136,7 @@ describe('analyzeAB refuses to report what it cannot measure', () => {
       expect(r.difference).toBeNull();
       expect(r.confidence).toBe('none');
       expect(r.flags.aligned).toBe(false);
-      expect(r.alignment!.ratio).toBeLessThan(2);
+      expect(r.alignment!.search!.ratio).toBeLessThan(2);
       const s = summarise(r);
       expect(s.verdictLevel).toBe('invalid');
       expect(s.headline).toBe('No measurable difference between normal and quiet blocks');
@@ -433,5 +434,70 @@ describe('abOptionsForPlan', () => {
     expect(r.status).toBe('ok');
     expect(r.difference!.n).toBe(6);
     expect(Math.abs(r.difference!.meanDb - 5)).toBeLessThan(0.3);
+  });
+});
+
+describe("analyzeAB with the owner's marks", () => {
+  // A 25-minute print: too short, and its layers too different in level, for the sound alone.
+  const short = makeTestPlan({ blocks: 12, minSeconds: 50, maxSeconds: 135, leadSeconds: 420, seed: 5 });
+  /** The print starts 60 s into the recording and heats for two minutes more than planned. */
+  const HEATING_LATE = 120;
+  const FIRST_LAYER_AT = 60 + 420 + HEATING_LATE;
+  const heard = (differenceDb: number, seed: number, pace = 1): LevelTrace =>
+    syntheticTrace({
+      plan: short,
+      offsetSeconds: FIRST_LAYER_AT - pace * 420,
+      stretch: pace,
+      normalDb: -40,
+      quietDb: -40 - differenceDb,
+      noiseDb: 2,
+      noiseCorrelationSeconds: 8,
+      blockSigmaDb: 1,
+      seed,
+    });
+  const firstLayer = { planSeconds: 420, recordingSeconds: FIRST_LAYER_AT + 3 };
+  const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+  const shown = (t: LevelTrace): ReturnType<typeof judge> => judge(analyzeAB(t, short, abOptionsForPlan(short)), [t]);
+
+  it('gives a figure for a print the sound alone cannot place, with an interval that holds the truth', () => {
+    const without = SEEDS.filter((seed) => shown(heard(3, seed)).figure !== null).length;
+    const figures = SEEDS.map((seed) => shown({ ...heard(3, seed), sync: [firstLayer] }).figure);
+    expect(without).toBeLessThan(SEEDS.length / 2);
+    expect(figures.every((f) => f !== null)).toBe(true);
+    const holding = figures.filter((f) => f!.ci95[0] <= -3 && f!.ci95[1] >= -3).length;
+    expect(holding).toBeGreaterThanOrEqual(36);
+  });
+
+  it('reports no difference as a result, and does not call noise either way a finding', () => {
+    const results = SEEDS.map((seed) => analyzeAB({ ...heard(0, seed), sync: [firstLayer] }, short, abOptionsForPlan(short)));
+    const nothing = results.filter((r) => r.reasons.includes('interval-includes-zero'));
+    expect(nothing.length).toBeGreaterThanOrEqual(36);
+    for (const r of nothing) {
+      expect(r.status).toBe('ok');
+      expect(r.flags.quietLouder).toBe(false);
+      expect(r.reasons).not.toContain('quiet-louder');
+      expect(summarise(r).headline).toMatch(/^No clear difference/);
+    }
+  });
+
+  it('follows a print that runs slower than planned when a later layer is marked too', () => {
+    const long = makeTestPlan({ blocks: 24, minSeconds: 60, maxSeconds: 160, leadSeconds: 420, seed: 3 });
+    const pace = 1.05;
+    const at = (planSeconds: number): number => 500 + pace * (planSeconds - 420);
+    const t = syntheticTrace({ plan: long, offsetSeconds: at(0), stretch: pace, normalDb: -40, quietDb: -46, noiseDb: 1, seed: 4 });
+    const late = planBlocks(long)[20]!.start;
+    const one = analyzeAB({ ...t, sync: [{ planSeconds: 420, recordingSeconds: at(420) }] }, long);
+    const two = analyzeAB({ ...t, sync: [{ planSeconds: late, recordingSeconds: at(late) }, { planSeconds: 420, recordingSeconds: at(420) }] }, long);
+    expect(one.difference!.meanDb).toBeLessThan(5);
+    expect(two.difference!.meanDb).toBeCloseTo(6, 0);
+    expect(two.alignment).toMatchObject({ timing: 'marks', search: null });
+    expect(two.alignment!.stretch).toBeCloseTo(pace, 2);
+  });
+
+  it('refuses marks no print could produce', () => {
+    const wrong = analyzeAB({ ...heard(6, 1), sync: [firstLayer, { planSeconds: 1200, recordingSeconds: firstLayer.recordingSeconds + 60 }] }, short);
+    expect(wrong.status).toBe('not-aligned');
+    expect(wrong.reasons).toEqual(['marks-disagree']);
+    expect(judge(wrong, [heard(6, 1)]).blockers).toEqual(['marks-disagree']);
   });
 });

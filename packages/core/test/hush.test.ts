@@ -327,18 +327,19 @@ describe('hush, A/B test', () => {
     const file = crossingFile(14);
     const result = hush(file.bytes, { level: 'night', ...at9pm, abTest: true }, sim());
     const report = result.report;
-    // Two layers outlast the longest block, so block lengths stretch with the layers: five, four and three layers.
+    // One layer outlasts the longest block, so blocks are counted in layers: here two each.
     const N = 'normal';
-    expect(report.layers.map((l) => l.level)).toEqual([N, N, N, N, N, N, N, 'night', 'night', 'night', 'night', N, N, N]);
-    expect(report.abBlocks).toHaveLength(3);
-    expect(report.abBlocks?.[0]).toMatchObject({ index: 0, quiet: false, level: 'normal', firstLayer: 2, lastLayer: 6 });
-    expect(report.abBlocks?.[1]).toMatchObject({ index: 1, quiet: true, level: 'night', firstLayer: 7, lastLayer: 10 });
-    expect(report.abBlocks?.[1]?.start).toBeCloseTo(300 + 7 * 600, 6);
-    expect(report.abBlocks?.[1]?.end).toBeCloseTo(300 + 7 * 600 + 4 * 1500, 6);
-    expect(report.switches).toHaveLength(2);
+    const Q = 'night';
+    expect(report.layers.map((l) => l.level)).toEqual([N, N, N, N, Q, Q, N, N, Q, Q, N, N, Q, Q]);
+    expect(report.abBlocks).toHaveLength(6);
+    expect(report.abBlocks?.[0]).toMatchObject({ index: 0, quiet: false, level: 'normal', firstLayer: 2, lastLayer: 3 });
+    expect(report.abBlocks?.[1]).toMatchObject({ index: 1, quiet: true, level: 'night', firstLayer: 4, lastLayer: 5 });
+    expect(report.abBlocks?.[1]?.start).toBeCloseTo(300 + 4 * 600, 6);
+    expect(report.abBlocks?.[1]?.end).toBeCloseTo(300 + 4 * 600 + 2 * 1500, 6);
+    expect(report.switches).toHaveLength(5);
     expect(report.protectSurface).toBe(false);
     expect(report.warnings.map((w) => w.code)).toEqual(['ab-test-few-blocks']);
-    expect(report.warnings[0]?.message).toContain('room for only 3 blocks');
+    expect(report.warnings[0]?.message).toContain('room for only 6 blocks');
     expect(readHushHeader(result.output)?.lines).toContain('mode=ab_test');
     expectSafe(file, result);
   });
@@ -347,8 +348,8 @@ describe('hush, A/B test', () => {
     const file = crossingFile(9);
     const result = hush(file.bytes, { level: 'night', ...at9pm, abTest: true, quietHours: [{ start: '00:00', end: '00:00' }], finishBy: ist(21, 1) }, sim());
     expect(result.report.finishBy).toBeNull();
-    expect(result.report.layers.map((l) => l.level)).toEqual(['normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'normal', 'night', 'night']);
-    expect(result.report.abBlocks).toHaveLength(2);
+    expect(result.report.layers.map((l) => l.level)).toEqual(['normal', 'normal', 'normal', 'normal', 'night', 'night', 'normal', 'normal', 'night']);
+    expect(result.report.abBlocks).toHaveLength(4);
   });
 
   it('warns when the print is too short to alternate', () => {

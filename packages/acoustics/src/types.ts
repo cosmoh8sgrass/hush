@@ -8,7 +8,18 @@
  */
 export interface PlanTimeline {
   totalSeconds: number;
+  /**
+   * When the first layer is predicted to begin, seconds from print start. The heating before it
+   * can take minutes more or less than predicted, so this is the first moment worth timing.
+   */
+  firstLayerSeconds?: number;
   segments: PlanSegment[];
+}
+
+/** A moment the owner marked: something the plan predicts, seen at a known time of the recording. */
+export interface SyncPoint {
+  planSeconds: number;
+  recordingSeconds: number;
 }
 
 export interface PlanSegment {
@@ -17,6 +28,8 @@ export interface PlanSegment {
   level: string;
   start: number;
   end: number;
+  /** Number of the segment's first layer as the printer shows it, counted from 1. */
+  layer?: number;
 }
 
 /** One thump or clunk found in a fast level trace. */
@@ -65,6 +78,8 @@ export interface LevelTrace {
   backgroundDb?: number;
   /** Whether the browser reported automatic gain control as on. */
   agcActive?: boolean | 'unknown';
+  /** Moments the owner marked during the recording, in any order. */
+  sync?: SyncPoint[];
 }
 
 /** Microphone processing switches, as requested or as the browser reports them. */

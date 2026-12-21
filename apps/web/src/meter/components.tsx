@@ -5,7 +5,7 @@ import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
 import { downloadRecording } from './files';
 import type { Outcome } from './outcome';
-import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, trustSentence } from './words';
+import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
 const BAR_FLOOR_DB = -90;
@@ -78,7 +78,7 @@ function Facts({ outcome }: { outcome: Outcome }) {
     }
     if (result.kind === 'ab' && result.alignment) {
       rows.push({
-        term: 'Print found in the sound',
+        term: timedByTap(outcome) ? 'Timed by tap' : 'Print found in the sound',
         value: `started ${formatElapsed(Math.max(0, result.alignment.offsetSeconds))} into the recording, at ${Math.round(result.alignment.stretch * 100)} % of the planned time`,
       });
     }
@@ -144,7 +144,7 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
         <span>{trustSentence(outcome)}</span>
       </p>
       {figure ? (
-        <p className="hm-meaning">{meaningSentence(figure.quietMinusNormalDb)}</p>
+        <p className="hm-meaning">{meaningSentence(figure)}</p>
       ) : (
         <div className="hm-why">
           <p>No figure is shown, because:</p>

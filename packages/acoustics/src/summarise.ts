@@ -66,6 +66,7 @@ const AB_REASON_TEXT: Record<ABReason, string> = {
     'The blocks are so evenly spaced that the recording fits nearly as well shifted by one block, with normal and quiet swapped. The result assumes the quieter blocks were the quiet ones. Starting the meter before the print, or a plan with uneven block lengths, removes the doubt.',
   'quiet-louder': 'This is the opposite of what quiet mode is meant to do. Check that the plan belongs to this print before reading anything into it.',
   'many-outliers': 'More than a tenth of the recording was set aside as noise from something other than the printer. A quieter time of day would give a cleaner reading.',
+  'marks-disagree': 'The moments tapped during the print do not fit the plan: they are out of order, or too close together or too far apart.',
   'marginal-fit': 'The block pattern only just stands out from the rest of the recording, so the timing, and with it the figure, is less certain than the interval suggests.',
 };
 
@@ -133,10 +134,13 @@ function summariseAB(result: ABResult): Summary {
   if (result.status === 'too-short') {
     return summary('The recording is too short for this plan', [], [AB_REASON_TEXT['too-short']], 'invalid');
   }
+  if (result.reasons.includes('marks-disagree')) {
+    return summary('The taps do not fit the plan', [], [AB_REASON_TEXT['marks-disagree']], 'invalid');
+  }
   if (result.status === 'not-aligned' || !result.difference || !result.normal || !result.quiet || !a) {
-    if (a) {
+    if (a?.search) {
       lines.push(
-        `The best fit of the plan to the recording showed a difference of ${one(a.contrastDb)} dB, which is ${one(a.ratio)} times what the noise in the recording produces by chance. At least ${one(result.settings.alignmentRatio)} times is required.`,
+        `The best fit of the plan to the recording showed a difference of ${one(a.contrastDb)} dB, which is ${one(a.search.ratio)} times what the noise in the recording produces by chance. At least ${one(result.settings.alignmentRatio)} times is required.`,
       );
     }
     if (result.reasons.includes('agc-suspected')) {
@@ -155,7 +159,9 @@ function summariseAB(result: ABResult): Summary {
   const lo = louder ? -d.ci95[1] : d.ci95[0];
   const hi = louder ? -d.ci95[0] : d.ci95[1];
   // When the block order could not be confirmed the direction is an assumption, and the headline must not state it as a finding.
-  const headline = result.flags.orderConfirmed
+  const headline = result.reasons.includes('interval-includes-zero') && a.timing === 'marks'
+    ? `No clear difference: quiet blocks were ${one(size)} dB(A) ${d.meanDb < 0 ? 'louder' : 'lower'}, and the 95 % interval of normal minus quiet, ${one(d.ci95[0])} to ${one(d.ci95[1])}, includes zero (${plural(d.n, 'block pair')})`
+    : result.flags.orderConfirmed
     ? `Quiet blocks were ${one(size)} dB(A) ${louder ? 'louder' : 'lower'} (95 % interval ${one(lo)} to ${one(hi)}, ${plural(d.n, 'block pair')})`
     : `Levels alternated by ${one(size)} dB(A) in step with the plan (95 % interval ${one(lo)} to ${one(hi)}, ${plural(d.n, 'block pair')}); which blocks were the quiet ones could not be confirmed`;
 

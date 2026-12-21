@@ -57,7 +57,8 @@ export interface SharedResult {
   /** Room level with the printer idle, dBFS(A), if one was available. */
   backgroundDb: number | null;
   /** Where the plan was found in the recording (A/B). */
-  alignment: { offsetSeconds: number; stretch: number; ratio: number } | null;
+  /** `ratio` is how far the plan's pattern stood out in the sound; null when the owner marked the times. */
+  alignment: { offsetSeconds: number; stretch: number; ratio: number | null } | null;
   capture: {
     /** 'not-microphone': a simulated or otherwise constructed recording. */
     source: 'worklet' | 'script-processor' | 'not-microphone';
@@ -139,7 +140,7 @@ export function shareResult(input: ShareInput): SharedResult {
     backgroundDb: background,
     alignment:
       result.kind === 'ab' && result.alignment
-        ? { offsetSeconds: result.alignment.offsetSeconds, stretch: result.alignment.stretch, ratio: result.alignment.ratio }
+        ? { offsetSeconds: result.alignment.offsetSeconds, stretch: result.alignment.stretch, ratio: result.alignment.search?.ratio ?? null }
         : null,
     capture: {
       source: sourceOf(recordings),
@@ -181,6 +182,7 @@ const REASON_BITS: readonly SharedReason[] = [
   'background-close',
   'setup-differs',
   'gaps',
+  'marks-disagree',
 ];
 const TRUSTS: readonly Trust[] = ['none', 'reserved', 'solid'];
 const STATUSES: readonly SharedResult['status'][] = ['ok', 'not-aligned', 'too-short'];
@@ -341,10 +343,11 @@ export function encodeResult(r: SharedResult): string {
   w.u16(r.clippedSeconds);
   if (finite(r.backgroundDb)) w.i16(r.backgroundDb / LEVEL_STEP_DB);
   else w.noneI16();
-  w.u8(r.alignment ? 1 : 0);
+  // How the plan was placed: 0 not at all, 1 by the sound, 2 by moments the owner marked.
+  w.u8(r.alignment ? (r.alignment.ratio === null ? 2 : 1) : 0);
   w.i16(r.alignment ? r.alignment.offsetSeconds : 0);
   w.u16(r.alignment ? r.alignment.stretch / STRETCH_STEP : 0);
-  w.u16(r.alignment ? r.alignment.ratio / RATIO_STEP : 0);
+  w.u16(r.alignment ? (r.alignment.ratio ?? 0) / RATIO_STEP : 0);
   w.u8(
     pick(STATES, r.capture.agc, 'state') |
       (pick(STATES, r.capture.noiseSuppression, 'state') << 2) |
@@ -420,7 +423,7 @@ export function decodeResult(text: string): SharedResult {
   const missing = r.u16();
   const clipped = r.u16();
   const background = r.i16();
-  const hasAlignment = r.u8() === 1;
+  const placed = r.u8();
   const offsetSeconds = r.i16();
   const stretch = r.u16() * STRETCH_STEP;
   const ratio = r.u16() * RATIO_STEP;
@@ -452,7 +455,7 @@ export function decodeResult(text: string): SharedResult {
     missingSeconds: missing,
     clippedSeconds: clipped,
     backgroundDb: background === NONE_I16 ? null : background * LEVEL_STEP_DB,
-    alignment: hasAlignment ? { offsetSeconds, stretch, ratio } : null,
+    alignment: placed === 0 ? null : { offsetSeconds, stretch, ratio: placed === 2 ? null : ratio },
     capture: {
       source,
       agc: at(STATES, processing & 3, 'processing state'),

@@ -106,7 +106,7 @@ describe('hush <file>', () => {
     const report = results[0]?.report;
     if (report === undefined) throw new Error('the library made no report');
     const planCode = encodePlan(planTimeline(report));
-    expect(planCode.startsWith('hp1~')).toBe(true);
+    expect(planCode.startsWith('hp2~')).toBe(true);
     expect(plates[0]).toMatchObject({ name: 'plate_1.gcode', changed: true, planCode });
     expect(plates[0]?.['meterLink']).toBe(`${SITE_URL}/#/meter?plan=${encodeURIComponent(planCode)}`);
     expect(plates[0]?.['report']).toEqual(JSON.parse(JSON.stringify(report)));

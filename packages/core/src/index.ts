@@ -16,6 +16,7 @@ export {
   AB_LEAD_LAYERS,
   AB_MIN_BLOCK_SECONDS,
   AB_MAX_BLOCK_SECONDS,
+  AB_SHORTEST_BLOCK_SECONDS,
 } from './schedule.js';
 export type { WindowSpan, LayerTimes, QuietPlan, AbPlan } from './schedule.js';
 export { planTimeline } from './plan.js';
