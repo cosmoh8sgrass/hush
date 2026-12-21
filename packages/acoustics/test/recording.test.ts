@@ -10,11 +10,12 @@ import {
   interpretTrackSettings,
   makeTestPlan,
   planBlocks,
+  syntheticTrace,
   validatePlan,
   type PlanTimeline,
   type Recording,
 } from '../src/index.js';
-import { add, sine, syntheticTrace, whiteNoise } from './synth.js';
+import { add, sine, whiteNoise } from './synth.js';
 
 const OFF = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
 

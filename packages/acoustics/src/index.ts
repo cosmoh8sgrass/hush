@@ -135,6 +135,7 @@ export {
   DEFAULT_MIN_BLOCK_SECONDS,
   DEFAULT_MIN_PAIRS,
   DEFAULT_STRETCH_RANGE,
+  abOptionsForPlan,
   analyzeAB,
   type ABAlignment,
   type ABBackground,
@@ -166,12 +167,37 @@ export { SILENT_DB, TOO_QUIET_DB, assessCheck, type AcquireCheckResult, type Che
 
 export { summarise, type Summary } from './summarise.js';
 
+export { MAX_MISSING_SHARE, judge, measuredFigure, missingSeconds, type Blocker, type Figure, type Trust, type Verdict } from './verdict.js';
+
 export {
-  METER_CHUNK_SAMPLES,
-  METER_WORKLET_NAME,
-  METER_WORKLET_SOURCE,
+  decodeResult,
+  encodeResult,
+  shareResult,
+  type ProcessingState,
+  type ShareInput,
+  type SharedCondition,
+  type SharedReason,
+  type SharedResult,
+} from './resultcode.js';
+
+export { HUSH_VERSION } from './version.js';
+
+export {
+  SYNTHETIC_PROCESSOR,
+  planNoise,
+  syntheticRecording,
+  syntheticTrace,
+  type PlanNoiseOptions,
+  type SyntheticRecordingOptions,
+  type SyntheticTraceOptions,
+} from './synthetic.js';
+
+export { METER_CHUNK_SAMPLES, METER_WORKLET_NAME, METER_WORKLET_SOURCE, installMeterTap } from './tap.js';
+
+export {
   MeterSession,
   acquireCheck,
+  openMicrophone,
   type AcquireCheckOptions,
   type MeterEvents,
   type MeterInfo,

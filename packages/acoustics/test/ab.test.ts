@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   THIRD_OCTAVE_CENTRES_HZ,
+  abOptionsForPlan,
   analyzeAB,
   makeTestPlan,
   mean,
@@ -8,10 +9,11 @@ import {
   planBlocks,
   standardDeviation,
   summarise,
+  syntheticTrace,
   type LevelTrace,
   type PlanTimeline,
+  type SyntheticTraceOptions,
 } from '../src/index.js';
-import { syntheticTrace, type SyntheticTraceOptions } from './synth.js';
 
 /** 22 blocks of 90 to 240 s, about an hour of printing. */
 const plan = makeTestPlan({ blocks: 22, seed: 7 });
@@ -415,5 +417,21 @@ describe('analyzeAB extras: impulses, tones and spectra', () => {
     const s = summarise(r);
     expect(s.lines.some((l) => l.includes('10.0 dB at 1 kHz'))).toBe(true);
     expect(s.lines.some((l) => l.includes('whine') && l.includes('1.18 kHz'))).toBe(true);
+  });
+});
+
+describe('abOptionsForPlan', () => {
+  it('keeps the defaults for the block lengths of a real A/B print', () => {
+    expect(abOptionsForPlan(plan)).toEqual({});
+  });
+
+  it('scales the guards to short blocks, which the defaults would throw away', () => {
+    const quick = makeTestPlan({ blocks: 12, minSeconds: 8, maxSeconds: 22, seed: 5 });
+    const t = syntheticTrace({ plan: quick, offsetSeconds: 6, stretch: 1.03, normalDb: -30, quietDb: -35, noiseDb: 0.5, frameSeconds: 0.125, seed: 2 });
+    expect(analyzeAB(t, quick).status).not.toBe('ok');
+    const r = analyzeAB(t, quick, abOptionsForPlan(quick));
+    expect(r.status).toBe('ok');
+    expect(r.difference!.n).toBe(6);
+    expect(Math.abs(r.difference!.meanDb - 5)).toBeLessThan(0.3);
   });
 });

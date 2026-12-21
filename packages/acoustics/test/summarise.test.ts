@@ -17,10 +17,11 @@ import {
   studentTCdf,
   studentTQuantile,
   summarise,
+  syntheticTrace,
   type CheckMeasurement,
   type Summary,
+  type SyntheticTraceOptions,
 } from '../src/index.js';
-import { syntheticTrace, type SyntheticTraceOptions } from './synth.js';
 
 const plan = makeTestPlan({ blocks: 22, seed: 7 });
 const trace = (o: Partial<SyntheticTraceOptions> = {}) => syntheticTrace({ plan, offsetSeconds: 37, stretch: 1.06, normalDb: -40, quietDb: -46, noiseDb: 1, ...o });

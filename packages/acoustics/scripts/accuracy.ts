@@ -10,8 +10,7 @@
  * The figures bound what the arithmetic can do, not what a phone can do.
  */
 
-import { analyzeAB, makeTestPlan, type ABOptions, type ABResult } from '../src/index.js';
-import { syntheticTrace, type SyntheticTraceOptions } from '../test/synth.js';
+import { analyzeAB, makeTestPlan, syntheticTrace, type ABOptions, type ABResult, type SyntheticTraceOptions } from '../src/index.js';
 
 const quick = process.argv.includes('--quick');
 const scale = quick ? 0.1 : 1;

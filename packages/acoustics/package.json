@@ -5,12 +5,14 @@
   "license": "GPL-3.0-or-later",
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./tap": "./src/tap.ts"
   },
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "accuracy": "bun scripts/accuracy.ts",
+    "e2e:meter": "bun scripts/meter-e2e.ts",
     "demo": "vite demo"
   }
 }

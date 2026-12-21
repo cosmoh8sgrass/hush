@@ -376,6 +376,27 @@ export function buildSpectra(centresHz: number[], normal: Float32Array, quiet: F
   return { centresHz: [...centresHz], normalDb: Array.from(normal), quietDb: Array.from(quiet), reductionDb: reduction, top };
 }
 
+/** Plans whose shortest block is at least this long are analysed with the defaults. */
+const SHORT_BLOCK_SECONDS = 6 * DEFAULT_GUARD_SECONDS;
+/** Below this the guard no longer covers the timing error of a good fit at 125 ms frames. */
+const MIN_SCALED_GUARD_SECONDS = 1.5;
+
+/**
+ * Settings for a plan. Hush's A/B prints use blocks of 90 s or more and get
+ * the defaults. A plan with shorter blocks (a demo, the end-to-end test of
+ * the meter page) would lose most of every block to the 8 s guards and the
+ * 20 s minimum, so both are scaled to its shortest block instead.
+ */
+export function abOptionsForPlan(plan: PlanTimeline): ABOptions {
+  let shortest = Infinity;
+  for (const b of planBlocks(plan)) shortest = Math.min(shortest, b.end - b.start);
+  if (!(shortest < SHORT_BLOCK_SECONDS)) return {};
+  return {
+    guardSeconds: Math.max(MIN_SCALED_GUARD_SECONDS, shortest / 6),
+    minBlockSeconds: Math.max(2 * MIN_SCALED_GUARD_SECONDS, Math.min(DEFAULT_MIN_BLOCK_SECONDS, shortest / 2)),
+  };
+}
+
 /**
  * Compares the normal and quiet blocks of one recording of an A/B test print.
  * Never throws on poor data: the outcome is in `status`, `confidence` and `reasons`.

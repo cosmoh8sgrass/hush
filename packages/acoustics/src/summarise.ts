@@ -9,9 +9,18 @@ import type { ConditionStats } from './frames.js';
 
 export interface Summary {
   headline: string;
+  /** Everything below the headline in reading order: `notes`, then `cautions`. */
   lines: string[];
+  /** What was measured and how: levels, counts, timing, background. */
+  notes: string[];
+  /** Why the result is weaker than a solid one, or why there is none. Empty for a solid result from a browser that confirmed gain control off. */
+  cautions: string[];
   /** 'good': a solid, audible difference. 'weak': measured, with reservations. 'invalid': no usable measurement. */
   verdictLevel: 'good' | 'weak' | 'invalid';
+}
+
+function summary(headline: string, notes: string[], cautions: string[], verdictLevel: Summary['verdictLevel']): Summary {
+  return { headline, lines: [...notes, ...cautions], notes, cautions, verdictLevel };
 }
 
 const one = (value: number) => {
@@ -118,10 +127,11 @@ function bandLine(spectra: ABSpectra | null): string | null {
 
 function summariseAB(result: ABResult): Summary {
   const lines: string[] = [];
+  const cautions: string[] = [];
   const a = result.alignment;
 
   if (result.status === 'too-short') {
-    return { headline: 'The recording is too short for this plan', lines: [AB_REASON_TEXT['too-short']], verdictLevel: 'invalid' };
+    return summary('The recording is too short for this plan', [], [AB_REASON_TEXT['too-short']], 'invalid');
   }
   if (result.status === 'not-aligned' || !result.difference || !result.normal || !result.quiet || !a) {
     if (a) {
@@ -130,13 +140,13 @@ function summariseAB(result: ABResult): Summary {
       );
     }
     if (result.reasons.includes('agc-suspected')) {
-      lines.push(AB_REASON_TEXT['agc-suspected'].replace('The real difference is probably larger than measured.', 'No trustworthy figure can be taken from this recording.'));
-      return { headline: 'The recording follows the plan, but not as clean blocks', lines, verdictLevel: 'invalid' };
+      cautions.push(AB_REASON_TEXT['agc-suspected'].replace('The real difference is probably larger than measured.', 'No trustworthy figure can be taken from this recording.'));
+      return summary('The recording follows the plan, but not as clean blocks', lines, cautions, 'invalid');
     }
-    lines.push(AB_REASON_TEXT['not-aligned']);
-    if (result.agcActive === true) lines.push(AB_REASON_TEXT['agc-on'].replace('so the real difference is larger than measured', 'and can hide a real difference completely'));
-    else if (result.agcActive === 'unknown') lines.push(AGC_UNKNOWN_TEXT);
-    return { headline: 'No measurable difference between normal and quiet blocks', lines, verdictLevel: 'invalid' };
+    cautions.push(AB_REASON_TEXT['not-aligned']);
+    if (result.agcActive === true) cautions.push(AB_REASON_TEXT['agc-on'].replace('so the real difference is larger than measured', 'and can hide a real difference completely'));
+    else if (result.agcActive === 'unknown') cautions.push(AGC_UNKNOWN_TEXT);
+    return summary('No measurable difference between normal and quiet blocks', lines, cautions, 'invalid');
   }
 
   const d = result.difference;
@@ -177,15 +187,15 @@ function summariseAB(result: ABResult): Summary {
   } else {
     lines.push('No background level was available, so it is not known how close the quiet blocks came to the noise of the room.');
   }
-  for (const reason of result.reasons) lines.push(AB_REASON_TEXT[reason]);
-  if (result.agcActive === 'unknown') lines.push(AGC_UNKNOWN_TEXT.replace('can hide a real difference completely', 'makes differences read smaller than they are'));
+  for (const reason of result.reasons) cautions.push(AB_REASON_TEXT[reason]);
+  if (result.agcActive === 'unknown') cautions.push(AGC_UNKNOWN_TEXT.replace('can hide a real difference completely', 'makes differences read smaller than they are'));
 
-  return { headline, lines, verdictLevel: result.confidence === 'high' ? 'good' : 'weak' };
+  return summary(headline, lines, cautions, result.confidence === 'high' ? 'good' : 'weak');
 }
 
 function summariseComparison(result: ComparisonResult): Summary {
   if (result.status === 'too-short' || !result.difference || !result.normal || !result.quiet) {
-    return { headline: 'The recordings are too short to compare', lines: [COMPARE_REASON_TEXT['too-short']], verdictLevel: 'invalid' };
+    return summary('The recordings are too short to compare', [], [COMPARE_REASON_TEXT['too-short']], 'invalid');
   }
   const d = result.difference;
   const louder = result.flags.quietLouder;
@@ -204,8 +214,7 @@ function summariseComparison(result: ComparisonResult): Summary {
   if (tones) lines.push(tones);
   const bands = bandLine(result.spectra);
   if (bands) lines.push(bands);
-  for (const reason of result.reasons) lines.push(COMPARE_REASON_TEXT[reason]);
-  return { headline, lines, verdictLevel: result.confidence === 'high' ? 'good' : 'weak' };
+  return summary(headline, lines, result.reasons.map((reason) => COMPARE_REASON_TEXT[reason]), result.confidence === 'high' ? 'good' : 'weak');
 }
 
 /** Headline, supporting lines and a verdict level for a result of `analyzeAB` or `compareTwoRecordings`. */

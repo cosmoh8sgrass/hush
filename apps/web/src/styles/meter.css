@@ -1,0 +1,478 @@
+/*
+ * Noise meter. Laid out for a 360 px phone first: one column, large type for the numbers
+ * that are read from arm's length, and touch targets of at least 48 px.
+ */
+
+.hush-meter {
+  gap: 16px;
+}
+
+.hm-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-privacy {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.hm-panel > h2,
+.hm-panel__head h2 {
+  font-size: 1.125rem;
+}
+
+.hm-panel p {
+  color: var(--text-2);
+}
+
+.hm-panel p strong,
+.hm-panel code {
+  color: var(--text);
+}
+
+.hm-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hm-wide {
+  width: 100%;
+}
+
+@media (min-width: 560px) {
+  .hm-wide {
+    width: auto;
+    align-self: flex-start;
+  }
+}
+
+.hm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+@media (max-width: 559px) {
+  .hm-actions > .button {
+    flex: 1 1 100%;
+  }
+}
+
+.hm-file:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Steps ---------- */
+
+.hm-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  list-style: none;
+}
+
+.hm-step {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: clamp(14px, 4vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.hm-step--active {
+  border-color: var(--control-border);
+}
+
+.hm-step--todo .hm-step__title {
+  color: var(--text-3);
+}
+
+.hm-step__title {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 1.125rem;
+}
+
+.hm-step__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--control-border);
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.hm-step--done .hm-step__number {
+  border-color: var(--good);
+  color: var(--good);
+}
+
+.hm-step__done {
+  color: var(--text-2);
+  margin-left: 42px;
+}
+
+.hm-step__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: var(--text-2);
+}
+
+.hm-place {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 1.2em;
+}
+
+.hm-place strong {
+  color: var(--text);
+}
+
+/* ---------- Live level ---------- */
+
+.hm-live {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hm-level {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hm-level__value {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  color: var(--text);
+  font-size: clamp(3rem, 2.2rem + 5vw, 4.2rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* Wins over the muted paragraph colour of a panel, which the live number sits inside in the comparison. */
+.hm-panel .hm-level__value {
+  color: var(--text);
+}
+
+.hm-slot .hm-level__track {
+  background: var(--surface);
+}
+
+.hm-level__unit {
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-2);
+}
+
+.hm-level__track {
+  height: 14px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.hm-level__fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+
+.hm-level__note {
+  color: var(--text-3);
+  font-size: 0.875rem;
+}
+
+.hm-level__clip {
+  color: var(--danger);
+  font-weight: 650;
+}
+
+.hm-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+}
+
+.hm-callout p {
+  color: var(--text);
+}
+
+.hm-strip {
+  position: relative;
+  height: 18px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.hm-strip span {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* A thin surface gap keeps neighbouring blocks of one colour apart. */
+  box-shadow: inset -1px 0 0 var(--surface);
+}
+
+.hm-strip__now {
+  position: absolute;
+  top: -2px;
+  bottom: -2px;
+  width: 3px;
+  margin-left: -1px;
+  background: var(--text);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+
+/* ---------- Facts ---------- */
+
+.hm-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+}
+
+.hm-facts > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hm-facts dt {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.hm-facts dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+@media (min-width: 560px) {
+  .hm-facts--live {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Result ---------- */
+
+.hm-result {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  color: var(--text-2);
+}
+
+.hm-simulated {
+  padding: 12px 14px;
+  border-radius: var(--radius-small);
+  background: var(--sample-bg);
+  color: var(--sample-ink);
+}
+
+.hm-panel .hm-simulated,
+.hm-panel .hm-simulated strong {
+  color: var(--sample-ink);
+}
+
+.hm-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.hm-figure__label {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.hm-panel .hm-figure__value,
+.hm-figure__value {
+  color: var(--text);
+  font-size: clamp(3.2rem, 2.4rem + 6vw, 4.6rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+.hm-panel .hm-figure__value--none,
+.hm-figure__value--none {
+  font-family: var(--font-sans);
+  font-size: clamp(2.2rem, 1.8rem + 3vw, 3rem);
+}
+
+.hm-figure__ci {
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+
+.hm-panel .hm-trust,
+.hm-trust {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.hm-trust svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.hm-trust--solid svg {
+  color: var(--good);
+}
+
+.hm-trust--reserved svg {
+  color: var(--accent);
+}
+
+.hm-trust--none svg {
+  color: var(--warning);
+}
+
+.hm-why ul,
+.hm-cautions ul,
+.hm-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 1.2em;
+}
+
+.hm-why li,
+.hm-cautions li {
+  color: var(--text);
+}
+
+.hm-cautions h3 {
+  color: var(--text);
+  font-size: 1rem;
+  margin-bottom: 8px;
+}
+
+.hm-copy-state:empty {
+  display: none;
+}
+
+.hm-copy-state {
+  color: var(--good);
+  font-weight: 600;
+}
+
+/* ---------- Band chart ---------- */
+
+.hm-bands {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.hm-bands figcaption {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.hm-bands figcaption strong {
+  color: var(--text);
+}
+
+.hm-bands svg {
+  width: 100%;
+  height: auto;
+}
+
+.hm-bands__grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.hm-bands__zero {
+  stroke: var(--axis);
+  stroke-width: 1.5;
+}
+
+.hm-bands__bar {
+  fill: var(--level-night);
+}
+
+.hm-bands__tick {
+  fill: var(--text-2);
+  font-family: var(--font-sans);
+  font-size: 11px;
+}
+
+/* ---------- Two recordings ---------- */
+
+.hm-slots {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  list-style: none;
+}
+
+.hm-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-2);
+}
+
+.hm-slot h3 {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.hm-slot__filled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hm-slot__filled p {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text);
+}
+
+.hm-slot__filled svg {
+  color: var(--good);
+}

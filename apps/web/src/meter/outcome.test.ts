@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { assessCheck, decodeResult, makeTestPlan, syntheticRecording, type Recording } from '@u1-hush/acoustics';
+import { abOutcome } from './outcome';
+import { sampleOutcome } from './sample';
+import { checkAdvice, copyText } from './words';
+
+const plan = makeTestPlan({ blocks: 22, seed: 7 });
+
+function phoneRecording(quietDb: number): Recording {
+  const r = syntheticRecording({ plan, offsetSeconds: 40, stretch: 1.04, normalDb: -40, quietDb, backgroundDb: -62, noiseDb: 1, seed: 9 });
+  // As a phone would have recorded it, so the result is not marked simulated.
+  r.processor = 'worklet';
+  return r;
+}
+
+describe('copy text', () => {
+  it('states the figure and carries a code that reads back to the same figure', () => {
+    const outcome = abOutcome(phoneRecording(-45), plan);
+    expect(outcome.verdict.trust).toBe('solid');
+    const text = copyText(outcome);
+    const figure = outcome.verdict.figure!;
+    expect(text).toContain(`Quiet minus normal: ${figure.quietMinusNormalDb.toFixed(1)} dB`);
+    expect(text).not.toContain('SIMULATED');
+    expect(text).toMatch(/^[\x20-\x7e\n]+$/);
+    const back = decodeResult(text);
+    expect(back.trust).toBe('solid');
+    expect(back.difference!.db).toBeCloseTo(figure.quietMinusNormalDb, 2);
+    expect(back.capture.source).toBe('worklet');
+  });
+
+  it('says "cannot tell" and gives no figure when there was no difference to find', () => {
+    const outcome = abOutcome(phoneRecording(-40), plan);
+    expect(outcome.verdict.figure).toBeNull();
+    const text = copyText(outcome);
+    expect(text).toContain('Quiet minus normal: cannot tell');
+    expect(text).toContain('plan not found in the sound');
+    expect(text).not.toMatch(/-?\d+\.\d dB \(95%/);
+    expect(decodeResult(text).trust).toBe('none');
+  });
+
+  it('shows a measured figure in the sample, marked as simulated in the text and in the code', () => {
+    const sample = sampleOutcome();
+    expect(sample.verdict.figure).not.toBeNull();
+    expect(sample.simulated).toBe(true);
+    expect(copyText(sample).startsWith('SIMULATED RECORDING. NOT A PRINTER.')).toBe(true);
+    expect(decodeResult(sample.code).capture.source).toBe('not-microphone');
+  });
+});
+
+describe('checkAdvice', () => {
+  const base = {
+    sampleRate: 48000,
+    requested: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    processor: 'worklet',
+    seconds: 5,
+    levelDb: -55,
+    floorDb: -60,
+    peak: 0.05,
+    clippedSamples: 0,
+  };
+
+  it('is ready when the browser confirms processing off and the level is sound', () => {
+    const advice = checkAdvice(assessCheck({ ...base, granted: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }));
+    expect(advice).toEqual({ ready: true, problems: [], notes: [] });
+  });
+
+  it('is not ready when gain control stays on, though the signal itself is usable', () => {
+    const check = assessCheck({ ...base, granted: { echoCancellation: false, noiseSuppression: false, autoGainControl: true } });
+    expect(check.usable).toBe(true);
+    const advice = checkAdvice(check);
+    expect(advice.ready).toBe(false);
+    expect(advice.problems.join(' ')).toContain('automatic gain control');
+  });
+
+  it('tells the owner when the browser does not say whether gain control is off', () => {
+    const advice = checkAdvice(assessCheck({ ...base, granted: {} }));
+    expect(advice.ready).toBe(true);
+    expect(advice.notes.join(' ')).toContain('does not say whether automatic gain control is off');
+  });
+});

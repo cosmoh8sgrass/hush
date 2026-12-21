@@ -125,6 +125,12 @@ Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-
 
 Flags (`result.flags`): `aligned`, `enoughBlocks`, `aboveBackground` (`true`, `false` or `'unknown'`), `clipping`, `orderConfirmed`, `agcSuspected`, `quietLouder`.
 
+`summarise` also splits `lines` into `notes` (what was measured) and `cautions` (why the result is weaker than a solid one).
+
+**When a page may show a figure.** `judge(result, traces)` applies a stricter rule than the verdict levels, for a page that shows one number an owner will repeat. These reasons withhold the figure altogether: `too-short`, `not-aligned`, `few-blocks`, `order-unconfirmed`, `marginal-fit`, `clipping`, `agc-on`, `agc-suspected`, `setup-differs`, and `gaps` (more than a tenth of a recording without audio). The result is `{ trust: 'solid' | 'reserved' | 'none', figure, blockers }`, with the figure stated as quiet minus normal (negative when quiet mode was quieter). A step of about 1 dB is always `marginal-fit` on a 22-block plan, so the meter page says "cannot tell" for it rather than showing a number.
+
+**Sharing a result.** There is no server. `shareResult` collects what is worth keeping (trust, reasons, difference and interval, block counts, levels, thumps per minute, duration, missing and clipped seconds, background, alignment, capture settings, platform, plan size, per-band difference, Hush version) and `encodeResult` packs it into a code of about 110 characters, `hr1~…`, made only of letters, digits, `-` and `_`, ending in a CRC-16. `decodeResult` finds the code in any pasted text, such as a whole forum post, and refuses a code that lost or changed a character. A result from a simulated recording keeps `capture.source: 'not-microphone'`.
+
 Things worth knowing when reading the headline:
 
 - **"No measurable difference" has two causes that the sound alone cannot tell apart:** quiet mode did nothing audible at the phone, or the recording is not of this plan. The text says so.
@@ -242,6 +248,16 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 
 `?auto=1&source=synthetic&plan=quick` runs the whole flow without clicks and leaves what happened in `window.__hush`. `processor=script` forces the ScriptProcessor fallback.
 
+## Meter page end-to-end check
+
+`scripts/meter-e2e.ts` builds the web app, writes two sound files from a 12-block plan (quiet blocks exactly 5 dB below normal, and no difference at all), plays each into its own headless Chrome as the microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), taps through the meter page at 360 px wide and checks what it reports: the 5 dB within 0.5 dB, "cannot tell" for the file without a difference, a copied result code that reads back to the shown figure, and a downloaded file that opens again to the same result. It also opens the labelled sample in dark and light. Screenshots stay in `<folder>/shots`.
+
+```sh
+pnpm --filter @u1-hush/acoustics e2e:meter -- --out <folder>    # about six minutes; needs Chrome
+```
+
+The plan's blocks are 8 to 22 s so that a run takes minutes. `abOptionsForPlan(plan)` scales the guard and the minimum block length to such short blocks; for Hush's real A/B plans (blocks of 90 s or more) it returns the defaults. What this run cannot show is listed under [Tests](#tests).
+
 ## Tests
 
 ```sh
@@ -250,7 +266,7 @@ pnpm exec tsc -p tsconfig.json  # typecheck
 bun scripts/accuracy.ts         # the accuracy table above, about two minutes
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -294,7 +310,7 @@ class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Arr
 // A/B
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
 compareTwoRecordings(normal: LevelTrace, quiet: LevelTrace, options?: CompareOptions): ComparisonResult
-summarise(result: ABResult | ComparisonResult): { headline: string; lines: string[]; verdictLevel: 'good' | 'weak' | 'invalid' }
+summarise(result: ABResult | ComparisonResult): { headline: string; lines: string[]; notes: string[]; cautions: string[]; verdictLevel: 'good' | 'weak' | 'invalid' }
 
 // Plans
 encodePlan(plan): string
@@ -302,9 +318,23 @@ decodePlan(text): PlanTimeline
 planAmbiguity(plan): { swapRisk: number; swapShiftSeconds: number; regular: boolean; blocks: number }
 makeTestPlan(options?): PlanTimeline
 
+// Publication rule and sharing
+judge(result, traces): { trust: 'solid' | 'reserved' | 'none'; figure: { quietMinusNormalDb; ci95 } | null; blockers; missingSeconds; missingShare }
+shareResult({ result, verdict, recordings, hushVersion, plan? }): SharedResult
+encodeResult(shared): string                   // "hr1~…"
+decodeResult(textContainingACode): SharedResult
+HUSH_VERSION: string
+
+// Simulated data (tests, the labelled sample, the end-to-end check)
+syntheticTrace(options): LevelTrace
+syntheticRecording(options): Recording        // processor 'synthetic'
+planNoise(options): Generator<Float32Array>    // noise that follows a plan, for a sound file
+abOptionsForPlan(plan): ABOptions              // {} for real plans; scaled guards for short demo plans
+
 // Capture (browser only)
+openMicrophone(options?: { deviceId? }): Promise<MediaStream>   // voice processing requested off
 class MeterSession {
-  constructor(options?: { stream?; audioContext?; deviceId?; plan?; note?; includeUserAgent?; forceScriptProcessor?; analyzer? })
+  constructor(options?: { stream?; audioContext?; deviceId?; plan?; note?; includeUserAgent?; forceScriptProcessor?; workletUrl?; analyzer? })
   static isSupported(): boolean
   on(event: 'level' | 'spectrum' | 'clipping' | 'elapsed' | 'gap' | 'warning' | 'state', handler): () => void
   start(): Promise<MeterInfo>
@@ -313,7 +343,11 @@ class MeterSession {
   snapshot(): Recording
   stop(): Promise<Recording>
 }
-acquireCheck(options?: { seconds?; stream?; audioContext?; deviceId?; onLevel? }): Promise<AcquireCheckResult>
+acquireCheck(options?: { seconds?; stream?; audioContext?; deviceId?; workletUrl?; onLevel? }): Promise<AcquireCheckResult>
+
+// The audio-thread tap, as its own entry ("@u1-hush/acoustics/tap") so a page can bundle it as a
+// same-origin worklet file when its content security policy refuses blob: scripts.
+installMeterTap(name, chunkSamples): void
 
 // Recordings
 exportRecording(recording: Recording): string

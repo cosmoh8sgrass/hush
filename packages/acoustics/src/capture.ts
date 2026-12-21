@@ -12,6 +12,7 @@ import { StreamAnalyzer, type AnalyzerOptions, type FastFrame, type SecondFrame 
 import { assessCheck, type AcquireCheckResult } from './check.js';
 import { LEVEL_FLOOR_DB, leq, percentileLevel } from './levels.js';
 import { buildRecording, interpretTrackSettings } from './recording.js';
+import { METER_WORKLET_NAME, METER_WORKLET_SOURCE } from './tap.js';
 import type { AudioProcessingSettings, PlanTimeline, Recording, RecordingGap } from './types.js';
 
 export type MeterState = 'idle' | 'starting' | 'running' | 'stopped' | 'error';
@@ -35,6 +36,13 @@ export interface MeterOptions {
   includeUserAgent?: boolean;
   /** Skip AudioWorklet and use ScriptProcessor. For testing the fallback path. */
   forceScriptProcessor?: boolean;
+  /**
+   * Address of a module on the page's own origin that calls `installMeterTap`.
+   * Without it the audio-thread code is loaded from a Blob, which a content
+   * security policy without `blob:` in `script-src` refuses; capture then
+   * falls back to ScriptProcessor on the main thread.
+   */
+  workletUrl?: string;
   analyzer?: Pick<AnalyzerOptions, 'fftSize' | 'gapThresholdSeconds'>;
 }
 
@@ -76,50 +84,29 @@ const REQUESTED: AudioProcessingSettings = {
   channelCount: 1,
 };
 
-export const METER_WORKLET_NAME = 'hush-meter-tap';
-/** Samples per message from the audio thread: about 43 ms at 48 kHz, a third of a fast frame. */
-export const METER_CHUNK_SAMPLES = 2048;
+/** How long `AudioContext.resume()` may take before the start is given up. */
+const RESUME_TIMEOUT_MS = 4000;
 
 /**
- * The audio-thread half, kept as text and loaded from a Blob URL so the
- * package works without a bundler rule for worklet files. It only batches
- * samples and stamps them with the wall clock; the stamp is taken here, not
- * on the main thread, so a busy page does not look like a gap in the audio.
- *
- * Exported so the tests can run it; a page has no reason to use it directly.
+ * Contexts whose audio thread already holds the tap. Loading the module a
+ * second time from a fresh Blob address would register the same name again,
+ * which throws, and the session would drop to ScriptProcessor for no reason.
  */
-export const METER_WORKLET_SOURCE = `
-class HushMeterTap extends AudioWorkletProcessor {
-  constructor() {
-    super();
-    this.buffer = new Float32Array(${METER_CHUNK_SAMPLES});
-    this.fill = 0;
-    this.stopped = false;
-    this.port.onmessage = (event) => { if (event.data === 'stop') this.stopped = true; };
+const tapLoaded = new WeakMap<BaseAudioContext, Promise<void>>();
+
+function loadTap(context: AudioContext, moduleUrl: string | undefined): Promise<void> {
+  let loading = tapLoaded.get(context);
+  if (!loading) {
+    const blobUrl = moduleUrl === undefined ? URL.createObjectURL(new Blob([METER_WORKLET_SOURCE], { type: 'application/javascript' })) : null;
+    loading = context.audioWorklet.addModule(moduleUrl ?? blobUrl!).finally(() => {
+      if (blobUrl) URL.revokeObjectURL(blobUrl);
+    });
+    tapLoaded.set(context, loading);
+    // A failed load must not be remembered: the next session may be given an address that works.
+    loading.catch(() => tapLoaded.delete(context));
   }
-  process(inputs) {
-    if (this.stopped) return false;
-    const channel = inputs[0] && inputs[0][0];
-    if (!channel) return true;
-    let pos = 0;
-    while (pos < channel.length) {
-      const take = Math.min(channel.length - pos, this.buffer.length - this.fill);
-      this.buffer.set(channel.subarray(pos, pos + take), this.fill);
-      this.fill += take;
-      pos += take;
-      if (this.fill === this.buffer.length) {
-        const full = this.buffer;
-        this.port.postMessage({ samples: full, wallMs: Date.now() }, [full.buffer]);
-        // Not full.length: transferring the buffer has just emptied that array.
-        this.buffer = new Float32Array(${METER_CHUNK_SAMPLES});
-        this.fill = 0;
-      }
-    }
-    return true;
-  }
+  return loading;
 }
-registerProcessor('${METER_WORKLET_NAME}', HushMeterTap);
-`;
 
 function pickSettings(settings: MediaTrackSettings | undefined): AudioProcessingSettings {
   const out: AudioProcessingSettings = {};
@@ -130,6 +117,20 @@ function pickSettings(settings: MediaTrackSettings | undefined): AudioProcessing
   if (typeof settings.sampleRate === 'number') out.sampleRate = settings.sampleRate;
   if (typeof settings.channelCount === 'number') out.channelCount = settings.channelCount;
   return out;
+}
+
+/**
+ * Asks for the microphone with voice processing off. A page that runs the
+ * self-test and then the recording on one stream asks for permission once,
+ * and both measure the same track with the same settings.
+ */
+export async function openMicrophone(options: { deviceId?: string } = {}): Promise<MediaStream> {
+  if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+    throw new Error('The microphone is not available. The page must be opened over https (or on localhost).');
+  }
+  const audio: MediaTrackConstraints = { ...REQUESTED };
+  if (options.deviceId) audio.deviceId = { exact: options.deviceId };
+  return navigator.mediaDevices.getUserMedia({ audio, video: false });
 }
 
 function audioContextConstructor(): typeof AudioContext | undefined {
@@ -150,7 +151,6 @@ export class MeterSession {
   private source: MediaStreamAudioSourceNode | null = null;
   private tap: AudioWorkletNode | ScriptProcessorNode | null = null;
   private sink: GainNode | null = null;
-  private workletUrl: string | null = null;
   private startedAt: Date | null = null;
   private backgroundDb: number | undefined;
   private wakeLock: WakeLockSentinel | null = null;
@@ -234,12 +234,7 @@ export class MeterSession {
       if (this.options.stream) {
         this.stream = this.options.stream;
       } else {
-        if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-          throw new Error('The microphone is not available. The page must be opened over https (or on localhost).');
-        }
-        const audio: MediaTrackConstraints = { ...REQUESTED };
-        if (this.options.deviceId) audio.deviceId = { exact: this.options.deviceId };
-        this.stream = await navigator.mediaDevices.getUserMedia({ audio, video: false });
+        this.stream = await openMicrophone({ deviceId: this.options.deviceId });
         this.ownsStream = true;
       }
       const track = this.stream.getAudioTracks()[0];
@@ -257,7 +252,18 @@ export class MeterSession {
         this.ownsContext = true;
       }
       const context = this.context;
-      if (context.state !== 'running') await context.resume();
+      if (context.state !== 'running') {
+        // Where audio may only start from a tap (iOS Safari), a resume outside one never settles. Fail with words instead of hanging.
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const gaveUp = new Promise<never>((_, reject) => {
+          timer = setTimeout(() => reject(new Error('The browser did not start audio. Tap the button again.')), RESUME_TIMEOUT_MS);
+        });
+        try {
+          await Promise.race([context.resume(), gaveUp]);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
 
       const analyzer = new StreamAnalyzer(context.sampleRate, {
         ...this.options.analyzer,
@@ -284,8 +290,7 @@ export class MeterSession {
       let worklet: AudioWorkletNode | null = null;
       if (!this.options.forceScriptProcessor && context.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
         try {
-          this.workletUrl = URL.createObjectURL(new Blob([METER_WORKLET_SOURCE], { type: 'application/javascript' }));
-          await context.audioWorklet.addModule(this.workletUrl);
+          await loadTap(context, this.options.workletUrl);
           worklet = new AudioWorkletNode(context, METER_WORKLET_NAME, {
             numberOfInputs: 1,
             numberOfOutputs: 1,
@@ -296,7 +301,7 @@ export class MeterSession {
           });
           worklet.port.onmessage = (event: MessageEvent<{ samples: Float32Array; wallMs: number }>) => feed(event.data.samples, event.data.wallMs);
         } catch {
-          // A content security policy without blob: is the usual cause. The fallback measures the same thing.
+          // A content security policy without blob:, and no `workletUrl`, is the usual cause. The fallback measures the same thing.
           worklet = null;
         }
       }
@@ -418,15 +423,13 @@ export class MeterSession {
       // Already disconnected.
     }
     if (this.ownsStream && this.stream) for (const track of this.stream.getTracks()) track.stop();
-    if (this.workletUrl) URL.revokeObjectURL(this.workletUrl);
-    this.workletUrl = null;
     this.source = null;
     this.tap = null;
     this.sink = null;
   }
 }
 
-export interface AcquireCheckOptions extends Pick<MeterOptions, 'stream' | 'audioContext' | 'deviceId' | 'forceScriptProcessor'> {
+export interface AcquireCheckOptions extends Pick<MeterOptions, 'stream' | 'audioContext' | 'deviceId' | 'forceScriptProcessor' | 'workletUrl'> {
   /** Length of the test. Default 5 s. */
   seconds?: number;
   /** Called with each fast-frame level, for a live bar during the test. */
@@ -448,6 +451,7 @@ export async function acquireCheck(options: AcquireCheckOptions = {}): Promise<A
     audioContext: options.audioContext,
     deviceId: options.deviceId,
     forceScriptProcessor: options.forceScriptProcessor,
+    workletUrl: options.workletUrl,
     includeUserAgent: false,
   });
   if (options.onLevel) session.on('level', (frame) => options.onLevel!(frame.db));
