@@ -1,0 +1,18 @@
+{
+  "name": "u1-hush",
+  "version": "0.1.0",
+  "description": "hush: command-line night mode for Snapmaker U1 G-code, usable as a Snapmaker Orca post-processing script",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "bin": {
+    "hush": "./src/main.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@u1-hush/core": "workspace:*",
+    "@u1-hush/sim": "workspace:*"
+  }
+}
