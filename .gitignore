@@ -10,7 +10,7 @@ build/
 coverage/
 
 # fetched sample G-code and harness output (large, third-party licensed)
-corpus/
+/corpus/
 verify/out/
 verify/.cache/
 

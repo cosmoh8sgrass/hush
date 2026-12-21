@@ -6,3 +6,4 @@
 *.gz binary
 *.3mf binary
 *.zip binary
+*.gcode -text
