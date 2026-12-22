@@ -19,6 +19,9 @@ Usage
   hush night 22:00-07:00 --printer <address>
                                make the printer itself quiet every night (Klipper macros)
   hush ui [--port N]           open the Hush page from this computer
+  hush slicer                  the post-processing line for your slicer; "hush slicer install" adds
+                               the quiet presets to it, "hush slicer remove" takes them out
+  hush doctor [<file> …]       look for what usually goes wrong, and say what to do; changes nothing
   hush config [<name> <value>] your defaults: level, quiet hours, printer, light, own limits
   hush help <command>          more about one command
 
@@ -41,7 +44,7 @@ Options for hush <file>
   --plate N                      work on one plate of a .gcode.3mf (default: all)
   -o, --output <path>            where to write the quiet file, or the folder for it
   --in-place                     change the file itself (for a slicer post-processing script)
-  --force                        process a file that was not sliced for a Snapmaker U1
+  --force                        process a file that was not sliced for a Snapmaker U1, or breaks off
   --send <address>               upload the result to the printer afterwards
   --to-printer                   the same, to the printer in your settings
   --no-settings                  leave your settings out of this run; --no-light-off,

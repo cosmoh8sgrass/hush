@@ -58,6 +58,38 @@ a model of the firmware's motion planner. They say how the machine moves, not ho
 
 --plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
 `,
+  doctor: `hush doctor: what usually goes wrong, looked at in one go
+
+  hush doctor
+  hush doctor box.gcode                     and this file: for the U1? complete? quiet already?
+  hush doctor --printer 192.168.1.50        a printer other than the one in your settings
+  hush doctor --folder <folder>             the data folder of a portable slicer
+
+It looks at your settings, the slicer and the scripts in your process presets, the Hush presets in
+it, the last export Hush refused, and the printer: whether it answers and is ready, Advanced Mode,
+the version of the macros, the night hours and the clock. For each it says ok, note or wrong, and
+what to do. It only reads.
+
+The script line is looked for in your saved process presets. One that is only in a project file is
+not found. --no-printer leaves the printer out. --json is for programs.
+Exit code 0 when nothing is wrong, 1 when something is.
+`,
+  slicer: `hush slicer: Hush in Snapmaker Orca
+
+  hush slicer                               the post-processing line for this computer, ready to paste
+  hush slicer --level silent --light-off    the same with your options in it
+  hush slicer install                       put the quiet presets into the slicer, after asking
+  hush slicer install --level night         only those of one level
+  hush slicer remove                        take them out again
+
+The presets are quiet twins of the slicer's own process presets for the U1. install and remove first
+copy all your process presets to a folder of Hush's and say where. Your own presets stay as they are.
+Close the slicer and open it again to see the change.
+
+--folder <folder> names the data folder of a portable copy; in the slicer, Help, Show Configuration
+Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works too, when it has
+the U1 presets of the same names.
+`,
   relay: `hush relay: a print host on this computer that makes every print quiet on its way to the printer
 
   hush relay --printer 192.168.1.50     or set the printer once: hush config printer 192.168.1.50

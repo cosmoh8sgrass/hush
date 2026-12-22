@@ -1,16 +1,19 @@
 import { HUSH_VERSION } from '@u1-hush/core';
 import { compareCommand } from './commands/compare.js';
 import { configCommand } from './commands/config.js';
+import { doctorCommand } from './commands/doctor.js';
 import { infoCommand } from './commands/info.js';
 import { nightCommand } from './commands/night.js';
 import { quietCommand } from './commands/quiet.js';
 import { relayCommand } from './commands/relay.js';
 import { sendCommand } from './commands/send.js';
+import { slicerCommand } from './commands/slicer.js';
 import { uiCommand } from './commands/ui.js';
 import { undoCommand } from './commands/undo.js';
 import { watchCommand } from './commands/watch.js';
-import { EXIT, ISSUES_URL, RefusedError, UsageError } from './errors.js';
+import { EXIT, ISSUES_URL, RefusedError, UsageError, reasonFor } from './errors.js';
 import { HELP } from './help.js';
+import { calledBySlicer, keepProblem } from './last-problem.js';
 import { withPrinter } from './settings.js';
 import { TOPICS } from './topics.js';
 
@@ -50,6 +53,10 @@ async function run(argv: readonly string[]): Promise<number> {
       return configCommand(rest);
     case 'compare':
       return compareCommand(rest);
+    case 'doctor':
+      return doctorCommand(rest);
+    case 'slicer':
+      return slicerCommand(rest);
     case 'relay':
       return relayCommand(rest);
     case 'watch':
@@ -63,8 +70,10 @@ export function main(argv: readonly string[]): void {
   run(argv).then(
     (code) => {
       process.exitCode = code;
+      if (calledBySlicer()) keepProblem(null);
     },
     (error: unknown) => {
+      if (calledBySlicer()) keepProblem(reasonFor(error));
       if (error instanceof UsageError) {
         process.stderr.write(`hush: ${error.message} Run "hush --help" for the options.\n`);
         process.exitCode = EXIT.usage;

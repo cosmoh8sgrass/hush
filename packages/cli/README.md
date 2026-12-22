@@ -137,7 +137,7 @@ Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moon
 | `--plate N` | Work on plate N of a `.gcode.3mf` only. Default: every plate. |
 | `-o <path>` | Write here instead: a file, or a folder to put it in. |
 | `--in-place` | Replace the input file. This is the mode for a slicer post-processing script. |
-| `--force` | Process a file that was not sliced for a Snapmaker U1. |
+| `--force` | Process a file that was not sliced for a Snapmaker U1, or one that breaks off before its end. |
 | `--send <address>` | Upload the result to the printer afterwards (see `hush send`). `--to-printer` does the same with the printer in your settings. |
 | `--no-settings` | Leave your settings (`hush config`) out of this run. |
 | `--json` | Print the whole report as JSON on stdout. |
@@ -314,6 +314,42 @@ Taken off the printer: the include line in printer.cfg, hush.cfg. Its firmware r
 - `hush night 22:00-07:00 -o hush.cfg` writes the file here instead, to install by hand.
 - On the Extended Firmware the file goes into `extended/klipper/`, which that firmware loads by itself and keeps across updates. On stock firmware a Snapmaker update rewrites `printer.cfg`; run the command again afterwards.
 
+### `hush slicer`: Hush in Snapmaker Orca
+
+```
+$ hush slicer --level silent
+For the slicer: Process settings, Others, Post-processing Scripts. Add this line:
+  "C:\Tools\hush-windows-x64.exe" --in-place --level silent
+...
+$ hush slicer install
+Put 54 Hush presets into C:\Users\me\AppData\Roaming\Snapmaker_Orca\user\default\process? [y/N] y
+Put 54 Hush presets into Snapmaker Orca.
+Your process presets as they were: C:\Users\me\AppData\Roaming\hush\backups\snapmaker-orca-2026-12-23-001206
+Close Snapmaker Orca and open it again. Then pick one under Process, for example "Hush Evening 0.20mm Standard @Snapmaker U1 (0.4 nozzle)".
+To take them out again: hush slicer remove
+```
+
+- `hush slicer` prints the post-processing line for this computer, with the options you give it checked and in it, and the same line for PowerShell and cmd to try by hand. It changes nothing.
+- `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
+- Both `install` and `remove` ask first (`--yes` answers) and keep a copy of all your process presets. `remove` takes out Hush's presets only.
+- A portable slicer keeps its data folder next to the program: name it with `--folder`. In the slicer, Help, Show Configuration Folder opens it.
+
+### `hush doctor`: what usually goes wrong
+
+```
+$ hush doctor box.gcode
+ok     Hush            0.3.0, C:\Tools\hush-windows-x64.exe
+ok     Settings        level night, printer 192.168.1.50.
+ok     Snapmaker Orca  C:\Users\me\AppData\Roaming\Snapmaker_Orca
+wrong  Script line     in "My 0.2", it has no --in-place, so the exported file stays as sliced.
+                       Do this: Add --in-place to the line.
+ok     Printer         http://192.168.1.50:7125 is ready.
+...
+1 thing is wrong. Nothing was changed.
+```
+
+It looks at your settings, the scripts in your saved process presets, the Hush presets in the slicer, the last export Hush refused, the printer (answers, ready, Advanced Mode, version of the macros, night hours, clock) and the files you name (for the U1, complete, quiet already). For each it says what to do. It only reads. Exit code 0 when nothing is wrong, 1 when something is.
+
 ### `hush ui [--port N]`: the web app from this computer
 
 ```
@@ -354,13 +390,13 @@ travel           the level's own                      Hush
 
 ## Use it as a Snapmaker Orca post-processing script
 
-In Snapmaker Orca, Process settings, Others, Post-processing Scripts, add one line:
+In Snapmaker Orca, Process settings, Others, Post-processing Scripts, add one line. `hush slicer` prints it for your computer:
 
 - Windows: `"C:\Tools\hush-windows-x64.exe" --in-place --level night`
 - macOS and Linux: `/usr/local/bin/hush --in-place --level night`
 - With Node on Windows: `"C:\Program Files\nodejs\node.exe" "C:\Tools\hush.mjs" --in-place --level night` (on Windows the slicer starts the line directly, so a script must name its interpreter)
 
-Any option of the main command works, for example `--quiet-hours 22:00-07:00`. The slicer adds the path of its temporary G-code (`<something>.gcode.pp`) as the last argument and expects that file changed in place; Hush tells G-code from a package by its content, so the odd name does not matter. Hush exits 0 when it is done or has nothing to change, and 1 with one line on stderr when it refuses the file; by the slicer's source, that fails the export and shows the line. Quiet hours are placed from the moment of export, since a script cannot be told when you will start the print.
+Any option of the main command works, for example `--quiet-hours 22:00-07:00`. The slicer adds the path of its temporary G-code (`<something>.gcode.pp`) as the last argument and expects that file changed in place; Hush tells G-code from a package by its content, so the odd name does not matter. Hush exits 0 when it is done or has nothing to change, and 1 with one line on stderr when it refuses the file. By the slicer's source, that fails the export. On macOS and Linux it shows Hush's line; on Windows it shows only the error code, so Hush keeps the reason and `hush doctor` tells it. Quiet hours are placed from the moment of export, since a script cannot be told when you will start the print.
 
 What is known about when the slicer runs the script (Snapmaker Orca 2.4.3, details in `tools/slice/README.md`):
 

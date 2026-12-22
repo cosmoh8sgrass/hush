@@ -1,0 +1,90 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { isHushed, readHushHeader } from '@u1-hush/core';
+import { afterAll, describe, expect, it } from 'vitest';
+import { hushPresets } from '../src/orca.js';
+import { commandLine, splitLine } from '../src/self.js';
+import { cleanWorkDirs, copyFixture, hush, read, testEnv, workDir } from './run.js';
+
+afterAll(cleanWorkDirs);
+
+const PARENTS = [...new Set(hushPresets().map(({ parent }) => parent))];
+
+/** A slicer's data folder with the given stock presets, and one preset of the owner's own. */
+function slicerFolder(stock: readonly string[], own: Record<string, unknown> = {}): { data: string; processes: string } {
+  const data = join(workDir(), 'Snapmaker_Orca');
+  const processes = join(data, 'user', '1234', 'process');
+  mkdirSync(join(data, 'system'), { recursive: true });
+  mkdirSync(processes, { recursive: true });
+  writeFileSync(join(data, 'system', 'Snapmaker.json'), JSON.stringify({ process_list: stock.map((name) => ({ name, sub_path: 'x' })) }));
+  // As the slicer writes it for an owner who is signed in: the account's folder, and a checksum line at the end.
+  writeFileSync(join(data, 'Snapmaker_Orca.conf'), '{"app":{"preset_folder":"1234"}}\n\n# MD5 checksum 00000000000000000000000000000000\n');
+  writeFileSync(join(processes, 'Mine.json'), JSON.stringify({ name: 'Mine', ...own }));
+  return { data, processes };
+}
+
+describe('hush slicer', () => {
+  it('puts the presets this slicer can load into the owner\'s folder after a yes, keeps a copy, and takes only its own out', () => {
+    const { data, processes } = slicerFolder(PARENTS.slice(1));
+    const env = { HUSH_CONFIG: join(workDir(), 'settings.json') };
+    const asked = hush(['slicer', 'install', '--folder', data], undefined, env);
+    expect(asked.code).toBe(2);
+    expect(asked.stderr).toContain('Add --yes to go ahead');
+    expect(readdirSync(processes)).toEqual(['Mine.json']);
+
+    const count = 3 * (PARENTS.length - 1);
+    const done = hush(['slicer', 'install', '--folder', data, '--yes'], undefined, env);
+    expect(done.stderr).toBe('');
+    expect(done.stdout).toContain(`Put ${count} Hush presets into Snapmaker Orca.`);
+    expect(done.stdout).toContain('3 were left out');
+    expect(readdirSync(processes)).toHaveLength(count + 1);
+    const backup = /as they were: (.+)/.exec(done.stdout)?.[1] as string;
+    expect(readdirSync(backup)).toEqual(['Mine.json']);
+    const one = hushPresets('night')[3];
+    expect(readFileSync(join(processes, one?.file as string), 'utf8')).toBe(one?.text);
+    expect(hush(['slicer', 'install', '--folder', data], undefined, env).stdout).toContain(`All ${count} Hush presets are in Snapmaker Orca already`);
+
+    expect(hush(['slicer', 'remove', '--folder', data, '--yes'], undefined, env).stdout).toContain(`Took ${count} Hush presets out`);
+    expect(readdirSync(processes)).toEqual(['Mine.json']);
+  });
+
+  it('refuses a slicer without the U1, and a folder that is not one', () => {
+    const { data } = slicerFolder([]);
+    const run = hush(['slicer', 'install', '--folder', data, '--yes']);
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain('add the U1 as a printer');
+    expect(hush(['slicer', '--folder', workDir()]).stderr).toContain('is not the data folder');
+  });
+
+  it('prints a line that does what it says when it is started the way the slicer starts it', () => {
+    const { data } = slicerFolder(PARENTS);
+    const run = hush(['slicer', '--folder', data, '--level', 'silent', '--add-at-most', '3h']);
+    expect(run.code).toBe(0);
+    const line = (run.stdout.split('\n')[1] as string).trim();
+    const file = copyFixture('box-1t-pla.gcode', workDir(), 'with a space.gcode.pp');
+    // PostProcessor.cpp: on Windows the words are read by CommandLineToArgvW, elsewhere the shell reads the line. The path comes last.
+    const result =
+      process.platform === 'win32'
+        ? spawnSync(splitLine(line)[0] as string, [...splitLine(line).slice(1), file], { env: testEnv(), encoding: 'utf8' })
+        : spawnSync('/bin/sh', ['-c', `${line} '${file}'`], { env: testEnv(), encoding: 'utf8' });
+    expect(result.stderr).toBe('');
+    expect(result.status).toBe(0);
+    expect(isHushed(read(file))).toBe(true);
+    expect(readHushHeader(read(file))?.lines.join('\n')).toMatch(/silent/i);
+  });
+
+  it('a mistake in the options shows now, and not at the first export', () => {
+    expect(hush(['slicer', '--level', 'loud']).code).toBe(2);
+    expect(hush(['slicer', 'install', '--accel', '900']).stderr).toContain('--accel does not go with hush slicer install');
+  });
+});
+
+describe('a command line for another program', () => {
+  it.each([
+    ['win32', ['C:\\Program Files\\Hush\\hush.exe', '--in-place', 'a "b" c', 'ends in\\', '\\\\server\\share\\a', 'x\\"y', '20:00-22:00=evening,22:00-07:00=silent', '']],
+    ['linux', ['/opt/my tools/hush', '--in-place', "it's", 'a "b"', '$HOME', '']],
+  ] as const)('%s: comes apart into the same words', (platform, words) => {
+    expect(splitLine(commandLine(words, platform), platform)).toEqual([...words]);
+  });
+});
