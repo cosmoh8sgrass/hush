@@ -56,12 +56,13 @@ describe('impulse counter', () => {
     expect(detectImpulses(frameLevels(signal, SAMPLE_RATE, 0.125), 0.125)).toEqual([]);
   });
 
-  it('counts a lasting step up once, not once per frame', () => {
+  it('does not count a sound that stays, and counts a knock just before one', () => {
     const levels = new Float32Array(160).fill(-50);
     levels.fill(-40, 80);
-    const impulses = detectImpulses(levels, 0.125);
-    expect(impulses.length).toBe(1);
-    expect(impulses[0]!.timeSeconds).toBeCloseTo(10, 9);
+    expect(detectImpulses(levels, 0.125)).toEqual([]);
+    levels[60] = -30;
+    levels[61] = -42;
+    expect(detectImpulses(levels, 0.125).map((i) => i.timeSeconds)).toEqual([7.5]);
   });
 
   it('counts two clicks inside the refractory time as one, and two clicks outside it as two', () => {

@@ -5,6 +5,7 @@ import { Notice } from '../components/Notice';
 import { formatDuration } from '../lib/format';
 import { downloadRecording } from './files';
 import { NightChart } from './NightChart';
+import { momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, partName, placeText } from './nightwords';
 import { clockOfMark, marksFromClock } from './printclock';
 
@@ -38,13 +39,13 @@ export function NightView({ recording, onChange, onAgain }: { recording: Recordi
                   {clockAt(recording, m.at)}, {db(m.aboveQuietDb)} above the quiet
                 </strong>
                 <span>
-                  {momentLength(m)}.{m.place ? ` The print: ${placeText(m.place)}.` : ''}
+                  {momentLength(m)}{momentSoundText(m.sound)}.{m.place ? ` The print: ${placeText(m.place)}.` : ''}
                 </span>
               </li>
             ))}
           </ol>
           <p className="small muted">
-            The phone hears a level, not what made it: a car, a door or a voice counts too.{' '}
+            The phone hears a level and a pitch, not what made them: a car, a door or a voice counts too.{' '}
             {placed ? 'The layers are worked out from the predicted times, so they get less exact the longer after the first layer.' : ''}
           </p>
         </section>

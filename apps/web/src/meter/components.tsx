@@ -4,6 +4,7 @@ import { formatDuration, formatElapsed } from '../lib/format';
 import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
 import { downloadRecording } from './files';
+import { Kinds } from './Kinds';
 import type { Outcome } from './outcome';
 import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
 
@@ -160,6 +161,7 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
         </div>
       )}
       <Facts outcome={outcome} />
+      {outcome.kinds ? <Kinds {...outcome.kinds} /> : null}
       {figure && result.spectra ? <BandChart spectra={result.spectra} /> : null}
       {figure && summary.cautions.length > 0 ? (
         <div className="hm-cautions">

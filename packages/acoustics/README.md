@@ -18,6 +18,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [One tap](#one-tap)
 - [The quick test](#the-quick-test)
 - [The night log](#the-night-log)
+- [What kind of sound](#what-kind-of-sound)
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
 - [Privacy](#privacy)
@@ -91,7 +92,7 @@ interface PlanTimeline {
 | Spectrum | Welch average: 8192-point FFT, Hann window, 50 % overlap, bins scaled so they sum to the mean square of the signal. |
 | Third-octave bands | 24 bands, 50 Hz to 10 kHz, base-10 centres `1000·10^(n/10)`, edges `fc·10^(±1/20)`. A bin that straddles an edge is split in proportion. Bands above Nyquist are reported as missing, not as a number. |
 | Tone | A spectral peak whose power (5 bins, the Hann main lobe) is at least 8 dB above the noise that would fill the same 5 bins, taken as 5 times the median bin power within a sixth of an octave either side, the peak itself excluded (10 dB for the per-second tracker, whose spectra are noisier). Reported with frequency, level and prominence. This is a simple, documented criterion in the spirit of tone-to-noise ratio; it is not ISO 1996-2 or ECMA-74. |
-| Impulse | A fast frame at least 6 dB above the median of the preceding 2 s, counted once, with 0.5 s before the next can count. Reported with time, peak level and rise. Clunks and thumps, not ticks shorter than a frame. |
+| Impulse, or knock | A fast frame at least 6 dB above the median of the preceding 2 s that falls back by at least half of that rise (in dB) within 0.5 s, counted once, with 0.5 s before the next can count. Reported with time, peak level and rise. Clunks and thumps, not ticks shorter than a frame, and not a fan or a long move that starts and stays. |
 
 ### A-weighting filter
 
@@ -109,7 +110,7 @@ For scale, IEC 61672 class 1 allows ±1.0 dB at 4 kHz and +2.0/−3.0 dB at 10 k
 `analyzeAB(trace, plan, options)` works on the level trace alone.
 
 1. **Reduce to one-second levels** (energy average of the fast frames).
-2. **Set aside noise that is not the printer.** A second is discarded when it is more than `max(10 dB, 5 robust σ)` above the running median of the surrounding 61 s (shorter for plans with short blocks), together with its neighbours. A door, a voice or a dropped tool goes; a 6 dB block step never comes close. The rule does not look at the plan, so it cannot favour either condition. Its cost: a real printer event louder than 10 dB above its surroundings for a second or more is also left out of the level (short thumps are counted as impulses instead and stay in). The number of seconds discarded is reported.
+2. **Set aside noise that is not the printer.** A second is discarded when it is more than `max(10 dB, 5 robust σ)` above the running median of the surrounding 61 s (shorter for plans with short blocks), together with its neighbours. A door, a voice or a dropped tool goes; a 6 dB block step never comes close. The rule does not look at the plan, so it cannot favour either condition. Its cost: a real printer event louder than 10 dB above its surroundings for a second or more is also left out of the level (knocks are counted apart, the loud ones too, see [what kind of sound](#what-kind-of-sound)). The number of seconds discarded is reported.
 3. **Place the plan.** With `trace.sync`, the moments the owner marked, the time of every block is known: straight lines between the marks, their average pace beyond them, and the plan's own pace when there is one. Steps 4 and 5 are then skipped, because nothing was searched for. Marks that imply a pace outside the stretch range are refused (`marks-disagree`), and one mark with more than half an hour of print after it is a reservation (`single-mark`).
 
    Without marks, the plan is lined up by the sound. The printer does not start when the recording starts, and it does not run exactly at the planned pace. The model is `t = offset + stretch · p` (recording time `t`, plan time `p`), stretch from 0.9 to 1.15 by default. For a candidate alignment each block gets a mean level, leaving out a guard interval (default 8 s) after and before each switch, and each neighbouring normal/quiet pair gives a difference *d*. The score is `mean(d)·√n / √(var(d) + (2 dB)²)`, scaled by the share of the plan's pairs that the recording covers. A coarse grid (step one guard interval) finds the region; a fine stage with a 2 s guard and sub-frame block edges settles in the middle of the plateau where every switch sits inside the guard. Two details that matter and are easy to get wrong:
@@ -207,6 +208,38 @@ A phone by the bed writes down how loud the night is. `summariseNight(recording,
 **A page that is closed.** The page saves what it heard every minute, and when it goes out of sight, in the browser's own database (`sliceRecording`, `joinRecordings`). When it is opened again it offers to show the unfinished log or to go on with it; the time between is a hole in the log, not silence. The A/B test saves its recording the same way.
 
 **The screen has to stay on.** Phones stop the microphone when the screen locks, and a web page cannot change that. The page asks for a wake lock, says when the browser refuses it, warns when the phone is not charging (where the browser tells), and can turn itself black.
+
+## What kind of sound
+
+An owner who knows what is left in quiet mode knows which setting to try next. `soundKinds(trace)` splits the A-weighted energy of a recording into three kinds, by how the sound behaves in time, and `kindsOfConditions(trace, abResult)` does it for the normal and the quiet seconds of a test:
+
+| Kind | Rule | What makes it on a U1 | What Hush does about it |
+| --- | --- | --- | --- |
+| Steady | In each third-octave band, the level that 95 % of the seconds stay above, corrected for how much a perfectly steady noise scatters in a band that narrow | Fans, and the room | Limits for the auxiliary fan and the top cover's fan. The hotend, mainboard and power supply fans are out of its reach |
+| Knocks | The energy of every knock above the level it stands on | Z-hops (Snapmaker's own word is thump), tools being docked | Z acceleration, dock speed |
+| Movement | The rest | Motors, belts, and the panels they shake | Speed, acceleration, corner speed |
+
+It also gives the pitch: the range that eight in ten of the prominent tones fell into. The U1's X and Y motors make 5 full steps per mm of belt ([why quieter](../../docs/WHY-QUIETER.md#1-speed-sets-the-pitch)), so `speedsOfTone` can say at which head speeds they step at that rate. If the tone moves down with the speed limit it can be theirs. If it stays where it was, it is not from the moves.
+
+How close the split comes, on made-up printers whose parts are known (`bun scripts/kinds-study.ts`; `printerSound` builds them from how such a printer moves, not from a recording of one):
+
+| Made-up printer | Fan: true, heard as steady | Motors: true, heard as movement | Knocks: true, heard |
+| --- | ---: | ---: | ---: |
+| A fan alone | 100 %, 100 % | 0 %, 0 % | 0 %, 0 % |
+| Fast motors over a soft fan | 7 %, 15 % | 93 %, 85 % | 0 %, 0 % |
+| Slow motors under a fan | 85 %, 87 % | 15 %, 13 % | 0 %, 0 % |
+| Knocks over soft motors | 1 %, 1 % | 0 %, 4 % | 99 %, 95 % |
+| All three | 18 %, 19 % | 13 %, 15 % | 70 %, 66 % |
+| Motors that never stop | 56 %, 73 % | 44 %, 27 % | 0 %, 0 % |
+
+**What it cannot tell apart:**
+
+- **A fan from a motor that hardly ever stops.** The last row shows it. Steady sound is therefore the most the fans can be, not what they are.
+- **A fan from the room.** A fridge or a street is steady too. The room measured with the printer idle tells how much of it that is.
+- **A motor from what it shakes.** A belt or a panel that hums along starts, stops and changes pitch with the motor.
+- **A Z-hop from a tool being docked, or from a door.** All three are knocks. A fast move shorter than half a second can count as one as well.
+
+The shares carry no interval, and the page says so. They are there to choose what to try next, and the quick test then shows whether it helped.
 
 ## Measured accuracy
 
@@ -347,9 +380,10 @@ pnpm exec vitest run            # from packages/acoustics
 pnpm exec tsc -p tsconfig.json  # typecheck
 bun scripts/accuracy.ts         # the accuracy table above, about two minutes
 bun scripts/quick-study.ts      # the quick test's table, about a minute
+bun scripts/kinds-study.ts      # how well the kinds of sound are told apart, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -394,6 +428,9 @@ class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Arr
 planOfStretches(stretches, quietLevel): { plan: PlanTimeline; sync: SyncPoint[] }   // the quick test
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
 summariseNight(trace: LevelTrace, plan?: PlanTimeline): NightSummary
+soundKinds(trace, include?): { seconds; leqDb; shares: { steady; movement; knocks }; tone } | null
+kindsOfConditions(trace, result: ABResult): { normal: KindSplit; quiet: KindSplit } | null
+speedsOfTone(fromHz, toHz): [number, number]    // mm/s at which the U1's motors step at this rate
 compareTwoRecordings(normal: LevelTrace, quiet: LevelTrace, options?: CompareOptions): ComparisonResult
 summarise(result: ABResult | ComparisonResult): { headline: string; lines: string[]; notes: string[]; cautions: string[]; verdictLevel: 'good' | 'weak' | 'invalid' }
 
@@ -416,6 +453,7 @@ HUSH_VERSION: string
 // Simulated data (tests, the labelled sample, the end-to-end check)
 syntheticTrace(options): LevelTrace
 syntheticRecording(options): Recording        // processor 'synthetic'
+printerSound(options): { fan; motor; knocks }  // a made-up printer, its parts apart
 planNoise(options): Generator<Float32Array>    // noise that follows a plan, for a sound file
 abOptionsForPlan(plan): ABOptions              // {} for real plans; scaled guards for short demo plans
 

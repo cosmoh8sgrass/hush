@@ -13,6 +13,7 @@ import { toAnalysisSeries } from './frames.js';
 import { detectImpulses } from './impulses.js';
 import { leq, percentileLevel } from './levels.js';
 import { clockError, planPlace, type PlanPlace } from './progress.js';
+import { median } from './stats.js';
 import type { Impulse, LevelTrace, PlanTimeline } from './types.js';
 
 /** The owner is still in the room at the start, and picks the phone up at the end. */
@@ -38,6 +39,9 @@ export interface NightMinute {
   knocks: number;
 }
 
+/** What a moment sounded like. A tone carries its pitch in Hz. */
+export type MomentSound = { kind: 'knock' } | { kind: 'tone'; hz: number } | { kind: 'noise' };
+
 export interface Moment {
   /** Loudest second, seconds from the start of the recording. */
   at: number;
@@ -47,6 +51,8 @@ export interface Moment {
   aboveQuietDb: number;
   /** The loudest second above the five minutes around it, dB. */
   standsOutDb: number;
+  /** Null when the trace has no tones to tell by. */
+  sound: MomentSound | null;
   /** What the print was doing. Null without a plan and a mark. */
   place: PlanPlace | null;
 }
@@ -116,7 +122,7 @@ export function summariseNight(trace: LevelTrace, plan?: PlanTimeline): NightSum
     minutes: minutes.map((m) => ({ start: m.start, aboveQuietDb: m.levelDb - quietDb, peakAboveQuietDb: m.peakDb - quietDb, knocks: m.knocks })),
     quietDb,
     medianAboveQuietDb: known.length > 0 ? percentileLevel(known, 50) - quietDb : NaN,
-    moments: findMoments(trace.frameSeconds, inside, quietDb, placeAt),
+    moments: findMoments(trace, inside, quietDb, knocks, placeAt),
     knocks,
     listenedSeconds: total - missing * frameSeconds,
     missingSeconds: missing * frameSeconds,
@@ -137,8 +143,8 @@ function partsOfPrint(minutes: readonly { start: number; levelDb: number }[], qu
   return [...levels].map(([name, known]) => ({ name, minutes: known.length, aboveQuietDb: leq(known) - quietDb }));
 }
 
-function findMoments(frameSeconds: number, levels: Float32Array, quietDb: number, placeAt: (at: number) => PlanPlace | null): Moment[] {
-  const { dt, values } = toAnalysisSeries({ frameSeconds, levels });
+function findMoments(trace: LevelTrace, levels: Float32Array, quietDb: number, knocks: readonly Impulse[], placeAt: (at: number) => PlanPlace | null): Moment[] {
+  const { dt, values } = toAnalysisSeries({ frameSeconds: trace.frameSeconds, levels });
   const around = medianAround(values, Math.round(AROUND_SECONDS / 2 / dt));
   const loud: number[] = [];
   for (let i = 0; i < values.length; i++) if (values[i]! - around[i]! >= STANDS_OUT_DB) loud.push(i);
@@ -156,9 +162,23 @@ function findMoments(frameSeconds: number, levels: Float32Array, quietDb: number
       for (let i = peak + step; i >= 0 && i < values.length && Math.abs(i - last) * dt <= PAUSE_SECONDS; i += step) if (values[i]! >= edge) last = i;
       return last;
     };
-    moments.push({ at, start: reach(-1) * dt, end: (reach(1) + 1) * dt, aboveQuietDb: values[peak]! - quietDb, standsOutDb: values[peak]! - around[peak]!, place: placeAt(at) });
+    const start = reach(-1) * dt;
+    const end = (reach(1) + 1) * dt;
+    moments.push({ at, start, end, aboveQuietDb: values[peak]! - quietDb, standsOutDb: values[peak]! - around[peak]!, sound: soundOf(trace, start, end, knocks), place: placeAt(at) });
   }
   return moments;
+}
+
+/** A knock is over within a second or two. A tone must stand out in most of the moment. */
+const KNOCK_MOMENT_SECONDS = 2;
+const TONE_SHARE = 0.6;
+
+function soundOf({ tones }: LevelTrace, start: number, end: number, knocks: readonly Impulse[]): MomentSound | null {
+  if (end - start <= KNOCK_MOMENT_SECONDS && knocks.some((k) => k.timeSeconds >= start && k.timeSeconds < end)) return { kind: 'knock' };
+  if (!tones) return null;
+  const pitches = Array.from(tones.frequencyHz.subarray(Math.floor(start / tones.frameSeconds), Math.ceil(end / tones.frameSeconds)));
+  const heard = pitches.filter((hz) => hz === hz);
+  return heard.length >= TONE_SHARE * pitches.length && heard.length > 0 ? { kind: 'tone', hz: median(heard) } : { kind: 'noise' };
 }
 
 /** Median of the values within `reach` frames either side, worked out every few frames: five minutes do not change in a second. */

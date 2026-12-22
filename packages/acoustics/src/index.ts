@@ -110,7 +110,9 @@ export { QUICK_SETTLE_SECONDS, QUICK_STRETCHES, planOfStretches, type Stretch } 
 export { clockFromMarks, type PlanClock } from './clock.js';
 export { clockError, planPlace, planProgress, type PlanPlace } from './progress.js';
 export { joinRecordings, sliceRecording } from './join.js';
-export { NIGHT_HEAD_SECONDS, NIGHT_TAIL_SECONDS, summariseNight, type Moment, type NightMinute, type NightPart, type NightSummary } from './night.js';
+export { MIN_KIND_SECONDS, kindsOfConditions, soundKinds, speedsOfTone, type KindSplit, type SoundKind, type ToneRange } from './kinds.js';
+
+export { NIGHT_HEAD_SECONDS, NIGHT_TAIL_SECONDS, summariseNight, type Moment, type MomentSound, type NightMinute, type NightPart, type NightSummary } from './night.js';
 
 export {
   DEFAULT_OUTLIER_DB,
@@ -192,9 +194,12 @@ export { HUSH_VERSION } from './version.js';
 export {
   SYNTHETIC_PROCESSOR,
   planNoise,
+  printerSound,
   syntheticRecording,
   syntheticTrace,
   type PlanNoiseOptions,
+  type PrinterSound,
+  type PrinterSoundOptions,
   type SyntheticRecordingOptions,
   type SyntheticTraceOptions,
 } from './synthetic.js';
