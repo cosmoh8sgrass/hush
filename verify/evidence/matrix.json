@@ -1,7 +1,7 @@
 {
   "what": "Hush's output checked with Snapmaker's firmware code in Klipper batch mode. One row per run and plate. See verify/matrix.py for each check.",
   "engine": {
-    "git": "v0.1.1-2-ge1b6517-dirty",
+    "git": "v0.1.1-4-gdadf85a-dirty",
     "hushVersion": "0.2.0, format 2"
   },
   "firmware": "ec74215dee209a47fcde0f5db42894fd1d4f2532",

@@ -674,17 +674,22 @@ def run_matrix(inputs, out_root, jobs, keep):
         hush_dir = os.path.join(out_root, os.path.basename(path))
         shutil.rmtree(hush_dir, ignore_errors=True)
         os.makedirs(hush_dir)
-        bun_hush(path, hush_dir)
-        level_caps.update(read_json(os.path.join(hush_dir, "levels.json"))["levels"])
+    # Big files first, so that no long run is left to start when the others are done.
+    by_size = sorted(inputs, key=os.path.getsize, reverse=True)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+        list(pool.map(lambda path: bun_hush(path, os.path.join(out_root, os.path.basename(path))), by_size))
+    for path in inputs:
+        level_caps.update(read_json(os.path.join(out_root, os.path.basename(path), "levels.json"))["levels"])
     print("matrix: Hush ran on %d file(s) in %.0f s" % (len(inputs), time.monotonic() - started), flush=True)
 
     originals = {}
-    plates = [(path, number) for path in inputs for number in plate_numbers(path)]
+    plates = [(path, number) for path in by_size for number in plate_numbers(path)]
     # The first run builds the firmware image if it is missing; the others wait for it.
     if plates:
         path, number = plates[0]
         originals[(path, number)] = Original(path, number, input_firmware_dir(out_root, path, number), level_caps)
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+    # Processes, not threads: judging the moves is Python work, and threads would take turns at it.
+    with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(Original, path, number, input_firmware_dir(out_root, path, number), level_caps):
                    (path, number) for path, number in plates[1:]}
         for future in concurrent.futures.as_completed(futures):
@@ -693,9 +698,9 @@ def run_matrix(inputs, out_root, jobs, keep):
           flush=True)
 
     rows = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as pool:
+    with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
         futures = {}
-        for path in inputs:
+        for path in by_size:
             name = os.path.basename(path)
             for level in LEVELS:
                 for plan in PLANS:
