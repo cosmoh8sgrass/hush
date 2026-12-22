@@ -2,6 +2,8 @@
  * Data contracts shared by the capture controller, the analysis and the UI.
  */
 
+import type { PhoneMove } from './stillness.js';
+
 /**
  * Predicted schedule of an A/B test print, as exported by the Hush planner.
  * Times are seconds from print start.
@@ -95,6 +97,8 @@ export interface LevelTrace {
   agcActive?: boolean | 'unknown';
   /** Moments the owner marked during the recording, in any order. */
   sync?: SyncPoint[];
+  /** When the phone was moved, if it could tell. Missing: it could not. Empty: it was not. */
+  moves?: PhoneMove[];
 }
 
 /** Microphone processing switches, as requested or as the browser reports them. */

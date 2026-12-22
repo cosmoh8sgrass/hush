@@ -52,6 +52,14 @@ const heardPrinting = `${shownLevel} > -35`;
 /** Halfway between the normal and the quiet level of the sound files, as the page shows them. */
 const BETWEEN_DB = -22.4;
 
+/** The motion sensor of a phone that lies on a shelf, until `phoneTilt` turns it. A computer has none. */
+const LYING_PHONE = `
+  window.phoneTilt = 0;
+  setInterval(() => {
+    const a = window.phoneTilt * Math.PI / 180;
+    window.dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x: 9.8 * Math.sin(a), y: 0, z: 9.8 * Math.cos(a) } }));
+  }, 40);`;
+
 const RESULT_TEXT = `[...document.querySelectorAll('.hm-figure, .hm-facts > div')].map((d) => d.innerText.replace(/\\n/g, ': ')).join(' | ')`;
 
 async function runCase(chrome: string, name: string, wav: string, url: string, plan: PlanTimeline, stopAfterSeconds: number, expectDifference: boolean): Promise<Report> {
@@ -60,6 +68,7 @@ async function runCase(chrome: string, name: string, wav: string, url: string, p
   const res: Report = { name, checks: [], failures: [], shown: [] };
   const check = (ok: boolean, text: string) => (ok ? res.checks : res.failures).push(text);
   try {
+    if (!expectDifference) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: LYING_PHONE });
     await page.send('Page.navigate', { url });
     await waitFor(page, hasText('Check the microphone'), 'the meter page', 20_000);
     await shot(page, `${name}-1-place`);
@@ -83,6 +92,11 @@ async function runCase(chrome: string, name: string, wav: string, url: string, p
     await shot(page, `${name}-4-recording`, false);
     const live = await evaluate<string>(page, `document.querySelector('.hm-facts--live')?.innerText ?? ''`);
     check(/block \d+ of \d+/.test(live), `live view names the block printing now (${live.split('\n').slice(2, 4).join(': ')})`);
+    if (!expectDifference) {
+      await evaluate(page, 'window.phoneTilt = 12');
+      await waitFor(page, hasText('The phone was moved at'), 'the page to notice the moved phone', 10_000);
+      await shot(page, `${name}-4-moved`, false);
+    }
     const level = await evaluate<string>(page, `document.querySelector('.hm-level__value')?.innerText ?? ''`);
     check(/\d/.test(level), `live level shown (${level.replace(/\s+/g, ' ')})`);
 
@@ -109,6 +123,7 @@ async function runCase(chrome: string, name: string, wav: string, url: string, p
     } else {
       check(figure !== null && Math.abs(figure) <= TOLERANCE_DB, `figure ${figure} dB within ${TOLERANCE_DB} dB of no difference`);
       check(await evaluate<boolean>(page, hasText('No clear difference.')), 'page says "No clear difference"');
+      check(await evaluate<boolean>(page, hasText('The phone was moved during the print.')), 'the result says that the phone was moved, and that those blocks are left out');
     }
 
     await tap(page, 'Copy result');
@@ -141,6 +156,7 @@ async function runCase(chrome: string, name: string, wav: string, url: string, p
     // The fallback would measure too, so only this shows that the site's security policy lets the audio-thread tap load.
     check(recording.processor === 'worklet', `captured through the AudioWorklet tap (processor: ${recording.processor})`);
     check(recording.agcActive === false && recording.noiseSuppressionActive === false, 'browser confirmed gain control and noise suppression off');
+    check((recording.moves?.length ?? 0) === (expectDifference ? 0 : 1), `the file holds when the phone was moved (${recording.moves?.map((m) => `${m.atSeconds} s`).join(', ') ?? 'no sensor'})`);
     check(recording.gaps.length === 0, `no gaps in the capture (${recording.gaps.map((g) => `${g.seconds.toFixed(1)} s at ${g.atSeconds.toFixed(0)} s`).join(', ') || 'none'})`);
 
     const input = await page.send('DOM.getDocument', { depth: 0 }).then(({ root }) =>

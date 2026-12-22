@@ -3,6 +3,7 @@ import type { MeterSession, PlanTimeline, Recording } from '@u1-hush/acoustics';
 import { describeMicrophoneError, type MicInput } from './audio';
 import { FIRST_STEP, flowReducer, type FlowEvent, type PlanFlow } from './flow';
 import { useLive, type LiveState } from './live';
+import { Motion, withMoves, type MoveSeen } from './motion';
 import type { Outcome } from './outcome';
 
 export interface MeterRun {
@@ -12,6 +13,10 @@ export interface MeterRun {
   checkDb: number | null;
   session: MeterSession | null;
   live: LiveState;
+  /** When the phone was moved since the meter started. Null when it cannot tell. */
+  moves: readonly MoveSeen[] | null;
+  /** Asks for the motion sensor, inside a tap. Null when there is nothing to ask for. */
+  askForMotion: (() => void) | null;
   /** Whether the screen is kept on. Null until the browser has answered. */
   wakeLock: boolean | null;
   check: () => Promise<void>;
@@ -31,6 +36,9 @@ export function useMeterRun(mic: MicInput, onBusy: (busy: boolean) => void): Met
   const [wakeLock, setWakeLock] = useState<boolean | null>(null);
   const live = useLive(session);
   const stopping = useRef(false);
+  const [, seen] = useReducer((n: number) => n + 1, 0);
+  const sensor = useRef<Motion | null>(null);
+  const motion = (sensor.current ??= new Motion(seen));
 
   const recording = state.phase === 'recording';
   useEffect(() => {
@@ -51,6 +59,7 @@ export function useMeterRun(mic: MicInput, onBusy: (busy: boolean) => void): Met
     () => () => {
       if (running.current?.state === 'running') void running.current.stop().catch(() => undefined);
       mic.close();
+      sensor.current?.stop();
     },
     [mic],
   );
@@ -64,12 +73,14 @@ export function useMeterRun(mic: MicInput, onBusy: (busy: boolean) => void): Met
       failed(error);
       return;
     }
+    motion.start();
     dispatch({ type: 'open' });
     setCheckDb(null);
     try {
       await mic.open();
       dispatch({ type: 'opened' });
-      dispatch({ type: 'checked', check: await mic.check(setCheckDb) });
+      const heard = await mic.check(setCheckDb);
+      dispatch({ type: 'checked', check: heard, shake: motion.shake });
     } catch (error) {
       failed(error);
     }
@@ -83,6 +94,7 @@ export function useMeterRun(mic: MicInput, onBusy: (busy: boolean) => void): Met
       const next = mic.session(plan);
       await next.start();
       stopping.current = false;
+      motion.reset();
       setSession(next);
       dispatch({ type: 'started', at: Date.now() });
       setWakeLock(await next.requestWakeLock());
@@ -98,8 +110,9 @@ export function useMeterRun(mic: MicInput, onBusy: (busy: boolean) => void): Met
     try {
       const result = await session.stop();
       mic.close();
+      motion.stop();
       setSession(null);
-      return result;
+      return withMoves(result, motion.works ? motion.moves() : null);
     } catch (error) {
       failed(error);
       return null;
@@ -120,11 +133,14 @@ export function useMeterRun(mic: MicInput, onBusy: (busy: boolean) => void): Met
     if (session && session.state === 'running') void session.stop().catch(() => undefined);
     setSession(null);
     mic.close();
+    motion.stop();
     stopping.current = false;
     dispatch({ type: 'reset' });
   };
 
-  return { state, dispatch, checkDb, session, live, wakeLock, check, start, finish, show, startOver };
+  const moves = motion.works ? motion.moves() : null;
+  const askForMotion = motion.asks && matchMedia('(pointer: coarse)').matches ? () => void motion.ask() : null;
+  return { state, dispatch, checkDb, session, live, moves, askForMotion, wakeLock, check, start, finish, show, startOver };
 }
 
 /** The time of day, moving while something waits for it. */

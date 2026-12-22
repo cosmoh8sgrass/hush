@@ -26,6 +26,8 @@ export interface CheckMeasurement {
   seconds: number;
   /** LAeq over the test, dBFS(A). */
   levelDb: number;
+  /** L10 of the fast frames: what the loudest tenth of the test was above, dBFS(A). */
+  loudDb: number;
   /** L90 of the fast frames: the quietest tenth of the test, dBFS(A). */
   floorDb: number;
   /** Largest absolute sample, 1.0 = full scale. */

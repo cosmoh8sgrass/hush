@@ -84,6 +84,7 @@ describe('checkAdvice', () => {
     processor: 'worklet',
     seconds: 5,
     levelDb: -55,
+    loudDb: -53,
     floorDb: -60,
     peak: 0.05,
     clippedSamples: 0,
@@ -92,6 +93,22 @@ describe('checkAdvice', () => {
   it('is ready when the browser confirms processing off and the level is sound', () => {
     const advice = checkAdvice(assessCheck({ ...base, granted: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }));
     expect(advice).toEqual({ ready: true, problems: [], notes: [] });
+  });
+
+  const off = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+
+  it('says what to do about a phone too close, a room that is not still and a shelf that shakes', () => {
+    const near = checkAdvice(assessCheck({ ...base, granted: off, peak: 0.5 }));
+    expect(near.ready).toBe(true);
+    expect(near.notes).toEqual([expect.stringMatching(/within 6 dB of what this microphone can take.*further from the printer/)]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off, loudDb: -42 })).notes).toEqual([expect.stringMatching(/up and down by 18 dB.*quieter moment/)]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off }), 0.3).notes).toEqual([expect.stringMatching(/does not lie still/)]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off }), 0.09).notes).toEqual([]);
+  });
+
+  it('speaks of no headroom when the microphone is silent or already overloaded', () => {
+    expect(checkAdvice(assessCheck({ ...base, granted: off, peak: 0, levelDb: -200, loudDb: -200, floorDb: -200 })).notes).toEqual([]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off, peak: 1, clippedSamples: 9 })).notes).toEqual([]);
   });
 
   it('is not ready when gain control stays on, though the signal itself is usable', () => {

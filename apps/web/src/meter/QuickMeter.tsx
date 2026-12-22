@@ -37,7 +37,8 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
   const [quick, dispatch] = useReducer(quickReducer, QUICK_START);
   /** Mean level of each finished stretch, dBFS(A), in the order of `quick.done`. */
   const [levels, setLevels] = useState<number[]>([]);
-  const [restarted, setRestarted] = useState(false);
+  /** Why stretches have to be done again, if they do. */
+  const [restarted, setRestarted] = useState<'gap' | 'moved' | null>(null);
   const [id, setId] = useState('');
   const commands = switchCommands(way, quietLevel);
   const recording = state.phase === 'recording';
@@ -56,10 +57,21 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
     // A fraction of a second lost on a busy phone leaves the level right; a real hole does not.
     if (gaps > seenGaps.current && listening && lost > SPOILS_SECONDS) {
       dispatch({ type: 'again' });
-      setRestarted(true);
+      setRestarted('gap');
     }
     seenGaps.current = gaps;
   }, [gaps, listening, lost]);
+
+  const moved = run.moves?.length ?? 0;
+  const seenMoves = useRef(0);
+  const begun = listening || quick.done.length > 0;
+  useEffect(() => {
+    if (moved > seenMoves.current && begun) {
+      dispatch({ type: 'moved' });
+      setRestarted('moved');
+    }
+    seenMoves.current = moved;
+  }, [moved, begun]);
 
   useEffect(() => {
     if (!session || quick.done.length === 0) return setLevels([]);
@@ -81,7 +93,8 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
 
   const start = (): void => {
     seenGaps.current = 0;
-    setRestarted(false);
+    seenMoves.current = 0;
+    setRestarted(null);
     dispatch({ type: 'reset' });
     void run.start(null);
   };
@@ -158,7 +171,9 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
               </div>
               {restarted ? (
                 <Notice tone="warning" live>
-                  The phone stopped listening for a moment, so that stretch does not count. Do it once more.
+                  {restarted === 'gap'
+                    ? 'The phone stopped listening for a moment, so that stretch does not count. Do it once more.'
+                    : 'The phone was moved. Stretches from two places cannot be compared, so the test goes on from the last pair before that. Leave the phone where it is now.'}
                 </Notice>
               ) : null}
               <Stretches levels={levels} current={quick.switchedAt === null ? null : quick.done.length} />

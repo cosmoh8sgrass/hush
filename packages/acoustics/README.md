@@ -16,6 +16,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [The A/B analysis](#the-ab-analysis)
 - [How to read a result](#how-to-read-a-result)
 - [One tap](#one-tap)
+- [Is the phone in the right place?](#is-the-phone-in-the-right-place)
 - [The quick test](#the-quick-test)
 - [The night log](#the-night-log)
 - [What kind of sound](#what-kind-of-sound)
@@ -135,7 +136,7 @@ Also reported: Leq, L10/L50/L90 and their differences per condition; impulses pe
 | `weak` | A difference was measured, with at least one reservation. The reasons are listed in plain words. |
 | `invalid` | No usable measurement: the recording is too short, or the plan could not be found in it. |
 
-Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-audible`, `marginal-fit` (the fit only just passed), `order-unconfirmed`, `quiet-louder`, `near-background` (quiet blocks under 3 dB above the room), `clipping`, `agc-on`, `agc-suspected`, `many-outliers`, `marks-disagree`, `single-mark`.
+Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-audible`, `marginal-fit` (the fit only just passed), `order-unconfirmed`, `quiet-louder`, `near-background` (quiet blocks under 3 dB above the room), `clipping`, `agc-on`, `agc-suspected`, `many-outliers`, `marks-disagree`, `single-mark`, `phone-moved`.
 
 Flags (`result.flags`): `aligned`, `enoughBlocks`, `aboveBackground` (`true`, `false` or `'unknown'`), `clipping`, `orderConfirmed`, `agcSuspected`, `quietLouder`.
 
@@ -171,6 +172,33 @@ Why the meter asks for a tap. `bun packages/core/scripts/ab-study.ts` puts the r
 | | tapped a late layer too | 3 dB | 100 % | 0.47 dB | 97 % | 100 % |
 
 A pace that is off makes blocks blend and the figure too small, never too large on average; that is what the second tap is for. The noise figures in this study are assumptions, not measurements of a U1.
+
+## Is the phone in the right place?
+
+A measurement that went wrong should not take an hour to say so. The five-second check before it starts names what it finds, each with what to do:
+
+| What it finds | From when | What the page says |
+| --- | --- | --- |
+| Nothing arrives | digital silence | Check the permission, the mute switch, other apps. Does not start |
+| Too quiet | below −85 dBFS(A) | Take off the case, free the microphone, move closer. Does not start |
+| Overloaded | any clipped sample | Move further from the printer. Does not start |
+| Gain control on | the browser says so | It evens out loud and quiet: another browser or phone. Does not start |
+| Little room for a knock | loudest instant within 12 dB of full scale | Move a little further away |
+| Unsteady sound | loudest and quietest tenth more than 10 dB apart | Wait, if that was a voice, music or traffic |
+| The phone shakes | motion sensor above 0.12 m/s² | Put it on something the printer does not stand on |
+| Gain control or noise suppression unknown | the browser does not say | The result will carry that reservation |
+
+"Does not start" is the page's advice; the owner can record anyway, and the result then says why it gives no figure.
+
+**The room, once the print runs.** 45 s after the first layer was tapped, `aboveRoom` holds the usual level of the print against the quiet moments of the minute before it. Under 6 dB the page says that the difference will come out too small, while the owner can still do something about it.
+
+**A phone that is moved.** From 1 m to 1.3 m a small source gets about 2 dB softer, and nothing in the sound tells that from a quiet mode. `StillnessWatch` reads the motion sensor: the phone was moved when it lies at another angle than before (4° or more) or was shaken for more than a second. A tap on the screen is neither. The recording then holds when it was moved (`moves`), and:
+
+- the analysis leaves out the blocks in which it was moved, and compares no two blocks across a move. Blocks on either side still compare with their neighbours, so a move costs two or three pairs and not the measurement. The result carries the reservation `phone-moved`;
+- the quick test goes back to an even number of stretches, so that all eight can still make the four pairs a figure needs;
+- a night log leaves out moments in which the phone was in somebody's hand.
+
+Android browsers give the motion sensor to a page without asking. An iPhone asks, so the page offers it as a choice after the check. Where there is none, the recording says nothing about moves, which is not the same as "not moved". The limits come from how large these motions are and from the precision browsers allow the sensor (0.1 m/s²); they have not been tried on real phones.
 
 ## The quick test
 
@@ -417,7 +445,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 | Case | What must come out |
 | --- | --- |
 | `difference` | A 12-block plan with quiet blocks exactly 5 dB below normal: the 5 dB within 0.5 dB, timed by two taps, a copied result code that reads back to the shown figure, both downloaded files, and the table opened again to the same result |
-| `none` | The same plan with no difference: "no clear difference" |
+| `none` | The same plan with no difference: "no clear difference". The phone is turned part-way, which the page notices, keeps in the file and names in the result |
 | `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
 | `night` | A night of three minutes: the page is thrown away after its first save and opened again, the log is taken up where it was, the loud burst is named with its layer, the hole shows as missing, and a finished log is not offered again |
 | `earlier` | Two measurements kept from before, 4 and 7 dB: compared to 3 dB within 0.5 dB, one shown again, described, drawn as a picture, and deleted from the disk. No sound, half a minute |
@@ -441,7 +469,7 @@ bun scripts/quick-study.ts      # the quick test's table, about a minute
 bun scripts/kinds-study.ts      # how well the kinds of sound are told apart, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); two measurements held against each other (no difference made up between equal ones, a cover found in the levels); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each, the true difference from a phone that was moved half-way); the watch for a moved phone (taps are not moves, with readings rounded as browsers round them); the print against the room; the night log (moments found and placed in the print, none made of a hand on the phone, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); two measurements held against each other (no difference made up between equal ones, a cover found in the levels); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -485,6 +513,8 @@ class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Arr
 // A/B
 planOfStretches(stretches, quietLevel): { plan: PlanTimeline; sync: SyncPoint[] }   // the quick test
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
+aboveRoom(trace, printsFrom): number | null                                      // how far the print stands above the room
+class StillnessWatch { push(x, y, z, seconds): void; moves: PhoneMove[]; shake: number }   // from the motion sensor
 summariseNight(trace: LevelTrace, plan?: PlanTimeline): NightSummary
 soundKinds(trace, include?): { seconds; leqDb; shares: { steady; movement; knocks }; tone } | null
 compareKnocks(trace, result: ABResult): { normal; quiet; difference: { perMinute; ci95 } | null; loudDifference } | null

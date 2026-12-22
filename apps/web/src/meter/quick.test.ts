@@ -28,6 +28,14 @@ describe('quickReducer', () => {
     expect(quickReducer(one, { type: 'again' })).toEqual(QUICK_START);
   });
 
+  it('goes on from an even number of stretches when the phone was moved, so that a figure is still possible', () => {
+    let run = QUICK_START;
+    for (let i = 0; i < 3; i++) run = play([{ type: 'switched', at: i * 60_000 }, tick(i * 60_000 + 40_000)], run);
+    const moved = play([{ type: 'switched', at: 200_000 }, { type: 'moved' }], run);
+    expect(moved).toEqual({ done: run.done.slice(0, 2), switchedAt: null });
+    expect(quickReducer(moved, { type: 'moved' })).toEqual(moved);
+  });
+
   it('says how long is left of the wait and of the listening', () => {
     const run = play([{ type: 'switched', at: 0 }]);
     expect(quickPhase(run, 3000, LISTEN)).toEqual({ phase: 'settle', left: 5 });

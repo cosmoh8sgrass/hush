@@ -64,6 +64,36 @@ describe('the quick test', () => {
     expect(judge(analyse(short), [short])).toMatchObject({ trust: 'none', figure: null, blockers: ['few-blocks'] });
   });
 
+  it('gives the true difference from two places when the phone was moved, and says that it was', () => {
+    const { recording, stretches } = quickTest(5);
+    const at = stretches[4]!.start - 6;
+    // Four stretches here, four from a place where the phone hears everything 7 dB softer.
+    const levels = recording.levels.map((v, i) => (i * 0.125 > at ? v - 7 : v));
+    const unnoticed = analyse({ ...recording, levels, moves: [] });
+    expect(unnoticed.difference!.ci95[1] - unnoticed.difference!.ci95[0]).toBeGreaterThan(4);
+    const noticed = { ...recording, levels, moves: [{ atSeconds: at, seconds: 2 }] };
+    const result = analyse(noticed);
+    expect(result.difference!.n).toBe(4);
+    expect(Math.abs(result.difference!.meanDb - 5)).toBeLessThan(0.3);
+    expect(result.difference!.ci95[1] - result.difference!.ci95[0]).toBeLessThan(1.5);
+    expect(result.reasons).toEqual(['phone-moved']);
+    const verdict = judge(result, [noticed]);
+    expect(verdict.trust).toBe('reserved');
+    expect(summarise(result).cautions.join(' ')).toContain('The phone was moved');
+    expect(decodeResult(encodeResult(shareResult({ result, verdict, recordings: [noticed], hushVersion: '1.2.3' }))).reasons).toContain('phone-moved');
+  });
+
+  it('gives no figure when moves leave too few pairs, and names the moves', () => {
+    const { recording, stretches } = quickTest(5);
+    const moved = { ...recording, moves: [1, 4].map((i) => ({ atSeconds: stretches[i]!.start + 10, seconds: 2 })) };
+    expect(judge(analyse(moved), [moved])).toMatchObject({ trust: 'none', figure: null, blockers: ['few-blocks', 'phone-moved'] });
+  });
+
+  it('is not disturbed by a phone that was put down before the first stretch', () => {
+    const { recording } = quickTest(5);
+    expect(analyse({ ...recording, moves: [{ atSeconds: 1, seconds: 3 }] }).reasons).toEqual([]);
+  });
+
   it('is described as switched by hand, not as a print that kept to a plan', () => {
     const text = summarise(analyse(quickTest(5).recording)).lines.join(' ');
     expect(text).toContain('switched by hand');

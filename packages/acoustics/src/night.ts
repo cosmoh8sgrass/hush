@@ -28,6 +28,8 @@ const SAME_MOMENT_SECONDS = 30;
 /** Within a moment, silences up to this long do not end it. */
 const PAUSE_SECONDS = 3;
 const MAX_MOMENTS = 8;
+/** A hand is heard this long before and after the phone feels it. */
+const HAND_SECONDS = 3;
 
 export interface NightMinute {
   /** Seconds from the start of the recording. */
@@ -74,6 +76,8 @@ export interface NightSummary {
   /** Loudest first. */
   moments: Moment[];
   knocks: Impulse[];
+  /** Further moments that were left out, because the phone itself was being moved then. */
+  handled: number;
   /** Seconds in which the phone listened. */
   listenedSeconds: number;
   missingSeconds: number;
@@ -116,13 +120,14 @@ export function summariseNight(trace: LevelTrace, plan?: PlanTimeline): NightSum
   const placeAt = (at: number): PlanPlace | null =>
     plan && clock ? planPlace(plan, clock.planAt(at), clockError(Math.min(...marks.map((m) => Math.abs(m.recordingSeconds - at))))) : null;
 
+  const found = findMoments(trace, inside, quietDb, knocks, placeAt);
   let missing = 0;
   for (const v of levels) if (v !== v) missing++;
   return {
     minutes: minutes.map((m) => ({ start: m.start, aboveQuietDb: m.levelDb - quietDb, peakAboveQuietDb: m.peakDb - quietDb, knocks: m.knocks })),
     quietDb,
     medianAboveQuietDb: known.length > 0 ? percentileLevel(known, 50) - quietDb : NaN,
-    moments: findMoments(trace, inside, quietDb, knocks, placeAt),
+    ...found,
     knocks,
     listenedSeconds: total - missing * frameSeconds,
     missingSeconds: missing * frameSeconds,
@@ -143,7 +148,7 @@ function partsOfPrint(minutes: readonly { start: number; levelDb: number }[], qu
   return [...levels].map(([name, known]) => ({ name, minutes: known.length, aboveQuietDb: leq(known) - quietDb }));
 }
 
-function findMoments(trace: LevelTrace, levels: Float32Array, quietDb: number, knocks: readonly Impulse[], placeAt: (at: number) => PlanPlace | null): Moment[] {
+function findMoments(trace: LevelTrace, levels: Float32Array, quietDb: number, knocks: readonly Impulse[], placeAt: (at: number) => PlanPlace | null): { moments: Moment[]; handled: number } {
   const { dt, values } = toAnalysisSeries({ frameSeconds: trace.frameSeconds, levels });
   const around = medianAround(values, Math.round(AROUND_SECONDS / 2 / dt));
   const loud: number[] = [];
@@ -151,10 +156,12 @@ function findMoments(trace: LevelTrace, levels: Float32Array, quietDb: number, k
   loud.sort((a, b) => values[b]! - values[a]!);
 
   const moments: Moment[] = [];
+  const handled: [number, number][] = [];
+  const near = ([from, to]: [number, number], at: number): boolean => at >= from - SAME_MOMENT_SECONDS && at <= to + SAME_MOMENT_SECONDS;
   for (const peak of loud) {
     if (moments.length >= MAX_MOMENTS) break;
     const at = peak * dt;
-    if (moments.some((m) => at >= m.start - SAME_MOMENT_SECONDS && at <= m.end + SAME_MOMENT_SECONDS)) continue;
+    if (moments.some((m) => near([m.start, m.end], at)) || handled.some((h) => near(h, at))) continue;
     // Half of the rise, in dB, is still part of the sound; below that it has gone back into the night.
     const edge = around[peak]! + (values[peak]! - around[peak]!) / 2;
     const reach = (step: number): number => {
@@ -164,9 +171,14 @@ function findMoments(trace: LevelTrace, levels: Float32Array, quietDb: number, k
     };
     const start = reach(-1) * dt;
     const end = (reach(1) + 1) * dt;
+    // A hand on the phone is the loudest thing in most nights, and no news to its owner.
+    if (trace.moves?.some((m) => m.atSeconds - HAND_SECONDS < end && m.atSeconds + m.seconds + HAND_SECONDS > start)) {
+      handled.push([start, end]);
+      continue;
+    }
     moments.push({ at, start, end, aboveQuietDb: values[peak]! - quietDb, standsOutDb: values[peak]! - around[peak]!, sound: soundOf(trace, start, end, knocks), place: placeAt(at) });
   }
-  return moments;
+  return { moments, handled: handled.length };
 }
 
 /** A knock is over within a second or two. A tone must stand out in most of the moment. */

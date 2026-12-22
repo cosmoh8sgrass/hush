@@ -471,6 +471,7 @@ export async function acquireCheck(options: AcquireCheckOptions = {}): Promise<A
   const levels = recording.levels.subarray(Math.min(skip, recording.levels.length));
   const level = leq(levels);
   const floor = percentileLevel(levels, 90);
+  const loud = percentileLevel(levels, 10);
   return assessCheck({
     sampleRate: info.sampleRate,
     requested: info.requested,
@@ -478,6 +479,7 @@ export async function acquireCheck(options: AcquireCheckOptions = {}): Promise<A
     processor: info.processor,
     seconds: recording.durationSeconds,
     levelDb: level === level ? level : LEVEL_FLOOR_DB,
+    loudDb: loud === loud ? loud : LEVEL_FLOOR_DB,
     floorDb: floor === floor ? floor : LEVEL_FLOOR_DB,
     peak: recording.peak,
     clippedSamples: recording.clippedSamples,

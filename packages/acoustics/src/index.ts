@@ -115,6 +115,8 @@ export { MIN_KIND_SECONDS, kindsOfConditions, soundKinds, speedsOfTone, type Kin
 
 export { CSV_COLUMNS, isRecordingCsv, recordingFromCsv, recordingToCsv, type CsvColumn } from './csv.js';
 
+export { StillnessWatch, type PhoneMove } from './stillness.js';
+
 export { KnockCounter, compareKnocks, type KnockComparison, type KnockRate } from './knocks.js';
 
 export { NIGHT_HEAD_SECONDS, NIGHT_TAIL_SECONDS, summariseNight, type Moment, type MomentSound, type NightMinute, type NightPart, type NightSummary } from './night.js';
@@ -167,6 +169,8 @@ export {
 export { compareTwoRecordings, type CompareOptions, type CompareReason, type ComparisonResult } from './compare.js';
 
 export { contrastFigures, contrastLevels, type MeasuredContrast } from './contrast.js';
+
+export { aboveRoom } from './room.js';
 
 export { base64ToBytes, bytesToBase64 } from './base64.js';
 

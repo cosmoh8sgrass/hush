@@ -31,6 +31,8 @@ export type Blocker =
   | 'agc-on'
   | 'agc-suspected'
   | 'setup-differs'
+  /** The phone was moved so often that too few blocks were left. Never the only one: a move costs blocks, not the figure. */
+  | 'phone-moved'
   /** More than a tenth of a recording has no audio in it. */
   | 'gaps';
 
@@ -107,6 +109,7 @@ export function judge(result: ABResult | ComparisonResult, traces: readonly Leve
     if (BLOCKING.has(reason)) blockers.push(reason as Blocker);
   }
   if (missingShare > MAX_MISSING_SHARE) blockers.push('gaps');
+  if (blockers.length > 0 && (result.reasons as readonly string[]).includes('phone-moved')) blockers.push('phone-moved');
 
   const figure = measuredFigure(result);
   if (!figure || blockers.length > 0) {

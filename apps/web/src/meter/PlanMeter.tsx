@@ -1,18 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
-import type { PlanTimeline } from '@u1-hush/acoustics';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { aboveRoom, type PlanTimeline } from '@u1-hush/acoustics';
 import { CheckIcon } from '../components/icons';
+import { Notice } from '../components/Notice';
 import { formatDuration, formatElapsed } from '../lib/format';
 import type { MicInput } from './audio';
 import { autoStopAt, markPoints, nextMarkPoint, planPosition, planSecondsAt } from './clock';
 import { blockLabel, LevelMeter, PlanStrip, ResultView } from './components';
 import type { Mark } from './flow';
 import { abOutcome } from './outcome';
-import { clippingNow, LiveNotices, PlaceAndCheck, PlaceList, Step, Stopped } from './steps';
+import { clippingNow, LiveNotices, MovedNotice, PlaceAndCheck, PlaceList, Step, Stopped } from './steps';
 import { newDraft, withMarks, type Draft } from './store';
 import { useDraft } from './useDraft';
 import { useClock, useMeterRun } from './useMeterRun';
 
 const NO_MARKS: readonly Mark[] = [];
+
+/** By then the first layer's own noise has been heard long enough to be held against the room. */
+const ROOM_AFTER_SECONDS = 45;
+/** Under this a quiet mode that takes away 5 dB would already end in the noise of the room. */
+const NEAR_ROOM_DB = 6;
 
 export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicInput; onBusy: (busy: boolean) => void }) {
   const run = useMeterRun(mic, onBusy);
@@ -20,7 +26,7 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
   const now = useClock(state.phase === 'recording', 500);
   const [draft, setDraft] = useState<Draft | null>(null);
   const marks = state.phase === 'recording' ? state.marks : NO_MARKS;
-  const saved = useDraft(session, draft, marks);
+  const saved = useDraft(session, draft, marks, run.moves);
 
   const start = (): void => {
     setDraft(newDraft('ab', plan, Date.now()));
@@ -47,6 +53,14 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
     // The owner may have scrolled away during an hour of recording; the answer is what they came for.
     if (showResult) steps.current?.querySelector('.hm-step--active')?.scrollIntoView({ block: 'start' });
   }, [showResult]);
+
+  const first = marks[0]?.at ?? null;
+  const settled = first !== null && now - first > 1000 * ROOM_AFTER_SECONDS;
+  const above = useMemo(() => {
+    if (!settled || !session) return null;
+    const heard = session.snapshot();
+    return aboveRoom(heard, (first - Date.parse(heard.startedAt)) / 1000);
+  }, [settled, first, session]);
 
   const position = planNow === null ? null : planPosition(plan, planNow);
 
@@ -98,6 +112,15 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
                   <dd>in {formatElapsed(Math.max(0, (stopAt - now) / 1000))}, a while after the print should end</dd>
                 </div>
               </dl>
+              <MovedNotice moves={run.moves} cost="The blocks it was moved in are left out, and none are compared across the move. Leave it where it is now." />
+              {above !== null && above < NEAR_ROOM_DB ? (
+                <Notice tone="warning" title={`The print is only ${Math.max(0, Math.round(above))} dB louder here than the room was before it.`} live>
+                  Quiet mode cannot bring it below the room, so the difference will come out too small.{' '}
+                  {run.moves === null
+                    ? 'Do not move the phone now. Next time, put it closer or measure when the room is quieter.'
+                    : 'Make the room quieter if you can. Or move the phone closer now, once: the meter notices and leaves out the blocks around it.'}
+                </Notice>
+              ) : null}
               <LiveNotices
                 live={live}
                 gapAdvice="The screen locked, or this page went to the background. Keep the screen on and this page open. Short breaks are fine; if more than a tenth of the print is missing, the meter will not show a figure."

@@ -36,7 +36,7 @@ export function NightMeter({ plan, resume, mic, onBusy }: { plan: PlanTimeline |
   const marks = recording ? state.marks : NO_MARKS;
   // A print that was marked before the page was dropped stays marked.
   const allMarks = useMemo(() => (resume ? [...resume.draft.marks, ...marks] : marks), [resume, marks]);
-  const saved = useDraft(session, draft, allMarks);
+  const saved = useDraft(session, draft, allMarks, run.moves);
   const now = useClock(recording, 1000);
 
   const start = (): void => {

@@ -20,6 +20,12 @@ export function sliceRecording(recording: Recording, from: number, to: number): 
   const { frameSeconds, bands, tones } = recording;
   const frames = (step: number, at: number): number => Math.round(at / step);
   const inside = (t: number): boolean => t >= start && t < end;
+  const within = (spans: readonly RecordingGap[]): RecordingGap[] =>
+    spans.flatMap((g) => {
+      const a = Math.max(start, g.atSeconds);
+      const b = Math.min(end, g.atSeconds + g.seconds);
+      return b > a ? [{ atSeconds: a - start, seconds: b - a }] : [];
+    });
   const clippedSeconds = recording.clippedSeconds.filter(inside).map((t) => t - start);
   const out: Recording = {
     ...recording,
@@ -29,13 +35,10 @@ export function sliceRecording(recording: Recording, from: number, to: number): 
     clippedSeconds,
     // The recording holds one count for its whole length; a second that clipped held at least one such sample.
     clippedSamples: clippedSeconds.length === recording.clippedSeconds.length ? recording.clippedSamples : clippedSeconds.length,
-    gaps: recording.gaps.flatMap((g): RecordingGap[] => {
-      const a = Math.max(start, g.atSeconds);
-      const b = Math.min(end, g.atSeconds + g.seconds);
-      return b > a ? [{ atSeconds: a - start, seconds: b - a }] : [];
-    }),
+    gaps: within(recording.gaps),
   };
   if (recording.impulses) out.impulses = recording.impulses.filter((i) => inside(i.timeSeconds)).map((i) => ({ ...i, timeSeconds: i.timeSeconds - start }));
+  if (recording.moves) out.moves = within(recording.moves);
   if (recording.sync) out.sync = recording.sync.map((s) => ({ ...s, recordingSeconds: s.recordingSeconds - start }));
   if (bands) {
     const width = bands.centresHz.length;
@@ -112,6 +115,8 @@ export function joinRecordings(parts: readonly Recording[]): Recording {
     noiseSuppressionActive: flagOf(sorted.map((p) => p.noiseSuppressionActive)),
     echoCancellationActive: flagOf(sorted.map((p) => p.echoCancellationActive)),
     plan: last.plan ?? first.plan,
+    // Known for the whole only when it is known for every piece.
+    moves: sorted.every((p) => p.moves) ? placed.flatMap(({ part, at }) => part.moves!.map((m) => ({ ...m, atSeconds: m.atSeconds + at }))) : undefined,
     ...(unique.length > 0 ? { sync: unique } : {}),
   };
 }

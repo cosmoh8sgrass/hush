@@ -123,7 +123,7 @@ describe('summarise', () => {
 
 describe('microphone self-test verdicts', () => {
   const off = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-  const base: CheckMeasurement = { sampleRate: 48000, requested: off, granted: off, processor: 'worklet', seconds: 4.5, levelDb: -52.3, floorDb: -55, peak: 0.02, clippedSamples: 0 };
+  const base: CheckMeasurement = { sampleRate: 48000, requested: off, granted: off, processor: 'worklet', seconds: 4.5, levelDb: -52.3, loudDb: -51, floorDb: -55, peak: 0.02, clippedSamples: 0 };
 
   it('says ready with the numbers when everything is in order', () => {
     const r = assessCheck(base);

@@ -11,6 +11,7 @@
 import type { StreamAnalyzer } from './analyzer.js';
 import { base64ToBytes, bytesToBase64 } from './base64.js';
 import { validatePlan } from './plan.js';
+import type { PhoneMove } from './stillness.js';
 import type { AudioProcessingSettings, BandTrace, Impulse, PlanTimeline, Recording, RecordingGap, SyncPoint, ToneTrace } from './types.js';
 
 /** Stored for a level that is NaN (no audio). */
@@ -100,6 +101,7 @@ const ABOUT = {
   tones: 'Per second, the tone that stood out most. hz: base64 of unsigned 16-bit integers, low byte first, 0 for none. prominence: base64 of bytes, quarters of a dB above the noise around it.',
   gaps: 'When the phone did not listen: [seconds from the start, seconds long].',
   clippedSeconds: 'Seconds in which the sound was too loud for the microphone.',
+  moves: 'When the phone was moved: [seconds from the start, seconds long]. Missing when the phone could not tell.',
   sync: 'Times the owner marked: [seconds of the print, seconds of the recording].',
   plan: 'What the print does when, in seconds from its start.',
 };
@@ -144,6 +146,7 @@ export function exportRecording(recording: Recording, options: { about?: boolean
   if (recording.userAgent !== undefined) out.userAgent = recording.userAgent;
   if (recording.note !== undefined) out.note = recording.note;
   if (recording.plan) out.plan = recording.plan;
+  if (recording.moves) out.moves = recording.moves.map((m) => [round(m.atSeconds, 1), round(m.seconds, 1)]);
   if (recording.sync) out.sync = recording.sync.map((p) => [round(p.planSeconds, 1), round(p.recordingSeconds, 1)]);
   return JSON.stringify(out);
 }
@@ -199,6 +202,7 @@ export function importRecording(input: string | object): Recording {
   if (Array.isArray(o.sync)) {
     recording.sync = o.sync.map((p: number[]): SyncPoint => ({ planSeconds: Number(p[0]), recordingSeconds: Number(p[1]) }));
   }
+  if (Array.isArray(o.moves)) recording.moves = o.moves.map((m: number[]): PhoneMove => ({ atSeconds: Number(m[0]), seconds: Number(m[1]) }));
   return recording;
 }
 

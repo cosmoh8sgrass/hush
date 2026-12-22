@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react';
 import { Notice } from '../components/Notice';
 import { CheckIcon, MicIcon } from '../components/icons';
-import { formatDuration } from '../lib/format';
+import { formatClock, formatDuration, runtimeUtcOffset } from '../lib/format';
 import { LevelMeter } from './components';
 import { stepStatus, type FlowStep, type PlanFlow, type StepStatus } from './flow';
 import type { LiveState } from './live';
+import type { MoveSeen } from './motion';
 import type { MeterRun } from './useMeterRun';
 import { checkAdvice, level } from './words';
 
@@ -73,14 +74,14 @@ export function PlaceAndCheck({ run, place, next, onStart }: { run: MeterRun; pl
             <LevelMeter db={run.checkDb} clipping={false} />
           </>
         ) : null}
-        {state.phase === 'checked' ? <CheckResult state={state} next={next} onStart={onStart} onAgain={() => void check()} /> : null}
+        {state.phase === 'checked' ? <CheckResult state={state} next={next} onStart={onStart} onAgain={() => void check()} askForMotion={run.askForMotion} /> : null}
       </Step>
     </>
   );
 }
 
-function CheckResult({ state, next, onStart, onAgain }: { state: Extract<PlanFlow, { phase: 'checked' }>; next: ReactNode; onStart: () => void; onAgain: () => void }) {
-  const advice = checkAdvice(state.check);
+function CheckResult({ state, next, onStart, onAgain, askForMotion }: { state: Extract<PlanFlow, { phase: 'checked' }>; next: ReactNode; onStart: () => void; onAgain: () => void; askForMotion: (() => void) | null }) {
+  const advice = checkAdvice(state.check, state.shake);
   return (
     <>
       {advice.ready ? (
@@ -104,6 +105,16 @@ function CheckResult({ state, next, onStart, onAgain }: { state: Extract<PlanFlo
             ))}
           </ul>
         </Notice>
+      ) : null}
+      {askForMotion && advice.ready ? (
+        <div className="hm-callout">
+          <p>
+            <strong>Optional.</strong> This phone can notice when it is moved, which changes the level more than a printer does. The browser asks first.
+          </p>
+          <button type="button" className="button button--large" onClick={askForMotion}>
+            Allow the motion sensor
+          </button>
+        </div>
       ) : null}
       {advice.ready ? (
         <>
@@ -147,6 +158,17 @@ export function LiveNotices({ live, gapAdvice }: { live: LiveState; gapAdvice: s
         </Notice>
       ))}
     </>
+  );
+}
+
+/** `cost` says what the move does to this measurement. */
+export function MovedNotice({ moves, cost }: { moves: readonly MoveSeen[] | null; cost: string }) {
+  const last = moves?.[moves.length - 1];
+  if (!last) return null;
+  return (
+    <Notice tone="warning" title={`The phone was moved at ${formatClock(last.at, runtimeUtcOffset(last.at))}.`} live>
+      {cost}
+    </Notice>
   );
 }
 

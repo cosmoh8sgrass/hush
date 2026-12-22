@@ -35,6 +35,7 @@ import {
 import { leq, percentileLevel, subtractBackground, MIN_BACKGROUND_EXCESS_DB } from './levels.js';
 import { planBlocks, type PlanBlock } from './plan.js';
 import { mean, meanInterval, median, standardDeviation } from './stats.js';
+import type { PhoneMove } from './stillness.js';
 import type { LevelTrace, PlanTimeline, SyncPoint } from './types.js';
 import { aWeightingDb } from './weighting.js';
 
@@ -138,7 +139,9 @@ export type ABReason =
   /** The moments the owner marked are not in the order, or not at the pace, the plan allows. */
   | 'marks-disagree'
   /** One mark, and a long print after it: a pace a little off the plan's adds up to blocks heard in the wrong place. */
-  | 'single-mark';
+  | 'single-mark'
+  /** The phone was moved during the print. What it heard while it moved, and across the move, is left out. */
+  | 'phone-moved';
 
 export interface ABFlags {
   /** The plan's block pattern was found in the recording. */
@@ -266,6 +269,10 @@ interface LocatedBlock {
   kept: number;
   leqDb: number;
   used: boolean;
+  /** The phone was moved while the frames of this block were heard. */
+  moved: boolean;
+  /** It was moved after the frames of the block before, and before the frames of this one. */
+  movedBefore: boolean;
 }
 
 /** Recording time of a moment of the plan. */
@@ -277,8 +284,12 @@ function locateBlocks(
   series: AnalysisSeries,
   guard: number,
   minBlockSeconds: number,
+  moves: readonly PhoneMove[],
 ): LocatedBlock[] {
   const { dt, values } = series;
+  const moved = (from: number, to: number): boolean => moves.some((m) => m.atSeconds < to && m.atSeconds + m.seconds > from);
+  // Whatever happened before the first block changes nothing.
+  let heardUntil = Infinity;
   const n = values.length;
   const minKept = Math.min(10, minBlockSeconds / 2) / dt;
   return blocks.map((block) => {
@@ -294,8 +305,12 @@ function locateBlocks(
       const v = values[i]!;
       if (v === v) keptValues.push(v);
     }
-    const used = nominal * dt >= minBlockSeconds && keptValues.length >= 0.5 * nominal && keptValues.length >= minKept;
-    return { block, start, end, from, to, nominal, kept: keptValues.length, leqDb: used ? leq(keptValues) : NaN, used };
+    const movedInside = moved(start + guard, end - guard);
+    // A phone that was moved hears another level, whatever the printer does: such a block is about two places.
+    const used = nominal * dt >= minBlockSeconds && keptValues.length >= 0.5 * nominal && keptValues.length >= minKept && !movedInside;
+    const movedBefore = moved(heardUntil, start + guard);
+    heardUntil = end - guard;
+    return { block, start, end, from, to, nominal, kept: keptValues.length, leqDb: used ? leq(keptValues) : NaN, used, moved: movedInside, movedBefore };
   });
 }
 
@@ -309,7 +324,7 @@ function pairUp(located: readonly LocatedBlock[]): { pairDifferences: number[]; 
     const current = located[j]!;
     const previous = j > 0 ? located[j - 1]! : null;
     if (previous && previous.block.quiet !== current.block.quiet) possible++;
-    const linked = previous !== null && previous.used && current.used && previous.block.quiet !== current.block.quiet;
+    const linked = previous !== null && previous.used && current.used && !current.movedBefore && previous.block.quiet !== current.block.quiet;
     if (linked) {
       pairDifferences.push(current.block.quiet ? previous!.leqDb - current.leqDb : current.leqDb - previous!.leqDb);
       run++;
@@ -461,6 +476,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   };
   const guard = settings.guardSeconds;
   const agcActive = options.agcActive ?? trace.agcActive ?? 'unknown';
+  const moves = trace.moves ?? [];
   const blocks = planBlocks(plan);
   const raw = toAnalysisSeries(trace);
   const dt = raw.dt;
@@ -474,7 +490,10 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   const clean = applyMask(raw, screen.mask);
 
   const lineUp = trace.sync && trace.sync.length > 0 ? byMarks(trace.sync) : bySound();
-  if ('failed' in lineUp) return lineUp.failed;
+  if ('failed' in lineUp) {
+    if (moves.length > 0 && lineUp.failed.status === 'too-short') lineUp.failed.reasons.push('phone-moved');
+    return lineUp.failed;
+  }
   const { alignment, located, pairDifferences, independent, orderConfirmed } = lineUp;
 
   interface LineUp {
@@ -490,7 +509,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   function byMarks(marks: readonly SyncPoint[]): LineUp | { failed: ABResult } {
     const clock = clockFromMarks(marks, settings.stretchRange)?.recordingAt;
     if (!clock) return { failed: emptyResult('not-aligned', 'marks-disagree', settings, screen, dt, agcActive) };
-    const located = locateBlocks(blocks, clock, clean, guard, settings.minBlockSeconds);
+    const located = locateBlocks(blocks, clock, clean, guard, settings.minBlockSeconds, moves);
     const paired = pairUp(located);
     const from = blocks[0]?.start ?? 0;
     const to = blocks[blocks.length - 1]?.end ?? plan.totalSeconds;
@@ -528,7 +547,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     const fitScore = swapped ? negativeScore : positiveScore;
     const oppositeScore = swapped ? positiveScore : negativeScore;
 
-    const located = locateBlocks(blocks, (p) => fit.offsetSeconds + fit.stretch * p, clean, guard, settings.minBlockSeconds);
+    const located = locateBlocks(blocks, (p) => fit.offsetSeconds + fit.stretch * p, clean, guard, settings.minBlockSeconds, moves);
     const { pairDifferences, independent, coverage } = pairUp(located);
 
     // The pattern removed is the median pair difference, not the mean: one pair
@@ -664,6 +683,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   if (agcActive === true) reasons.push('agc-on');
   if (agcSuspected) reasons.push('agc-suspected');
   const discardedShare = (c: ConditionStats) => c.discardedSeconds / Math.max(dt, c.seconds + c.discardedSeconds);
+  if (located.some((b) => b.moved || b.movedBefore)) reasons.push('phone-moved');
   if (Math.max(discardedShare(normal), discardedShare(quiet)) > MANY_OUTLIERS_FRACTION) reasons.push('many-outliers');
 
   const normalSpectrum = conditionSpectrum(trace, raw, screen, useNormal);

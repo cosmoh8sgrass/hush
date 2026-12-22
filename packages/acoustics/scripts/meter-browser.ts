@@ -2,7 +2,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
-import { tmpdir } from 'node:os';
+import { constants, setPriority, tmpdir } from 'node:os';
 import { dirname, extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { planNoise, type PlanTimeline } from '../src/index.js';
@@ -172,6 +172,15 @@ export async function launch(chrome: string, wav: string, name: string): Promise
   const browser = await Cdp.connect(`ws://127.0.0.1:${port}${path}`);
   const targets: { type: string; webSocketDebuggerUrl: string }[] = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   const page = await Cdp.connect(targets.find((t) => t.type === 'page')!.webSocketDebuggerUrl);
+  // The microphone runs in real time. On a computer that is busy with something else it would lose sound a phone never loses.
+  const { processInfo } = await browser.send<{ processInfo: { id: number }[] }>('SystemInfo.getProcessInfo');
+  for (const { id } of processInfo) {
+    try {
+      setPriority(id, constants.priority.PRIORITY_HIGH);
+    } catch {
+      // A helper that has gone already, or a system that does not allow it: the run still counts its gaps.
+    }
+  }
   const errors: string[] = [];
   page.on((method, params) => {
     if (method === 'Runtime.exceptionThrown') errors.push(params.exceptionDetails?.exception?.description ?? params.exceptionDetails?.text);

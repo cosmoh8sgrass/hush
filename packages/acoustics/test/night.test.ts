@@ -48,6 +48,13 @@ describe('summariseNight', () => {
     expect(late!.aboveQuietDb).toBeCloseTo(15, 0);
   });
 
+  it('leaves out the moment in which the phone itself was moved, and says that it did', () => {
+    const handled = summariseNight({ ...night(), moves: [{ atSeconds: 5002, seconds: 3 }] });
+    expect(handled.moments.map((m) => Math.round(m.at / 100) * 100)).toEqual([4000, 9000]);
+    expect(handled.handled).toBe(1);
+    expect(summary.handled).toBe(0);
+  });
+
   it('says what the print was doing, no more exactly than one tap allows', () => {
     const [lasting, clunk, late] = summary.moments;
     // 4000 s is layer 65 by the plan, in the quiet hour that begins at 3720 s; two minutes either way.

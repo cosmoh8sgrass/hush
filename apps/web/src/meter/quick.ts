@@ -45,6 +45,8 @@ export type QuickEvent =
   | { type: 'tick'; at: number; listenSeconds: number }
   /** Something else made a noise, or the phone stopped listening: do this stretch once more. */
   | { type: 'again' }
+  /** The phone lies somewhere else now. */
+  | { type: 'moved' }
   | { type: 'reset' };
 
 export const isComplete = (run: QuickRun): boolean => run.done.length >= QUICK_STRETCHES;
@@ -70,6 +72,10 @@ export function quickReducer(run: QuickRun, event: QuickEvent): QuickRun {
       // While waiting or listening it is this stretch; at the next switch it is the one that has just ended.
       if (run.switchedAt !== null) return { ...run, switchedAt: null };
       return { done: run.done.slice(0, -1), switchedAt: null };
+    case 'moved':
+      // Only neighbours heard from one place are compared. An even number before the move leaves an even
+      // number after it, and with that all eight stretches still make the four pairs a figure needs.
+      return { done: run.done.slice(0, run.done.length - (run.done.length % 2)), switchedAt: null };
     case 'tick': {
       if (run.switchedAt === null) return run;
       const start = run.switchedAt + 1000 * QUICK_SETTLE_SECONDS;

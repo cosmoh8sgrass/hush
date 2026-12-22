@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { sliceRecording, type MeterSession } from '@u1-hush/acoustics';
 import type { Mark } from './flow';
+import { withMoves, type MoveSeen } from './motion';
 import { deleteDraft, saveDraft, saveDraftPart, type Draft } from './store';
 
 const SAVE_EVERY_MS = 60_000;
@@ -14,10 +15,12 @@ export interface DraftState {
 }
 
 /** Saves a running recording piece by piece, every minute and whenever the page goes out of sight. */
-export function useDraft(session: MeterSession | null, draft: Draft | null, marks: readonly Mark[]): DraftState {
+export function useDraft(session: MeterSession | null, draft: Draft | null, marks: readonly Mark[], moves: readonly MoveSeen[] | null): DraftState {
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [refused, setRefused] = useState(false);
   const reached = useRef(0);
+  const moved = useRef(moves);
+  moved.current = moves;
   const current = useRef<Draft | null>(null);
   /** A finished draft, which the page may still name for a moment: a late piece or tap must not bring it back. */
   const forgotten = useRef<string | null>(null);
@@ -26,7 +29,7 @@ export function useDraft(session: MeterSession | null, draft: Draft | null, mark
   const save = useCallback(async (): Promise<void> => {
     const target = current.current;
     if (!session || !target || session.state !== 'running') return;
-    const recording = session.snapshot();
+    const recording = withMoves(session.snapshot(), moved.current);
     const from = reached.current;
     const to = Math.floor(recording.levels.length * recording.frameSeconds);
     if (to <= from) return;

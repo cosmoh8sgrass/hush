@@ -49,6 +49,7 @@ export function NightView({ recording, keep, onKept, onChange, onAgain }: { reco
           </ol>
           <p className="small muted">
             The phone hears a level and a pitch, not what made them: a car, a door or a voice counts too.{' '}
+            {summary.handled > 0 ? `Not listed: ${summary.handled === 1 ? 'a moment' : `${summary.handled} moments`} in which the phone itself was moved. ` : ''}
             {placed ? 'The layers are worked out from the predicted times, so they get less exact the longer after the first layer.' : ''}
           </p>
         </section>

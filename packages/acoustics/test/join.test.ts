@@ -12,6 +12,7 @@ function recording(): Recording {
   r.clippedSeconds = [50, 200];
   r.clippedSamples = 9;
   r.sync = [{ planSeconds: 0, recordingSeconds: 20 }];
+  r.moves = [{ atSeconds: 70, seconds: 4 }];
   return r;
 }
 
@@ -28,6 +29,7 @@ describe('slices of a recording', () => {
     expect(joined.tones!.frequencyHz).toEqual(whole.tones!.frequencyHz.subarray(0, seconds));
     expect(joined.clippedSeconds).toEqual([50, 200]);
     expect(joined.sync).toEqual(whole.sync);
+    expect(joined.moves).toEqual(whole.moves);
     expect(joined.gaps.reduce((t, g) => t + g.seconds, 0)).toBe(20);
   });
 
@@ -38,6 +40,11 @@ describe('slices of a recording', () => {
     expect(joined.levels.subarray(150 * 8)).toEqual(whole.levels.subarray(150 * 8, 200 * 8));
     expect(joined.levels.subarray(60 * 8, 150 * 8).every((v) => v !== v)).toBe(true);
     expect(joined.gaps).toEqual([{ atSeconds: 60, seconds: 90 }]);
+  });
+
+  it('does not say that the phone lay still when one of the pieces could not tell', () => {
+    const whole = recording();
+    expect(joinRecordings([{ ...sliceRecording(whole, 0, 60), moves: undefined }, sliceRecording(whole, 60, 200)]).moves).toBeUndefined();
   });
 
   it('does not claim gain control was off when one of the pieces could not say', () => {

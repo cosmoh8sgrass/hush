@@ -10,6 +10,7 @@ const check = assessCheck({
   processor: 'worklet',
   seconds: 5,
   levelDb: -55,
+  loudDb: -53,
   floorDb: -60,
   peak: 0.05,
   clippedSamples: 0,
@@ -22,11 +23,11 @@ describe('flowReducer', () => {
     const checking = play([{ type: 'open' }, { type: 'opened' }]);
     expect(checking.phase).toBe('checking');
     const restarted = flowReducer(checking, { type: 'reset' });
-    expect(flowReducer(restarted, { type: 'checked', check })).toBe(restarted);
+    expect(flowReducer(restarted, { type: 'checked', check, shake: null })).toBe(restarted);
   });
 
   it("keeps the owner's marks in plan order, drops a double tap, takes one back, and runs no step out of order", () => {
-    const recording = play([{ type: 'open' }, { type: 'opened' }, { type: 'checked', check }, { type: 'start' }, { type: 'started', at: 1000 }]);
+    const recording = play([{ type: 'open' }, { type: 'opened' }, { type: 'checked', check, shake: null }, { type: 'start' }, { type: 'started', at: 1000 }]);
     expect(recording).toEqual({ phase: 'recording', startedAt: 1000, marks: [] });
     const first = { planSeconds: 420, at: 5000 };
     const second = { planSeconds: 900, at: 485_000 };

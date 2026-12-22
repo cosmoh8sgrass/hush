@@ -36,7 +36,15 @@ export interface CheckAdvice {
   notes: string[];
 }
 
-export function checkAdvice(check: AcquireCheckResult): CheckAdvice {
+/** A knock is easily 10 dB above the sound around it. */
+const HEADROOM_DB = 12;
+/** Voices and music swing this far within seconds. A printer can too, when it stops between moves. */
+const UNSTEADY_DB = 10;
+/** Above what the rounding of the sensor alone can read as (see `StillnessWatch`), m/s². */
+const SHAKING = 0.12;
+
+/** `shake` from the motion sensor, m/s²; null when there is none. */
+export function checkAdvice(check: AcquireCheckResult, shake: number | null = null): CheckAdvice {
   const problems: string[] = [];
   const notes: string[] = [];
   if (check.silent) {
@@ -47,6 +55,17 @@ export function checkAdvice(check: AcquireCheckResult): CheckAdvice {
     problems.push('The sound is too loud for the microphone. Move the phone further from the printer, then check again.');
   } else if (check.tooQuiet) {
     problems.push('The sound is very faint. Take the phone out of a thick case, make sure nothing covers the microphone, or move it a little closer.');
+  }
+  const headroomDb = -20 * Math.log10(check.peak);
+  if (!check.silent && !check.clipping && headroomDb < HEADROOM_DB) {
+    notes.push(`The loudest instant came within ${Math.max(1, Math.round(headroomDb))} dB of what this microphone can take. A knock may overload it: move the phone further from the printer.`);
+  }
+  const swingDb = check.loudDb - check.floorDb;
+  if (!check.silent && swingDb > UNSTEADY_DB) {
+    notes.push(`The sound went up and down by ${Math.round(swingDb)} dB during the check. If that was a voice, music or traffic, wait for a quieter moment. If it was the printer, all is well.`);
+  }
+  if (shake !== null && shake > SHAKING) {
+    notes.push('The phone does not lie still. Put it on something that does not stand on the same table or floorboard as the printer, and let go of it.');
   }
   if (check.agcActive === true) {
     problems.push(
@@ -91,6 +110,8 @@ export function blockerText(blocker: Blocker, outcome: Outcome): string {
       return 'Inside each block the level crept back towards the other one, which is what automatic gain control does. Any figure would be too small.';
     case 'setup-differs':
       return 'The two recordings were made with different microphone settings, so their levels cannot be compared.';
+    case 'phone-moved':
+      return 'The phone was moved during the print. Each move costs the blocks around it, and too few were left. Leave the phone where it is until the end.';
     case 'gaps':
       return `The phone stopped listening for ${formatDuration(outcome.verdict.missingSeconds)}, more than a tenth of the recording. Keep the screen on and this page in front for the whole print.`;
   }
@@ -117,6 +138,7 @@ const BLOCKER_LABEL: Record<Blocker, string> = {
   'agc-suspected': 'gain control suspected',
   'setup-differs': 'different microphone settings',
   gaps: 'phone stopped listening',
+  'phone-moved': 'phone was moved',
 };
 
 /** One sentence on how far the figure can be trusted. */
