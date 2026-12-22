@@ -2,6 +2,7 @@
  * Data contracts shared by the capture controller, the analysis and the UI.
  */
 
+import type { StepTest } from './steptest.js';
 import type { PhoneMove } from './stillness.js';
 
 /**
@@ -99,6 +100,8 @@ export interface LevelTrace {
   sync?: SyncPoint[];
   /** When the phone was moved, if it could tell. Missing: it could not. Empty: it was not. */
   moves?: PhoneMove[];
+  /** What this phone made of a step of known size from its own speaker, if it was asked. */
+  stepTest?: StepTest;
 }
 
 /** Microphone processing switches, as requested or as the browser reports them. */

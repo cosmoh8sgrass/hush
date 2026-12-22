@@ -7,6 +7,7 @@ import { Motion, withMoves, type MoveSeen } from './motion';
 import type { Outcome } from './outcome';
 
 export interface MeterRun {
+  mic: MicInput;
   state: PlanFlow;
   dispatch: Dispatch<FlowEvent>;
   /** Level during the microphone check, dBFS(A). */
@@ -140,7 +141,7 @@ export function useMeterRun(mic: MicInput, onBusy: (busy: boolean) => void): Met
 
   const moves = motion.works ? motion.moves() : null;
   const askForMotion = motion.asks && matchMedia('(pointer: coarse)').matches ? () => void motion.ask() : null;
-  return { state, dispatch, checkDb, session, live, moves, askForMotion, wakeLock, check, start, finish, show, startOver };
+  return { mic, state, dispatch, checkDb, session, live, moves, askForMotion, wakeLock, check, start, finish, show, startOver };
 }
 
 /** The time of day, moving while something waits for it. */

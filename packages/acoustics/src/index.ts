@@ -117,6 +117,8 @@ export { CSV_COLUMNS, isRecordingCsv, recordingFromCsv, recordingToCsv, type Csv
 
 export { StillnessWatch, type PhoneMove } from './stillness.js';
 
+export { STEP_DB, STEP_TEST_SECONDS, assessSteps, bendsLevels, readStepTest, stepTestSound, type StepTest, type StepVerdict } from './steptest.js';
+
 export { KnockCounter, compareKnocks, type KnockComparison, type KnockRate } from './knocks.js';
 
 export { NIGHT_HEAD_SECONDS, NIGHT_TAIL_SECONDS, summariseNight, type Moment, type MomentSound, type NightMinute, type NightPart, type NightSummary } from './night.js';

@@ -17,10 +17,12 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [How to read a result](#how-to-read-a-result)
 - [One tap](#one-tap)
 - [Is the phone in the right place?](#is-the-phone-in-the-right-place)
+- [Does the phone hear right?](#does-the-phone-hear-right)
 - [The quick test](#the-quick-test)
 - [The night log](#the-night-log)
 - [What kind of sound](#what-kind-of-sound)
 - [The picture to share](#the-picture-to-share)
+- [The text to post](#the-text-to-post)
 - [Two measurements side by side](#two-measurements-side-by-side)
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
@@ -136,13 +138,13 @@ Also reported: Leq, L10/L50/L90 and their differences per condition; impulses pe
 | `weak` | A difference was measured, with at least one reservation. The reasons are listed in plain words. |
 | `invalid` | No usable measurement: the recording is too short, or the plan could not be found in it. |
 
-Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-audible`, `marginal-fit` (the fit only just passed), `order-unconfirmed`, `quiet-louder`, `near-background` (quiet blocks under 3 dB above the room), `clipping`, `agc-on`, `agc-suspected`, `many-outliers`, `marks-disagree`, `single-mark`, `phone-moved`.
+Reservations (`result.reasons`): `few-blocks`, `interval-includes-zero`, `below-audible`, `marginal-fit` (the fit only just passed), `order-unconfirmed`, `quiet-louder`, `near-background` (quiet blocks under 3 dB above the room), `clipping`, `agc-on`, `agc-suspected`, `many-outliers`, `marks-disagree`, `single-mark`, `phone-moved`, `step-wrong` (the phone failed the [speaker test](#does-the-phone-hear-right)).
 
 Flags (`result.flags`): `aligned`, `enoughBlocks`, `aboveBackground` (`true`, `false` or `'unknown'`), `clipping`, `orderConfirmed`, `agcSuspected`, `quietLouder`.
 
 `summarise` also splits `lines` into `notes` (what was measured) and `cautions` (why the result is weaker than a solid one).
 
-**When a page may show a figure.** `judge(result, traces)` applies a stricter rule than the verdict levels, for a page that shows one number an owner will repeat. These reasons withhold the figure altogether: `too-short`, `not-aligned`, `few-blocks`, `order-unconfirmed`, `marginal-fit`, `marks-disagree`, `clipping`, `agc-on`, `agc-suspected`, `setup-differs`, and `gaps` (more than a tenth of a recording without audio). The result is `{ trust: 'solid' | 'reserved' | 'none', figure, blockers }`, with the figure stated as quiet minus normal (negative when quiet mode was quieter). A step of about 1 dB is always `marginal-fit` on a 22-block plan, so without a tap the meter page says "cannot tell" for it rather than showing a number. With a tap, an interval that includes zero is shown and called "no clear difference".
+**When a page may show a figure.** `judge(result, traces)` applies a stricter rule than the verdict levels, for a page that shows one number an owner will repeat. These reasons withhold the figure altogether: `too-short`, `not-aligned`, `few-blocks`, `order-unconfirmed`, `marginal-fit`, `marks-disagree`, `clipping`, `agc-on`, `agc-suspected`, `step-wrong`, `setup-differs`, and `gaps` (more than a tenth of a recording without audio). The result is `{ trust: 'solid' | 'reserved' | 'none', figure, blockers }`, with the figure stated as quiet minus normal (negative when quiet mode was quieter). A step of about 1 dB is always `marginal-fit` on a 22-block plan, so without a tap the meter page says "cannot tell" for it rather than showing a number. With a tap, an interval that includes zero is shown and called "no clear difference".
 
 **Sharing a result.** There is no server. `shareResult` collects what is worth keeping (trust, reasons, difference and interval, block counts, levels, thumps per minute, duration, missing and clipped seconds, background, alignment, capture settings, platform, plan size, per-band difference, Hush version) and `encodeResult` packs it into a code of about 110 characters, `hr1~…`, made only of letters, digits, `-` and `_`, ending in a CRC-16. `decodeResult` finds the code in any pasted text, such as a whole forum post, and refuses a code that lost or changed a character. A result from a simulated recording keeps `capture.source: 'not-microphone'`.
 
@@ -186,7 +188,8 @@ A measurement that went wrong should not take an hour to say so. The five-second
 | Little room for a knock | loudest instant within 12 dB of full scale | Move a little further away |
 | Unsteady sound | loudest and quietest tenth more than 10 dB apart | Wait, if that was a voice, music or traffic |
 | The phone shakes | motion sensor above 0.12 m/s² | Put it on something the printer does not stand on |
-| Gain control or noise suppression unknown | the browser does not say | The result will carry that reservation |
+| Gain control or noise suppression unknown | the browser does not say | Offers the speaker test, below. Without it the result carries that reservation |
+| The phone failed the speaker test | now or earlier, in this browser | Another browser or phone. Does not start |
 
 "Does not start" is the page's advice; the owner can record anyway, and the result then says why it gives no figure.
 
@@ -199,6 +202,28 @@ A measurement that went wrong should not take an hour to say so. The five-second
 - a night log leaves out moments in which the phone was in somebody's hand.
 
 Android browsers give the motion sensor to a page without asking. An iPhone asks, so the page offers it as a choice after the check. Where there is none, the recording says nothing about moves, which is not the same as "not moved". The limits come from how large these motions are and from the precision browsers allow the sensor (0.1 m/s²); they have not been tried on real phones.
+
+## Does the phone hear right?
+
+The meter's one claim is a difference, and hidden gain control is the one thing that can quietly shrink it. Some browsers do not say whether it is on, and a fast one leaves no trace in the recording of a print. So the phone can be asked: it plays 28 seconds of noise through its own speaker, 4 s loud and 4 s soft in turns, exactly 12 dB apart, and listens (`stepTestSound`, `assessSteps`). Speaker, distance, room and microphone sensitivity are the same for both parts and cancel out. No printer is needed, so it is also the quickest thing to try.
+
+| Answer | When | What follows |
+| --- | --- | --- |
+| `true` | 12 dB came back within 1.5 dB, and the levels held | The doubt about an unknown gain control becomes a note with the figure |
+| `squeezed` | a smaller step, or loud and soft crept towards each other by more than 0.6 dB within a step | Gain control. No figure is shown from this phone (`step-wrong`) |
+| `cleaned` | a larger step, or the noise faded by more than 0.6 dB | Noise suppression. No figure either |
+| `too-soft`, `overloaded` | the soft part was less than 10 dB above the room, or samples clipped | No answer: change the volume and play it again |
+
+On a simulated first-order gain control it finds one that evens out loud and quiet completely up to a time constant of 20 s, one half as strong up to 10 s, and one a quarter as strong up to 2 s. Slower ones pass; those are what the creep inside the blocks shows (`agc-suspected`, see [Limits](#limits)).
+
+What it cannot do:
+
+- it cannot tell the speaker's own limiter from the microphone's gain control. Both make the step smaller, so a phone may fail that would have measured well. The noise is 24 dB below full scale to keep the limiter out of it;
+- it says nothing about how the microphone hears low notes: the noise lies between about 500 Hz and 4 kHz, where phone speakers work;
+- a browser with echo cancellation takes its own sound out of the microphone. Then the phone does not hear itself and there is no answer;
+- it has been tried in desktop Chrome with a loop from the page's sound to its microphone, clean and through a compressor. It has not been tried on a real phone.
+
+The answer is kept on the phone, for the browser version that gave it, and goes into every recording made there (`stepTest`).
 
 ## The quick test
 
@@ -294,6 +319,10 @@ The page draws a result, or a night, as a PNG of 1080 px width, on the device (`
 
 "Cannot tell" has no number and no axis. A simulated recording says so across the top.
 
+## The text to post
+
+"Copy result" puts the figure, its interval, the settings, what the owner said about the measurement, what was not said and the result code into one text (`apps/web/src/meter/send.ts`). The page shows the text before it is copied and says which field of the project's [noise result form](../../.github/ISSUE_TEMPLATE/noise-result.yml) it belongs in. The link opens the form empty: an address with the result in it would already have sent it. A night log has a text of its own, without a code.
+
 ## Two measurements side by side
 
 Finished measurements stay in the browser of that device, with what the owner said about them. Two of them can be compared, Night against Silent for example. The page then answers two questions, which are not equally firm:
@@ -343,9 +372,9 @@ Unit-level accuracy (see the tests): a full-scale 1 kHz sine reads 0 dBFS(A) wit
 | Situation | What happens |
 | --- | --- |
 | Browser reports AGC on | Warning at once; any result is `weak` with reason `agc-on`. |
-| Browser does not report it | `'unknown'`; the result carries a caution. |
+| Browser does not report it | `'unknown'`; the result carries a caution, unless the phone passed the [speaker test](#does-the-phone-hear-right). |
 | Browser reports off, system applies slow gain control anyway | Inside each block the level creeps back towards the other condition. The analysis compares the first and last third of every block, and flags `agc-suspected` when blocks converge. |
-| Fast gain control | The blocks are flattened before the guard interval ends. The result is "no measurable difference". Nothing in the trace distinguishes this from a quiet mode that does nothing, and the summary says that. |
+| Fast gain control | The blocks are flattened before the guard interval ends. The result is "no measurable difference". Nothing in the trace distinguishes this from a quiet mode that does nothing, and the summary says that. The speaker test finds it. |
 
 How that plays out on a simulated first-order gain control (true difference 6 dB, three runs per time constant):
 
@@ -358,9 +387,11 @@ How that plays out on a simulated first-order gain control (true difference 6 dB
 | 160 s | 5.5 dB reported, `weak`, flagged `agc-suspected` |
 | 400 s | 5.9 dB reported, `good`, not flagged (0.1 dB low) |
 
-So gain control makes the method under-report or give up; on this model it never produced a confident wrong figure. A real phone's gain control is not a first-order model, and a fast one is invisible here. A result of "no measurable difference" on a phone whose browser did not confirm that gain control is off should be repeated on a second phone before it is believed.
+So gain control makes the method under-report or give up; on this model it never produced a confident wrong figure. A real phone's gain control is not a first-order model, and a fast one is invisible in the recording of a print. Before a result of "no measurable difference" is believed, a phone whose browser did not confirm that gain control is off should pass the speaker test, or the print be repeated on a second phone.
 
 **Noise suppression** is worse than AGC for this purpose: it is designed to remove steady noise such as fans and motors. It is requested off and reported the same way. iOS Safari and some Android builds route the microphone through voice processing regardless of what a web page asks.
+
+**A neighbour's room.** The phone can lie in the next room instead, where somebody sleeps. The result then says how far normal and quiet printing stood above that room's own noise. If the phone cannot find the print there, the answer is "cannot tell", which is not the same as "cannot be heard": people pick a tone or a low hum out of noise that is louder than it, and phones hear little below 100 to 200 Hz.
 
 **Placement.** The difference depends on where the phone is. Close to the printer (under about half a metre) the phone hears mostly the nearest source, and a small move changes the level by several dB; on the same table it also picks up vibration through the surface. Across the room it hears the room's reverberant level, which is closer to what a person hears, but nearer the background. Put the phone where the listener would be, off the printer's table, on something soft, and do not touch it during the print. A result is for that spot.
 
@@ -396,6 +427,7 @@ What a `Recording` holds, and so what `exportRecording` writes:
 | `clippedSeconds`, `clippedSamples`, `peak`, `gaps` | Overload and interruptions |
 | `sampleRate`, `requested`, `granted`, `agcActive`, `processor` | How the browser captured |
 | `startedAt`, `backgroundDb`, `note`, `plan` | When, the idle level, the owner's free text, the plan |
+| `sync`, `moves`, `stepTest` | Times the owner tapped, when the phone was moved, the answer of the speaker test |
 | `userAgent` | The browser's user agent string. Leave it out with `includeUserAgent: false`. |
 
 That is about 60 characters per second: 0.7 MB for a three-hour print, 1.7 MB for a night of eight hours. Speech cannot be reconstructed from eight level values and one 24-band spectrum per second. The data does show when the room was loud, so it is still the owner's to share or not. A night log shows when somebody was awake.
@@ -449,6 +481,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 | `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
 | `night` | A night of three minutes: the page is thrown away after its first save and opened again, the log is taken up where it was, the loud burst is named with its layer, the hole shows as missing, and a finished log is not offered again |
 | `earlier` | Two measurements kept from before, 4 and 7 dB: compared to 3 dB within 0.5 dB, one shown again, described, drawn as a picture, and deleted from the disk. No sound, half a minute |
+| `phone` | The phone hears its own speaker: 12 dB as 12 dB, and the answer is kept. Then through a compressor: it is found, the meter does not start, and a recording carries it. A minute and a half |
 | `sample` | The labelled sample in dark and light, and two short recordings compared: "cannot tell" |
 
 Screenshots stay in `<folder>/shots`.
@@ -469,7 +502,7 @@ bun scripts/quick-study.ts      # the quick test's table, about a minute
 bun scripts/kinds-study.ts      # how well the kinds of sound are told apart, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each, the true difference from a phone that was moved half-way); the watch for a moved phone (taps are not moves, with readings rounded as browsers round them); the print against the room; the night log (moments found and placed in the print, none made of a hand on the phone, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); two measurements held against each other (no difference made up between equal ones, a cover found in the levels); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each, the true difference from a phone that was moved half-way); the watch for a moved phone (taps are not moves, with readings rounded as browsers round them); the print against the room; the speaker test (a phone that changes nothing, near and far; gain control from 0.05 to 20 s; noise suppression; a phone that hardly hears itself); the night log (moments found and placed in the print, none made of a hand on the phone, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); two measurements held against each other (no difference made up between equal ones, a cover found in the levels); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -513,6 +546,8 @@ class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Arr
 // A/B
 planOfStretches(stretches, quietLevel): { plan: PlanTimeline; sync: SyncPoint[] }   // the quick test
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
+stepTestSound(sampleRate): Float32Array                                         // the speaker test: what to play
+assessSteps(levels, frameSeconds, clippedSamples?, lateSeconds?): StepTest       // { verdict, playedDb, heardDb }
 aboveRoom(trace, printsFrom): number | null                                      // how far the print stands above the room
 class StillnessWatch { push(x, y, z, seconds): void; moves: PhoneMove[]; shake: number }   // from the motion sensor
 summariseNight(trace: LevelTrace, plan?: PlanTimeline): NightSummary
@@ -552,7 +587,7 @@ abOptionsForPlan(plan): ABOptions              // {} for real plans; scaled guar
 // Capture (browser only)
 openMicrophone(options?: { deviceId? }): Promise<MediaStream>   // voice processing requested off
 class MeterSession {
-  constructor(options?: { stream?; audioContext?; deviceId?; plan?; note?; includeUserAgent?; forceScriptProcessor?; workletUrl?; analyzer? })
+  constructor(options?: { stream?; audioContext?; deviceId?; plan?; stepTest?; note?; includeUserAgent?; forceScriptProcessor?; workletUrl?; analyzer? })
   static isSupported(): boolean
   on(event: 'level' | 'spectrum' | 'clipping' | 'elapsed' | 'gap' | 'warning' | 'state', handler): () => void
   start(): Promise<MeterInfo>
@@ -576,7 +611,7 @@ sliceRecording(recording, from, to): Recording
 joinRecordings(parts: Recording[]): Recording    // placed by the time each began, with gaps between
 ```
 
-`LevelTrace` is `{ frameSeconds, levels: Float32Array, impulses?, bands?, tones?, clippedSeconds?, backgroundDb?, agcActive? }`; a `Recording` is a `LevelTrace` with capture details, so `analyzeAB` takes either.
+`LevelTrace` is `{ frameSeconds, levels: Float32Array, impulses?, bands?, tones?, clippedSeconds?, backgroundDb?, agcActive?, sync?, moves?, stepTest? }`; a `Recording` is a `LevelTrace` with capture details, so `analyzeAB` takes either.
 
 ## Licence
 

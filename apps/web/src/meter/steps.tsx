@@ -1,11 +1,15 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { STEP_DB } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { CheckIcon, MicIcon } from '../components/icons';
 import { formatClock, formatDuration, runtimeUtcOffset } from '../lib/format';
 import { LevelMeter } from './components';
 import { stepStatus, type FlowStep, type PlanFlow, type StepStatus } from './flow';
 import type { LiveState } from './live';
+import type { MicInput } from './audio';
 import type { MoveSeen } from './motion';
+import { SpeakerTest } from './SpeakerTest';
+import { answers, keptStepTest } from './steptest';
 import type { MeterRun } from './useMeterRun';
 import { checkAdvice, level } from './words';
 
@@ -74,14 +78,19 @@ export function PlaceAndCheck({ run, place, next, onStart }: { run: MeterRun; pl
             <LevelMeter db={run.checkDb} clipping={false} />
           </>
         ) : null}
-        {state.phase === 'checked' ? <CheckResult state={state} next={next} onStart={onStart} onAgain={() => void check()} askForMotion={run.askForMotion} /> : null}
+        {state.phase === 'checked' ? <CheckResult mic={run.mic} state={state} next={next} onStart={onStart} onAgain={() => void check()} askForMotion={run.askForMotion} /> : null}
       </Step>
     </>
   );
 }
 
-function CheckResult({ state, next, onStart, onAgain, askForMotion }: { state: Extract<PlanFlow, { phase: 'checked' }>; next: ReactNode; onStart: () => void; onAgain: () => void; askForMotion: (() => void) | null }) {
-  const advice = checkAdvice(state.check, state.shake);
+function CheckResult({ mic, state, next, onStart, onAgain, askForMotion }: { mic: MicInput; state: Extract<PlanFlow, { phase: 'checked' }>; next: ReactNode; onStart: () => void; onAgain: () => void; askForMotion: (() => void) | null }) {
+  const [test, setTest] = useState(keptStepTest);
+  /** While the phone plays, nothing else may be started on its microphone. */
+  const [playing, setPlaying] = useState(false);
+  const advice = checkAdvice(state.check, state.shake, answers(test) ? test : keptStepTest());
+  // Where the browser confirms that all processing is off, the test is there to be found on the meter's first page, and not in the way here.
+  const offerTest = state.check.usable && state.check.agcActive !== true && (state.check.agcActive === 'unknown' || (test !== undefined && !answers(test)) || !advice.ready);
   return (
     <>
       {advice.ready ? (
@@ -116,7 +125,17 @@ function CheckResult({ state, next, onStart, onAgain, askForMotion }: { state: E
           </button>
         </div>
       ) : null}
-      {advice.ready ? (
+      {offerTest ? (
+        <div className={answers(test) ? undefined : 'hm-callout'}>
+          {answers(test) ? null : (
+            <p>
+              <strong>Find out whether this phone hears right.</strong> It plays a noise that steps by {STEP_DB} dB and checks that it hears {STEP_DB} dB. Once is enough for this phone.
+            </p>
+          )}
+          <SpeakerTest mic={mic} test={test} onTest={setTest} keepOpen said={!advice.ready} onBusy={setPlaying} />
+        </div>
+      ) : null}
+      {playing ? null : advice.ready ? (
         <>
           {next}
           <button type="button" className="button button--primary button--large hm-wide" onClick={onStart}>

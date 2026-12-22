@@ -18,6 +18,7 @@ import {
 } from './frames.js';
 import { leq, MIN_BACKGROUND_EXCESS_DB } from './levels.js';
 import { welchInterval } from './stats.js';
+import { bendsLevels } from './steptest.js';
 import type { LevelTrace } from './types.js';
 
 export interface CompareOptions {
@@ -41,6 +42,8 @@ export type CompareReason =
   | 'near-background'
   | 'clipping'
   | 'agc-on'
+  /** One of the phones heard a step from its own speaker smaller, or larger, than it was. */
+  | 'step-wrong'
   /** The two recordings differ in sample rate or in reported microphone processing. */
   | 'setup-differs'
   | 'quiet-louder';
@@ -154,6 +157,7 @@ export function compareTwoRecordings(normalTrace: LevelTrace, quietTrace: LevelT
   else if (lower - backgroundDb < SAFE_BACKGROUND_EXCESS_DB) reasons.push('background-close');
   if (clipping) reasons.push('clipping');
   if (agcOn) reasons.push('agc-on');
+  if (bendsLevels(normalTrace.stepTest) || bendsLevels(quietTrace.stepTest)) reasons.push('step-wrong');
   if (sameSetup === false) reasons.push('setup-differs');
 
   const normalSpectrum = conditionSpectrum(normalTrace, a.series, a.screen, a.use);

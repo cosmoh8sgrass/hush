@@ -21,8 +21,9 @@
  *  7. runs the quick test on a sound that changes over every 42 s, tapping when it does.
  *  8. logs a night of four minutes, dropping the page in the middle.
  *  9. compares, describes, draws and deletes measurements kept from before.
+ * 10. lets the phone hear its own speaker, first as it is and then through gain control.
  *
- * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night, earlier.
+ * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night, earlier, phone.
  * Screenshots of every step stay in <folder>/shots. Everything else is deleted.
  * Exit code 0 only if every check passed.
  *
@@ -59,6 +60,38 @@ const LYING_PHONE = `
     const a = window.phoneTilt * Math.PI / 180;
     window.dispatchEvent(new DeviceMotionEvent('devicemotion', { accelerationIncludingGravity: { x: 9.8 * Math.sin(a), y: 0, z: 9.8 * Math.cos(a) } }));
   }, 40);`;
+
+/**
+ * A phone whose microphone hears its own speaker, in a room with a little noise of its own. The browser says
+ * nothing about gain control, as some do. With `phoneSqueezes` there is some, and it evens out loud and quiet.
+ */
+const HEARS_ITSELF = `
+  const Native = window.AudioContext;
+  let last = null;
+  window.AudioContext = class extends Native {
+    constructor(options) {
+      super(options);
+      last = this;
+      this.air = new GainNode(this, { gain: 0.18 });
+      this.ear = new MediaStreamAudioDestinationNode(this, { channelCount: 1 });
+      const second = this.createBuffer(1, this.sampleRate, this.sampleRate);
+      second.getChannelData(0).forEach((_, i, all) => (all[i] = (Math.random() - 0.5) * 0.0006));
+      const room = new AudioBufferSourceNode(this, { buffer: second, loop: true });
+      const heard = new GainNode(this);
+      this.air.connect(heard);
+      room.connect(heard);
+      room.start();
+      const squeeze = new DynamicsCompressorNode(this, { threshold: -45, knee: 0, ratio: 4 });
+      if (localStorage.getItem('phone-squeezes')) heard.connect(squeeze).connect(this.ear);
+      else heard.connect(this.ear);
+    }
+  };
+  const connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...rest) {
+    if (to === this.context.destination && this.context.air) connect.call(this, this.context.air);
+    return connect.call(this, to, ...rest);
+  };
+  if (navigator.mediaDevices) navigator.mediaDevices.getUserMedia = async () => last.ear.stream;`;
 
 const RESULT_TEXT = `[...document.querySelectorAll('.hm-figure, .hm-facts > div')].map((d) => d.innerText.replace(/\\n/g, ': ')).join(' | ')`;
 
@@ -448,6 +481,78 @@ async function runEarlier(chrome: string): Promise<Report> {
   return res;
 }
 
+/** The speaker test: the phone hears its own speaker, first as it is, then through gain control that the browser does not admit to. */
+async function runPhone(chrome: string): Promise<Report> {
+  const b = await launch(chrome, 'none.wav', 'phone');
+  const { page } = b;
+  const res: Report = { name: 'phone', checks: [], failures: [], shown: [] };
+  const check = (ok: boolean, text: string) => (ok ? res.checks : res.failures).push(text);
+  const answer = `document.querySelector('.hm-speaker .notice')?.innerText ?? ''`;
+  const heardDb = (text: string): number => Number(/a step of 12 dB as ([\d.]+) dB/.exec(text)?.[1]);
+  const open = async (address: string): Promise<void> => {
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await page.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/#/meter${address}` });
+  };
+  try {
+    await page.send('Page.addScriptToEvaluateOnNewDocument', { source: HEARS_ITSELF });
+    await open('');
+    await waitFor(page, hasText('Does this phone hear right?'), 'the speaker test', 20_000);
+    await scrollTo(page, '.hm-speaker');
+    await shot(page, 'phone-1-offered');
+    await tap(page, 'Play the test noise');
+    await sleep(6000);
+    await shot(page, 'phone-2-playing', false);
+    await waitFor(page, answer, 'the answer', 60_000);
+    const first = await evaluate<string>(page, answer);
+    res.shown.push(first.replace(/\s+/g, ' '));
+    check(first.includes('hears differences as they are') && Math.abs(heardDb(first) - 12) < 0.5, `a phone that changes nothing hears 12 dB as ${heardDb(first)} dB`);
+    await shot(page, 'phone-3-true');
+
+    await open('?do=quick');
+    await waitFor(page, hasText('How do you switch the printer?'), 'the quick test', 20_000);
+    await tap(page, 'Check the microphone');
+    await waitFor(page, hasText('The microphone works.'), 'the microphone check', 30_000);
+    check(!(await evaluate<boolean>(page, hasText('does not say whether'))), 'the answer is kept, and settles what the browser does not say');
+
+    await evaluate(page, `localStorage.setItem('phone-squeezes', '1')`);
+    await open('?do=quick');
+    await waitFor(page, hasText('How do you switch the printer?'), 'the quick test', 20_000);
+    await tap(page, 'Check the microphone');
+    await waitFor(page, hasText('The microphone works.'), 'the microphone check', 30_000);
+    await tap(page, 'Play it again');
+    await waitFor(page, hasText('Playing and listening.'), 'the noise', 10_000);
+    check(!(await evaluate<boolean>(page, `[...document.querySelectorAll('button')].some((x) => x.textContent.includes('Start the meter'))`)), 'nothing else can be started while the noise plays');
+    await waitFor(page, hasText('Play it again'), 'the second answer', 60_000);
+    const second = await evaluate<string>(page, `document.querySelector('.hm-step--active .notice--error')?.innerText ?? ''`);
+    res.shown.push(second.replace(/\s+/g, ' '));
+    // Squeezed 4:1, a step of 12 dB can shrink to 3 dB and no further.
+    check(second.includes('changes loud and quiet') && heardDb(second) >= 3 && heardDb(second) < 10, `hidden gain control is found: 12 dB heard as ${heardDb(second)} dB`);
+    check(await evaluate<boolean>(page, `${hasText('cannot measure like this yet')} && ${hasText('Record anyway')}`), 'the meter does not offer to measure as if nothing were wrong');
+    await scrollTo(page, '.hm-step--active');
+    await shot(page, 'phone-4-squeezed');
+
+    await open('?do=compare');
+    await waitFor(page, `document.querySelector('.hm-slots')`, 'the comparison', 20_000);
+    for (const slot of ['Normal print', 'Quiet print']) {
+      await tap(page, 'Record');
+      await waitFor(page, `document.querySelector('.hm-slot .hm-live')`, `the ${slot} recording`, 15_000);
+      await sleep(4000);
+      await tap(page, 'Stop');
+      await waitFor(page, `!document.querySelector('.hm-slot .hm-live')`, `the ${slot} recording to stop`, 10_000);
+    }
+    await tap(page, 'Compare');
+    await waitFor(page, `document.querySelector('[data-trust]')`, 'the comparison', 10_000);
+    check(await evaluate<boolean>(page, hasText(`12 dB step heard as ${heardDb(second).toFixed(1)} dB`)), 'a recording from this phone carries the answer');
+    check(b.errors.length === 0, `no errors in the page console${b.errors.length ? `: ${b.errors.join(' / ')}` : ''}`);
+  } catch (error) {
+    res.failures.push(error instanceof Error ? error.message : String(error));
+    await shot(page, 'phone-failed').catch(() => undefined);
+  } finally {
+    await closeBrowser(b);
+  }
+  return res;
+}
+
 /** On Windows a helper of the Chrome that has just quit can hold on to its profile for some seconds. */
 async function remove(path: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
@@ -491,6 +596,7 @@ async function main(): Promise<number> {
     quick: () => runQuick(chrome, sound('quick', byHand, quietRms, 60, 1)),
     sample: () => runSample(chrome, sound('sample', plan, 0.1, tailSeconds)),
     earlier: () => runEarlier(chrome),
+    phone: () => runPhone(chrome),
   };
   const nights = 8;
   const bursts: PlanTimeline = {

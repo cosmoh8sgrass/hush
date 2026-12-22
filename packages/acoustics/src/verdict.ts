@@ -30,6 +30,7 @@ export type Blocker =
   | 'clipping'
   | 'agc-on'
   | 'agc-suspected'
+  | 'step-wrong'
   | 'setup-differs'
   /** The phone was moved so often that too few blocks were left. Never the only one: a move costs blocks, not the figure. */
   | 'phone-moved'
@@ -46,6 +47,7 @@ const BLOCKING: ReadonlySet<ABReason | CompareReason> = new Set<ABReason | Compa
   'clipping',
   'agc-on',
   'agc-suspected',
+  'step-wrong',
   'setup-differs',
 ]);
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { assessCheck, decodeResult, exportRecording, importRecording, makeTestPlan, planOfStretches, syntheticRecording, type Recording } from '@u1-hush/acoustics';
 import { abOutcome } from './outcome';
 import { sampleOutcome } from './sample';
-import { checkAdvice, copyText, trustSentence } from './words';
+import { blockerText, checkAdvice, copyText, roomText, trustSentence } from './words';
 
 const plan = makeTestPlan({ blocks: 22, seed: 7 });
 
@@ -44,6 +44,20 @@ describe('copy text', () => {
     expect(sample.simulated).toBe(true);
     expect(copyText(sample).startsWith('SIMULATED RECORDING. NOT A PRINTER.')).toBe(true);
     expect(decodeResult(sample.code).capture.source).toBe('not-microphone');
+  });
+});
+
+describe('what the result says about the phone and the room', () => {
+  it('names the step the phone got wrong instead of a figure', () => {
+    const outcome = abOutcome({ ...phoneRecording(-45), stepTest: { verdict: 'squeezed', playedDb: 12, heardDb: 7.31 } }, plan);
+    expect(outcome.verdict.figure).toBeNull();
+    expect(outcome.verdict.blockers.map((b) => blockerText(b, outcome))).toEqual([expect.stringContaining('heard a step of 12 dB as 7.3 dB')]);
+    expect(copyText(outcome)).toContain('Speaker test: 12 dB step heard as 7.3 dB');
+  });
+
+  it('says how far printing stood above the room, and when quiet printing hardly did', () => {
+    expect(roomText(abOutcome(phoneRecording(-45), plan))).toMatch(/dBFS\(A\); normal printing 2\d dB above it, quiet 1\d dB above it$/);
+    expect(roomText(abOutcome({ ...phoneRecording(-45), backgroundDb: -47 }, plan))).toMatch(/quiet hardly above it$/);
   });
 });
 
@@ -123,5 +137,13 @@ describe('checkAdvice', () => {
     const advice = checkAdvice(assessCheck({ ...base, granted: {} }));
     expect(advice.ready).toBe(true);
     expect(advice.notes.join(' ')).toContain('does not say whether automatic gain control is off');
+  });
+
+  it('goes by the speaker test where the browser says nothing, and against the browser where the phone failed it', () => {
+    const passed = { verdict: 'true', playedDb: 12, heardDb: 11.9 } as const;
+    expect(checkAdvice(assessCheck({ ...base, granted: {} }), null, passed)).toEqual({ ready: true, problems: [], notes: [] });
+    const failed = checkAdvice(assessCheck({ ...base, granted: off }), null, { verdict: 'squeezed', playedDb: 12, heardDb: 6 });
+    expect(failed.ready).toBe(false);
+    expect(failed.problems).toEqual([expect.stringMatching(/changes loud and quiet.*a step of 12 dB as 6\.0 dB/)]);
   });
 });

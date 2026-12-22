@@ -71,11 +71,17 @@ const AB_REASON_TEXT: Record<ABReason, string> = {
     'Only the first layer was tapped, and the print went on for more than half an hour. If it ran slower or faster than planned, the blocks were heard slightly out of place and the real difference is larger than measured. A second tap in the later half removes the doubt.',
   'phone-moved':
     'The phone was moved during the print. A phone hears another level in another place, so the blocks in which it moved were left out and none were compared across a move. The figure is an average over the places it lay in.',
+  'step-wrong':
+    'In the speaker test this phone did not hear a step in loudness as large as it was, so something in it changes loud and quiet. A difference measured with it is not the real one.',
   'marginal-fit': 'The block pattern only just stands out from the rest of the recording, so the timing, and with it the figure, is less certain than the interval suggests.',
 };
 
 const AGC_UNKNOWN_TEXT =
   'This browser did not say whether automatic gain control was off. Gain control evens out loud and quiet and can hide a real difference completely.';
+
+/** Said instead, when the phone was asked with a step of known size and heard it whole. */
+const agcTested = (heardDb: number, playedDb: number): string =>
+  `This browser did not say whether automatic gain control was off, but the speaker test found none: the phone heard a step of ${playedDb} dB from its own speaker as ${one(heardDb)} dB.`;
 
 const COMPARE_REASON_TEXT: Record<CompareReason, string> = {
   'too-short': 'At least one of the recordings is under a minute long. Record a few minutes of each.',
@@ -88,6 +94,7 @@ const COMPARE_REASON_TEXT: Record<CompareReason, string> = {
   'near-background': AB_REASON_TEXT['near-background'].replace('blocks were', 'recording was'),
   clipping: AB_REASON_TEXT.clipping,
   'agc-on': AB_REASON_TEXT['agc-on'],
+  'step-wrong': AB_REASON_TEXT['step-wrong'],
   'setup-differs': 'The two recordings were made with different microphone settings, so their levels are not directly comparable.',
   'quiet-louder': 'The recording labelled quiet was the louder one. Check that the two were not swapped.',
 };
@@ -134,6 +141,11 @@ function summariseAB(result: ABResult): Summary {
   const lines: string[] = [];
   const cautions: string[] = [];
   const a = result.alignment;
+  const step = result.stepTest;
+  const sayUnknown = (caution: string): void => {
+    if (step?.verdict === 'true' && step.heardDb !== null) lines.push(agcTested(step.heardDb, step.playedDb));
+    else cautions.push(caution);
+  };
 
   if (result.status === 'too-short') {
     return summary('The recording is too short for this plan', [], [AB_REASON_TEXT['too-short']], 'invalid');
@@ -147,13 +159,14 @@ function summariseAB(result: ABResult): Summary {
         `The best fit of the plan to the recording showed a difference of ${one(a.contrastDb)} dB, which is ${one(a.search.ratio)} times what the noise in the recording produces by chance. At least ${one(result.settings.alignmentRatio)} times is required.`,
       );
     }
+    if (result.reasons.includes('step-wrong')) cautions.push(AB_REASON_TEXT['step-wrong']);
     if (result.reasons.includes('agc-suspected')) {
       cautions.push(AB_REASON_TEXT['agc-suspected'].replace('The real difference is probably larger than measured.', 'No trustworthy figure can be taken from this recording.'));
       return summary('The recording follows the plan, but not as clean blocks', lines, cautions, 'invalid');
     }
     cautions.push(AB_REASON_TEXT['not-aligned']);
     if (result.agcActive === true) cautions.push(AB_REASON_TEXT['agc-on'].replace('so the real difference is larger than measured', 'and can hide a real difference completely'));
-    else if (result.agcActive === 'unknown') cautions.push(AGC_UNKNOWN_TEXT);
+    else if (result.agcActive === 'unknown') sayUnknown(AGC_UNKNOWN_TEXT);
     return summary('No measurable difference between normal and quiet blocks', lines, cautions, 'invalid');
   }
 
@@ -200,7 +213,7 @@ function summariseAB(result: ABResult): Summary {
     lines.push('No background level was available, so it is not known how close the quiet blocks came to the noise of the room.');
   }
   for (const reason of result.reasons) cautions.push(AB_REASON_TEXT[reason]);
-  if (result.agcActive === 'unknown') cautions.push(AGC_UNKNOWN_TEXT.replace('can hide a real difference completely', 'makes differences read smaller than they are'));
+  if (result.agcActive === 'unknown') sayUnknown(AGC_UNKNOWN_TEXT.replace('can hide a real difference completely', 'makes differences read smaller than they are'));
 
   return summary(headline, lines, cautions, result.confidence === 'high' ? 'good' : 'weak');
 }

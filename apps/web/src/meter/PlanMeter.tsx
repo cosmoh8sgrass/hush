@@ -69,7 +69,22 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
       <ol className="hm-steps" ref={steps}>
         <PlaceAndCheck
           run={run}
-          place={<PlaceList still="In the same spot for the whole print." />}
+          place={
+            <>
+              <PlaceList still="In the same spot for the whole print." />
+              <details className="disclosure">
+                <summary>Is it about a neighbour, or somebody asleep next door?</summary>
+                <p>
+                  Put the phone in that room instead, where their head is, with the doors as they are at night. Start the meter a few minutes
+                  before the print: the result then also says how far printing stands above that room's own noise.
+                </p>
+                <p>
+                  Through a wall the phone may not find the print at all, and the meter then says it cannot tell. A person may still hear a hum
+                  or a knock that a phone cannot.
+                </p>
+              </details>
+            </>
+          }
           next={
             <p>
               Start the meter <strong>before</strong> you start the print, and leave it running until the printer has gone quiet at the

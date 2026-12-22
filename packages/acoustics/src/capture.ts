@@ -12,6 +12,7 @@ import { StreamAnalyzer, type AnalyzerOptions, type FastFrame, type SecondFrame 
 import { assessCheck, type AcquireCheckResult } from './check.js';
 import { LEVEL_FLOOR_DB, leq, percentileLevel } from './levels.js';
 import { buildRecording, interpretTrackSettings } from './recording.js';
+import type { StepTest } from './steptest.js';
 import { METER_WORKLET_NAME, METER_WORKLET_SOURCE } from './tap.js';
 import type { AudioProcessingSettings, PlanTimeline, Recording, RecordingGap } from './types.js';
 
@@ -30,6 +31,8 @@ export interface MeterOptions {
   deviceId?: string;
   /** Stored in the recording so that what the owner sends is self-contained. */
   plan?: PlanTimeline;
+  /** What this phone made of the speaker test. Stored in the recording, where the analysis finds it. */
+  stepTest?: StepTest;
   /** Free text stored in the recording: phone model, distance, room. */
   note?: string;
   /** Include the browser's user agent string in the recording. Default true. */
@@ -323,7 +326,7 @@ export class MeterSession {
       });
       if (typeof document !== 'undefined') document.addEventListener('visibilitychange', this.onVisibility);
 
-      const interpreted = interpretTrackSettings(granted);
+      const interpreted = interpretTrackSettings(granted, this.options.stepTest);
       this.startedAt = new Date();
       this.meterInfo = {
         sampleRate: context.sampleRate,
@@ -397,6 +400,7 @@ export class MeterSession {
       note: this.options.note,
       backgroundDb: this.backgroundDb,
       plan: this.options.plan,
+      stepTest: this.options.stepTest,
     });
   }
 

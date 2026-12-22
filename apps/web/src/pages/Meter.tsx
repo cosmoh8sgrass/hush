@@ -23,6 +23,7 @@ import { PlanMeter } from '../meter/PlanMeter';
 import { QuickMeter } from '../meter/QuickMeter';
 import { sampleOutcome } from '../meter/sample';
 import { SideBySideView } from '../meter/SideBySide';
+import { SpeakerTestPanel } from '../meter/SpeakerTest';
 import { deleteDraft, readRecordings, type Measurement } from '../meter/store';
 import '../styles/meter.css';
 
@@ -218,6 +219,8 @@ export function MeterPage({ route }: { route: Route }) {
         {mode === 'compare' ? <CompareMeter mic={mic.current} onBusy={onBusy} /> : null}
 
         {mode === null && plan.status !== 'ready' ? <ModeCards /> : null}
+
+        {mode === null && plan.status !== 'ready' && canListen ? <SpeakerTestPanel mic={mic.current} /> : null}
 
         {/* Read again once a result is closed: it may just have been added, or described. */}
         {mode === null && !busy ? <Earlier key={shown ? 'behind' : 'list'} onShow={(m) => void showEarlier(m)} onCompare={(a, b) => void compareEarlier(a, b)} /> : null}

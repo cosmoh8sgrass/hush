@@ -35,6 +35,7 @@ import {
 import { leq, percentileLevel, subtractBackground, MIN_BACKGROUND_EXCESS_DB } from './levels.js';
 import { planBlocks, type PlanBlock } from './plan.js';
 import { mean, meanInterval, median, standardDeviation } from './stats.js';
+import { bendsLevels, type StepTest } from './steptest.js';
 import type { PhoneMove } from './stillness.js';
 import type { LevelTrace, PlanTimeline, SyncPoint } from './types.js';
 import { aWeightingDb } from './weighting.js';
@@ -141,7 +142,9 @@ export type ABReason =
   /** One mark, and a long print after it: a pace a little off the plan's adds up to blocks heard in the wrong place. */
   | 'single-mark'
   /** The phone was moved during the print. What it heard while it moved, and across the move, is left out. */
-  | 'phone-moved';
+  | 'phone-moved'
+  /** The phone heard a step from its own speaker smaller, or larger, than it was. */
+  | 'step-wrong';
 
 export interface ABFlags {
   /** The plan's block pattern was found in the recording. */
@@ -239,6 +242,8 @@ export interface ABResult {
   flags: ABFlags;
   /** Whether the browser reported automatic gain control as on, as passed in with the trace or the options. */
   agcActive: boolean | 'unknown';
+  /** What the phone made of a step of known size, if it was asked. */
+  stepTest?: StepTest;
   alignment: ABAlignment | null;
   /** Null unless status is 'ok'. */
   difference: ABDifference | null;
@@ -492,7 +497,8 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   const lineUp = trace.sync && trace.sync.length > 0 ? byMarks(trace.sync) : bySound();
   if ('failed' in lineUp) {
     if (moves.length > 0 && lineUp.failed.status === 'too-short') lineUp.failed.reasons.push('phone-moved');
-    return lineUp.failed;
+    if (bendsLevels(trace.stepTest)) lineUp.failed.reasons.push('step-wrong');
+    return { ...lineUp.failed, stepTest: trace.stepTest };
   }
   const { alignment, located, pairDifferences, independent, orderConfirmed } = lineUp;
 
@@ -682,6 +688,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   if (clipping) reasons.push('clipping');
   if (agcActive === true) reasons.push('agc-on');
   if (agcSuspected) reasons.push('agc-suspected');
+  if (bendsLevels(trace.stepTest)) reasons.push('step-wrong');
   const discardedShare = (c: ConditionStats) => c.discardedSeconds / Math.max(dt, c.seconds + c.discardedSeconds);
   if (located.some((b) => b.moved || b.movedBefore)) reasons.push('phone-moved');
   if (Math.max(discardedShare(normal), discardedShare(quiet)) > MANY_OUTLIERS_FRACTION) reasons.push('many-outliers');
@@ -696,6 +703,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     reasons,
     flags: { aligned: true, enoughBlocks, aboveBackground, clipping, orderConfirmed, agcSuspected, quietLouder },
     agcActive,
+    stepTest: trace.stepTest,
     alignment,
     difference,
     normal,

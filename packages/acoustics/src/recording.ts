@@ -11,6 +11,7 @@
 import type { StreamAnalyzer } from './analyzer.js';
 import { base64ToBytes, bytesToBase64 } from './base64.js';
 import { validatePlan } from './plan.js';
+import { readStepTest, type StepTest } from './steptest.js';
 import type { PhoneMove } from './stillness.js';
 import type { AudioProcessingSettings, BandTrace, Impulse, PlanTimeline, Recording, RecordingGap, SyncPoint, ToneTrace } from './types.js';
 
@@ -102,6 +103,7 @@ const ABOUT = {
   gaps: 'When the phone did not listen: [seconds from the start, seconds long].',
   clippedSeconds: 'Seconds in which the sound was too loud for the microphone.',
   moves: 'When the phone was moved: [seconds from the start, seconds long]. Missing when the phone could not tell.',
+  stepTest: 'Speaker test, if it was made: how large a step in loudness the phone played to itself and how large it heard it, dB.',
   sync: 'Times the owner marked: [seconds of the print, seconds of the recording].',
   plan: 'What the print does when, in seconds from its start.',
 };
@@ -147,6 +149,10 @@ export function exportRecording(recording: Recording, options: { about?: boolean
   if (recording.note !== undefined) out.note = recording.note;
   if (recording.plan) out.plan = recording.plan;
   if (recording.moves) out.moves = recording.moves.map((m) => [round(m.atSeconds, 1), round(m.seconds, 1)]);
+  if (recording.stepTest) {
+    const { verdict, playedDb, heardDb } = recording.stepTest;
+    out.stepTest = { verdict, playedDb, heardDb: heardDb === null ? null : round(heardDb, 2) };
+  }
   if (recording.sync) out.sync = recording.sync.map((p) => [round(p.planSeconds, 1), round(p.recordingSeconds, 1)]);
   return JSON.stringify(out);
 }
@@ -203,6 +209,8 @@ export function importRecording(input: string | object): Recording {
     recording.sync = o.sync.map((p: number[]): SyncPoint => ({ planSeconds: Number(p[0]), recordingSeconds: Number(p[1]) }));
   }
   if (Array.isArray(o.moves)) recording.moves = o.moves.map((m: number[]): PhoneMove => ({ atSeconds: Number(m[0]), seconds: Number(m[1]) }));
+  const stepTest = readStepTest(o.stepTest);
+  if (stepTest) recording.stepTest = stepTest;
   return recording;
 }
 
@@ -217,24 +225,26 @@ export interface TrackInterpretation {
 /**
  * Reads what the browser actually granted. Asking for processing to be off is
  * only a request: some browsers ignore it and some do not report the outcome.
+ * What a browser leaves open is no warning once the phone passed the speaker test.
  */
-export function interpretTrackSettings(granted: AudioProcessingSettings): TrackInterpretation {
+export function interpretTrackSettings(granted: AudioProcessingSettings, stepTest?: StepTest): TrackInterpretation {
   const agcActive = flag(granted.autoGainControl);
   const noiseSuppressionActive = flag(granted.noiseSuppression);
   const echoCancellationActive = flag(granted.echoCancellation);
   const warnings: string[] = [];
+  const tested = stepTest?.verdict === 'true';
   if (agcActive === true) {
     warnings.push(
       'Automatic gain control is on and the browser would not turn it off. It turns quiet sounds up and loud sounds down, so differences will read smaller than they are.',
     );
-  } else if (agcActive === 'unknown') {
+  } else if (agcActive === 'unknown' && !tested) {
     warnings.push(
       'This browser does not report whether automatic gain control is off. If it is on, differences will read smaller than they are.',
     );
   }
   if (noiseSuppressionActive === true) {
     warnings.push('Noise suppression is on and the browser would not turn it off. It removes steady noise such as fans and motors, which is the sound being measured.');
-  } else if (noiseSuppressionActive === 'unknown') {
+  } else if (noiseSuppressionActive === 'unknown' && !tested) {
     warnings.push('This browser does not report whether noise suppression is off.');
   }
   if (echoCancellationActive === true) {
@@ -252,6 +262,7 @@ export interface RecordingMeta {
   note?: string;
   backgroundDb?: number;
   plan?: PlanTimeline;
+  stepTest?: StepTest;
 }
 
 /** Packages what an analyzer has reduced so far as a Recording. */
@@ -284,5 +295,6 @@ export function buildRecording(analyzer: StreamAnalyzer, meta: RecordingMeta): R
   if (meta.note !== undefined) recording.note = meta.note;
   if (meta.backgroundDb !== undefined) recording.backgroundDb = meta.backgroundDb;
   if (meta.plan) recording.plan = meta.plan;
+  if (meta.stepTest) recording.stepTest = meta.stepTest;
   return recording;
 }

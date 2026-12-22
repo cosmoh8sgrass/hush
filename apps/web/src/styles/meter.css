@@ -225,6 +225,17 @@ p + .hm-actions {
   color: var(--text);
 }
 
+.hm-speaker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.hm-speaker > .notice {
+  align-self: stretch;
+}
+
 .hm-callout--set svg {
   display: inline;
   vertical-align: -2px;

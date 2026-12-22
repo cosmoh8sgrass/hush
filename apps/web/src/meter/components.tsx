@@ -11,7 +11,7 @@ import { Knocks } from './Knocks';
 import type { Outcome } from './outcome';
 import { pictureOf } from './picture';
 import { formLevel, resultText } from './send';
-import { blockerText, headline, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
+import { blockerText, headline, interval, level, meaningSentence, processingText, roomText, signed, speakerTestText, switchedByHand, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
 const BAR_FLOOR_DB = -90;
@@ -97,12 +97,15 @@ function Facts({ outcome }: { outcome: Outcome }) {
         value: `started ${formatElapsed(Math.max(0, result.alignment.offsetSeconds))} into the recording, at ${Math.round(result.alignment.stretch * 100)} % of the planned time`,
       });
     }
-    if (shared.backgroundDb !== null) rows.push({ term: 'Room with the printer idle', value: `${level(shared.backgroundDb)} dBFS(A)` });
+    const room = roomText(outcome);
+    if (room) rows.push({ term: 'Room with the printer idle', value: room });
   }
   const missing = verdict.missingSeconds > 0 ? `${formatDuration(verdict.missingSeconds)} missing` : 'nothing missing';
   const clipped = shared.clippedSeconds > 0 ? `, overloaded in ${shared.clippedSeconds} s` : '';
   rows.push({ term: outcome.recordings.length > 1 ? 'Recordings' : 'Recording', value: `${formatDuration(shared.durationSeconds)}, ${missing}${clipped}` });
   rows.push({ term: 'Microphone processing', value: processingText(outcome) });
+  const speaker = speakerTestText(outcome);
+  if (speaker) rows.push({ term: 'Speaker test', value: speaker });
   return (
     <dl className="hm-facts">
       {rows.map((row) => (

@@ -185,6 +185,7 @@ const REASON_BITS: readonly SharedReason[] = [
   'marks-disagree',
   'single-mark',
   'phone-moved',
+  'step-wrong',
 ];
 const TRUSTS: readonly Trust[] = ['none', 'reserved', 'solid'];
 const STATUSES: readonly SharedResult['status'][] = ['ok', 'not-aligned', 'too-short'];
