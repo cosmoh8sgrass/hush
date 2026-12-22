@@ -1,7 +1,6 @@
 import type { HushErrorCode } from '@u1-hush/core';
-import type { TracePair } from '../player/clip';
 import type { PrintShape } from './shape';
-import type { FileInfo, HushRun, Measured, MeasureRequest, RunRequest } from './types';
+import type { FileInfo, HushRun, LayerTrace, Measured, MeasureRequest, RunRequest } from './types';
 
 /**
  * One worker belongs to one opened file. It keeps the file and what it has worked out, and it
@@ -22,7 +21,7 @@ export type DeskEvent =
   | { type: 'shape'; plate: string; shape: PrintShape }
   | { type: 'progress'; fraction: number; stage: string }
   | { type: 'made'; run: HushRun }
-  | { type: 'traced'; id: number; pair: TracePair }
+  | { type: 'traced'; id: number; trace: LayerTrace }
   /**
    * `code` is the engine's stable code when it refused the file on purpose. `id` is the job that
    * failed, or null when it was opening or measuring the file.

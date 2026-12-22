@@ -1,6 +1,6 @@
 import { encodePlan } from '@u1-hush/acoustics';
-import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, restorePrintFile, savePrintFile, sliceAdvice, slicerPreset } from '@u1-hush/core';
-import type { HushResult, PrintFile, SliceAdvice, WholeRun } from '@u1-hush/core';
+import { HushError, HushSession, lineEdits, openPrintFile, planTimeline, QUIET_ORDER, restorePrintFile, savePrintFile, sliceAdvice, slicerPreset } from '@u1-hush/core';
+import type { HushResult, LineEdit, PrintFile, SliceAdvice, WholeRun } from '@u1-hush/core';
 import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-hush/sim';
 import { quietFileName, slicedFileName } from '../lib/format';
 import { crewFor, type Helper, type QuietJob } from './crew';
@@ -225,7 +225,7 @@ export class DeskWork {
       before: await before.layer(plate, () => this.plate(plate), layer),
       after: await after.layer(`${run} ${plate}`, async () => new Uint8Array(await quiet.arrayBuffer()), layer),
     };
-    this.post({ type: 'traced', id, pair }, [pair.before.moves.buffer, pair.after.moves.buffer]);
+    this.post({ type: 'traced', id, trace: { pair, ...after.lines(layer) } }, [pair.before.moves.buffer, pair.after.moves.buffer]);
   }
 
   private plate(name: string): Uint8Array {
@@ -289,6 +289,13 @@ class Replay {
     if (!this.traces[layer - this.first]) this.plan(this.index, layer);
     const { moves, duration } = this.traces[layer - this.first] as MotionTrace;
     return { moves: moves.slice(), duration };
+  }
+
+  /** What Hush changed in a layer of the plate last asked for. */
+  lines(layer: number): { edits: LineEdit[]; lines: number } {
+    const span = this.index?.layers[layer];
+    if (!span) return { edits: [], lines: 0 };
+    return { edits: lineEdits(this.gcode, span.byteStart, span.byteEnd, span.lineStart), lines: span.lineEnd - span.lineStart };
   }
 
   private plan(index: GcodeIndex, layer: number): void {

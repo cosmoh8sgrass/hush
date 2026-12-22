@@ -6,6 +6,7 @@ export type { WholeRun } from './hush.js';
 export { HushError } from './errors.js';
 export { rewrite, allLayers } from './rewrite.js';
 export { unhush, readHushHeader } from './unhush.js';
+export { lineEdits, type LineEdit } from './lines.js';
 export { isHushed, HUSH_VERSION } from './marker.js';
 export { checkInvariants } from './invariants.js';
 export {

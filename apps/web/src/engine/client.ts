@@ -1,6 +1,5 @@
-import type { TracePair } from '../player/clip';
 import type { DeskEvent, DeskRequest } from './protocol';
-import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type MeasureRequest, type RunRequest } from './types';
+import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type LayerTrace, type MeasureRequest, type RunRequest } from './types';
 
 const startWorker = (): Worker => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
@@ -48,7 +47,7 @@ export function openDesk(file: File, listener: DeskListener = {}): Desk {
   spare = null;
   const send = (request: DeskRequest): void => worker.postMessage(request);
   const runs = new Slot<HushRun>();
-  const traces = new Slot<TracePair>();
+  const traces = new Slot<LayerTrace>();
   let next = 1;
 
   const close = (error: Error = new CancelledError()): void => {
@@ -75,7 +74,7 @@ export function openDesk(file: File, listener: DeskListener = {}): Desk {
       case 'made':
         return runs.answer(data.run.id, data.run);
       case 'traced':
-        return traces.answer(data.id, data.pair);
+        return traces.answer(data.id, data.trace);
       case 'failed': {
         const error = new EngineError(data.message, data.code);
         if (data.id === null) {

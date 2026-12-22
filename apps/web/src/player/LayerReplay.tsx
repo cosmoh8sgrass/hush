@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Notice } from '../components/Notice';
-import { isCancelled, type Desk, type PlateOutcome, type PrintShape } from '../engine';
+import { isCancelled, type Desk, type LayerTrace, type PlateOutcome, type PrintShape } from '../engine';
 import { formatClock, formatNumber } from '../lib/format';
 import { JOLT_NOTE, joltsOf } from '../lib/jolts';
-import type { TracePair } from './clip';
+import { ChangedLines } from './ChangedLines';
 import { JoltStrip } from './JoltStrip';
 import { MotionPlayer } from './MotionPlayer';
 import { PrintPicture } from './PrintPicture';
@@ -24,12 +24,12 @@ export function LayerReplay({ trace, outcome, shape, level, swatch }: LayerRepla
   const [picked, setLayer] = useState(quiet[quiet.length >> 1] ?? 0);
   // Other hours can leave the picked layer as sliced.
   const layer = quiet.includes(picked) ? picked : (quiet[quiet.length >> 1] ?? 0);
-  const [state, setState] = useState<{ layer: number; pair: TracePair } | { layer: number; failed: string } | null>(null);
+  const [state, setState] = useState<{ layer: number; trace: LayerTrace } | { layer: number; failed: string } | null>(null);
 
   useEffect(() => {
     let live = true;
     trace(outcome, layer).then(
-      (pair) => live && setState({ layer, pair }),
+      (found) => live && setState({ layer, trace: found }),
       (error: unknown) => {
         if (live && !isCancelled(error)) setState({ layer, failed: error instanceof Error ? error.message : String(error) });
       },
@@ -39,6 +39,7 @@ export function LayerReplay({ trace, outcome, shape, level, swatch }: LayerRepla
     };
   }, [trace, outcome, layer]);
 
+  const [lines, setLines] = useState(false);
   const position = Math.max(0, quiet.indexOf(layer));
   const plan = layers[layer];
   const clock = plan ? formatClock(report.startAt + plan.startTime * 1000, report.utcOffsetMinutes) : '';
@@ -91,8 +92,14 @@ export function LayerReplay({ trace, outcome, shape, level, swatch }: LayerRepla
           onChange={(event) => setLayer(quiet[Number(event.currentTarget.value)] ?? layer)}
         />
       </label>
-      {state && 'pair' in state ? (
-        <MotionPlayer pair={state.pair} afterLabel={level} afterKey={swatch} />
+      {state && 'trace' in state ? (
+        <>
+          <MotionPlayer pair={state.trace.pair} afterLabel={level} afterKey={swatch} />
+          <details className="disclosure" onToggle={(event) => setLines(event.currentTarget.open)}>
+            <summary>What Hush changed in this layer, line by line</summary>
+            <div className="lines-panel">{lines ? <ChangedLines trace={state.trace} layer={state.layer} /> : null}</div>
+          </details>
+        </>
       ) : state ? (
         <Notice tone="error">This layer could not be replayed: {state.failed}</Notice>
       ) : (

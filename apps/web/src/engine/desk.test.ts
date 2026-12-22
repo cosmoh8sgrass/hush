@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { hush, HushSession, openPrintFile, ownLimits, type Plate } from '@u1-hush/core';
-import { traceLayer } from '@u1-hush/sim';
+import { indexGcode, traceLayer } from '@u1-hush/sim';
 import { describe, expect, it } from 'vitest';
 import type { Helper } from './crew';
 import { DeskWork } from './desk';
@@ -205,7 +205,12 @@ describe('the desk', () => {
     for (const layer of [0, 64, 129]) {
       bench.take({ type: 'trace', id: 10 + layer, run: 1, plate: NAME, quiet, layer });
       await bench.step();
-      expect(bench.events[bench.events.length - 1]).toEqual({ type: 'traced', id: 10 + layer, pair: { before: traceLayer(BOX, layer), after: traceLayer(after, layer) } });
+      const event = bench.events[bench.events.length - 1];
+      expect(event).toMatchObject({ type: 'traced', id: 10 + layer, trace: { pair: { before: traceLayer(BOX, layer), after: traceLayer(after, layer) } } });
+      const { byteStart, byteEnd } = indexGcode(after).layers[layer]!;
+      const text = new TextDecoder().decode(after.subarray(byteStart, byteEnd)).split('\n').slice(0, -1);
+      expect(event).toMatchObject({ trace: { lines: text.length } });
+      expect(event?.type === 'traced' && event.trace.edits).toHaveLength(text.filter((line) => line.includes(' ; hush')).length);
     }
   });
 });

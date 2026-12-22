@@ -359,3 +359,118 @@
 .advice .small {
   margin-top: 4px;
 }
+
+/* ---------- The changed lines of a layer ---------- */
+
+.lines-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.lines-panel > p {
+  max-width: 78ch;
+}
+
+.lines__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.chip:hover {
+  color: var(--text);
+}
+
+.chip[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+.lines__scroll {
+  width: 100%;
+  max-height: 440px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.lines {
+  font-size: 0.875rem;
+}
+
+.lines thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+}
+
+.data-table.lines th,
+.data-table.lines td {
+  padding: 7px 14px;
+}
+
+.lines code {
+  padding: 0;
+  background: none;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 640px) {
+  .lines thead {
+    display: none;
+  }
+
+  .lines,
+  .lines tbody,
+  .lines td {
+    display: block;
+  }
+
+  .lines tr {
+    display: grid;
+    grid-template-columns: 3.6rem 1fr;
+    column-gap: 10px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table.lines td {
+    grid-column: 2;
+    padding: 2px 0;
+    border: 0;
+  }
+
+  .data-table.lines td.num {
+    grid-area: 1 / 1 / span 3 / 2;
+    text-align: right;
+  }
+
+  .lines td:nth-child(2) {
+    color: var(--text-2);
+    text-decoration: line-through;
+  }
+
+  .lines td.lines__none {
+    display: none;
+  }
+
+  .lines td:last-child {
+    order: -1;
+    font-weight: 550;
+  }
+}

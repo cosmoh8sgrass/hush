@@ -1,9 +1,9 @@
-import type { HardStarts, HushErrorCode, HushOptions, HushReport, LevelTimes, QuietLevelId, SliceAdvice, SlicedTimes, SlicerPreset } from '@u1-hush/core';
+import type { HardStarts, HushErrorCode, HushOptions, HushReport, LevelTimes, LineEdit, QuietLevelId, SliceAdvice, SlicedTimes, SlicerPreset } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
 import type { TracePair } from '../player/clip';
 import type { PrintShape } from './shape';
 
-export type { HushErrorCode, QuietLevelId, SlicedTimes };
+export type { HushErrorCode, LineEdit, QuietLevelId, SlicedTimes };
 
 /** A built-in level, or an owner's own limits. */
 export type Level = HushOptions['level'];
@@ -122,14 +122,23 @@ export interface DeskListener {
   onFail?: (error: Error) => void;
 }
 
+/** One layer, planned as sliced and as Hush rewrote it. */
+export interface LayerTrace {
+  pair: TracePair;
+  /** The lines Hush changed in it. */
+  edits: LineEdit[];
+  /** How many lines it has. */
+  lines: number;
+}
+
 /** One opened file and a worker that remembers everything it has worked out about it. */
 export interface Desk {
   /** What to work out ahead of time. A new request replaces the last one. */
   measure(request: MeasureRequest): void;
   /** Make the quiet file. A newer request replaces one that is still waiting, which then rejects with `CancelledError`. */
   make(request: RunRequest): Promise<HushRun>;
-  /** One layer (0-based) of a plate, planned as sliced and as Hush rewrote it. */
-  trace(outcome: PlateOutcome, layer: number): Promise<TracePair>;
+  /** One layer (0-based) of a plate. */
+  trace(outcome: PlateOutcome, layer: number): Promise<LayerTrace>;
   close(): void;
 }
 
