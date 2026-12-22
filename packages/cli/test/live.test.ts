@@ -1,4 +1,6 @@
+import { nowOf } from '@u1-hush/printer';
 import { expect, it } from 'vitest';
+import { nowText } from '../src/commands/live.js';
 import { hush } from './run.js';
 
 it.each([
@@ -12,4 +14,16 @@ it.each([
   const run = hush(args);
   expect(run.code).toBe(2);
   expect(run.stderr).toMatch(message);
+});
+
+it('says during the print that the filament will be unloaded at its end, and not when there is none to unload', () => {
+  const status = (end_unload_filament: boolean[]) =>
+    nowText(
+      nowOf({
+        print_stats: { state: 'printing', filename: 'a.gcode' },
+        print_task_config: { extruders_used: [true, true, false, false], filament_soft: [false, false, false, false], end_unload_filament },
+      }),
+    ).join('\n');
+  expect(status([true, true, true, false])).toContain('When it ends the printer unloads 2 filaments: heating, the part fan at full speed');
+  expect(status([false, false, true, false])).not.toContain('unloads');
 });

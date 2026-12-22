@@ -17,11 +17,12 @@ const DONE: Record<Exclude<PrintNow['state'], 'printing' | 'paused'>, string> = 
   error: 'The last print stopped with an error.',
 };
 
-function printText({ state, file, layer, layers, secondsLeft }: PrintNow): string {
+function printText({ state, file, layer, layers, secondsLeft, unloads }: PrintNow): string {
   if (state !== 'printing' && state !== 'paused') return DONE[state];
   const where = layer === null ? '' : `, layer ${layer}${layers === null ? '' : ` of ${layers}`}`;
   const left = secondsLeft === null ? '' : `, about ${duration(secondsLeft)} left at the pace so far`;
-  return `${state === 'paused' ? 'Paused' : 'Printing'}: ${file ?? 'a file'}${where}${left}.`;
+  const end = unloads === 0 ? '' : ` When it ends the printer unloads ${unloads === 1 ? 'the filament' : `${unloads} filaments`}: heating, the part fan at full speed and wiping moves that Hush does not slow down.`;
+  return `${state === 'paused' ? 'Paused' : 'Printing'}: ${file ?? 'a file'}${where}${left}.${end}`;
 }
 
 /** What the printer does now, one fact per line. */

@@ -28,6 +28,12 @@ function Print({ print }: { print: PrintNow }) {
       </p>
       <progress value={print.progress} aria-label="How far the file is printed" />
       <p className="muted small">{[layer, left].filter(Boolean).join(', ')}</p>
+      {print.unloads === 0 ? null : (
+        <p className="muted small">
+          When it ends the printer unloads {print.unloads === 1 ? 'the filament' : `${print.unloads} filaments`}: heating, the part fan at full speed and wiping moves that Hush does not
+          slow down.
+        </p>
+      )}
     </div>
   );
 }

@@ -35,6 +35,8 @@ export interface PrintNow {
   progress: number;
   /** From the time so far and the part of the file that is done. Null until that says anything. */
   secondsLeft: number | null;
+  /** How many filaments the printer unloads when this print ends: SM_PRINT_END_AUTO_UNLOAD_FILAMENT. */
+  unloads: number;
 }
 
 type Status = Record<string, unknown>;
@@ -43,6 +45,7 @@ const NOW_OBJECTS = [
   ...STATUS_OBJECTS,
   'toolhead',
   'print_stats',
+  'print_task_config',
   'virtual_sdcard',
   'machine_state_manager',
   'temperature_sensor cavity',
@@ -56,7 +59,17 @@ const ENOUGH = 0.03;
 const num = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null);
 const PRINT_STATES = ['printing', 'paused', 'complete', 'cancelled', 'error'] as const;
 
-function printOf(stats: Status, card: Status, machine: Status): PrintNow {
+/**
+ * For each of them the firmware takes the tool, heats it, blows for 5 s with the part fan at full
+ * speed and strokes the filament off at 10,000 mm/s². Hush keeps out of such strokes, and the
+ * firmware takes no change to this choice during a print, so the owner should at least know.
+ */
+function unloadsOf(task: Status): number {
+  const [used, unload, soft] = ['extruders_used', 'end_unload_filament', 'filament_soft'].map((name) => (task[name] ?? []) as boolean[]);
+  return used!.filter((on, i) => on && unload![i] === true && soft![i] === false).length;
+}
+
+function printOf(stats: Status, card: Status, machine: Status, task: Status): PrintNow {
   const known = PRINT_STATES.find((state) => state === stats['state']);
   const info = (stats['info'] ?? {}) as Status;
   const progress = num(card['progress']) ?? 0;
@@ -72,6 +85,7 @@ function printOf(stats: Status, card: Status, machine: Status): PrintNow {
     layers: num(info['total_layer']),
     progress,
     secondsLeft: live && progress >= ENOUGH && spent > 0 ? (spent * (1 - progress)) / progress : null,
+    unloads: live ? unloadsOf(task) : 0,
   };
 }
 
@@ -134,7 +148,7 @@ export function nowOf(got: Record<string, Status>): PrinterNow {
   const toolhead = got['toolhead'] ?? {};
   const cover = got['purifier'] ?? {};
   const color = (got['led cavity_led']?.['color_data'] as number[][] | undefined)?.[0];
-  const print = printOf(got['print_stats'] ?? {}, got['virtual_sdcard'] ?? {}, got['machine_state_manager'] ?? {});
+  const print = printOf(got['print_stats'] ?? {}, got['virtual_sdcard'] ?? {}, got['machine_state_manager'] ?? {}, got['print_task_config'] ?? {});
   return {
     print,
     quiet,

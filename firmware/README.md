@@ -44,6 +44,10 @@ and needs nothing installed on the printer.
 - It cannot lower the acceleration of the tool change itself. An optional separate file can:
   see [Softer tool changes](#softer-tool-changes-optional).
 - It cannot slow print moves and travel moves separately. The G-code rewriter can.
+- It leaves the unload at the end of a print alone. If the printer is set to unload the filament
+  then (`end_unload_filament`), it takes each tool the print used, heats it, blows for 5 s with the
+  part fan at full speed and wipes at 10,000 mm/s². That choice can only be changed between prints,
+  so `hush status` and the page of `hush ui` tell you during the print that it is coming.
 
 ## Commands
 

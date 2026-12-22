@@ -55,9 +55,16 @@ describe('why quiet mode is on, waiting or off', () => {
 });
 
 it('counts the time left from the pace so far, once the file is far enough in for that to mean something', () => {
-  expect(now().print).toEqual({ state: 'printing', file: 'shade.gcode', layer: 13, layers: 240, progress: 0.25, secondsLeft: 4500 });
+  expect(now().print).toEqual({ state: 'printing', file: 'shade.gcode', layer: 13, layers: 240, progress: 0.25, secondsLeft: 4500, unloads: 0 });
   expect(nowOf({ ...PRINTING, virtual_sdcard: { progress: 0.02 } }).print.secondsLeft).toBeNull();
   expect(now({ stats: { state: 'complete' } }).print.secondsLeft).toBeNull();
+});
+
+it('counts the filaments that are pulled out at the end, by the rule of the firmware: used in this print, asked for, and not soft', () => {
+  const print_task_config = { extruders_used: [true, true, true, false], end_unload_filament: [true, false, true, true], filament_soft: [false, false, true, false] };
+  expect(nowOf({ ...PRINTING, print_task_config }).print.unloads).toBe(1);
+  expect(nowOf({ ...PRINTING, print_task_config: { ...print_task_config, filament_soft: [false, false, false, false] } }).print.unloads).toBe(2);
+  expect(nowOf({ ...PRINTING, print_task_config, print_stats: { ...PRINTING.print_stats, state: 'complete' } }).print.unloads).toBe(0);
 });
 
 it('says busy for a calibration, which is no print, and knows a printer without the extras', () => {
