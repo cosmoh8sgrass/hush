@@ -13,6 +13,7 @@ import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
 import type { Job, PlateOutcome } from '../job.js';
 import { printerUrl } from '../moonraker.js';
 import { terminalQr } from '../qr.js';
+import { reportPage } from '../report-page.js';
 import { reportText } from '../report.js';
 import { printerFrom, usedText } from '../settings.js';
 import { plateToSend, sendPlate, sentText } from './send.js';
@@ -20,7 +21,7 @@ import type { SentFile } from './send.js';
 
 const SPEC = {
   flags: [...HOW_OPTIONS.flags, 'ab', 'in-place', 'to-printer', 'json', 'quiet'],
-  values: [...HOW_OPTIONS.values, 'plate', 'output', 'send'],
+  values: [...HOW_OPTIONS.values, 'plate', 'output', 'send', 'report'],
   short: { o: 'output' },
 } as const;
 
@@ -41,6 +42,8 @@ export interface How {
   plate: string | undefined;
   sendTo: string | undefined;
   showProgress: boolean;
+  /** Where the report page goes, if one is asked for. */
+  page?: string | undefined;
 }
 
 /** Make one file quiet and put the result where it belongs. `write` is how it gets onto the disk. */
@@ -114,7 +117,7 @@ function reportOf(done: Done, how: How): string[] {
 }
 
 /** What went wrong with one file of a group. */
-interface Failed {
+export interface Failed {
   input: string;
   error: string;
 }
@@ -159,6 +162,13 @@ export function groupTable(results: ReadonlyArray<Done | Failed>): string[] {
   return [...table(rows, [1, 2, 3]), ...(refused.length === 0 ? [] : ['', refused.length === 1 ? 'Refused:' : `Refused, ${refused.length} files:`, ...refused])];
 }
 
+/** Write the page of `--report` and return the line that says so. */
+function writePage(results: ReadonlyArray<Done | Failed>, how: How): string[] {
+  if (how.page === undefined) return [];
+  writeOutput(how.page, new TextEncoder().encode(reportPage(results, how.job)));
+  return [`Report page: ${how.page}`];
+}
+
 async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, silent: boolean): Promise<number> {
   if (how.plate !== undefined) throw new UsageError('--plate picks a plate of one package. Give one file with it.');
   if (how.job.options.abTest === true) throw new UsageError('--ab makes one test print to measure with a phone. Give one file with it.');
@@ -180,6 +190,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
     }
   }
 
+  const page = writePage(results, how);
   const refused = results.filter((result) => 'error' in result).length;
   const code = refused > 0 ? EXIT.refused : EXIT.ok;
   if (json) {
@@ -210,7 +221,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
     lines.push(`Uploaded ${sent} to the printer. Start each on its touchscreen.`);
   }
   if (skipped.length > 0) lines.push(`Left out, because Hush made ${skipped.length === 1 ? 'it' : 'them'}: ${skipped.map((path) => basename(path)).join(', ')}.`);
-  lines.push(...usedText(how.job.fromSettings));
+  lines.push(...usedText(how.job.fromSettings), ...page);
   process.stdout.write(`${lines.join('\n')}\n`);
   return code;
 }
@@ -233,13 +244,22 @@ async function quietPiped(words: readonly string[], how: How, json: boolean, sil
   else writeOutput(how.explicit as string, result);
 
   const done: Done = { input: input.path, kind: input.file.kind, output: piped ? '-' : (how.explicit as string), outcomes, sent: null };
+  const page = writePage([done], how);
   const say = (text: string): void => void (piped ? process.stderr : process.stdout).write(`${text}\n`);
   if (json) say(JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, ...resultOf(done, false), changed: bytes !== null }, null, 2));
   else if (!silent) {
     const [head, ...rest] = reportOf(done, how).filter((line) => !line.startsWith('To get the sliced file back'));
-    say([bytes === null ? 'Nothing needed changing. The print was passed on as it came.' : piped ? 'The quiet print went to the standard output.' : head, ...rest].join('\n'));
+    say([bytes === null ? 'Nothing needed changing. The print was passed on as it came.' : piped ? 'The quiet print went to the standard output.' : head, ...rest, ...page].join('\n'));
   }
   return EXIT.ok;
+}
+
+/** Found before any work is done: a page over the print itself, or a name that would open as text. */
+function pagePath(path: string | undefined, inputs: readonly string[]): string | undefined {
+  if (path === undefined) return undefined;
+  if (inputs.some((input) => resolve(input) === resolve(path))) throw new UsageError('The report page would replace the print. Give it a name of its own: --report report.html');
+  if (!/\.html?$/i.test(path)) throw new UsageError(`--report "${path}" is a web page, so its name has to end in .html.`);
+  return path;
 }
 
 /** `-o` naming a folder puts the quiet copy into it. */
@@ -260,7 +280,7 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   const json = args.flags.has('json');
   const silent = args.flags.has('quiet');
   const sendTo = sendAddress(args.values.get('send'), args.flags.has('to-printer'));
-  const how: How = { job: jobFrom(args, Date.now()), inPlace, explicit, plate: args.values.get('plate'), sendTo, showProgress: !json && !silent };
+  const how: How = { job: jobFrom(args, Date.now()), inPlace, explicit, plate: args.values.get('plate'), sendTo, showProgress: !json && !silent, page: pagePath(args.values.get('report'), args.positionals) };
 
   if (args.positionals.includes('-') || explicit === '-') return quietPiped(args.positionals, how, json, silent);
 
@@ -268,10 +288,11 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   if (inputs.group) return quietGroup(inputs, how, json, silent);
   const path = inputs.paths[0] as string;
   const done = await quietOne(openInput(path), { ...how, explicit: outputPath(explicit, path) });
+  const page = writePage([done], how);
   if (json) {
     process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, ...resultOf(done, inPlace) }, null, 2)}\n`);
   } else if (!silent) {
-    process.stdout.write(`${reportOf(done, how).join('\n')}\n`);
+    process.stdout.write(`${[...reportOf(done, how), ...page].join('\n')}\n`);
   }
   return EXIT.ok;
 }

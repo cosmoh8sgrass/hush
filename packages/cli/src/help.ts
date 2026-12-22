@@ -49,6 +49,7 @@ Options for hush <file>
   --to-printer                   the same, to the printer in your settings
   --no-settings                  leave your settings out of this run; --no-light-off,
                                  --no-keep-aux-fan and --no-keep-cover-fan leave out one of them
+  --report plan.html             write the plan as a page to keep, send or print
   --json                         print the report as JSON
   --quiet                        print nothing unless something is wrong
 

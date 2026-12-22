@@ -140,6 +140,7 @@ Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moon
 | `--force` | Process a file that was not sliced for a Snapmaker U1, or one that breaks off before its end. |
 | `--send <address>` | Upload the result to the printer afterwards (see `hush send`). `--to-printer` does the same with the printer in your settings. |
 | `--no-settings` | Leave your settings (`hush config`) out of this run. |
+| `--report plan.html` | Write the plan as a web page: times, limits, switches, and a chart of how long the head moves at each speed, before and after. One file with everything in it, for a screen (light or dark) or for paper. With several files it has a table and a part for each. |
 | `--json` | Print the whole report as JSON on stdout. |
 | `--quiet` | Print nothing unless something is wrong. |
 
