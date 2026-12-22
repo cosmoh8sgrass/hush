@@ -22,7 +22,7 @@ wait
 
 for port in 17225 17226 17227; do
   for _ in $(seq 60); do
-    curl -fsS "http://127.0.0.1:$port/printer/info" 2>/dev/null | grep -q '"state": "ready"' && break
+    curl -fsS "http://127.0.0.1:$port/server/info" 2>/dev/null | grep -q '"klippy_state": "ready"' && break
     sleep 0.5
   done
 done

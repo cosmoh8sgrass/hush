@@ -38,7 +38,12 @@ async function until<T>(what: string, ask: () => Promise<T | null>): Promise<T> 
   throw new Error(`Never happened: ${what}`);
 }
 
-const ready = (base: string) => until('ready', async () => ((await printerInfo(base)).state === 'ready' ? true : null));
+/** Klipper is ready a moment before Moonraker has taken note of it, and Moonraker starts no print until it has. */
+const ready = (base: string) =>
+  until('ready', async () => {
+    const { result } = (await (await fetch(`${base}/server/info`)).json()) as { result: { klippy_state: string } };
+    return result.klippy_state === 'ready' ? true : null;
+  });
 
 async function limits(base: string): Promise<{ v: number; a: number; state: string }> {
   const got = await queryObjects(base, ['toolhead', 'print_stats']);
@@ -69,9 +74,12 @@ const PRINT = [
 ].join('\n');
 
 async function startPrint(base: string): Promise<void> {
+  await ready(base);
   await uploadGcode(base, new Blob([PRINT]), 'rig.gcode');
   const answer = await fetch(`${base}/printer/print/start?filename=rig.gcode`, { method: 'POST' });
-  if (!answer.ok) throw new Error(await answer.text());
+  // Snapmaker's Moonraker refuses a print with status 200 and the reason in the body.
+  const { result } = (await answer.json()) as { result?: unknown };
+  if (result !== 'ok') throw new Error(`The print was refused: ${JSON.stringify(result)}`);
   await until('printing', async () => ((await limits(base)).state === 'printing' ? true : null));
 }
 
