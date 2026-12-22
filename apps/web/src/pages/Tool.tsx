@@ -19,6 +19,7 @@ import { Extras, LevelPicker, type LevelCost } from './tool/Options';
 import { fetchSample, type SamplePrint } from './tool/samples';
 import { Timing } from './tool/Timing';
 import { useDesk, useQuietFile } from './tool/useDesk';
+import '../styles/tool.css';
 
 /** The engine's code for a file that was not sliced for a U1. It refuses those unless told to go on. */
 const NOT_U1: HushErrorCode = 'not-u1';

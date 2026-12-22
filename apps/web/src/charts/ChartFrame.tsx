@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import '../styles/charts.css';
 
 export interface LegendItem {
   /** Level key for the swatch colour: "normal", "evening", "night", "silent" or "custom". */

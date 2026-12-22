@@ -1,0 +1,21 @@
+{
+  "name": "Hush: night mode for the Snapmaker U1",
+  "short_name": "Hush",
+  "description": "Make a sliced Snapmaker U1 print quiet for the hours you choose, and see the time it costs before you print. Works without a connection.",
+  "id": "./",
+  "start_url": "./#/quiet",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080c26",
+  "theme_color": "#080c26",
+  "categories": ["utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Quiet a file", "url": "./#/quiet" },
+    { "name": "Noise meter", "url": "./#/meter" }
+  ]
+}

@@ -33,6 +33,16 @@ body {
   min-width: 0;
 }
 
+/* The document holds the start page. `boot.js` sets this at any other address, until that page is drawn. */
+[data-elsewhere] #root {
+  visibility: hidden;
+}
+
+/* Keeps the footer out of sight while a page is fetched. */
+.page-wait {
+  min-height: 100vh;
+}
+
 h1,
 h2,
 h3 {

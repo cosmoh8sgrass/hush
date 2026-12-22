@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { parseHash, type Route } from './route';
-import { chooseTheme, currentTheme, type Theme } from './theme';
+import { chooseTheme, currentTheme, onThemeChange, type Theme } from './theme';
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parseHash(location.hash));
+  // The build renders the start page, where there is no address yet.
+  const [route, setRoute] = useState<Route>(() => parseHash(typeof location === 'undefined' ? '' : location.hash));
   useEffect(() => {
-    const onChange = (): void => setRoute(parseHash(location.hash));
+    // A transition: the page on the screen stays until the code of the next one is here.
+    const onChange = (): void => startTransition(() => setRoute(parseHash(location.hash)));
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
@@ -44,19 +46,8 @@ export function useOnScreen<T extends HTMLElement>(): [(element: T | null) => vo
 }
 
 export function useTheme(): [Theme, () => void] {
-  const [theme, setTheme] = useState<Theme>(currentTheme);
-  useEffect(() => {
-    const media = matchMedia('(prefers-color-scheme: light)');
-    // Follows the system until the owner picks a theme; after that their choice is stored and wins.
-    const onChange = (): void => setTheme(currentTheme());
-    media.addEventListener('change', onChange);
-    return () => media.removeEventListener('change', onChange);
-  }, []);
-  const toggle = useCallback(() => {
-    const next: Theme = currentTheme() === 'dark' ? 'light' : 'dark';
-    chooseTheme(next);
-    setTheme(next);
-  }, []);
+  const theme = useSyncExternalStore<Theme>(onThemeChange, currentTheme, () => 'dark');
+  const toggle = useCallback(() => chooseTheme(currentTheme() === 'dark' ? 'light' : 'dark'), []);
   return [theme, toggle];
 }
 

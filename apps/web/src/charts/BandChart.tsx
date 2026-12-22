@@ -4,6 +4,7 @@ import { bandPosition, maxValue, mergeBands, seriesTotal, toBands, trimEmptyTail
 import { useWidth } from '../lib/hooks';
 import { niceTicks, timeUnitFor } from '../lib/scale';
 import { ChartFrame, Tooltip } from './ChartFrame';
+import '../styles/charts.css';
 
 export interface CapLine {
   value: number;

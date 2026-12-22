@@ -2,31 +2,30 @@ export type Theme = 'dark' | 'light';
 
 const STORAGE_KEY = 'hush-theme';
 
-function readStored(): Theme | null {
-  try {
-    const value = localStorage.getItem(STORAGE_KEY);
-    return value === 'dark' || value === 'light' ? value : null;
-  } catch {
-    // Storage can be blocked (private mode, strict settings). The system theme still applies.
-    return null;
-  }
-}
-
 export function systemTheme(): Theme {
   return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 }
 
 /** The owner's explicit choice, or the system setting when they have not made one. */
 export function currentTheme(): Theme {
-  return readStored() ?? systemTheme();
+  const chosen = document.documentElement.dataset['theme'];
+  return chosen === 'dark' || chosen === 'light' ? chosen : systemTheme();
 }
 
-/** Stamp an explicit choice on the document. Without one, CSS follows `prefers-color-scheme`. */
-export function applyStoredTheme(): void {
-  const stored = readStored();
-  if (stored) document.documentElement.dataset['theme'] = stored;
+const listeners = new Set<() => void>();
+
+/** Calls back when the theme may have changed. The system's own changes count until the owner has chosen. */
+export function onThemeChange(listener: () => void): () => void {
+  const media = matchMedia('(prefers-color-scheme: light)');
+  media.addEventListener('change', listener);
+  listeners.add(listener);
+  return () => {
+    media.removeEventListener('change', listener);
+    listeners.delete(listener);
+  };
 }
 
+/** Stamps the choice on the document, where `build/boot.js` puts it at the next visit. Without one, CSS follows the system. */
 export function chooseTheme(theme: Theme): void {
   document.documentElement.dataset['theme'] = theme;
   try {
@@ -34,4 +33,5 @@ export function chooseTheme(theme: Theme): void {
   } catch {
     // The choice still holds for this visit.
   }
+  for (const listener of listeners) listener();
 }

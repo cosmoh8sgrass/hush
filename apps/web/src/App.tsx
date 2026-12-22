@@ -1,13 +1,27 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Footer, Header } from './components/Chrome';
 import { useRoute } from './lib/hooks';
 import { PATHS } from './lib/route';
 import { HomePage } from './pages/Home';
-import { HowPage } from './pages/How';
-import { MeterPage } from './pages/Meter';
-import { PrinterPage } from './pages/Printer';
-import { TestPage } from './pages/Test';
-import { ToolPage } from './pages/Tool';
+
+// The start page is in the document; the others are fetched when they are wanted, or once it has settled.
+const pages = {
+  tool: () => import('./pages/Tool'),
+  test: () => import('./pages/Test'),
+  meter: () => import('./pages/Meter'),
+  printer: () => import('./pages/Printer'),
+  how: () => import('./pages/How'),
+};
+const ToolPage = lazy(() => pages.tool().then((m) => ({ default: m.ToolPage })));
+const TestPage = lazy(() => pages.test().then((m) => ({ default: m.TestPage })));
+const MeterPage = lazy(() => pages.meter().then((m) => ({ default: m.MeterPage })));
+const PrinterPage = lazy(() => pages.printer().then((m) => ({ default: m.PrinterPage })));
+const HowPage = lazy(() => pages.how().then((m) => ({ default: m.HowPage })));
+
+/** With no connection these fail quietly; opening the page then asks again. */
+export function loadOtherPages(): void {
+  for (const load of Object.values(pages)) load().catch(() => {});
+}
 
 const TITLES: Record<string, string> = {
   [PATHS.home]: 'Hush: night mode for the Snapmaker U1',
@@ -53,15 +67,17 @@ export function App() {
       <Header path={route.path} onNight={known} />
       <main id="main" ref={mainRef} tabIndex={-1} className="site-main">
         {route.path === PATHS.home ? <HomePage /> : null}
-        {toolOpened ? (
-          <div hidden={route.path !== PATHS.quiet}>
-            <ToolPage active={route.path === PATHS.quiet} />
-          </div>
-        ) : null}
-        {route.path === PATHS.test ? <TestPage /> : null}
-        {route.path === PATHS.meter ? <MeterPage route={route} /> : null}
-        {route.path === PATHS.printer ? <PrinterPage /> : null}
-        {route.path === PATHS.how ? <HowPage /> : null}
+        <Suspense fallback={<div className="page-wait" />}>
+          {toolOpened ? (
+            <div hidden={route.path !== PATHS.quiet}>
+              <ToolPage active={route.path === PATHS.quiet} />
+            </div>
+          ) : null}
+          {route.path === PATHS.test ? <TestPage /> : null}
+          {route.path === PATHS.meter ? <MeterPage route={route} /> : null}
+          {route.path === PATHS.printer ? <PrinterPage /> : null}
+          {route.path === PATHS.how ? <HowPage /> : null}
+        </Suspense>
         {known ? null : (
           <section className="page page--narrow">
             <h1>Page not found</h1>

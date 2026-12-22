@@ -7,6 +7,12 @@
   padding: 0 var(--gutter);
 }
 
+/* Laying out the whole page took most of the time to the first picture. The browser now does each part as it comes near. */
+.home > section:not(.hero) {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 950px;
+}
+
 .band {
   padding: clamp(72px, 9.5vw, 144px) 0;
 }
