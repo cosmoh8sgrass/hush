@@ -15,6 +15,7 @@ import {
   parseClock,
   plateFileName,
   quietFileName,
+  slicedFileName,
   toDateTimeInputValue,
 } from './format';
 
@@ -163,5 +164,17 @@ describe('quietFileName', () => {
 
   it('falls back to .gcode for an unknown name', () => {
     expect(quietFileName('print')).toBe('print_hush.gcode');
+  });
+});
+
+describe('slicedFileName', () => {
+  it('is the name the file had before Hush', () => {
+    expect(slicedFileName(quietFileName('Dragon v2.gcode.3mf'))).toBe('Dragon v2.gcode.3mf');
+    expect(slicedFileName('benchy_hush (1).gcode')).toBe('benchy.gcode');
+  });
+
+  it('never is the name of the quiet file itself', () => {
+    expect(slicedFileName('benchy.gcode')).toBe('benchy_sliced.gcode');
+    expect(slicedFileName('_hush.gcode')).toBe('_hush_sliced.gcode');
   });
 });

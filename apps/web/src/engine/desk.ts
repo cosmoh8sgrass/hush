@@ -1,13 +1,14 @@
 import { encodePlan } from '@u1-hush/acoustics';
-import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, savePrintFile } from '@u1-hush/core';
+import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, restorePrintFile, savePrintFile } from '@u1-hush/core';
 import type { HushResult, PrintFile, WholeRun } from '@u1-hush/core';
 import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-hush/sim';
-import { quietFileName } from '../lib/format';
+import { quietFileName, slicedFileName } from '../lib/format';
 import { crewFor, type Helper, type QuietJob } from './crew';
 import type { DeskEvent, DeskRequest } from './protocol';
 import { levelsOf, limitsKey, timingKey, timingOptions, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
 
 const GCODE_TYPE = 'text/x.gcode';
+const PACKAGE_TYPE = 'model/3mf';
 
 interface Making extends RunRequest {
   id: number;
@@ -28,7 +29,7 @@ const keyOf = (job: QuietJob): string => JSON.stringify([job.plate, limitsKey(jo
  * while the desk plans the print as sliced. Without a crew the desk does all of it.
  */
 export class DeskWork {
-  private bytes = new Uint8Array();
+  private bytes: Uint8Array = new Uint8Array();
   private file: PrintFile | null = null;
   private readonly sessions = new Map<string, HushSession>();
   /** Plates that passed the check, and plates and jobs whose times the page has. */
@@ -51,6 +52,11 @@ export class DeskWork {
     await this.guard(null, async () => {
       this.bytes = new Uint8Array(await file.arrayBuffer());
       this.file = openPrintFile(this.bytes, file.name);
+      const restored = restorePrintFile(this.bytes, this.file);
+      if (restored) {
+        this.bytes = restored.bytes;
+        this.file = openPrintFile(restored.bytes, slicedFileName(file.name));
+      }
       const keep = crewFor(Math.max(...this.file.plates.map((plate) => plate.gcode.byteLength)));
       for (const helper of this.crew.splice(keep)) helper.dismiss();
       this.post({
@@ -59,6 +65,7 @@ export class DeskWork {
           kind: this.file.kind,
           fileName: this.file.fileName,
           plates: this.file.plates.map((plate) => ({ name: plate.name, bytes: plate.gcode.byteLength })),
+          sliced: restored && new Blob([restored.bytes as Uint8Array<ArrayBuffer>], { type: this.file.kind === 'gcode' ? GCODE_TYPE : PACKAGE_TYPE }),
         },
       });
     });
@@ -193,7 +200,7 @@ export class DeskWork {
     // Written into a 3MF's slice info so the printer's screen shows the new time, not the slicer's.
     const predictedSeconds = new Map(making.done.map(({ outcome }) => [outcome.name, outcome.report.after.time]));
     const plain = file.kind === 'gcode' ? making.done[0]?.outcome.gcode : undefined;
-    const output = plain ?? new Blob([savePrintFile(this.bytes, file, outputs, { predictedSeconds }) as Uint8Array<ArrayBuffer>], { type: 'model/3mf' });
+    const output = plain ?? new Blob([savePrintFile(this.bytes, file, outputs, { predictedSeconds }) as Uint8Array<ArrayBuffer>], { type: PACKAGE_TYPE });
     this.post({
       type: 'made',
       run: { id: making.id, output, fileName: quietFileName(file.fileName), kind: file.kind, plates: making.done.map(({ outcome }) => outcome) },

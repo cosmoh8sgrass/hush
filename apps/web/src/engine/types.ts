@@ -20,8 +20,11 @@ export interface PlateInfo {
 
 export interface FileInfo {
   kind: 'gcode' | 'gcode3mf';
+  /** A file Hush made goes by the name it had before. */
   fileName: string;
   plates: PlateInfo[];
+  /** The file as the slicer wrote it, when the one that was opened is a quiet file. Everything else is about this one. */
+  sliced: Blob | null;
 }
 
 /** What the result page needs from one processed plate. The full simulations stay in the worker. */

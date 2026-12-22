@@ -17,6 +17,8 @@ import { Details, PlainGcode } from './tool/Details';
 import { DropZone, FileCard } from './tool/DropZone';
 import { acceptsFileName, buildOptions, defaultForm, levelOf, type FormState, type LevelPick } from './tool/form';
 import { Extras, LevelPicker, type LevelCosts } from './tool/Options';
+import { Reuse } from './tool/Reuse';
+import { readSettings, remember, rememberedForm } from './tool/settings';
 import { SlicerPresets } from './tool/SlicerPresets';
 import { fetchSample, type SamplePrint } from './tool/samples';
 import { Timing } from './tool/Timing';
@@ -36,15 +38,33 @@ function messageOf(error: unknown): string {
   return error instanceof Error && error.message !== '' ? error.message : String(error);
 }
 
-export function ToolPage({ active }: { active: boolean }) {
-  const [form, setForm] = useState<FormState>(defaultForm);
+interface ToolPageProps {
+  active: boolean;
+  /** What stands after "?" in the address: settings, when a link brought the visitor here. */
+  query: Record<string, string> | null;
+}
+
+export function ToolPage({ active, query }: ToolPageProps) {
+  const [form, setForm] = useState<FormState>(() => (query && readSettings(query, Date.now())) ?? rememberedForm(Date.now()) ?? defaultForm());
   const [picked, setPicked] = useState<Picked | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const sampleAbort = useRef<AbortController | null>(null);
 
-  const patch = useCallback((change: Partial<FormState>) => setForm((current) => ({ ...current, ...change })), []);
+  // Settings from a link are not the owner's until they change one.
+  const theirs = useRef(false);
+  const patch = useCallback((change: Partial<FormState>) => {
+    theirs.current = true;
+    setForm((current) => ({ ...current, ...change }));
+  }, []);
+  useEffect(() => {
+    if (theirs.current) remember(form);
+  }, [form]);
+  useEffect(() => {
+    const linked = query && readSettings(query, Date.now());
+    if (linked) setForm(linked);
+  }, [query]);
 
   useEffect(warmUp, []);
 
@@ -339,6 +359,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
           <section className="step" aria-labelledby="step-extras">
             <h2 id="step-extras">Fine-tune</h2>
             <Extras form={form} patch={patch} now={now} />
+            <Reuse form={form} patch={patch} fileName={info?.fileName ?? file.name} />
           </section>
 
           {made && outcome ? (
@@ -351,7 +372,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                   {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} /> : null}
                 </div>
               </details>
-              <Details run={made.run} outcome={outcome} trace={desk.trace} sourceName={file.name} stale={!fresh} />
+              <Details run={made.run} outcome={outcome} trace={desk.trace} sourceName={info?.fileName ?? file.name} stale={!fresh} />
             </section>
           ) : null}
         </div>

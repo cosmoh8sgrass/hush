@@ -116,7 +116,10 @@
   font-size: 0.875rem;
 }
 
-.file-card .button {
+.file-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-left: auto;
 }
 
@@ -696,8 +699,14 @@ label.timeline__name:hover {
   }
 
   .file-card__icon,
-  .file-card .button {
+  .file-card__actions {
     grid-row: 1 / span 2;
+  }
+
+  /* Undo has two buttons, which need a line of their own. */
+  .file-card__actions:has(.button + .button) {
+    grid-area: 3 / 1 / auto / -1;
+    margin: 10px 0 0;
   }
 
   .timing {
@@ -753,4 +762,42 @@ label.timeline__name:hover {
     padding: 0 14px;
     font-size: 0.9375rem;
   }
+}
+
+.reuse {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.reuse p {
+  color: var(--text-2);
+}
+
+.reuse__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.reuse__command {
+  flex-basis: 100%;
+}
+
+.reuse__line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.reuse__line code {
+  min-width: 0;
+  padding: 6px 10px;
+  overflow-wrap: anywhere;
+}
+
+.reuse__problem:empty {
+  display: none;
 }

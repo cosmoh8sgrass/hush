@@ -148,14 +148,23 @@ export function formatBytes(bytes: number): string {
  * loader from the full extension.
  */
 export function quietFileName(original: string): string {
-  const lower = original.toLowerCase();
-  for (const ext of ['.gcode.3mf', '.gcode', '.3mf']) {
-    if (lower.endsWith(ext)) {
-      const stem = original.slice(0, original.length - ext.length);
-      return `${stem}_hush${original.slice(original.length - ext.length)}`;
-    }
-  }
-  return `${original}_hush.gcode`;
+  const { stem, ext } = splitFileName(original);
+  return `${stem}_hush${ext || '.gcode'}`;
+}
+
+/** Name for the sliced file that was inside a quiet one: the name before Hush, when Hush gave the name. */
+export function slicedFileName(quiet: string): string {
+  const { stem, ext } = splitFileName(quiet);
+  // Browsers number a second download: "benchy_hush (1).gcode".
+  const before = stem.replace(/_hush( ?\(\d+\))?$/, '');
+  return before !== stem && before !== '' ? `${before}${ext}` : `${stem}_sliced${ext || '.gcode'}`;
+}
+
+function splitFileName(name: string): { stem: string; ext: string } {
+  const lower = name.toLowerCase();
+  const ext = ['.gcode.3mf', '.gcode', '.3mf'].find((known) => lower.endsWith(known)) ?? '';
+  const at = name.length - ext.length;
+  return { stem: name.slice(0, at), ext: name.slice(at) };
 }
 
 /**

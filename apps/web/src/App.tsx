@@ -70,7 +70,7 @@ export function App() {
         <Suspense fallback={<div className="page-wait" />}>
           {toolOpened ? (
             <div hidden={route.path !== PATHS.quiet}>
-              <ToolPage active={route.path === PATHS.quiet} />
+              <ToolPage active={route.path === PATHS.quiet} query={route.path === PATHS.quiet ? route.query : null} />
             </div>
           ) : null}
           {route.path === PATHS.test ? <TestPage /> : null}

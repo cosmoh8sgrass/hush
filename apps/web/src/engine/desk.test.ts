@@ -4,13 +4,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { hush, HushSession, ownLimits } from '@u1-hush/core';
+import { hush, HushSession, openPrintFile, ownLimits, type Plate } from '@u1-hush/core';
 import { traceLayer } from '@u1-hush/sim';
 import { describe, expect, it } from 'vitest';
 import type { Helper } from './crew';
 import { DeskWork } from './desk';
 import type { DeskEvent, DeskRequest } from './protocol';
-import type { EngineOptions, HushRun, Level, MeasureRequest } from './types';
+import type { EngineOptions, FileInfo, HushRun, Level, MeasureRequest } from './types';
 
 const read = (name: string): Uint8Array<ArrayBuffer> => new Uint8Array(readFileSync(fileURLToPath(new URL(`../../../../fixtures/corpus/${name}`, import.meta.url))));
 const NAME = 'box-1t-pla.gcode';
@@ -68,6 +68,12 @@ class Bench {
   /** What was measured, in order: `sliced`, or the level and whether outer walls are protected. */
   get measured(): string[] {
     return this.events.flatMap((e) => (e.type === 'measured' ? ['sliced' in e.measured ? 'sliced' : `${nameOf(e.measured.level)} ${e.measured.protectSurface}`] : []));
+  }
+
+  get info(): FileInfo {
+    const event = this.events.find((e) => e.type === 'opened');
+    if (event?.type !== 'opened') throw new Error('The file was not opened.');
+    return event.info;
   }
 
   made(id: number): HushRun {
@@ -148,6 +154,32 @@ describe('the desk', () => {
     while (await bench.step());
     expect(bench.events.flatMap((e) => (e.type === 'made' ? [e.run.id] : []))).toEqual([2]);
     expect(bench.made(2).plates[0]?.report.policy.id).toBe('evening');
+  });
+
+  it.each([NAME, 'box-1t-pla.gcode.3mf'])('opens a quiet file as the sliced one that is inside it: %s', async (name) => {
+    const original = read(name);
+    const first = new Bench();
+    await first.open(original, name);
+    const plates = first.info.plates.map((plate) => plate.name);
+    expect(first.info).toMatchObject({ fileName: name, sliced: null });
+    first.take({ type: 'measure', ...measure, plates }, { type: 'make', id: 1, plates, options: { ...whole, level: 'silent' } });
+    await first.until((events) => events.some((e) => e.type === 'made'));
+
+    const quiet = await bytesOf(first.made(1).output);
+    const second = new Bench();
+    await second.open(new Uint8Array(quiet), name.replace('.gcode', '_hush.gcode'));
+    expect(second.info.fileName).toBe(name);
+    const back = openPrintFile(await bytesOf(second.info.sliced as Blob), name);
+    const sliced = openPrintFile(original, name);
+    expect(Buffer.compare((back.plates[0] as Plate).gcode, (sliced.plates[0] as Plate).gcode)).toBe(0);
+    expect(quiet.byteLength).not.toBe(original.byteLength);
+
+    // Another level is made from the sliced print, not from the quiet one.
+    second.take({ type: 'measure', ...measure, plates }, { type: 'make', id: 1, plates, options: whole });
+    await second.until((events) => events.some((e) => e.type === 'made'));
+    const report = hush((sliced.plates[0] as Plate).gcode, whole).report;
+    expect(second.made(1).plates[0]?.report).toEqual(report);
+    expect(second.made(1).fileName).toBe(name.replace('.gcode', '_hush.gcode'));
   });
 
   it('stops at a file for another printer until it is told to go on', async () => {

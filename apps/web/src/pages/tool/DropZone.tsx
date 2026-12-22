@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { FileIcon, UploadIcon } from '../../components/icons';
 import type { FileInfo } from '../../engine';
+import { saveBlob } from '../../lib/download';
 import { formatBytes } from '../../lib/format';
 import { SAMPLE_PRINTS, sampleDetail, type SamplePrint } from './samples';
 
@@ -102,18 +103,28 @@ interface FileCardProps {
 
 export function FileCard({ file, info, samplePrint, onReplace }: FileCardProps) {
   const plates = info?.plates.length ?? 0;
+  const name = info?.fileName ?? file.name;
+  const sliced = info?.sliced;
   return (
     <div className="file-card">
       <FileIcon size={22} className="file-card__icon" />
-      <p className="file-card__name" title={file.name}>{file.name}</p>
+      <p className="file-card__name" title={name}>{name}</p>
       <p className="file-card__meta">
         {samplePrint ? 'Sample print, ' : ''}
-        {formatBytes(file.size)}
+        {info?.sliced ? 'A quiet file from Hush, back as it was sliced. ' : ''}
+        {formatBytes(sliced?.size ?? file.size)}
         {plates > 1 ? `, ${plates} plates` : ''}
       </p>
-      <button type="button" className="button button--glass button--small" onClick={onReplace}>
-        Another file
-      </button>
+      <span className="file-card__actions">
+        {sliced ? (
+          <button type="button" className="button button--glass button--small" onClick={() => saveBlob(sliced, name)}>
+            Save the sliced file
+          </button>
+        ) : null}
+        <button type="button" className="button button--glass button--small" onClick={onReplace}>
+          Another file
+        </button>
+      </span>
     </div>
   );
 }

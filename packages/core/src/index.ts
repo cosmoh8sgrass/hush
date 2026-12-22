@@ -26,4 +26,5 @@ export { planTimeline } from './plan.js';
 export { previewPlan } from './preview.js';
 export type { HardStarts, Preview, PreviewOptions, PreviewStretch, PrintTimes } from './preview.js';
 export { openPrintFile, savePrintFile } from './container.js';
+export { restorePrintFile, type RestoredFile } from './restore.js';
 export { md5, md5Hex } from './md5.js';
