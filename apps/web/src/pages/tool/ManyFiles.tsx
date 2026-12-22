@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { CheckIcon, DownloadIcon, WarningIcon } from '../../components/icons';
+import { BellIcon, CheckIcon, DownloadIcon, WarningIcon } from '../../components/icons';
 import { Notice } from '../../components/Notice';
 import { saveBlob } from '../../lib/download';
 import { canUseFolders, pickFolder, writeInto } from '../../lib/folder';
@@ -7,6 +7,7 @@ import { formatDuration, formatNumber } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
 import { joltsOf } from '../../lib/jolts';
 import { levelName } from '../../lib/levels';
+import { canAskToTell } from '../../lib/notify';
 import { Landscape } from '../../scene/Landscape';
 import { OWN_LIMITS } from '@u1-hush/core';
 import { buildOptions, levelOf, type FormState } from './form';
@@ -56,6 +57,7 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
   if (built.ok) complete.current = built.options;
   const options = complete.current;
   const { rows, working, earlier, takeEarlier, problem } = useMany(many, options, form.startMode === 'now');
+  const [asking, setAsking] = useState(canAskToTell);
   const [saving, setSaving] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -112,6 +114,11 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
               <button type="button" className="button button--glass" onClick={onClose}>
                 {folder ? 'Stop watching' : 'Other files'}
               </button>
+              {folder && asking ? (
+                <button type="button" className="button button--glass" onClick={() => void Notification.requestPermission().then(() => setAsking(false))}>
+                  <BellIcon size={18} /> Tell me when one is ready
+                </button>
+              ) : null}
               <p className="tonight__file" role="status">
                 {saving}
               </p>

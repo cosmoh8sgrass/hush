@@ -1,9 +1,23 @@
+import { keep, kept } from './keep';
+
 /** A folder on the owner's disk that the page may read and write, in browsers that have such a thing. */
 type PickFolder = (options: { id: string; mode: 'readwrite'; startIn?: 'downloads' }) => Promise<FileSystemDirectoryHandle>;
 
 const picker = (): PickFolder | undefined => (globalThis as { showDirectoryPicker?: PickFolder }).showDirectoryPicker;
 
 export const canUseFolders = (): boolean => picker() !== undefined;
+
+const LAST = 'folder';
+
+/** The folder that was watched last, in this browser. */
+export const lastFolder = (): Promise<FileSystemDirectoryHandle | undefined> => (canUseFolders() ? kept<FileSystemDirectoryHandle>(LAST) : Promise.resolve(undefined));
+export const keepFolder = (folder: FileSystemDirectoryHandle): Promise<unknown> => keep(LAST, folder);
+
+/** A folder from an earlier visit has to be allowed again. The browser asks, and only right after a click. */
+export async function reopenFolder(folder: FileSystemDirectoryHandle): Promise<boolean> {
+  const handle = folder as FileSystemDirectoryHandle & { requestPermission(options: { mode: 'readwrite' }): Promise<PermissionState> };
+  return (await handle.requestPermission({ mode: 'readwrite' })) === 'granted';
+}
 
 /** Null when the owner changed their mind. */
 export async function pickFolder(): Promise<FileSystemDirectoryHandle | null> {

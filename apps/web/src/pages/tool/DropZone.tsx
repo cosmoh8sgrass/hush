@@ -10,7 +10,10 @@ import { SAMPLE_PRINTS, sampleDetail, type SamplePrint } from './samples';
 
 interface DropZoneProps {
   onFiles: (files: File[]) => void;
-  onFolder: () => void;
+  /** Watch this folder, or ask which one. */
+  onFolder: (known?: FileSystemDirectoryHandle) => void;
+  /** The one that was watched on an earlier visit. */
+  lastFolder: FileSystemDirectoryHandle | null;
   onSample: (sample: SamplePrint) => void;
   /** File name of the sample being fetched, or null. */
   loadingSample: string | null;
@@ -18,7 +21,7 @@ interface DropZoneProps {
   dragging: boolean;
 }
 
-export function DropZone({ onFiles, onFolder, onSample, loadingSample, dragging }: DropZoneProps) {
+export function DropZone({ onFiles, onFolder, lastFolder, onSample, loadingSample, dragging }: DropZoneProps) {
   const input = useRef<HTMLInputElement | null>(null);
   const [over, setOver] = useState(false);
   const install = useInstall();
@@ -57,8 +60,8 @@ export function DropZone({ onFiles, onFolder, onSample, loadingSample, dragging 
             Choose a file
           </button>
           {canUseFolders() ? (
-            <button type="button" className="button button--glass" onClick={onFolder}>
-              Watch a folder
+            <button type="button" className="button button--glass" onClick={() => onFolder(lastFolder ?? undefined)}>
+              {lastFolder ? `Watch ${lastFolder.name} again` : 'Watch a folder'}
             </button>
           ) : null}
         </div>
@@ -80,6 +83,14 @@ export function DropZone({ onFiles, onFolder, onSample, loadingSample, dragging 
       {canUseFolders() || install ? (
         <p className="file-start__note">
           {canUseFolders() ? 'In a watched folder, every file your slicer exports gets a quiet copy next to it. ' : ''}
+          {lastFolder ? (
+            <>
+              <button type="button" className="link-button" onClick={() => onFolder()}>
+                Watch another folder
+              </button>
+              {'. '}
+            </>
+          ) : null}
           {install ? (
             <>
               <button type="button" className="link-button" onClick={install}>

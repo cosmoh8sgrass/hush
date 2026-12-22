@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { isCancelled, isQuietFile, runHush, type EngineOptions, type HushRun } from '../../engine';
 import { FolderWatch, writeInto } from '../../lib/folder';
+import { formatDurationWords } from '../../lib/format';
+import { tell } from '../../lib/notify';
 import { acceptsFileName, hasQuietName } from './form';
 
 /** Several print files with the same settings: a pile of them, or whatever arrives in a folder. */
@@ -14,8 +16,6 @@ export interface Row {
   run: HushRun | null;
   problem: string | null;
 }
-
-const LOOK_EVERY_MS = 1500;
 
 const rowOf = (file: File): Row => ({ key: `${file.name}-${file.size}-${file.lastModified}`, file, settings: null, run: null, problem: null });
 
@@ -58,7 +58,10 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean):
     const { startAt: _, ...rest } = latest.current;
     runHush(next.file, startsNow ? { ...rest, startAt: Date.now() } : latest.current, stop.signal)
       .then(async (run) => {
-        if (folder && !stop.signal.aborted) await deliver(folder, run);
+        if (folder && !stop.signal.aborted) {
+          await deliver(folder, run);
+          tell(`${run.fileName} is ready`, laterThanSliced(run));
+        }
         done({ run, problem: null });
       })
       .catch((error: unknown) => {
@@ -70,9 +73,12 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean):
   useEffect(() => {
     if (!folder) return;
     const watch = new FolderWatch(folder, (name) => acceptsFileName(name) && !hasQuietName(name));
-    let timer: ReturnType<typeof setTimeout>;
+    const ticker = new Worker(new URL('../../lib/ticker.ts', import.meta.url), { type: 'module' });
     let live = true;
+    let looking = false;
     const look = async (): Promise<void> => {
+      if (looking) return;
+      looking = true;
       try {
         const files = await watch.look();
         if (!live) return;
@@ -81,12 +87,13 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean):
       } catch (error) {
         if (live) setProblem(messageOf(error));
       }
-      if (live) timer = setTimeout(look, LOOK_EVERY_MS);
+      looking = false;
     };
     void look().then(() => live && setEarlier(watch.before));
+    ticker.onmessage = () => void look();
     return () => {
       live = false;
-      clearTimeout(timer);
+      ticker.terminate();
     };
   }, [folder]);
 
@@ -95,6 +102,11 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean):
     setEarlier([]);
   };
   return { rows, working: key, earlier, takeEarlier, problem };
+}
+
+function laterThanSliced({ plates }: HushRun): string {
+  const added = plates.reduce((sum, { report }) => sum + report.timeAddedSeconds, 0);
+  return added < 30 ? 'It takes no longer than as sliced.' : `It takes ${formatDurationWords(added)} longer than as sliced.`;
 }
 
 /** Next to the sliced file. A file of that name that Hush did not make stays as it is. */
