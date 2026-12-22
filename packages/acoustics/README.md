@@ -17,6 +17,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [How to read a result](#how-to-read-a-result)
 - [One tap](#one-tap)
 - [The quick test](#the-quick-test)
+- [The night log](#the-night-log)
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
 - [Privacy](#privacy)
@@ -71,6 +72,7 @@ interface PlanTimeline {
   totalSeconds: number;
   segments: { quiet: boolean; level: string; start: number; end: number }[]; // seconds from print start
   switchedByHand?: boolean; // a record of a quick test, not a prediction
+  progress?: { layer: number; start: number; toolChanges: number }[]; // for the night log: which layer when
 }
 ```
 
@@ -190,6 +192,22 @@ How well it works, from `bun scripts/quick-study.ts` (1000 simulated tests per r
 
 So a large change shows up in seven minutes, and a change of 3 dB is missed about half the time. Missing it reads "no clear difference", which is why the page says that a small difference can hide in a test this short and points to the A/B test print.
 
+## The night log
+
+A phone by the bed writes down how loud the night is. `summariseNight(recording, plan?)` reads it in the morning:
+
+- **Everything is given above the night's own quiet**, the level that the quietest tenth of the minutes stayed under. That is a difference between two levels of one phone in one place. The page never shows how loud the night was in decibels of sound pressure, because it does not know.
+- **Minutes:** the average of each, its loudest eighth of a second, and its knocks. A minute that was less than half heard has no level.
+- **Moments:** at most eight, loudest first. A moment stands at least 6 dB above the five minutes around it for a second, so a printer that is loud all night is a level and not a list of moments. The phone hears a level, not what made it: a car, a door and a voice count too, and the page says so.
+- **What the print was doing then** (`moment.place`), when the recording has a plan and a mark. The link on Hush's result page brings both the plan and its `progress`: at most 40 points through which the layer number is interpolated, and the tool changes between them. The mark is a tap when the first layer starts, or the time typed in the morning, best with the time the print ended.
+- **It says only as much as the clock allows.** A print can run up to 3 % off its predicted pace, so the place is given as a range of layers that widens with the distance to the nearest mark, and the level is named only when the whole range lies inside one. Six hours after a single tap that range is 11 minutes either way.
+- **The first 60 s and the last 30 s are left out:** the owner putting the phone down and picking it up.
+- **"How loud each part of the print was" is not a comparison.** Different parts print different layers. That is what the quick test and the A/B test print are for.
+
+**A page that is closed.** The page saves what it heard every minute, and when it goes out of sight, in the browser's own database (`sliceRecording`, `joinRecordings`). When it is opened again it offers to show the unfinished log or to go on with it; the time between is a hole in the log, not silence. The A/B test saves its recording the same way.
+
+**The screen has to stay on.** Phones stop the microphone when the screen locks, and a web page cannot change that. The page asks for a wake lock, says when the browser refuses it, warns when the phone is not charging (where the browser tells), and can turn itself black.
+
 ## Measured accuracy
 
 This section is about finding the plan by sound alone, without a tap. From `bun scripts/accuracy.ts`: synthetic traces built from a plan with a known difference, random offset (−60 to 240 s) and stretch (0.92 to 1.12). Plans have 22 blocks of 90 to 240 s (about an hour) unless stated. "Realistic" noise is 2 dB of frame noise correlated over 5 s, plus a 1 dB random level offset per block, plus 3 dB per hour of drift.
@@ -285,7 +303,9 @@ What a `Recording` holds, and so what `exportRecording` writes:
 | `startedAt`, `backgroundDb`, `note`, `plan` | When, the idle level, the owner's free text, the plan |
 | `userAgent` | The browser's user agent string. Leave it out with `includeUserAgent: false`. |
 
-That is about 60 characters per second: 0.7 MB for a three-hour print. Speech cannot be reconstructed from eight level values and one 24-band spectrum per second. The data does show when the room was loud, so it is still the owner's to share or not.
+That is about 60 characters per second: 0.7 MB for a three-hour print, 1.7 MB for a night of eight hours. Speech cannot be reconstructed from eight level values and one 24-band spectrum per second. The data does show when the room was loud, so it is still the owner's to share or not. A night log shows when somebody was awake.
+
+The meter page keeps recordings in the browser's own database on that device (IndexedDB, `hush-meter`), and nowhere else. Deleting the site's data deletes them, a private window may refuse to keep them, and some browsers delete the data of a site that was not opened for a while (Safari after seven days of use without a visit). Download what you want to keep.
 
 ## Demo page
 
@@ -309,6 +329,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 | `difference` | A 12-block plan with quiet blocks exactly 5 dB below normal: the 5 dB within 0.5 dB, timed by two taps, a copied result code that reads back to the shown figure, a downloaded file that opens again to the same result |
 | `none` | The same plan with no difference: "no clear difference" |
 | `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
+| `night` | A night of three minutes: the page is thrown away after its first save and opened again, the log is taken up where it was, the loud burst is named with its layer, the hole shows as missing, and a finished log is not offered again |
 | `sample` | The labelled sample in dark and light, and two short recordings compared: "cannot tell" |
 
 Screenshots stay in `<folder>/shots`.
@@ -328,7 +349,7 @@ bun scripts/accuracy.ts         # the accuracy table above, about two minutes
 bun scripts/quick-study.ts      # the quick test's table, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -372,6 +393,7 @@ class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Arr
 // A/B
 planOfStretches(stretches, quietLevel): { plan: PlanTimeline; sync: SyncPoint[] }   // the quick test
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
+summariseNight(trace: LevelTrace, plan?: PlanTimeline): NightSummary
 compareTwoRecordings(normal: LevelTrace, quiet: LevelTrace, options?: CompareOptions): ComparisonResult
 summarise(result: ABResult | ComparisonResult): { headline: string; lines: string[]; notes: string[]; cautions: string[]; verdictLevel: 'good' | 'weak' | 'invalid' }
 
@@ -380,6 +402,9 @@ encodePlan(plan): string
 decodePlan(text): PlanTimeline
 planAmbiguity(plan): { swapRisk: number; swapShiftSeconds: number; regular: boolean; blocks: number }
 makeTestPlan(options?): PlanTimeline
+planProgress(layerStarts, end, toolChanges?): PlanStep[]                 // for plan.progress
+planPlace(plan, at, error): PlanPlace                                    // state, level, layers, tool changes
+clockFromMarks(marks, paceRange): { recordingAt(plan): number; planAt(recording): number } | null
 
 // Publication rule and sharing
 judge(result, traces): { trust: 'solid' | 'reserved' | 'none'; figure: { quietMinusNormalDb; ci95 } | null; blockers; missingSeconds; missingShare }
@@ -415,6 +440,8 @@ installMeterTap(name, chunkSamples): void
 // Recordings
 exportRecording(recording: Recording): string
 importRecording(input: string | object): Recording
+sliceRecording(recording, from, to): Recording
+joinRecordings(parts: Recording[]): Recording    // placed by the time each began, with gaps between
 ```
 
 `LevelTrace` is `{ frameSeconds, levels: Float32Array, impulses?, bands?, tones?, clippedSeconds?, backgroundDb?, agcActive? }`; a `Recording` is a `LevelTrace` with capture details, so `analyzeAB` takes either.

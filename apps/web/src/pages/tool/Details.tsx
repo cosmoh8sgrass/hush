@@ -10,6 +10,7 @@ import { useCopy } from '../../lib/hooks';
 import { levelKey, levelName } from '../../lib/levels';
 import { aboveCapLines, comparisonOf, controlledPeaks, editLines, limitLines, quietLevelLabel, reportText, SCOPE_NOTE, type PeakChange } from '../../lib/report';
 import { meterLink } from '../../lib/route';
+import { NightHandOff } from '../../meter/HandOff';
 import { LayerReplay } from '../../player/LayerReplay';
 import { MARGIN_MINUTES } from './form';
 
@@ -60,6 +61,8 @@ export const Details = memo(function Details({ run, outcome, trace, sourceName, 
       </div>
 
       {report.switches.length > 0 ? <Switches report={report} /> : null}
+
+      {report.abBlocks === null ? <NightHandOff encodedPlan={outcome.meterPlan} /> : null}
 
       <div className="result__foot">
         <button type="button" className="button" onClick={() => copy(text())}>

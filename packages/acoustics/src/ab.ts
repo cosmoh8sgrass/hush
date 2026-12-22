@@ -18,6 +18,7 @@
  */
 
 import { searchAlignment, type AlignFit, type AlignParams } from './align.js';
+import { clockFromMarks } from './clock.js';
 import {
   applyMask,
   conditionSpectrum,
@@ -270,31 +271,6 @@ interface LocatedBlock {
 /** Recording time of a moment of the plan. */
 type Clock = (planSeconds: number) => number;
 
-/**
- * The clock through the owner's marks: straight lines between neighbouring marks, and beyond
- * them the average pace of the marked stretch, or the plan's own pace when there is one mark.
- * Null when two marks are out of order or imply a pace outside `paceRange`, which a print does
- * not reach but a mistaken tap does.
- */
-function clockFromMarks(marks: readonly SyncPoint[], paceRange: [number, number]): Clock | null {
-  const sorted = marks.slice().sort((a, b) => a.planSeconds - b.planSeconds);
-  const paceBetween = (a: SyncPoint, b: SyncPoint): number => (b.recordingSeconds - a.recordingSeconds) / (b.planSeconds - a.planSeconds);
-  for (let i = 1; i < sorted.length; i++) {
-    const pace = paceBetween(sorted[i - 1]!, sorted[i]!);
-    if (!(pace >= paceRange[0] && pace <= paceRange[1])) return null;
-  }
-  const first = sorted[0]!;
-  const last = sorted[sorted.length - 1]!;
-  const average = sorted.length > 1 ? paceBetween(first, last) : 1;
-  return (p) => {
-    if (p <= first.planSeconds) return first.recordingSeconds + average * (p - first.planSeconds);
-    if (p >= last.planSeconds) return last.recordingSeconds + average * (p - last.planSeconds);
-    const i = sorted.findIndex((m) => m.planSeconds > p);
-    const a = sorted[i - 1]!;
-    return a.recordingSeconds + paceBetween(a, sorted[i]!) * (p - a.planSeconds);
-  };
-}
-
 function locateBlocks(
   blocks: readonly PlanBlock[],
   clock: Clock,
@@ -512,7 +488,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   }
 
   function byMarks(marks: readonly SyncPoint[]): LineUp | { failed: ABResult } {
-    const clock = clockFromMarks(marks, settings.stretchRange);
+    const clock = clockFromMarks(marks, settings.stretchRange)?.recordingAt;
     if (!clock) return { failed: emptyResult('not-aligned', 'marks-disagree', settings, screen, dt, agcActive) };
     const located = locateBlocks(blocks, clock, clean, guard, settings.minBlockSeconds);
     const paired = pairUp(located);

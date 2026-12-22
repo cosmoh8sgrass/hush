@@ -22,6 +22,12 @@ const CARDS: readonly Card[] = [
     text: 'The firmest answer. One print switches by itself, and its link opens this page with the schedule. Ready-made, or from a print of your own.',
   },
   {
+    mode: 'night',
+    title: 'Night log',
+    takes: 'All night, phone by your bed',
+    text: 'In the morning, see when it was loud, what stood out, and which layer was printing then.',
+  },
+  {
     mode: 'compare',
     title: 'Compare two prints',
     takes: 'A few minutes of each',

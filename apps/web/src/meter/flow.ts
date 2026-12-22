@@ -17,7 +17,8 @@ export type PlanFlow =
   /** `marks` in the order they were tapped. Empty until the first layer starts. */
   | { phase: 'recording'; startedAt: number; marks: Mark[] }
   | { phase: 'analysing' }
-  | { phase: 'done'; outcome: Outcome }
+  /** `outcome` is null when the measurement is not a comparison and keeps its own result. */
+  | { phase: 'done'; outcome: Outcome | null }
   | { phase: 'failed'; message: string };
 
 export type FlowEvent =
@@ -29,7 +30,7 @@ export type FlowEvent =
   | { type: 'mark'; mark: Mark }
   | { type: 'undo-mark' }
   | { type: 'stop' }
-  | { type: 'analysed'; outcome: Outcome }
+  | { type: 'analysed'; outcome: Outcome | null }
   | { type: 'failed'; message: string }
   | { type: 'reset' };
 

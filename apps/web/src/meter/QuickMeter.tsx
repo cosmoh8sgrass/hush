@@ -22,6 +22,9 @@ const LENGTHS = [30, 60];
 /** What an owner needs to find the console, paste a line and tap, on top of the listening. */
 const SWITCH_SECONDS = 12;
 
+/** A stretch that lost more than this at once is done again. */
+const SPOILS_SECONDS = 2;
+
 const minutes = (listenSeconds: number): number => Math.round((QUICK_STRETCHES * (listenSeconds + QUICK_SETTLE_SECONDS + SWITCH_SECONDS)) / 60);
 
 export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: boolean) => void }) {
@@ -46,14 +49,15 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
   const gaps = live.gaps.length;
   const seenGaps = useRef(0);
   const listening = quick.switchedAt !== null;
+  const lost = live.gaps[gaps - 1]?.seconds ?? 0;
   useEffect(() => {
-    // A stretch with a hole in it is not the same length of sound as its neighbours.
-    if (gaps > seenGaps.current && listening) {
+    // A fraction of a second lost on a busy phone leaves the level right; a real hole does not.
+    if (gaps > seenGaps.current && listening && lost > SPOILS_SECONDS) {
       dispatch({ type: 'again' });
       setRestarted(true);
     }
     seenGaps.current = gaps;
-  }, [gaps, listening]);
+  }, [gaps, listening, lost]);
 
   useEffect(() => {
     if (!session || quick.done.length === 0) return setLevels([]);
@@ -175,7 +179,7 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
 
         <Step step="result" number={4} title="Result" state={state}>
           {state.phase === 'analysing' ? <p role="status">Working out the result.</p> : null}
-          {state.phase === 'done' ? (
+          {state.phase === 'done' && state.outcome ? (
             <>
               <Notice tone="warning" title="Your printer is still in quiet mode.">
                 To put it back to normal, send this line:

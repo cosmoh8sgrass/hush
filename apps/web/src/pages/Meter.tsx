@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { decodePlan, planBlocks, type PlanTimeline } from '@u1-hush/acoustics';
+import { decodePlan, exportRecording, planBlocks, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { UploadIcon } from '../components/icons';
@@ -9,13 +9,17 @@ import { planFromRoute, type Route } from '../lib/route';
 import { MicInput, microphoneAvailable } from '../meter/audio';
 import { CompareMeter } from '../meter/CompareMeter';
 import { PlanStrip, ResultView, blockLabel } from '../meter/components';
+import { Drafts, type OpenDraft } from '../meter/Drafts';
 import { readRecordingFile } from '../meter/files';
 import { ModeCards } from '../meter/ModeCards';
 import { modeFromRoute, modeLink } from '../meter/modes';
+import { NightMeter } from '../meter/NightMeter';
+import { NightView } from '../meter/NightView';
 import { abOutcome, type Outcome } from '../meter/outcome';
 import { PlanMeter } from '../meter/PlanMeter';
 import { QuickMeter } from '../meter/QuickMeter';
 import { sampleOutcome } from '../meter/sample';
+import { deleteDraft, saveMeasurement } from '../meter/store';
 import '../styles/meter.css';
 
 type PlanState = { status: 'none' } | { status: 'ready'; plan: PlanTimeline } | { status: 'unreadable'; message: string };
@@ -29,11 +33,16 @@ function readPlan(encoded: string | null): PlanState {
   }
 }
 
-/** A result that did not come from a measurement on this page: the sample, or a saved file. */
-interface Shown {
-  outcome: Outcome;
-  title: string;
-  sample: boolean;
+/** A result that did not come from a measurement on this page just now: the sample, a saved file, an unfinished recording. */
+type Shown = { title: string } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night'; recording: Recording });
+
+/** A plan of alternating blocks is an A/B test; any other print is not one, and its link is for the night. */
+const isTest = (plan: PlanTimeline): boolean => !plan.progress && planBlocks(plan).length >= 4;
+
+/** What a recording shows: a comparison when it holds an A/B test, a log of its hours otherwise. */
+function resultOf(recording: Recording, plan: PlanTimeline | null): { kind: 'outcome'; outcome: Outcome; sample: false } | { kind: 'night'; recording: Recording } {
+  if (plan && isTest(plan)) return { kind: 'outcome', outcome: abOutcome(recording, plan), sample: false };
+  return { kind: 'night', recording };
 }
 
 export function MeterPage({ route }: { route: Route }) {
@@ -44,9 +53,10 @@ export function MeterPage({ route }: { route: Route }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const shownRef = useRef<HTMLElement | null>(null);
-  const mode = modeFromRoute(route);
+  const mode = modeFromRoute(route) ?? (plan.status === 'ready' && !isTest(plan.plan) ? 'night' : null);
   /** While the microphone listens, nothing on the page may lead away from it. */
   const [busy, setBusy] = useState(false);
+  const [resume, setResume] = useState<OpenDraft | null>(null);
   const onBusy = useCallback((value: boolean) => setBusy(value), []);
   const canListen = useMemo(() => microphoneAvailable(), []);
 
@@ -61,7 +71,7 @@ export function MeterPage({ route }: { route: Route }) {
 
   const showSample = (): void => {
     setFileError(null);
-    setShown({ outcome: sampleOutcome(), title: 'Sample result', sample: true });
+    setShown({ kind: 'outcome', outcome: sampleOutcome(), title: 'Sample result', sample: true });
   };
 
   const openFile = async (file: File | undefined): Promise<void> => {
@@ -70,14 +80,23 @@ export function MeterPage({ route }: { route: Route }) {
     try {
       const recording = await readRecordingFile(file);
       const filePlan = recording.plan ?? (plan.status === 'ready' ? plan.plan : null);
-      if (!filePlan) {
-        setFileError('This recording has no plan with it. To compare it with another one, open both under "Compare two prints".');
-        return;
-      }
-      setShown({ outcome: abOutcome(recording, filePlan), title: `Saved recording: ${file.name}`, sample: false });
+      setShown({ title: `Saved recording: ${file.name}`, ...resultOf(recording, filePlan) });
     } catch (error) {
       setFileError(error instanceof Error ? error.message : String(error));
     }
+  };
+
+  const showDraft = ({ draft, recording }: OpenDraft): void => {
+    const shownDraft: Shown = { title: draft.kind === 'night' ? 'Unfinished night log' : 'Unfinished measurement', ...(draft.kind === 'night' ? { kind: 'night' as const, recording } : resultOf(recording, recording.plan ?? null)) };
+    setShown(shownDraft);
+    // Kept as a finished measurement from here on, so it is not offered as an unfinished one again.
+    void saveMeasurement({ id: draft.id, kind: draft.kind, startedAt: Date.parse(recording.startedAt), files: [exportRecording(recording)] })
+      .then(() => deleteDraft(draft.id))
+      .catch(() => undefined);
+  };
+  const goOn = (open: OpenDraft): void => {
+    setResume(open);
+    location.hash = modeLink('night', open.draft.plan);
   };
 
   return (
@@ -102,12 +121,18 @@ export function MeterPage({ route }: { route: Route }) {
                 Close
               </button>
             </div>
-            <ResultView outcome={shown.outcome} fileLabels={['ab']} sample={shown.sample} />
+            {shown.kind === 'night' ? (
+              <NightView key={shown.title} recording={shown.recording} onChange={(recording) => setShown({ ...shown, recording })} />
+            ) : (
+              <ResultView outcome={shown.outcome} fileLabels={['ab']} sample={shown.sample} />
+            )}
           </section>
         ) : null}
 
+        {mode === null && !busy ? <Drafts onShow={showDraft} onGoOn={goOn} /> : null}
+
         {mode && !busy ? (
-          <a className="hm-back" href={modeLink(null, encoded)}>
+          <a className="hm-back" href={modeLink(null, plan.status === 'ready' && isTest(plan.plan) ? encoded : null)}>
             All measurements
           </a>
         ) : null}
@@ -116,6 +141,11 @@ export function MeterPage({ route }: { route: Route }) {
           <>
             <PlanSummary plan={plan.plan} />
             <PlanMeter plan={plan.plan} mic={mic.current} onBusy={onBusy} />
+            {busy ? null : (
+              <p className="small">
+                Or <a href={modeLink('night', encoded)}>log the whole night</a> with this print's schedule.
+              </p>
+            )}
           </>
         ) : null}
 
@@ -136,6 +166,19 @@ export function MeterPage({ route }: { route: Route }) {
               </p>
             </section>
             <QuickMeter mic={mic.current} onBusy={onBusy} />
+          </>
+        ) : null}
+
+        {mode === 'night' ? (
+          <>
+            <section className="panel hm-panel">
+              <h2>Night log</h2>
+              <p>
+                The phone lies by your bed and writes down how loud it is, all night. In the morning you see when it was loud and what stood
+                out{plan.status === 'ready' ? ", and which layer of this print was printing then" : ''}. It writes down levels, never sound.
+              </p>
+            </section>
+            <NightMeter key={resume?.draft.id ?? 'new'} plan={plan.status === 'ready' ? plan.plan : null} resume={resume} mic={mic.current} onBusy={onBusy} />
           </>
         ) : null}
 
@@ -163,22 +206,24 @@ export function MeterPage({ route }: { route: Route }) {
           </section>
         ) : null}
 
-        <section className="panel hm-panel">
-          <h2>What the number means</h2>
-          <p>
-            Phone microphones are not calibrated, so the meter does not show a true sound level. It shows dBFS(A): decibels relative to
-            this phone's own maximum, weighted like a sound level meter. On its own that level means nothing.
-          </p>
-          <p>
-            The difference between two levels from the same phone in the same spot is a real difference in decibels, and that is the
-            result: quiet minus normal. 3 dB less is half the sound power. About 10 dB less sounds roughly half as loud.
-          </p>
-          <p>
-            If the recording is too weak to tell (too few blocks, an overloaded microphone, gain control, or the phone stopped
-            listening), the meter says so instead of showing a number. "No clear difference" is a result too: please post it.
-          </p>
-          <p>Nobody has measured a Snapmaker U1 with Hush yet. Every posted result helps.</p>
-        </section>
+        {mode !== 'night' && !busy ? (
+          <section className="panel hm-panel">
+            <h2>What the number means</h2>
+            <p>
+              Phone microphones are not calibrated, so the meter does not show a true sound level. It shows dBFS(A): decibels relative to
+              this phone's own maximum, weighted like a sound level meter. On its own that level means nothing.
+            </p>
+            <p>
+              The difference between two levels from the same phone in the same spot is a real difference in decibels, and that is the
+              result: quiet minus normal. 3 dB less is half the sound power. About 10 dB less sounds roughly half as loud.
+            </p>
+            <p>
+              If the recording is too weak to tell (too few blocks, an overloaded microphone, gain control, or the phone stopped
+              listening), the meter says so instead of showing a number. "No clear difference" is a result too: please post it.
+            </p>
+            <p>Nobody has measured a Snapmaker U1 with Hush yet. Every posted result helps.</p>
+          </section>
+        ) : null}
       </section>
     </>
   );

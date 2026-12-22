@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { PlanTimeline, Recording } from '@u1-hush/acoustics';
+import type { PlanTimeline } from '@u1-hush/acoustics';
 import { CheckIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
 import type { MicInput } from './audio';
@@ -8,27 +8,33 @@ import { blockLabel, LevelMeter, PlanStrip, ResultView } from './components';
 import type { Mark } from './flow';
 import { abOutcome } from './outcome';
 import { clippingNow, LiveNotices, PlaceAndCheck, PlaceList, Step, Stopped } from './steps';
+import { newDraft, withMarks, type Draft } from './store';
+import { useDraft } from './useDraft';
 import { useClock, useMeterRun } from './useMeterRun';
 
-/** The owner's marks as the analysis reads them: in seconds of the recording. */
-function withMarks(recording: Recording, marks: readonly Mark[]): Recording {
-  if (marks.length === 0) return recording;
-  const start = Date.parse(recording.startedAt);
-  return { ...recording, sync: marks.map((m) => ({ planSeconds: m.planSeconds, recordingSeconds: (m.at - start) / 1000 })) };
-}
+const NO_MARKS: readonly Mark[] = [];
 
 export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicInput; onBusy: (busy: boolean) => void }) {
   const run = useMeterRun(mic, onBusy);
-  const { state, dispatch, live, wakeLock } = run;
+  const { state, dispatch, live, wakeLock, session } = run;
   const now = useClock(state.phase === 'recording', 500);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const marks = state.phase === 'recording' ? state.marks : NO_MARKS;
+  const saved = useDraft(session, draft, marks);
+
+  const start = (): void => {
+    setDraft(newDraft('ab', plan, Date.now()));
+    void run.start(plan);
+  };
 
   const stop = async (): Promise<void> => {
     const taps = state.phase === 'recording' ? state.marks : [];
     const recording = await run.finish();
-    if (recording) await run.show(() => abOutcome(withMarks(recording, taps), plan));
+    if (!recording) return;
+    await run.show(() => abOutcome(withMarks(recording, taps), plan));
+    saved.forget();
   };
 
-  const marks = state.phase === 'recording' ? state.marks : [];
   const planNow = planSecondsAt(marks, now);
   const stopAt = state.phase === 'recording' ? autoStopAt(plan, state.startedAt, marks) : 0;
   useEffect(() => {
@@ -57,7 +63,7 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
               end. You will tap once more, when the first layer starts.
             </p>
           }
-          onStart={() => void run.start(plan)}
+          onStart={start}
         />
 
         <Step step="record" number={3} title="Record the print" state={state}>
@@ -107,7 +113,7 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
 
         <Step step="result" number={4} title="Result" state={state}>
           {state.phase === 'analysing' ? <p role="status">Working out the result.</p> : null}
-          {state.phase === 'done' ? <ResultView outcome={state.outcome} fileLabels={['ab']} onAgain={run.startOver} /> : null}
+          {state.phase === 'done' && state.outcome ? <ResultView outcome={state.outcome} fileLabels={['ab']} onAgain={run.startOver} /> : null}
         </Step>
       </ol>
 

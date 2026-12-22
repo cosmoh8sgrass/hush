@@ -118,6 +118,10 @@ How much quieter is the real printer? That needs owners. The quick way is the [t
 
 Any print of your own works as well: turn on **A/B test mode**. It needs about 40 layers and 20 minutes. The phone does the analysis; no audio is stored or sent.
 
+Shorter, with a print that is running anyway: the meter's [quick test](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=quick) takes about seven minutes. You switch between normal and quiet in the printer's console, and it says when.
+
+For the night itself there is a **night log**: open the meter's link from your print's result page on the phone by your bed. In the morning it shows how loud each minute was, the moments that stood out, and which layer the printer was at then. Levels only, no audio, and they stay on the phone.
+
 ![The noise meter's labelled sample result](docs/images/meter-sample.png)
 
 *The meter's built-in sample: simulated data, clearly labelled, to show what a result looks like.*

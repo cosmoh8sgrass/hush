@@ -18,7 +18,17 @@ export interface PlanTimeline {
    * each switch is already outside them, and nothing has to be left out at their ends.
    */
   switchedByHand?: boolean;
+  /** Layer numbers and tool changes along the print, from `planProgress`. For saying what printed when, not for the A/B analysis. */
+  progress?: PlanStep[];
   segments: PlanSegment[];
+}
+
+/** A point of the print: a layer begins, and so many tool changes follow before the next point. */
+export interface PlanStep {
+  /** As the printer shows it, counted from 1. */
+  layer: number;
+  start: number;
+  toolChanges: number;
 }
 
 /** A moment the owner marked: something the plan predicts, seen at a known time of the recording. */

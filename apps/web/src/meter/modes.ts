@@ -1,7 +1,7 @@
-import { buildHash, PATHS, type Route } from '../lib/route';
+import { buildHash, meterLink, PATHS, type Route } from '../lib/route';
 
 /** The things the meter can find out, each at its own address: `#/meter?do=quick`. */
-export const MODES = ['quick', 'compare'] as const;
+export const MODES = ['quick', 'night', 'compare'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function modeFromRoute(route: Route): Mode | null {
@@ -13,4 +13,9 @@ export function modeFromRoute(route: Route): Mode | null {
 export function modeLink(mode: Mode | 'ab' | null, plan: string | null = null): string {
   if (mode === 'ab') return buildHash(PATHS.test);
   return buildHash(PATHS.meter, { ...(mode ? { do: mode } : {}), ...(plan ? { plan } : {}) });
+}
+
+/** Absolute link that opens the night log with a print's plan. */
+export function nightLink(pageUrl: string, encodedPlan: string): string {
+  return `${meterLink(pageUrl, encodedPlan).split('#')[0]}${modeLink('night', encodedPlan)}`;
 }

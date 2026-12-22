@@ -107,6 +107,11 @@ export {
 
 export { QUICK_SETTLE_SECONDS, QUICK_STRETCHES, planOfStretches, type Stretch } from './stretches.js';
 
+export { clockFromMarks, type PlanClock } from './clock.js';
+export { clockError, planPlace, planProgress, type PlanPlace } from './progress.js';
+export { joinRecordings, sliceRecording } from './join.js';
+export { NIGHT_HEAD_SECONDS, NIGHT_TAIL_SECONDS, summariseNight, type Moment, type NightMinute, type NightPart, type NightSummary } from './night.js';
+
 export {
   DEFAULT_OUTLIER_DB,
   DEFAULT_OUTLIER_WINDOW_SECONDS,

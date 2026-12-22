@@ -19,8 +19,9 @@
  *     without a plan, which must come out as "cannot tell" (each is under a minute).
  *
  *  7. runs the quick test on a sound that changes over every 42 s, tapping when it does.
+ *  8. logs a night of four minutes, dropping the page in the middle.
  *
- * `--only quick,sample` runs some of the cases: difference, none, quick, sample.
+ * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night.
  * Screenshots of every step stay in <folder>/shots. Everything else is deleted.
  * Exit code 0 only if every check passed.
  *
@@ -33,7 +34,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodeResult, encodePlan, importRecording, makeTestPlan, planAmbiguity, QUICK_STRETCHES, type PlanTimeline } from '../src/index.js';
+import { decodeResult, encodePlan, importRecording, makeTestPlan, planAmbiguity, planProgress, QUICK_STRETCHES, type PlanTimeline } from '../src/index.js';
 import { arg, closeBrowser, evaluate, findChrome, hasText, launch, out, PORT, repo, scrollTo, serve, shot, shots, sleep, tap, waitFor, writeWav, type Report } from './meter-browser.js';
 
 const TRUE_DIFFERENCE_DB = -5;
@@ -44,7 +45,11 @@ const STRETCH = 1.03;
 
 // ── One case ──────────────────────────────────────────────────────────────
 
-const heardPrinting = `parseFloat((document.querySelector('.hm-level__value')?.innerText ?? '-99').replace('\u2212', '-')) > -35`;
+/** The live level the page shows, or -99 before there is one. */
+const shownLevel = `parseFloat((document.querySelector('.hm-level__value')?.innerText ?? '-99').replace('\u2212', '-'))`;
+const heardPrinting = `${shownLevel} > -35`;
+/** Halfway between the normal and the quiet level of the sound files, as the page shows them. */
+const BETWEEN_DB = -22.4;
 
 const RESULT_TEXT = `[...document.querySelectorAll('.hm-figure, .hm-facts > div')].map((d) => d.innerText.replace(/\\n/g, ': ')).join(' | ')`;
 
@@ -229,11 +234,11 @@ async function runQuick(chrome: string, wav: string): Promise<Report> {
     await tap(page, 'Start the meter');
     await waitFor(page, hasText('It is normal now'), 'the first switch', 15_000);
     await waitFor(page, heardPrinting, 'the printer to be heard', 60_000);
-    const printing = Date.now();
     for (let i = 0; i < QUICK_STRETCHES; i++) {
       const side = i % 2 === 1 ? 'quiet' : 'normal';
-      await sleep(Math.max(0, printing + i * QUICK_PERIOD * 1000 + 500 - Date.now()));
-      await waitFor(page, hasText(`It is ${side} now`), `switch ${i + 1}`, 3_000);
+      await waitFor(page, hasText(`It is ${side} now`), `switch ${i + 1}`, 60_000);
+      // By ear, not by the clock: Chrome plays the file a little slower than the wall clock on a busy computer.
+      await waitFor(page, `${shownLevel} ${side === 'quiet' ? '<' : '>'} ${BETWEEN_DB}`, `the ${side} sound`, 60_000);
       if (i === 1) await shot(page, 'quick-2-switch');
       await tap(page, `It is ${side} now`);
       if (i === 2) {
@@ -262,6 +267,87 @@ async function runQuick(chrome: string, wav: string): Promise<Report> {
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────
+
+/** Seconds of quiet between two five-second bursts in the night's sound file. */
+const NIGHT_QUIET = 40;
+const NIGHT_BURST = 5;
+
+/** A night in four minutes: the page is dropped in the middle, opened again, and the log goes on. */
+async function runNight(chrome: string, wav: string, url: string): Promise<Report> {
+  const b = await launch(chrome, wav, 'night');
+  const { page } = b;
+  const res: Report = { name: 'night', checks: [], failures: [], shown: [] };
+  const check = (ok: boolean, text: string) => (ok ? res.checks : res.failures).push(text);
+  const listen = async (): Promise<void> => {
+    await tap(page, 'Check the microphone');
+    await waitFor(page, hasText('Start the meter'), 'the microphone check', 30_000);
+    await tap(page, 'Start the meter');
+    await waitFor(page, hasText('Make the screen black'), 'the log to start', 15_000);
+  };
+  try {
+    await page.send('Page.navigate', { url });
+    await waitFor(page, hasText('By your bed,'), 'the night log', 20_000);
+    await shot(page, 'night-1-place');
+    await listen();
+    await tap(page, 'The first layer is starting');
+    await shot(page, 'night-2-listening');
+    await tap(page, 'Make the screen black');
+    await waitFor(page, `document.querySelector('.hm-bedside')`, 'the black screen', 5_000);
+    await shot(page, 'night-3-black', false);
+    await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: 180, y: 400, button: 'left', clickCount: 1 });
+    await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 180, y: 400, button: 'left', clickCount: 1 });
+    await waitFor(page, `!document.querySelector('.hm-bedside')`, 'the page to come back', 5_000);
+    await waitFor(page, `document.querySelector('.hm-facts--live')?.innerText.includes(' ago')`, 'the first minute to be saved', 90_000);
+
+    // Gone without a goodbye, as when the system takes the memory back.
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await sleep(5000);
+    await page.send('Page.navigate', { url: url.split('?')[0]! });
+    await waitFor(page, hasText('A night log was not finished.'), 'the unfinished log to be offered', 20_000);
+    await shot(page, 'night-4-unfinished');
+    check(true, 'a dropped page offers the unfinished log again');
+    await tap(page, 'Go on with it');
+    await waitFor(page, hasText('Going on with the log'), 'the log to be taken up', 10_000);
+    await listen();
+    await sleep(2.6 * 1000 * (NIGHT_QUIET + NIGHT_BURST));
+    await tap(page, 'Stop and show the night');
+    await waitFor(page, `document.querySelector('[data-night]')`, 'the night', 20_000);
+    await shot(page, 'night-5-result');
+    const text = await evaluate<string>(page, `document.querySelector('[data-night]').innerText`);
+    res.shown.push(text.replace(/\s+/g, ' ').slice(0, 900));
+    check(/Loudest at \d\d:\d\d: (1[5-9]|2\d) dB above/.test(text), 'the headline names the loudest moment, some 18 dB above the quiet');
+    check(/The print: Night, around layer/.test(text), 'a moment is placed in the print by the tap made before the page was dropped');
+    check(/\d+ s missing|1 min missing/.test(text), 'the time without the page shows as missing');
+    await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: 'light' }] });
+    await sleep(300);
+    await shot(page, 'night-6-result-light');
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await sleep(1000);
+    await page.send('Page.navigate', { url: url.split('?')[0]! });
+    await waitFor(page, hasText('Quick test'), 'the meter page', 20_000);
+    await sleep(1000);
+    check(!(await evaluate<boolean>(page, hasText('was not finished'))), 'a finished log is not offered as unfinished');
+    check(b.errors.length === 0, `no errors in the page console${b.errors.length ? `: ${b.errors.join(' / ')}` : ''}`);
+  } catch (error) {
+    res.failures.push(error instanceof Error ? error.message : String(error));
+    await shot(page, 'night-failed').catch(() => undefined);
+  } finally {
+    await closeBrowser(b);
+  }
+  return res;
+}
+
+/** On Windows a helper of the Chrome that has just quit can hold on to its profile for some seconds. */
+async function remove(path: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return rmSync(path, { recursive: true, force: true });
+    } catch (error) {
+      if (attempt === 30) throw error;
+      await sleep(1000);
+    }
+  }
+}
 
 async function main(): Promise<number> {
   const chrome = findChrome();
@@ -294,6 +380,21 @@ async function main(): Promise<number> {
     quick: () => runQuick(chrome, sound('quick', byHand, quietRms, 60, 1)),
     sample: () => runSample(chrome, sound('sample', plan, 0.1, tailSeconds)),
   };
+  const nights = 8;
+  const bursts: PlanTimeline = {
+    totalSeconds: nights * (NIGHT_QUIET + NIGHT_BURST),
+    segments: Array.from({ length: nights }, (_, i) => i * (NIGHT_QUIET + NIGHT_BURST)).flatMap((at) => [
+      { quiet: true, level: 'quiet', start: at, end: at + NIGHT_QUIET },
+      { quiet: false, level: 'normal', start: at + NIGHT_QUIET, end: at + NIGHT_QUIET + NIGHT_BURST },
+    ]),
+  };
+  const printed: PlanTimeline = {
+    totalSeconds: 3660,
+    firstLayerSeconds: 60,
+    segments: [{ quiet: true, level: 'night', start: 60, end: 3660, layer: 1 }],
+    progress: planProgress(Array.from({ length: 180 }, (_, i) => 60 + 20 * i), 3660),
+  };
+  cases.night = () => runNight(chrome, sound('night', bursts, 0.0125, 60, 1), `http://127.0.0.1:${PORT}/#/meter?do=night&plan=${encodeURIComponent(encodePlan(printed))}`);
   const only = arg('--only')?.split(',') ?? Object.keys(cases);
   const server = await serve(dist);
   try {
@@ -312,7 +413,7 @@ async function main(): Promise<number> {
   } finally {
     server.close();
     await sleep(1000);
-    for (const entry of readdirSync(out)) if (entry !== 'shots') rmSync(join(out, entry), { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+    for (const entry of readdirSync(out)) if (entry !== 'shots') await remove(join(out, entry));
   }
 }
 

@@ -178,6 +178,8 @@ export async function launch(chrome: string, wav: string, name: string): Promise
     if (method === 'Runtime.consoleAPICalled' && params.type === 'error') errors.push(params.args.map((a: any) => a.value ?? a.description).join(' '));
     if (method === 'Log.entryAdded' && params.entry.level === 'error') errors.push(`${params.entry.source}: ${params.entry.text}`);
   });
+  // A page that is measuring asks before it is left. Nobody is here to answer, and the case that leaves means it.
+  page.on((method) => void (method === 'Page.javascriptDialogOpening' && page.send('Page.handleJavaScriptDialog', { accept: true })));
   await page.send('Runtime.enable');
   await page.send('Log.enable');
   await page.send('Page.enable');
