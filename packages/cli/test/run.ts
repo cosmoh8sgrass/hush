@@ -93,3 +93,11 @@ export function library(bytes: Uint8Array, fileName: string, options: HushOption
 export function same(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && Buffer.compare(a, b) === 0;
 }
+
+/** Run the command with `input` on its standard input and take its standard output as it is. */
+export function hushPipe(args: readonly string[], input: Uint8Array): { code: number | null; stdout: Uint8Array; stderr: string } {
+  const { command, args: full } = hushCommand(args);
+  const result = spawnSync(command, full, { input, env: testEnv(), maxBuffer: 256 * 1024 * 1024 });
+  if (result.error) throw result.error;
+  return { code: result.status, stdout: new Uint8Array(result.stdout), stderr: result.stderr.toString() };
+}

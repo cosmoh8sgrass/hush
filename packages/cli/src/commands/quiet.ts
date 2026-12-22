@@ -4,7 +4,7 @@ import { HUSH_VERSION } from '@u1-hush/core';
 import type { PrintFile } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError, reasonFor } from '../errors.js';
-import { isFolder, openInput, quietPath, writeOutput } from '../files.js';
+import { isFolder, openInput, openPiped, quietPath, writeOutput, writePiped } from '../files.js';
 import { clock, duration, percent, table } from '../format.js';
 import { expandInputs } from '../inputs.js';
 import type { Inputs } from '../inputs.js';
@@ -209,6 +209,33 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   return code;
 }
 
+/**
+ * `hush - < in.gcode > out.gcode`. The standard output is the print and nothing else, so every
+ * word goes to the standard error. Whoever reads the pipe needs a print in any case, so one with
+ * nothing to change is passed on as it came.
+ */
+async function quietPiped(words: readonly string[], how: How, json: boolean, silent: boolean): Promise<number> {
+  if (words.length > 1) throw new UsageError('A pipe carries one print: hush - < in.gcode > out.gcode');
+  if (how.inPlace) throw new UsageError('--in-place changes a file, and a pipe has none.');
+  const input = words[0] === '-' ? await openPiped() : openInput(words[0] as string);
+  const sendPlateOf = how.sendTo === undefined ? null : plateToSend(input.file, how.plate);
+  if (sendPlateOf !== null && input.path === '-') throw new UsageError('A piped print has no name to upload it under. Write it to a file and use hush send.');
+  const { outcomes, bytes } = quiet(input, how.plate, how.job, how.showProgress);
+  const piped = how.explicit === undefined || how.explicit === '-';
+  const result = bytes ?? input.bytes;
+  if (piped) await writePiped(result);
+  else writeOutput(how.explicit as string, result);
+
+  const done: Done = { input: input.path, kind: input.file.kind, output: piped ? '-' : (how.explicit as string), outcomes, sent: null };
+  const say = (text: string): void => void (piped ? process.stderr : process.stdout).write(`${text}\n`);
+  if (json) say(JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, ...resultOf(done, false), changed: bytes !== null }, null, 2));
+  else if (!silent) {
+    const [head, ...rest] = reportOf(done, how).filter((line) => !line.startsWith('To get the sliced file back'));
+    say([bytes === null ? 'Nothing needed changing. The print was passed on as it came.' : piped ? 'The quiet print went to the standard output.' : head, ...rest].join('\n'));
+  }
+  return EXIT.ok;
+}
+
 /** `-o` naming a folder puts the quiet copy into it. */
 function outputPath(explicit: string | undefined, input: string): string | undefined {
   if (explicit === undefined || !isFolder(explicit)) return explicit;
@@ -228,6 +255,8 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   const silent = args.flags.has('quiet');
   const sendTo = sendAddress(args.values.get('send'), args.flags.has('to-printer'));
   const how: How = { job: jobFrom(args, Date.now()), inPlace, explicit, plate: args.values.get('plate'), sendTo, showProgress: !json && !silent };
+
+  if (args.positionals.includes('-') || explicit === '-') return quietPiped(args.positionals, how, json, silent);
 
   const inputs = expandInputs(args.positionals);
   if (inputs.group) return quietGroup(inputs, how, json, silent);

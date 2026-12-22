@@ -72,6 +72,16 @@ Refused:
 - `hush undo` takes folders and wildcards too: `hush undo prints/ --in-place` puts every file in it back that Hush changed.
 - `--json` gives `files` (one entry each, with `error` for a refused one), `refused` and `skipped`.
 
+### Pipes
+
+```
+$ hush - < in.gcode > out.gcode
+$ hush - --level silent < in.gcode.3mf > out.gcode.3mf
+$ hush undo - < out.gcode > in-again.gcode
+```
+
+`-` reads the print from the standard input and writes the quiet one to the standard output. Every message, the report and `--json` go to the standard error, so nothing gets into the print. A print with nothing to change is passed on as it came. `hush file.gcode -o -` writes a file to the standard output the same way. In PowerShell, run it through cmd (`cmd /c "hush - < in.gcode > out.gcode"`): PowerShell has no `<`, and its `>` rewrites what passes through.
+
 ### Options
 
 | Option | What it does |

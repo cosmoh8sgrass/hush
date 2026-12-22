@@ -6,6 +6,8 @@ Z acceleration, dock speed and fan speeds in the layers you choose.
 Usage
   hush <file> [options]        write <name>_hush.gcode (or .gcode.3mf) next to the file
   hush *.gcode <folder> …      several at once: names, folders, wildcards, and a table at the end
+  hush - < in.gcode > out.gcode
+                               through a pipe; every message goes to the standard error
   hush undo <file>             give back the sliced file from a Hush file; folders and wildcards too
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>

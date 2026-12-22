@@ -5,7 +5,8 @@ import type { PrintFile } from '@u1-hush/core';
 import { indexGcode } from '@u1-hush/sim';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError, reasonFor } from '../errors.js';
-import { openInput, restoredPath, writeOutput } from '../files.js';
+import { openInput, openPiped, restoredPath, writeOutput, writePiped } from '../files.js';
+import type { Opened } from '../files.js';
 import { bytes as bytesText } from '../format.js';
 import { expandInputs } from '../inputs.js';
 
@@ -25,9 +26,13 @@ interface Undone {
   bytes: number;
 }
 
-/** Null when the file has no Hush marks. */
-function undoOne(path: string, inPlace: boolean, explicit: string | undefined): Undone | null {
-  const input = openInput(path);
+interface Sliced {
+  plates: string[];
+  bytes: Uint8Array;
+}
+
+/** The file as the slicer wrote it, or null when it has no Hush marks. */
+function slicedOf(input: Opened): Sliced | null {
   const restored = new Map<string, Uint8Array>();
   // A package shows the slicer's own estimate on the printer's screen; undo puts that back too.
   const slicerSeconds = new Map<string, number>();
@@ -44,8 +49,15 @@ function undoOne(path: string, inPlace: boolean, explicit: string | undefined): 
     if (estimate !== null) slicerSeconds.set(plate.name, estimate);
   }
   if (restored.size === 0) return null;
+  return { plates: [...restored.keys()], bytes: savePrintFile(input.bytes, input.file, restored, { predictedSeconds: slicerSeconds }) };
+}
 
-  const output = savePrintFile(input.bytes, input.file, restored, { predictedSeconds: slicerSeconds });
+/** Null when the file has no Hush marks. */
+function undoOne(path: string, inPlace: boolean, explicit: string | undefined): Undone | null {
+  const input = openInput(path);
+  const sliced = slicedOf(input);
+  if (sliced === null) return null;
+  const output = sliced.bytes;
   const target = inPlace ? input.path : (explicit ?? restoredPath(input.path, input.file.kind));
   if (!inPlace && resolve(target) === resolve(input.path)) {
     throw new UsageError('The output path is the input file. Use --in-place to replace it.');
@@ -60,7 +72,7 @@ function undoOne(path: string, inPlace: boolean, explicit: string | undefined): 
     written = false;
   }
   if (written) writeOutput(target, output);
-  return { input: input.path, kind: input.file.kind, output: target, written, plates: [...restored.keys()], bytes: output.byteLength };
+  return { input: input.path, kind: input.file.kind, output: target, written, plates: sliced.plates, bytes: output.byteLength };
 }
 
 function undoGroup(paths: readonly string[], inPlace: boolean, say: (lines: string[], data: object) => void): number {
@@ -88,7 +100,7 @@ function undoGroup(paths: readonly string[], inPlace: boolean, say: (lines: stri
   return refused.length > 0 ? EXIT.refused : EXIT.ok;
 }
 
-export function undoCommand(argv: readonly string[]): number {
+export async function undoCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
   if (args.positionals.length === 0) throw new UsageError('hush undo takes a file, a folder or a wildcard: hush undo <file>');
   const inPlace = args.flags.has('in-place');
@@ -98,6 +110,14 @@ export function undoCommand(argv: readonly string[]): number {
     if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'undo', ...data }, null, 2)}\n`);
     else if (!args.flags.has('quiet')) process.stdout.write(`${lines.join('\n')}\n`);
   };
+
+  if (args.positionals.includes('-')) {
+    if (args.positionals.length > 1 || inPlace || explicit !== undefined) throw new UsageError('A pipe carries one print, from the standard input to the standard output: hush undo - < quiet.gcode > sliced.gcode');
+    const sliced = slicedOf(await openPiped());
+    if (sliced === null) throw new RefusedError('The piped print has no Hush marks, so there is nothing to undo.');
+    await writePiped(sliced.bytes);
+    return EXIT.ok;
+  }
 
   const { paths, group } = expandInputs(args.positionals, true);
   if (group) {

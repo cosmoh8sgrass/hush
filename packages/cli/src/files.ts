@@ -39,6 +39,33 @@ export function openInput(path: string): Opened {
   }
 }
 
+/** A print handed over on the standard input, for a pipe. */
+export async function openPiped(): Promise<Opened> {
+  if (process.stdin.isTTY === true) throw new UsageError('"-" reads a print from a pipe, and nothing is piped in: hush - < in.gcode > out.gcode');
+  const parts: Buffer[] = [];
+  for await (const part of process.stdin) parts.push(part as Buffer);
+  const bytes = new Uint8Array(Buffer.concat(parts));
+  if (bytes.byteLength === 0) throw new RefusedError('Nothing came through the pipe. Hush needs a .gcode or .gcode.3mf on its standard input.');
+  try {
+    return { path: '-', bytes, file: openPrintFile(bytes, 'the piped file') };
+  } catch (error) {
+    throw new RefusedError(describe(error));
+  }
+}
+
+/** Write a print to the standard output. A reader that stops early (`| head`) is not a fault. */
+export function writePiped(bytes: Uint8Array): Promise<void> {
+  if (process.stdout.isTTY === true) throw new UsageError('The print would fill this window. Send it on (hush - < in.gcode > out.gcode) or name a file with -o.');
+  return new Promise((resolve, reject) => {
+    const done = (error?: Error | null): void => {
+      if (!error || (error as NodeJS.ErrnoException).code === 'EPIPE') resolve();
+      else reject(new RefusedError(`The standard output cannot be written: ${error.message}`));
+    };
+    process.stdout.on('error', done);
+    process.stdout.write(bytes, done);
+  });
+}
+
 export function writeOutput(path: string, bytes: Uint8Array): void {
   try {
     writeFileSync(path, bytes);
