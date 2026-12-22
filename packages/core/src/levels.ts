@@ -18,6 +18,9 @@ export const STOCK = {
   preExtrudeAccel: 10000,
 } as const;
 
+/** Speed of the top cover's exhaust fan when a `SET_PURIFIER_MODE MODE=1` line names none (klippy/extras/purifier.py `_setup_cool_chamber_mode`). */
+export const COVER_FAN_DEFAULT = 0.6;
+
 /**
  * Lowest dock speed cap, mm/s. The cap is a top speed for every move, and two firmware
  * routines can run under it: `PRINT_END` calls `SM_PRINT_END_AUTO_UNLOAD_FILAMENT` when the
@@ -55,6 +58,7 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
     dockSpeed: null,
     auxFanMax: null,
     partFanMax: null,
+    coverFanMax: null,
   },
   evening: {
     id: 'evening',
@@ -78,6 +82,7 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
     dockSpeed: 300,
     auxFanMax: null,
     partFanMax: null,
+    coverFanMax: null,
   },
   night: {
     id: 'night',
@@ -98,6 +103,11 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
     // At most half duty on the cavity fan; stock PLA profiles ask for 70 %.
     auxFanMax: 0.5,
     partFanMax: null,
+    // Half of the 60 % every Snapmaker profile asks for, which owners call louder than the
+    // printer. It is the lowest speed only: klippy/extras/purifier.py
+    // `_handle_cool_chamber_mode` raises the fan as the chamber nears DESIRE_TEMP and runs it
+    // flat out at ALARM_TEMP, and Hush leaves both temperatures as sliced.
+    coverFanMax: 0.3,
   },
   silent: {
     id: 'silent',
@@ -116,6 +126,8 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
     // Off. `hush` raises this to 0.5 for filaments whose profile relies on the cavity fan.
     auxFanMax: 0,
     partFanMax: null,
+    // Off until the firmware's own temperature control wants it.
+    coverFanMax: 0,
   },
 };
 
@@ -133,7 +145,8 @@ export function isIdentityPolicy(policy: QuietPolicy): boolean {
     policy.zVelocity === null &&
     policy.dockSpeed === null &&
     policy.auxFanMax === null &&
-    policy.partFanMax === null
+    policy.partFanMax === null &&
+    policy.coverFanMax === null
   );
 }
 
@@ -171,4 +184,5 @@ export function validatePolicy(policy: QuietPolicy): void {
   floor('dockSpeed', policy.dockSpeed, MIN_DOCK_SPEED, "the cap would also slow the firmware's own nozzle wipe (166.7 mm/s).");
   check('auxFanMax', policy.auxFanMax, 0, 1, true);
   check('partFanMax', policy.partFanMax, 0, 1, true);
+  check('coverFanMax', policy.coverFanMax, 0, 1, true);
 }

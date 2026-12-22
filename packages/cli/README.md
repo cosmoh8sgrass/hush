@@ -38,7 +38,7 @@ Night for the whole print
   Time       1 h 26 min with Hush, 1 h 16 min as sliced: 11 min longer (+14 %)
   Finish     23:56 if it starts at 22:30; as sliced 23:45
   Switches   none, every layer is quiet
-  Limits     travel 200 mm/s, printing 140 mm/s, acceleration 2,500 mm/s², Z acceleration 200 mm/s², dock moves 200 mm/s, auxiliary fan 50 %
+  Limits     travel 200 mm/s, printing 140 mm/s, acceleration 2,500 mm/s², Z acceleration 200 mm/s², dock moves 200 mm/s, auxiliary fan 50 %, top cover fan 30 % until the chamber is warm
   Peaks      speed 200 mm/s (was 500), acceleration 2,500 mm/s² (was 10,000), Z acceleration 200 mm/s² (was 500): quiet layers, moves Hush controls
   Walls      outer walls are slowed too
   Still above the Night limits in quiet layers:
@@ -57,6 +57,7 @@ To get the sliced file back: hush undo quad-4t-pla_hush.gcode.3mf
 | `--finish-by <time>` | Latest finish. Hush picks the quietest level that still makes it, and says so when none does. |
 | `--protect-surface`, `--no-protect-surface` | Keep outer walls at their sliced speed and acceleration, or slow them too. Default: protected only when some layers stay as sliced, because a change part-way up is what can show on the surface. |
 | `--keep-aux-fan` | Leave the auxiliary fan (`M106 P2`) as sliced. |
+| `--keep-cover-fan` | Leave the fan of the top cover as sliced. Without this, its lowest speed goes from 60 % to 30 % at Night and to off at Silent; the printer still turns it up when the chamber gets warm. |
 | `--ab` | A/B test print: blocks alternate between as sliced and quiet. Cannot be combined with `--quiet-hours` or `--finish-by`. Prints a link (and, in a terminal, a QR code) that opens the phone noise meter with this print's plan. |
 | `--plate N` | Work on plate N of a `.gcode.3mf` only. Default: every plate. |
 | `-o <path>` | Write here instead. |

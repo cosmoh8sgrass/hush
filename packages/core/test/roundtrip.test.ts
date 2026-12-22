@@ -4,7 +4,7 @@ import { isHushed } from '../src/marker.js';
 import { rewrite } from '../src/rewrite.js';
 import { unhush } from '../src/unhush.js';
 import type { LayerLevel } from '../src/types.js';
-import { bytes, fixture, layer, only, richFile, text } from './fixtures.js';
+import { COVER_LINE, START_BLOCK, bytes, fixture, layer, only, richFile, text } from './fixtures.js';
 import type { FixtureOptions } from './fixtures.js';
 
 const shapes: Array<[string, FixtureOptions]> = [
@@ -14,6 +14,7 @@ const shapes: Array<[string, FixtureOptions]> = [
   ['CRLF without a final line ending', { eol: '\r\n', finalNewline: false }],
   ['a last layer that runs to the end of the file', { lastLayerToEnd: true }],
   ['no final line ending and a last layer that runs to the end', { finalNewline: false, lastLayerToEnd: true }],
+  ['a top cover', { start: [...START_BLOCK, COVER_LINE] }],
 ];
 
 const policies = [LEVELS.evening, LEVELS.night, LEVELS.silent, only({ partFanMax: 0.3, auxFanMax: 0, travelSpeed: 50, printSpeed: 30, accel: 500 })];

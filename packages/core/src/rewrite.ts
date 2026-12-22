@@ -40,6 +40,7 @@ import {
   AX_F,
   AX_Z,
   ByteWriter,
+  K_COVER,
   K_G28,
   K_G90,
   K_G91,
@@ -71,7 +72,10 @@ import {
   S_A,
   S_A2D,
   S_ACCEL,
+  S_DYNAMIC,
   S_F,
+  S_FAN_SPEED,
+  S_MODE,
   S_P,
   S_S,
   S_SCV,
@@ -81,7 +85,7 @@ import {
   fmt,
 } from './gline.js';
 import { HushError } from './errors.js';
-import { STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
+import { COVER_FAN_DEFAULT, STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
 import { CHANGE_MARK, HEADER_PREFIX, HUSH_FORMAT, HUSH_VERSION, INSERT_SUFFIX, findHeaderSlot, hasHushMarks } from './marker.js';
 import { estimateHeaderLines, readEstimates } from './retime.js';
 import type { EditCounts, LayerLevel, QuietPolicy, RewriteOptions, RewriteResult } from './types.js';
@@ -99,7 +103,8 @@ function samePolicy(a: QuietPolicy | null, b: QuietPolicy | null): boolean {
     a.zVelocity === b.zVelocity &&
     a.dockSpeed === b.dockSpeed &&
     a.auxFanMax === b.auxFanMax &&
-    a.partFanMax === b.partFanMax
+    a.partFanMax === b.partFanMax &&
+    a.coverFanMax === b.coverFanMax
   );
 }
 
@@ -117,7 +122,8 @@ function policyLine(p: QuietPolicy): string {
   return (
     `policy id=${p.id} travel=${capText(p.travelSpeed)} print=${capText(p.printSpeed)} accel=${capText(p.accel)}` +
     ` corner=${capText(p.squareCornerVelocity)} z_accel=${capText(p.zAccel)} z_velocity=${capText(p.zVelocity)}` +
-    ` dock=${capText(p.dockSpeed)} aux_fan=${capText(p.auxFanMax)} part_fan=${capText(p.partFanMax)}`
+    ` dock=${capText(p.dockSpeed)} aux_fan=${capText(p.auxFanMax)} part_fan=${capText(p.partFanMax)}` +
+    ` cover_fan=${capText(p.coverFanMax)}`
   );
 }
 
@@ -171,6 +177,7 @@ export function emptyEdits(): EditCounts {
     accelLinesCapped: 0,
     toolChangesWrapped: 0,
     fanLinesCapped: 0,
+    coverFanLinesCapped: 0,
     linesInserted: 0,
     linesChanged: 0,
   };
@@ -335,6 +342,10 @@ export function rewrite(
   let srcVel: number = STOCK.maxVelocity;
   let srcAux = NaN;
   let srcPart = NaN;
+  // The last line that set the top cover's fan to cool the chamber, up to its FAN_SPEED value
+  // and after it. The firmware forgets every setting of a mode when it is set again
+  // (klippy/extras/purifier.py `_reset_chamber_mode`), so a new speed repeats the whole line.
+  let srcCover = null as { head: string; tail: string; speed: number; text: string } | null;
 
   // What the rewritten file has set. For acceleration NaN means "whatever the sliced file has".
   let outF = NaN;
@@ -344,6 +355,7 @@ export function rewrite(
   let outZVel = srcZVel;
   let outAux = NaN;
   let outPart = NaN;
+  let outCover = NaN;
   let outVel = srcVel;
 
   let segIdx = 0;
@@ -505,6 +517,14 @@ export function rewrite(
         insert(pos, `M106 S${fmt(t)}`);
         if (t < srcPart) edits.fanLinesCapped++;
         outPart = t;
+      }
+    }
+    if (srcCover) {
+      t = p && p.coverFanMax !== null && p.coverFanMax < srcCover.speed ? p.coverFanMax : srcCover.speed;
+      if (outCover !== t) {
+        insert(pos, t === srcCover.speed ? srcCover.text : `${srcCover.head}${fmt(t)}${srcCover.tail}`);
+        if (t < srcCover.speed) edits.coverFanLinesCapped++;
+        outCover = t;
       }
     }
   };
@@ -767,6 +787,35 @@ export function rewrite(
         break;
       }
 
+      case K_COVER: {
+        const mode = P.has & (1 << S_MODE) ? (P.val[S_MODE] as number) : NaN;
+        // Without MODE the firmware does nothing with the line.
+        if (mode !== mode) break;
+        // Only cooling is capped, and only while the firmware may turn the fan back up by
+        // itself: heating the chamber for ABS runs the other fan, which also filters the air.
+        const fixed = (P.has & (1 << S_DYNAMIC)) !== 0 && P.val[S_DYNAMIC] !== 1;
+        const hasSpeed = (P.has & (1 << S_FAN_SPEED)) !== 0;
+        const speed = hasSpeed ? (P.val[S_FAN_SPEED] as number) : COVER_FAN_DEFAULT;
+        if (mode !== 1 || fixed || speed !== speed) {
+          srcCover = null;
+          break;
+        }
+        const text = asciiText(source, P.start, P.argsEnd);
+        const from = hasSpeed ? (P.vs[S_FAN_SPEED] as number) : P.argsEnd;
+        const to = hasSpeed ? (P.ve[S_FAN_SPEED] as number) : P.argsEnd;
+        srcCover = { head: asciiText(source, P.start, from) + (hasSpeed ? '' : ' FAN_SPEED='), tail: asciiText(source, to, P.argsEnd), speed, text };
+        outCover = speed;
+        const cap = cur ? cur.coverFanMax : null;
+        if (cap !== null && speed > cap) {
+          edit(from, to, `${hasSpeed ? '' : ' FAN_SPEED='}${fmt(cap)}`);
+          note(hasSpeed ? `FAN_SPEED=${asciiText(source, from, to)}` : 'FAN_SPEED+');
+          edits.coverFanLinesCapped++;
+          commit(le);
+          outCover = cap;
+        }
+        break;
+      }
+
       case K_TOOL: {
         modal.apply(P);
         // Every move is built with min(speed, max_velocity) (`klippy/toolhead.py` Move.__init__),
@@ -811,13 +860,14 @@ export function rewrite(
           leaveAfter = true;
         }
         // lava/fluidd.cfg PRINT_END: `G0 ... F2000` / `G0 X5 Y5 F3000` leave their own feed rate,
-        // `M107` and `M107 P2 S0` switch both fans off.
+        // `M107` and `M107 P2 S0` switch both fans off, `SET_PURIFIER_MODE MODE=0` the cover's.
         srcF = NaN;
         outF = NaN;
         srcAux = 0;
         outAux = 0;
         srcPart = 0;
         outPart = 0;
+        srcCover = null;
         ended = true;
         break;
       }

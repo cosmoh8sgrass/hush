@@ -18,5 +18,5 @@ export type {
   RunRequest,
   TimingOptions,
 } from './types';
-export { CancelledError, EngineError, isCancelled } from './types';
+export { CancelledError, EngineError, isCancelled, timingKey } from './types';
 export { openDesk, runHush, warmUp } from './client';

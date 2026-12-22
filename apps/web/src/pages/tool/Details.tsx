@@ -299,8 +299,8 @@ function Changes({ outcome }: { outcome: PlateOutcome }) {
         ))}
       </ul>
       <p className="muted small">
-        Made with "Protect surface finish" {report.protectSurface ? 'on' : 'off'} and "Limit the auxiliary fan"{' '}
-        {report.limitAuxFan ? 'on' : 'off'}. Geometry, extrusion and temperatures are not touched. Every changed or added
+        Made with "Protect surface finish" {report.protectSurface ? 'on' : 'off'}, "Limit the auxiliary fan"{' '}
+        {report.limitAuxFan ? 'on' : 'off'} and "Quiet the top cover's fan" {report.limitCoverFan ? 'on' : 'off'}. Geometry, extrusion and temperatures are not touched. Every changed or added
         line is marked with a <code>; hush</code> comment, so you can search the file for them.
       </p>
     </>

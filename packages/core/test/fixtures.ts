@@ -41,6 +41,9 @@ export const START_BLOCK = [
   'G1 X30 Y30 F30000',
 ];
 
+/** What every Snapmaker Orca profile writes for the top cover before a print that needs a cool chamber. */
+export const COVER_LINE = 'SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=42 ALARM_TEMP=48 FAN_SPEED=0.6 DELAY_OFF=0';
+
 export const END_BLOCK = [
   ';TYPE:Custom',
   '; filament end gcode',
@@ -123,6 +126,7 @@ export function only(caps: Partial<QuietPolicy>): QuietPolicy {
     dockSpeed: null,
     auxFanMax: null,
     partFanMax: null,
+    coverFanMax: null,
     ...caps,
   };
 }

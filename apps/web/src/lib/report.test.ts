@@ -19,6 +19,7 @@ const NIGHT: QuietPolicy = {
   dockSpeed: 200,
   auxFanMax: 0.5,
   partFanMax: null,
+  coverFanMax: 0.3,
 };
 
 function stats(patch: Partial<MotionStats>): MotionStats {
@@ -64,7 +65,7 @@ function report(patch: Partial<HushReport> = {}): HushReport {
     quietStretch: null,
     layers,
     switches: [{ layer: 1, z: 0.4, atSeconds: 17_000, atClock: START + 17_000_000, from: 'normal', to: 'night' }],
-    edits: { feedRatesCapped: 1200, accelLinesCapped: 1, toolChangesWrapped: 121, fanLinesCapped: 0, linesInserted: 40, linesChanged: 1201 },
+    edits: { feedRatesCapped: 1200, accelLinesCapped: 1, toolChangesWrapped: 121, fanLinesCapped: 0, coverFanLinesCapped: 0, linesInserted: 40, linesChanged: 1201 },
     finishBy: null,
     warnings: [],
     startAt: START,
@@ -75,6 +76,7 @@ function report(patch: Partial<HushReport> = {}): HushReport {
     endQuiet: true,
     protectSurface: false,
     limitAuxFan: true,
+    limitCoverFan: true,
     ...patch,
   };
 }

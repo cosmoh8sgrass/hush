@@ -1,6 +1,6 @@
 import { previewPlan } from '@u1-hush/core';
 import type { HushReport, Preview, PreviewOptions, PrintTimes, QuietLevel } from '@u1-hush/core';
-import type { EngineOptions, Measured, QuietLevelId, TimingOptions } from '../../engine';
+import { timingKey, type EngineOptions, type Measured, type QuietLevelId } from '../../engine';
 import { nextOccurrence, snap } from '../../lib/axis';
 import { formatClock, formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
 import { LEVEL_LOOK } from '../../lib/levels';
@@ -11,21 +11,20 @@ export type KnownTimes = Readonly<Record<string, Pick<PrintTimes, 'lead' | 'norm
 
 export type LevelPreviews = Partial<Record<QuietLevelId, Preview>>;
 
-const settingKey = ({ protectSurface, limitAuxFan }: TimingOptions): string => `${protectSurface}|${limitAuxFan}`;
 
 export function learn(known: KnownTimes, measured: Measured): KnownTimes {
   const { plate } = measured;
   if ('sliced' in measured) return { ...known, [plate]: { ...measured.sliced, quiet: {} } };
   const at = known[plate];
   if (!at) return known;
-  const key = settingKey(measured);
+  const key = timingKey(measured);
   return { ...known, [plate]: { ...at, quiet: { ...at.quiet, [key]: { ...at.quiet[key], [measured.level]: measured.quiet } } } };
 }
 
 /** What the engine would plan for these options, or null while a level it needs is still being worked out. */
 export function previewOf(known: KnownTimes, plate: string, options: EngineOptions, change: Partial<PreviewOptions> = {}): Preview | null {
   const at = known[plate];
-  const quiet = at?.quiet[settingKey({ protectSurface: options.protectSurface === true, limitAuxFan: options.limitAuxFan !== false })];
+  const quiet = at?.quiet[timingKey(options)];
   if (!at || !quiet) return null;
   const { quietHours, finishBy, abTest, startAt = 0, utcOffsetMinutes = 0, marginMinutes = 0 } = options;
   const asked: PreviewOptions = { level: options.level as QuietLevel, startAt, utcOffsetMinutes, marginMinutes };

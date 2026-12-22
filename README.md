@@ -24,6 +24,7 @@ The U1 is a fast four-toolhead machine, and owners say it is loud: travel at 500
 | Bed thump on Z-hop | Caps Z acceleration and speed (Night uses the 200 mm/s² Snapmaker's wiki recommends) | `SET_MAX_Z_ACCEL`, `SET_MAX_Z_VELOCITY` |
 | Dock clunk at tool changes | Slows the firmware's own dock and park moves | `SET_VELOCITY_LIMIT VELOCITY=` around each `T<n>` (measured: dock motion 3.04 s → 3.89 s at 200 mm/s) |
 | Cavity fan | Caps the auxiliary fan (optional) | `M106 P2` |
+| Top cover fan | Lowers the fixed 60 % to 30 % (Night) or off (Silent); the printer still turns it up when the chamber gets warm | `SET_PURIFIER_MODE … FAN_SPEED=` |
 
 Three levels: **Evening**, **Night** and **Silent**. Geometry, extrusion, temperatures and the start routine are never touched. Every changed line is marked `; hush` with its sliced value, so `hush undo` gives back the original byte for byte.
 

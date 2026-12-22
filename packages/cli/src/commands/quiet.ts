@@ -17,7 +17,7 @@ import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
 
 const SPEC = {
-  flags: ['protect-surface', 'no-protect-surface', 'keep-aux-fan', 'ab', 'in-place', 'force', 'json', 'quiet'],
+  flags: ['protect-surface', 'no-protect-surface', 'keep-aux-fan', 'keep-cover-fan', 'ab', 'in-place', 'force', 'json', 'quiet'],
   values: ['level', 'quiet-hours', 'start', 'finish-by', 'plate', 'output', 'send'],
   short: { o: 'output' },
 } as const;
@@ -62,6 +62,7 @@ function plan(args: ParsedArgs, now: number): Plan {
   if (args.flags.has('protect-surface')) options.protectSurface = true;
   if (args.flags.has('no-protect-surface')) options.protectSurface = false;
   if (args.flags.has('keep-aux-fan')) options.limitAuxFan = false;
+  if (args.flags.has('keep-cover-fan')) options.limitCoverFan = false;
   if (args.flags.has('force')) options.force = true;
   if (ab) options.abTest = true;
   return { options, quietHours, startIsNow: startText === undefined };

@@ -128,6 +128,7 @@ def main():
             "z_velocity": policy["zVelocity"],
             "z_accel": policy["zAccel"],
             "aux_fan": 100.0 if aux is None else 100.0 * max(aux, CAUTIOUS_AUX_FAN),
+            "cover_fan": 100.0 if policy["coverFanMax"] is None else 100.0 * policy["coverFanMax"],
         }
         row = cfg.get(level, {})
         for key, value in want.items():

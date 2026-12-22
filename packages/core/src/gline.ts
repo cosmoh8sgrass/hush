@@ -40,6 +40,7 @@ export const K_ZACCEL = 18; // SET_MAX_Z_ACCEL
 export const K_ZVEL = 19; // SET_MAX_Z_VELOCITY
 export const K_MACRO = 20; // any other extended command; it may move the head
 export const K_M73 = 21; // progress: P percent done, R minutes left
+export const K_COVER = 22; // SET_PURIFIER_MODE: the fans of the top cover
 
 // Bits of `axes` on a move line.
 export const AX_X = 1;
@@ -61,10 +62,17 @@ export const S_SCV = 2;
 export const S_VEL = 3;
 export const S_A = 0; // SET_MAX_Z_ACCEL A=
 export const S_V = 0; // SET_MAX_Z_VELOCITY V=
+export const S_MODE = 0; // SET_PURIFIER_MODE MODE=
+export const S_FAN_SPEED = 1;
+export const S_DYNAMIC = 2; // DYNAMIC_FAN_CONTROL=
 
 const N_SET_VELOCITY_LIMIT = codes('SET_VELOCITY_LIMIT');
 const N_SET_MAX_Z_ACCEL = codes('SET_MAX_Z_ACCEL');
 const N_SET_MAX_Z_VELOCITY = codes('SET_MAX_Z_VELOCITY');
+const N_SET_PURIFIER_MODE = codes('SET_PURIFIER_MODE');
+const N_MODE = codes('MODE');
+const N_FAN_SPEED = codes('FAN_SPEED');
+const N_DYNAMIC = codes('DYNAMIC_FAN_CONTROL');
 const N_PREEXTRUDE = codes('SM_PRINT_PREEXTRUDE_FILAMENT');
 const N_PRINT_END = codes('PRINT_END');
 const N_ACCEL = codes('ACCEL');
@@ -152,6 +160,8 @@ export class LineParser {
   readonly vs = new Int32Array(4);
   readonly ve = new Int32Array(4);
   readonly ks = new Int32Array(4);
+  /** Start of the command on the line, after any indent. */
+  start = 0;
   /** End of the last word before any comment: where a new word can be appended. */
   argsEnd = 0;
   /** For K_TYPE: whether the feature is an outer wall. */
@@ -162,6 +172,7 @@ export class LineParser {
     let p = ls;
     while (p < le && (b[p] === SP || b[p] === TAB)) p++;
     if (p >= le) return (this.kind = K_BLANK);
+    this.start = p;
     const c = b[p] as number;
     if (c === SEMI) {
       // ;TYPE:
@@ -237,6 +248,10 @@ export class LineParser {
     if (isName(b, p, q, N_SET_MAX_Z_VELOCITY)) {
       this.parsePairs(b, q, le, K_ZVEL);
       return (this.kind = K_ZVEL);
+    }
+    if (isName(b, p, q, N_SET_PURIFIER_MODE)) {
+      this.parsePairs(b, q, le, K_COVER);
+      return (this.kind = K_COVER);
     }
     return (this.kind = K_MACRO);
   }
@@ -384,6 +399,10 @@ export class LineParser {
         else if (isName(b, ts, eq, N_MCR)) this.hasRatio = true;
       } else if (kind === K_ZACCEL) {
         if (isName(b, ts, eq, N_A)) slot = S_A;
+      } else if (kind === K_COVER) {
+        if (isName(b, ts, eq, N_MODE)) slot = S_MODE;
+        else if (isName(b, ts, eq, N_FAN_SPEED)) slot = S_FAN_SPEED;
+        else if (isName(b, ts, eq, N_DYNAMIC)) slot = S_DYNAMIC;
       } else if (isName(b, ts, eq, N_V)) {
         slot = S_V;
       }

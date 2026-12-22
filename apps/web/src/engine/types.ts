@@ -54,6 +54,22 @@ export interface HushRun {
 export interface TimingOptions {
   protectSurface: boolean;
   limitAuxFan: boolean;
+  limitCoverFan: boolean;
+}
+
+/** The timing options among `options`, with the engine's own answer where one is left out. */
+export function timingOptions(options: Partial<TimingOptions>): TimingOptions {
+  return {
+    protectSurface: options.protectSurface === true,
+    limitAuxFan: options.limitAuxFan !== false,
+    limitCoverFan: options.limitCoverFan !== false,
+  };
+}
+
+/** The same text for the same timing options. */
+export function timingKey(options: Partial<TimingOptions>): string {
+  const { protectSurface, limitAuxFan, limitCoverFan } = timingOptions(options);
+  return JSON.stringify([protectSurface, limitAuxFan, limitCoverFan]);
 }
 
 export interface MeasureRequest extends TimingOptions {

@@ -35,7 +35,7 @@ SKIPPED_COMMANDS = (
     "DEFECT_DETECTION_DETECT_BED", "DEFECT_DETECT_NOODLE_FIRST", "DETECT_BED_PLATE",
     "TIMELAPSE_START", "TIMELAPSE_STOP", "TIMELAPSE_TAKE_FRAME",
     "SM_PRINT_AUTO_FEED", "SM_PRINT_FLOW_CALIBRATE", "SM_PRINT_END_AUTO_UNLOAD_FILAMENT",
-    "BED_MESH_CALIBRATE", "WAIT_CHAMBER_TEMP", "SET_PURIFIER_MODE",
+    "BED_MESH_CALIBRATE", "WAIT_CHAMBER_TEMP",
 )
 
 # Each call of these is written to the trace with its exact command line, so a test can check
@@ -43,6 +43,7 @@ SKIPPED_COMMANDS = (
 WATCHED_COMMANDS = (
     "SET_VELOCITY_LIMIT", "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204", "M204.9",
     "SET_MAX_Z_ACCEL", "SET_MAX_Z_VELOCITY", "M106", "M106.9", "M107", "M107.9",
+    "SET_PURIFIER_MODE",
 )
 
 GATE_TIMEOUT = float(os.environ.get("HUSH_GATE_TIMEOUT", "600"))
@@ -109,6 +110,7 @@ class HushHarness:
         self.active = 0        # index of the tool on the carriage; T0 at boot like the printer
         self.prev_xy = (0.0, 0.0)
         self.skipped = set()
+        self.cover_at = None   # the chamber temperature under a top cover, None without a cover
         self.clock = None
         self._set_clock(os.environ.get("HUSH_CLOCK", ""))
         self.printer.register_event_handler("klippy:connect", self._connect)
@@ -219,6 +221,11 @@ class HushHarness:
         for cmd in SKIPPED_COMMANDS:
             gcode.register_command(cmd, None)
             gcode.register_command(cmd, self._skip)
+        # A printer without a top cover: the firmware's own code only says so on the console.
+        # @cover plugs one in, and the command then goes to the firmware.
+        set_mode = gcode.register_command("SET_PURIFIER_MODE", None)
+        gcode.register_command("SET_PURIFIER_MODE", lambda gcmd: (
+            self._skip(gcmd) if self.cover_at is None else set_mode(gcmd)))
         # No endstops in batch mode: homing just declares the axis at its endstop.
         gcode.register_command("G28", None)
         gcode.register_command("G28", self._home)
@@ -287,6 +294,29 @@ class HushHarness:
             self.reactor.pause(self.reactor.monotonic() + 0.002)
         self.at_gate = None
 
+    # ---- the top cover --------------------------------------------------------------------------
+
+    def _set_cover(self, text):
+        """"35": a top cover is plugged in and the chamber is at 35 degrees. "47 300": the chamber
+        goes to 47 degrees over 300 seconds, and the firmware's own temperature check runs once for
+        each of them, at once instead of in real time."""
+        purifier = self.printer.lookup_object("purifier")
+        sensor = purifier.external_temp_sensor
+        target, _, seconds = text.partition(" ")
+        target, seconds = float(target), int(seconds or 0)
+        if self.cover_at is None:
+            self.cover_at, self.cover_clock = target, self.reactor.monotonic()
+            purifier._power_detected = True
+            # Nothing spins in batch mode, which the firmware would take for a broken fan.
+            purifier.fan_rpm_fault_threshold = 1 << 30
+        start = self.cover_at
+        for second in range(1, seconds + 1):
+            self.cover_clock += 1.
+            sensor.last_temp = start + (target - start) * second / seconds
+            purifier._update_temperature_data(self.cover_clock)
+            purifier._handle_cool_chamber_mode(self.cover_clock)
+        self.cover_at = sensor.last_temp = target
+
     # ---- the time of day ----------------------------------------------------------------------
 
     def _set_clock(self, text):
@@ -323,10 +353,19 @@ class HushHarness:
         fans = self.printer.lookup_object("fan", None)
         if fans is not None:
             record["fans"] = fans.get_all_fan_speed()
-        for section in ("gcode_macro _HUSH", "gcode_macro _HUSH_NIGHT", "gcode_macro _HUSH_AUX_FAN"):
+        for section in ("gcode_macro _HUSH", "gcode_macro _HUSH_NIGHT", "gcode_macro _HUSH_AUX_FAN",
+                        "gcode_macro _HUSH_COVER"):
             macro = self.printer.lookup_object(section, None)
             if macro is not None:
                 record[section.split()[1]] = dict(macro.variables)
+        if self.cover_at is not None:
+            status = self.printer.lookup_object("purifier").get_status(self.reactor.monotonic())
+            record["cover"] = {
+                "mode": status["mode"], "desired": status["desired_chamber_temp"],
+                "critical": status["critical_chamber_temp"],
+                "speed": status["exhaust_fan"]["speed"],
+                "lowest": status["exhaust_fan"]["speed_threshold"],
+                "inner": status["inner_fan"]["speed"], "delay": status["exhaust_fan"]["delay"]}
         machine = self.printer.lookup_object("machine_state_manager", None)
         if machine is not None:
             status = machine.get_status()
@@ -386,6 +425,8 @@ class HushHarness:
                     self.reactor.pause(self.reactor.monotonic() + float(rest))
                 elif word == "@clock":    # the time of day hush.cfg will read from now on
                     self._set_clock(rest)
+                elif word == "@cover":    # a top cover, and how warm the chamber under it is
+                    self._set_cover(rest)
                 elif word == "@mark":
                     self._snapshot(rest)
                 elif word == "@errors_ok":

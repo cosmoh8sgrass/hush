@@ -164,11 +164,11 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const options = useMemo<EngineOptions>(() => (force ? { ...base, force } : base), [base, force]);
   const startsNow = form.startMode === 'now';
 
-  const { level, limitAuxFan } = form;
+  const { level, limitAuxFan, limitCoverFan } = form;
   const protectSurface = protectsSurface(form);
   useEffect(() => {
-    if (plates.length > 0) measure({ plates, level, protectSurface, limitAuxFan, force });
-  }, [measure, plates, level, protectSurface, limitAuxFan, force]);
+    if (plates.length > 0) measure({ plates, level, protectSurface, limitAuxFan, limitCoverFan, force });
+  }, [measure, plates, level, protectSurface, limitAuxFan, limitCoverFan, force]);
 
   const planned = useMemo(() => plates.map((plate) => previewOf(times, plate, options)), [times, plates, options]);
   const key = fileKey(options, planned, startsNow);

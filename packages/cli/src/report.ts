@@ -38,6 +38,9 @@ function limits(report: HushReport): string {
   if (p.zAccel !== null) parts.push(`Z acceleration ${whole(p.zAccel)} mm/s²`);
   if (p.dockSpeed !== null) parts.push(`dock moves ${whole(p.dockSpeed)} mm/s`);
   if (p.auxFanMax !== null && report.limitAuxFan) parts.push(p.auxFanMax === 0 ? 'auxiliary fan off' : `auxiliary fan ${Math.round(p.auxFanMax * 100)} %`);
+  if (p.coverFanMax !== null && report.edits.coverFanLinesCapped > 0) {
+    parts.push(p.coverFanMax === 0 ? 'top cover fan off until the chamber is warm' : `top cover fan ${Math.round(p.coverFanMax * 100)} % until the chamber is warm`);
+  }
   return parts.join(', ');
 }
 

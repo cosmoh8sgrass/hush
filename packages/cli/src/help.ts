@@ -1,7 +1,7 @@
 import { SITE_URL } from './site.js';
 
 export const HELP = `hush: night mode for Snapmaker U1 prints. It lowers speed, acceleration,
-Z acceleration, dock speed and the auxiliary fan in the layers you choose.
+Z acceleration, dock speed and fan speeds in the layers you choose.
 
 Usage
   hush <file> [options]        write <name>_hush.gcode (or .gcode.3mf) next to the file
@@ -22,6 +22,7 @@ Options for hush <file>
   --no-protect-surface           slow outer walls too
                                  (default: protected only when some layers stay as sliced)
   --keep-aux-fan                 do not limit the auxiliary fan
+  --keep-cover-fan               do not quiet the fan of the top cover
   --ab                           A/B test print: normal and quiet blocks, with a link for the phone meter
   --plate N                      work on one plate of a .gcode.3mf (default: all)
   -o, --output <path>            where to write the quiet file

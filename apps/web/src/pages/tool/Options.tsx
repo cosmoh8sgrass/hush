@@ -150,8 +150,17 @@ function fanText(level: QuietLevelId): string {
   return partFanMax === null ? `${what} The part-cooling fan is left as sliced.` : what;
 }
 
+function coverText(level: QuietLevelId): string {
+  const { coverFanMax } = LEVELS[level];
+  const name = LEVEL_LOOK[level].name;
+  if (coverFanMax === null) return `${name} leaves it as sliced, so this has no effect at this level.`;
+  const what = coverFanMax <= 0 ? 'off' : `at ${Math.round(coverFanMax * 100)} %`;
+  return `With the top cover fitted: its fan starts ${what} instead of the 60 % every Snapmaker profile asks for. The printer still turns it up by itself when the chamber gets warm.`;
+}
+
 export function Extras({ form, patch, now }: { form: FormState; patch: Patch; now: number }) {
   const hasFanCap = LEVELS[form.level].auxFanMax !== null;
+  const hasCoverCap = LEVELS[form.level].coverFanMax !== null;
   const finishBy = form.finishByOn && !form.abTest;
   return (
     <fieldset className="field-group">
@@ -183,6 +192,13 @@ export function Extras({ form, patch, now }: { form: FormState; patch: Patch; no
           onChange={(checked) => patch({ limitAuxFan: checked })}
           label="Limit the auxiliary fan"
           description={fanText(form.level)}
+        />
+        <Switch
+          checked={form.limitCoverFan && hasCoverCap}
+          disabled={!hasCoverCap}
+          onChange={(checked) => patch({ limitCoverFan: checked })}
+          label="Quiet the top cover's fan"
+          description={coverText(form.level)}
         />
         <Switch
           checked={form.abTest}

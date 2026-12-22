@@ -157,6 +157,7 @@ export function editLines(edits: EditCounts): EditLine[] {
     { key: 'accelLinesCapped', count: edits.accelLinesCapped, text: `${plural(edits.accelLinesCapped, 'acceleration setting', 'acceleration settings')} lowered` },
     { key: 'toolChangesWrapped', count: edits.toolChangesWrapped, text: `${plural(edits.toolChangesWrapped, 'tool change', 'tool changes')} given a slower dock speed` },
     { key: 'fanLinesCapped', count: edits.fanLinesCapped, text: `${plural(edits.fanLinesCapped, 'fan setting', 'fan settings')} capped` },
+    { key: 'coverFanLinesCapped', count: edits.coverFanLinesCapped, text: 'top cover fan slowed, if the printer has the cover' },
     { key: 'linesInserted', count: edits.linesInserted, text: `${plural(edits.linesInserted, 'line', 'lines')} added` },
     { key: 'linesChanged', count: edits.linesChanged, text: `${plural(edits.linesChanged, 'line', 'lines')} changed in total` },
   ];

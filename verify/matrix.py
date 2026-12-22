@@ -67,9 +67,10 @@ HUSH_MARK = re.compile(rb" ; hush[+ ]")
 NOT_RUN = "; [not run in batch mode] "
 FIRST_USE = "SM_PRINT_PREEXTRUDE_FILAMENT"
 TOOL = re.compile(r"^T\d+$")
-# Start-block lines the harness does not run and that move nothing: fans, and the progress
+# Start-block lines the harness does not run and that move nothing: fans, the fan of the top
+# cover (firmware/test, U1 to U3, runs the firmware's own code for that), and the progress
 # figure for the screen. A Hush line of any other kind there would go unchecked.
-NO_MOTION = ("M106", "M107", "M73")
+NO_MOTION = ("M106", "M107", "M73", "SET_PURIFIER_MODE")
 BASH = os.environ.get("HUSH_BASH", "bash")
 
 

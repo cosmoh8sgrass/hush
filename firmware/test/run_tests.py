@@ -69,7 +69,7 @@ HUSH_SECTIONS = {
     "delayed_gcode _hush_watchdog",
     "gcode_macro _hush_night", "gcode_macro hush_night", "gcode_macro hush_clock",
     "gcode_macro _hush_night_read", "gcode_macro _hush_night_report",
-    "gcode_macro _hush_night_decide", "gcode_macro _hush_night_boot",
+    "gcode_macro _hush_night_decide", "gcode_macro _hush_night_boot", "gcode_macro _hush_cover",
     "delayed_gcode _hush_night_start", "delayed_gcode _hush_night_clock",
 }
 HUSH_COMMANDS = {
@@ -77,7 +77,7 @@ HUSH_COMMANDS = {
     "_HUSH_TIMER", "_HUSH_TICK", "_HUSH_ENTER", "_HUSH_LEAVE", "_HUSH_STEP_OUT", "_HUSH_STEP_IN",
     "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204.9",
     "_HUSH_NIGHT", "HUSH_NIGHT", "HUSH_CLOCK", "_HUSH_NIGHT_READ", "_HUSH_NIGHT_REPORT",
-    "_HUSH_NIGHT_DECIDE", "_HUSH_NIGHT_BOOT",
+    "_HUSH_NIGHT_DECIDE", "_HUSH_NIGHT_BOOT", "_HUSH_COVER",
 }
 HUSH_WRAPPED = {"SET_VELOCITY_LIMIT": "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204": "M204.9"}
 FAN_SECTIONS = {"gcode_macro _hush_aux_fan", "gcode_macro m106", "gcode_macro m107"}
@@ -531,6 +531,10 @@ def write_derived_files(folder):
 
 BENCH_LINES = 10000
 
+# What Snapmaker Orca writes for the top cover before a print in PLA, PETG or TPU, and in ABS.
+COOL = "SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=42 ALARM_TEMP=48 FAN_SPEED=0.6 DELAY_OFF=0"
+HOT = "SET_PURIFIER_MODE MODE=3 DESIRE_TEMP=45 FAN_SPEED=0.6 DELAY_OFF=600"
+
 
 def fixture_runs(derived):
     """name -> arguments of Run. Every scenario on the fixture file."""
@@ -668,6 +672,22 @@ def fixture_runs(derived):
         "errstop_on": dict(variant="hush", files=[stop], env={"HUSH_PRINT_TIMEOUT": "30"},
                            script=["@errors_ok"] + play({"A": night}, gates=upto("B2"),
                                                         name="error_stop.gcode")),
+        # -- the top cover: the firmware's own code for it, told that a cover is plugged in
+        "cover_stock": dict(variant="stock", script=play(
+            {"A": [], "M": ["@cover 45 200"], "B": ["@cover 49 200"], "C": ["@cover 35 100", "@cover 35 900"]},
+            before=["@cover 35", COOL, "@mark typed"])),
+        "cover": dict(variant="hush", script=play(
+            {"A": night, "M": ["@cover 45 200", "_HUSH_TICK"], "B": ["@cover 49 200", "_HUSH_TICK"],
+             "C": ["@cover 35 100", "@cover 35 900", "HUSH_STATUS"], "D": ["HUSH_OFF"]},
+            before=["@cover 35", COOL, "@mark typed"])),
+        "cover_silent": dict(variant="hush", script=play(
+            {"START": [COOL], "A": ["@cover 45 200"], "B": ["@cover 47 60", "HUSH_OFF"]},
+            {"LAYER_1": POLL}, before=["@cover 35", "HUSH LEVEL=silent"])),
+        "cover_warm": dict(variant="hush", script=play(
+            {"A": night, "B": ["@cover 41 60", "_HUSH_TICK"], "C": ["HUSH LEVEL=evening"], "D": ["HUSH_OFF"]},
+            before=["@cover 43", COOL, "@mark typed"])),
+        "cover_abs": dict(variant="hush", script=play(
+            {"A": night, "D": ["HUSH_OFF"]}, before=["@cover 35", HOT, "@mark typed"])),
         # -- the optional auxiliary fan file
         "fan_night": dict(variant="hush+fan", script=play({"A": night})),
         "fan_evening": dict(variant="hush+fan", script=play({"A": ["HUSH LEVEL=evening"]})),
@@ -2010,6 +2030,84 @@ def aux(mark):
 
 def part_fan(mark):
     return mark["fans"]["main_fan"]
+
+
+def cover_of(mark):
+    return mark.get("cover") or {}
+
+
+def cover_is(t, run, tag, **want):
+    got = cover_of(run.mark(tag))
+    for key, value in want.items():
+        t.same(got.get(key), value, "%s: the top cover's %s at %s" % (run.name, key, tag))
+
+
+def cover_lines(run):
+    return [r["text"] for r in run.of("cmd") if r["name"] == "SET_PURIFIER_MODE"]
+
+
+@test("U1", "The top cover's fan runs slower while quiet mode is on, and the firmware keeps the chamber cool",
+      "With Snapmaker's own code for the cover running, the night level lowers the lowest speed of "
+      "the fan from 60 % to 30 % and leaves both temperature limits as the slicer set them. When "
+      "the chamber gets warm the firmware turns the fan up by itself, at the alarm temperature to "
+      "100 %, exactly as without Hush, and back down to 30 % afterwards. HUSH_OFF gives the 60 % "
+      "back, and the end of the print switches the cover off as always.", "cover_stock cover")
+def t_cover(t, R):
+    h, s = R("cover"), R("cover_stock")
+    t.clean(h, s)
+    same = dict(mode=1, desired=42.0, critical=48.0, delay=0, inner=0)
+    cover_is(t, h, "typed", lowest=0.6, speed=0.6, **same)
+    for tag in ("A", "AFTER_TOOL_CHANGE"):
+        cover_is(t, h, tag, lowest=0.3, speed=0.3, **same)
+        cover_is(t, s, tag, lowest=0.6, speed=0.6, **same)
+    warm, hot = cover_of(h.mark("M")), cover_of(h.mark("B"))
+    t.need(0.3 < warm["speed"] <= cover_of(s.mark("M"))["speed"] and warm["lowest"] == 0.3,
+           "at 45 degrees the fan runs at %s, stock at %s" % (warm, cover_of(s.mark("M"))))
+    cover_is(t, h, "B", speed=1.0, lowest=0.3, **same)
+    cover_is(t, s, "B", speed=1.0, **same)
+    cover_is(t, h, "C", speed=0.3, lowest=0.3, **same)
+    t.need("Top cover fan: 30 % at least, where the print asked for 60 %." in typed_output(h, "HUSH_STATUS"),
+           "HUSH_STATUS said: %r" % typed_output(h, "HUSH_STATUS")[-300:])
+    cover_is(t, h, "D", speed=0.6, lowest=0.6, **same)
+    for run in (h, s):
+        cover_is(t, run, "after_print", mode=0, speed=0.0, lowest=0)
+    own = [line for line in cover_lines(h) if line not in cover_lines(s)]
+    t.need(len(own) == 2, "cover commands Hush issued: %s" % own)
+    capped(t, h, s, "night", "A", "D", FIXTURE)
+    over(t, h, s)
+    t.note("the only cover commands Hush issued: %s" % "; ".join(own))
+    t.note("chamber at 45 degrees: fan at %d %%, stock %d %%" % (warm["speed"] * 100, cover_of(s.mark("M"))["speed"] * 100))
+
+
+@test("U2", "The top cover at silent: off while the chamber is cool, on by itself when it warms up",
+      "HUSH typed before the print, the slicer's line for the cover in the start sequence: at the "
+      "first layer the fan stops. The firmware switches it on again when the chamber passes the "
+      "temperature the slicer asked for.", "cover_silent")
+def t_cover_silent(t, R):
+    h = R("cover_silent")
+    t.clean(h)
+    cover_is(t, h, "START", lowest=0.6, speed=0.6)
+    cover_is(t, h, "LAYER_1", lowest=0, speed=0.0, desired=42.0, critical=48.0)
+    t.need(cover_of(h.mark("A"))["speed"] > 0.05, "the fan is still off at 45 degrees: %s" % cover_of(h.mark("A")))
+    cover_is(t, h, "B", lowest=0.6)
+    t.note("at 45 degrees the firmware runs the fan at %d %%" % (cover_of(h.mark("A"))["speed"] * 100))
+
+
+@test("U3", "Where Hush leaves the top cover alone",
+      "A chamber that is already warmer than the slicer asked for keeps its fan until it has cooled "
+      "down. The evening level never holds the fan. A cover that heats the chamber for ABS is not "
+      "touched, and on a printer without a cover Hush issues no command for one.",
+      "stock night cover_warm cover_abs")
+def t_cover_alone(t, R):
+    warm, abs_ = R("cover_warm"), R("cover_abs")
+    t.clean(warm, abs_, R("night"))
+    cover_is(t, warm, "A", lowest=0.6, speed=0.6)
+    cover_is(t, warm, "B", lowest=0.3)
+    cover_is(t, warm, "C", lowest=0.6)
+    cover_is(t, warm, "D", lowest=0.6)
+    for tag in ("typed", "A", "C", "D"):
+        cover_is(t, abs_, tag, mode=3, inner=0.6, speed=0.0, desired=45.0)
+    t.need(cover_lines(R("night")) == cover_lines(R("stock")), "cover commands without a cover: %s" % cover_lines(R("night")))
 
 
 @test("X1", "hush_aux_fan.cfg: the auxiliary fan is held under the level's ceiling",

@@ -75,8 +75,10 @@ const SOURCES: Source[] = [
     cause: 'Part fan at 100 %, the auxiliary (cavity) fan and the top-cover exhaust.',
     command: (
       <>
-        <code>M106 P2 S…</code> for the auxiliary fan. The part fan (<code>M106 S…</code>) is left as sliced, because less
-        cooling changes print quality.
+        <code>M106 P2 S…</code> for the auxiliary fan and <code>SET_PURIFIER_MODE … FAN_SPEED=…</code> for the top cover's,
+        which every Snapmaker profile starts at 60 %. Hush lowers where that fan starts; the firmware still turns it up when
+        the chamber gets warm. The part fan (<code>M106 S…</code>) is left as sliced, because less cooling changes print
+        quality.
       </>
     ),
   },
@@ -116,6 +118,11 @@ const LEVERS: Array<{ lever: string; command: ReactNode; where: string }> = [
       </>
     ),
     where: 'klippy/extras/fan.py',
+  },
+  {
+    lever: "The top cover's fan",
+    command: <code>SET_PURIFIER_MODE MODE=1 … FAN_SPEED=…</code>,
+    where: 'klippy/extras/purifier.py, _setup_cool_chamber_mode and _handle_cool_chamber_mode',
   },
 ];
 

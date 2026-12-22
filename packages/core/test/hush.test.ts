@@ -4,8 +4,8 @@ import { hush } from '../src/hush.js';
 import { LEVELS } from '../src/levels.js';
 import { checkInvariants } from '../src/invariants.js';
 import { readHushHeader, unhush } from '../src/unhush.js';
-import type { HushOptions } from '../src/types.js';
-import { END_BLOCK, START_BLOCK, crossingFile, endBlock, fakeSim, fixture, layer, lines, only, richFile, text } from './fixtures.js';
+import type { HushOptions, HushResult } from '../src/types.js';
+import { COVER_LINE, END_BLOCK, START_BLOCK, crossingFile, endBlock, fakeSim, fixture, layer, lines, only, richFile, text } from './fixtures.js';
 import type { Fixture } from './fixtures.js';
 
 const IST = 330;
@@ -462,6 +462,18 @@ describe('hush, guards and warnings', () => {
     }
     const custom = hush(fixture(fanLayers).bytes, { level: { ...LEVELS.night, id: 'mine', label: 'Mine' }, limitAuxFan: false }, sim());
     expect(lines(custom.output)).toContain('M106 P2 S178');
+  });
+
+  it('quiets the fan of the top cover at Night and Silent, and leaves it as sliced with limitCoverFan off', () => {
+    const file = fixture(fanLayers, { start: [...START_BLOCK, COVER_LINE] });
+    const speeds = (result: HushResult): string[] => lines(result.output).flatMap((l) => (l.startsWith('SET_PURIFIER_MODE') ? [/FAN_SPEED=(\S+)/.exec(l)?.[1] as string] : []));
+    expect(speeds(hush(file.bytes, { level: 'evening' }, sim()))).toEqual(['0.6']);
+    expect(speeds(hush(file.bytes, { level: 'night' }, sim()))).toEqual(['0.6', '0.3']);
+    expect(speeds(hush(file.bytes, { level: 'silent' }, sim()))).toEqual(['0.6', '0']);
+    const off = hush(file.bytes, { level: 'silent', limitCoverFan: false }, sim());
+    expect(speeds(off)).toEqual(['0.6']);
+    expect(off.report.limitCoverFan).toBe(false);
+    expect(off.report.policy.auxFanMax).toBe(0.5);
   });
 
   it('rejects a level that is not a quiet level, and impossible options', () => {

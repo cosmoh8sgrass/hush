@@ -117,6 +117,7 @@ The values are the G-code rewriter's levels, [`packages/core/src/levels.ts`](../
 | Bed speed, mm/s | 20 | 15 | 10 | 30 |
 | Bed acceleration, mm/s² | 250 | 200 | 150 | 500 |
 | Auxiliary fan, only with `hush_aux_fan.cfg` | not changed | 50 % at most | 50 % at most | |
+| Top cover fan, lowest speed while it cools | not changed | 30 % | off | 0 (every Snapmaker profile asks for 60 %) |
 
 Two floors apply, set at the top of `hush.cfg`:
 
@@ -185,6 +186,18 @@ through them on a printer for this project. Where each one comes from:
 | Restart reloads the configuration | `FIRMWARE_RESTART`: "Restart firmware, host, and reload config" (u1-klipper `klippy/gcode.py`) | Yes, from source |
 | A firmware update rewrites `printer.cfg` | Extended Firmware `docs/data_persistence.md`, and other projects' install notes | From documentation only |
 | `printer_v2.cfg` on some boards | Extended Firmware documentation. Snapmaker's public `lava/` folder has only `printer.cfg`. | **Not confirmed** |
+
+### The top cover's fan
+
+If the printer has the top cover, its fan starts at 60 % in every print that needs a cool chamber,
+and neither the slicer nor the touchscreen offers another speed. While quiet mode is on, Hush sets
+that lowest speed to 30 % (night) or to nothing (silent) and leaves the two temperatures of the
+slicer's line alone. The firmware's own control (`klippy/extras/purifier.py`) still raises the fan
+as the chamber passes the first temperature and runs it flat out at the second.
+
+Hush waits while the chamber is warmer than the first temperature, never touches a cover that
+heats the chamber for ABS or ASA, and gives the slicer's speed back when quiet mode ends. To leave
+the fan alone at a level, set that level's `cover_fan` to 100 at the top of `hush.cfg`.
 
 ### Optional: auxiliary fan ceiling
 
@@ -557,6 +570,7 @@ byte as it was.
 | T1 to T4 | Timers. | T1 and T3 let the real timers fire, with delays of 1.2 s and 2.4 s. T2 refuses 9 bad inputs. **T4 calls the timers' bodies by hand: it shows what a timer does when it fires, not that it fires.** No test waited for a timer of minutes. |
 | H1 to H6 | Night hours. | With 22:00 to 07:00 in the file and nothing typed, a print is stock to the bit until 22:00, under the ceilings until 07:00, and stock again. Two prints in one night each start at stock limits and go quiet at layer 1. A level typed by hand is left alone, and `HUSH_OFF` lasts for the night. A clock that is not set, wrong or out of reach starts nothing. H1 to H5 set the clock; H6 uses the computer's real clock and Klipper's real 20 s timer. |
 | P1 to P3 | Pause and resume. | Both routines complete. 75 strokes behind the bed identical to stock. `HUSH` typed during a pause waits for the resume. |
+| U1 to U3 | The top cover, with Snapmaker's own code for it running and a cover said to be plugged in. | At night its fan goes from 60 % to 30 %, both temperatures unchanged. With the chamber at 45 °C the firmware runs it at 39 % by itself (stock: 66 %), at 49 °C at 100 % in both. `HUSH_OFF` gives the 60 % back. A chamber that is already warm, a cover that heats for ABS and a printer without a cover are left alone. |
 | X1 to X4 | The fan file. | Auxiliary fan held at 50 % where stock has 70 %. Part cooling fan equal at every check. `M107 P2` from the print is respected. The only fan command Hush issued itself was `M106.9 P2 S127.5`. |
 | F1 to F5 | Five real Snapmaker Orca files, each off, on, and on then off. | See the next table. |
 

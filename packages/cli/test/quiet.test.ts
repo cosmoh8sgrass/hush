@@ -63,6 +63,7 @@ describe('hush <file>', () => {
     ],
     ['--protect-surface', ['--protect-surface'], { level: 'night', protectSurface: true }],
     ['--keep-aux-fan', ['--keep-aux-fan'], { level: 'night', limitAuxFan: false }],
+    ['--keep-cover-fan', ['--keep-cover-fan'], { level: 'night', limitCoverFan: false }],
     ['--ab', ['--ab'], { level: 'night', abTest: true }],
   ];
 

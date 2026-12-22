@@ -7,7 +7,7 @@ const at = (hour: number, minute = 0): number => Date.UTC(2026, 11, 22, hour, mi
 const HOUR = 3600;
 /** Half past, so that no layer ends on the minute the quiet hours begin. */
 const NIGHT = { start: '22:30', end: '07:00' };
-const options = (more: Partial<EngineOptions> = {}): EngineOptions => ({ level: 'night', startAt: at(20), utcOffsetMinutes: 0, marginMinutes: 0, protectSurface: false, limitAuxFan: true, ...more });
+const options = (more: Partial<EngineOptions> = {}): EngineOptions => ({ level: 'night', startAt: at(20), utcOffsetMinutes: 0, marginMinutes: 0, protectSurface: false, limitAuxFan: true, limitCoverFan: true, ...more });
 
 /** Twelve layers of an hour each, which take a quarter longer at Night and half as long again at Silent. */
 function known(plate = 'plate'): KnownTimes {
@@ -15,7 +15,7 @@ function known(plate = 'plate'): KnownTimes {
   let times = learn({}, { plate, sliced: { lead: 0, normal: layers(HOUR), tail: 0 } });
   for (const protectSurface of [false, true]) {
     for (const [level, seconds] of [['silent', 5400], ['night', 4500], ['evening', 3900]] as const) {
-      times = learn(times, { plate, level, protectSurface, limitAuxFan: true, quiet: { quiet: layers(seconds), quietTail: 0 } });
+      times = learn(times, { plate, level, protectSurface, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: layers(seconds), quietTail: 0 } });
     }
   }
   return times;
@@ -35,7 +35,7 @@ describe('previewOf', () => {
   it('waits for the level it needs', () => {
     const sliced = learn({}, { plate: 'plate', sliced: { lead: 0, normal: [60], tail: 0 } });
     expect(previewOf(sliced, 'plate', options())).toBeNull();
-    const evening = learn(sliced, { plate: 'plate', level: 'evening', protectSurface: false, limitAuxFan: true, quiet: { quiet: [70], quietTail: 0 } });
+    const evening = learn(sliced, { plate: 'plate', level: 'evening', protectSurface: false, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: [70], quietTail: 0 } });
     expect(previewOf(evening, 'plate', options())).toBeNull();
     expect(previewOf(evening, 'plate', options({ level: 'evening' }))?.after).toBe(70);
     // The same level with other walls protected takes another time, which is not known yet.

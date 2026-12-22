@@ -17,7 +17,7 @@ const NAME = 'box-1t-pla.gcode';
 const BOX = read(NAME);
 const NOON = Date.UTC(2026, 11, 22, 12, 0);
 
-const measure: MeasureRequest = { plates: [NAME], level: 'night', protectSurface: false, limitAuxFan: true, force: false };
+const measure: MeasureRequest = { plates: [NAME], level: 'night', protectSurface: false, limitAuxFan: true, limitCoverFan: true, force: false };
 const whole: EngineOptions = { level: 'night', startAt: NOON, utcOffsetMinutes: 0, protectSurface: false };
 const hours: EngineOptions = { ...whole, protectSurface: true, marginMinutes: 0, quietHours: [{ start: '12:10', end: '12:40' }] };
 

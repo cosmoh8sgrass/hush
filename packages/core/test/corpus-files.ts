@@ -3,6 +3,9 @@
  * this file fails without it. The third-party prints in `corpus/dryrun` and our larger set in
  * `corpus/hush` are kept outside git; they are checked too when they are there, so a run on a
  * machine that has them covers them, and CI covers the committed ones.
+ *
+ * Each file takes seconds, so the files are dealt out to the `corpus-*.test.ts` files next to
+ * this one, which vitest runs side by side.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -50,6 +53,8 @@ function listFiles(): SampleFile[] {
   }
   return out;
 }
+
+export const PARTS = 4;
 
 const all = listFiles();
 const gcodeFiles = all.filter((f) => f.name.toLowerCase().endsWith('.gcode'));
@@ -168,7 +173,13 @@ function checkResult(source: Uint8Array, result: HushResult, where: string): voi
   }
 }
 
-describe('corpus', () => {
+/** The files of one part, from the largest down, so that every part gets its share of the large ones. */
+function share(files: SampleFile[], part: number): SampleFile[] {
+  const sizes = new Map(files.map((f) => [f, statSync(f.path).size]));
+  return [...files].sort((a, b) => (sizes.get(b) as number) - (sizes.get(a) as number)).filter((_, i) => i % PARTS === part);
+}
+
+export function samplePrintTests(): void {
   it('has the committed sample prints', () => {
     const committed = gcodeFiles.filter((f) => f.dir === COMMITTED);
     if (committed.length === 0) {
@@ -184,8 +195,10 @@ describe('corpus', () => {
     expect(reasons).toContain('print-end-park');
     expect(reasons).not.toContain('tool-change');
   });
+}
 
-  for (const { dir, name, path } of gcodeFiles) {
+export function corpusTests(part: number): void {
+  for (const { dir, name, path } of share(gcodeFiles, part)) {
     describe(`${dir}${name}`, () => {
       it(
         'is rewritten within the invariants and restored byte for byte, at every level and plan',
@@ -299,7 +312,7 @@ describe('corpus', () => {
     });
   }
 
-  for (const { dir, name, path } of threeMfFiles) {
+  for (const { dir, name, path } of share(threeMfFiles, part)) {
     it(
       `${dir}${name}: is opened, made quiet and repacked with only the plate, its .md5 and its prediction changed`,
       () => {
@@ -371,4 +384,4 @@ describe('corpus', () => {
       LONG,
     );
   }
-});
+}

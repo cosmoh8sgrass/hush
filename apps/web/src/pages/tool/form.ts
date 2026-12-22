@@ -14,6 +14,7 @@ export interface FormState {
   /** Null until the owner touches the switch; the timing then decides (see `protectsSurface`). */
   protectSurface: boolean | null;
   limitAuxFan: boolean;
+  limitCoverFan: boolean;
   abTest: boolean;
 }
 
@@ -30,6 +31,7 @@ export function defaultForm(): FormState {
     finishByValue: '',
     protectSurface: null,
     limitAuxFan: true,
+    limitCoverFan: true,
     abTest: false,
   };
 }
@@ -102,6 +104,7 @@ export function buildOptions(form: FormState, now: number): BuildResult {
     // Always sent, so the file is made with exactly what the switch showed.
     protectSurface: protectsSurface(form),
     limitAuxFan: form.limitAuxFan,
+    limitCoverFan: form.limitCoverFan,
   };
   if (quietHours !== null) options.quietHours = quietHours;
   if (finishBy !== undefined) options.finishBy = finishBy;

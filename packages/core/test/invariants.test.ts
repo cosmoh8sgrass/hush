@@ -3,7 +3,7 @@ import { checkInvariants } from '../src/invariants.js';
 import { LEVELS } from '../src/levels.js';
 import { rewrite } from '../src/rewrite.js';
 import type { LayerLevel } from '../src/types.js';
-import { END_BLOCK, bytes, fixture, layer, only, richFile, text } from './fixtures.js';
+import { COVER_LINE, END_BLOCK, START_BLOCK, bytes, fixture, layer, only, richFile, text } from './fixtures.js';
 import type { Fixture, FixtureOptions } from './fixtures.js';
 
 function hushed(file: Fixture, pick: (i: number) => boolean = () => true, policy = LEVELS.night): string {
@@ -30,6 +30,7 @@ describe('checkInvariants accepts what the rewriter writes', () => {
     ['CRLF', { eol: '\r\n' }],
     ['no final line ending', { finalNewline: false }],
     ['a last layer that runs to the end', { lastLayerToEnd: true }],
+    ['a top cover', { start: [...START_BLOCK, COVER_LINE] }],
   ];
   const policies = [LEVELS.evening, LEVELS.night, LEVELS.silent, only({ partFanMax: 0.3, auxFanMax: 0, travelSpeed: 50, printSpeed: 30, accel: 500 })];
   const plans: Array<(i: number) => boolean> = [() => true, (i) => i < 2, (i) => i >= 2, (i) => i % 2 === 1];
@@ -179,6 +180,38 @@ describe('checkInvariants catches a broken rewrite', () => {
     const found = codes(file, swap(good, 'M106 P2 S127 ; hush S=178', 'M106 P2 S200 ; hush S=178'));
     expect(found).toContain('value-raised');
     expect(found).toContain('fan-raised');
+  });
+
+  describe('around the top cover', () => {
+    const covered = richFile({ start: [...START_BLOCK, COVER_LINE] });
+    const half = hushed(covered, (i) => i < 2);
+    const slow = COVER_LINE.replace('0.6', '0.3');
+
+    it('its fan left slow after the quiet layers', () => {
+      const quietLayers = covered.index.layers.map((_, i) => i < 2);
+      const against = (output: string): string[] => checkInvariants(covered.bytes, bytes(output), { index: covered.index, quietLayers }).violations.map((v) => v.code);
+      expect(against(half)).toEqual([]);
+      expect(against(swap(half, `${COVER_LINE} ; hush+\n`, ''))).toContain('limit-not-restored');
+    });
+
+    it('its fan raised', () => {
+      expect(codes(covered, swap(half, `${slow} ; hush+`, `${COVER_LINE.replace('0.6', '0.9')} ; hush+`))).toContain('forbidden-insert');
+    });
+
+    it('a temperature limit changed along with the fan', () => {
+      expect(codes(covered, swap(half, `${slow} ; hush+`, `${slow.replace('ALARM_TEMP=48', 'ALARM_TEMP=60')} ; hush+`))).toContain('forbidden-insert');
+      const inside = fixture([layer(0.2, [COVER_LINE, 'G1 X60 Y60 F6000'])]);
+      const good2 = hushed(inside);
+      expect(codes(inside, swap(good2, 'ALARM_TEMP=48', 'ALARM_TEMP=60'))).toContain('not-restorable');
+    });
+
+    it('its fan lowered where the firmware may not turn it back up, or while it heats the chamber', () => {
+      for (const line of [`${COVER_LINE} DYNAMIC_FAN_CONTROL=0`, 'SET_PURIFIER_MODE MODE=3 DESIRE_TEMP=45 FAN_SPEED=0.6']) {
+        const fixed = richFile({ start: [...START_BLOCK, line] });
+        const broken = swap(hushed(fixed), 'SET_MAX_Z_ACCEL', `${line.replace('0.6', '0.3')} ; hush+\nSET_MAX_Z_ACCEL`);
+        expect(codes(fixed, broken)).toContain('forbidden-insert');
+      }
+    });
   });
 
   it('a changed line ending', () => {

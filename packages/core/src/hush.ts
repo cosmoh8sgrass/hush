@@ -101,14 +101,25 @@ interface Candidate {
   warnings: HushWarning[];
 }
 
+/** Which fan ceilings of a level to leave out. */
+type FanOptions = Pick<HushOptions, 'limitAuxFan' | 'limitCoverFan'>;
+
+function withFans(policy: QuietPolicy, { limitAuxFan, limitCoverFan }: FanOptions): QuietPolicy {
+  if (limitAuxFan !== false && limitCoverFan !== false) return policy;
+  return {
+    ...policy,
+    ...(limitAuxFan === false ? { auxFanMax: null } : {}),
+    ...(limitCoverFan === false ? { coverFanMax: null } : {}),
+  };
+}
+
 /**
  * The built-in Silent level switches the auxiliary fan off "if the filament allows".
  * A custom policy is the user's own decision and is applied as given.
  */
-function builtIn(id: Exclude<keyof typeof LEVELS, 'normal'>, meta: GcodeIndex['meta'], limitAuxFan: boolean): Candidate {
-  let policy = LEVELS[id];
+function builtIn(id: Exclude<keyof typeof LEVELS, 'normal'>, meta: GcodeIndex['meta'], fans: FanOptions): Candidate {
+  let policy = withFans(LEVELS[id], fans);
   const warnings: HushWarning[] = [];
-  if (!limitAuxFan) return { policy: { ...policy, auxFanMax: null }, warnings };
   if (policy.auxFanMax !== null && policy.auxFanMax < CAUTIOUS_AUX_FAN) {
     const reliant = coolingReliant(meta.filamentTypes);
     const percent = Math.round(CAUTIOUS_AUX_FAN * 100);
@@ -130,16 +141,16 @@ function builtIn(id: Exclude<keyof typeof LEVELS, 'normal'>, meta: GcodeIndex['m
 }
 
 /** Levels the finish-by search may use, the requested one first, then each louder one up to Evening. */
-function candidates(level: HushOptions['level'], meta: GcodeIndex['meta'], limitAuxFan: boolean): Candidate[] {
+function candidates(level: HushOptions['level'], meta: GcodeIndex['meta'], fans: FanOptions): Candidate[] {
   if (typeof level !== 'string') {
     validatePolicy(level);
-    return [{ policy: limitAuxFan ? level : { ...level, auxFanMax: null }, warnings: [] }];
+    return [{ policy: withFans(level, fans), warnings: [] }];
   }
   const at = QUIET_ORDER.indexOf(level);
   if (at < 0) {
     throw new RangeError(`"${String(level)}" is not a quiet level. Use "evening", "night", "silent" or a policy object.`);
   }
-  return QUIET_ORDER.slice(at).map((id) => builtIn(id, meta, limitAuxFan));
+  return QUIET_ORDER.slice(at).map((id) => builtIn(id, meta, fans));
 }
 
 /** Seconds after the last layer. */
@@ -234,7 +245,7 @@ type RunSimulation = (deps: HushDeps, bytes: Uint8Array, stage: string, hooks: M
 
 type Progress = (fraction: number) => void;
 /** What decides, with the level, how the whole print at that level comes out. */
-type WholeOptions = Pick<HushOptions, 'protectSurface' | 'limitAuxFan'>;
+type WholeOptions = Pick<HushOptions, 'protectSurface'> & FanOptions;
 
 const reporting =
   (onProgress?: Progress): RunSimulation =>
@@ -357,7 +368,7 @@ export class HushSession {
   }
 
   private policyOf(level: HushOptions['level'], options: WholeOptions): QuietPolicy {
-    return (candidates(level, this.index.meta, options.limitAuxFan !== false)[0] as Candidate).policy;
+    return (candidates(level, this.index.meta, options)[0] as Candidate).policy;
   }
 
   private sliced(protects: readonly boolean[], run: RunSimulation): Sliced {
@@ -435,7 +446,6 @@ export class HushSession {
     const utcOffsetMinutes = options.utcOffsetMinutes ?? -new Date(startAt).getTimezoneOffset();
     const marginMinutes = options.marginMinutes ?? DEFAULT_MARGIN_MINUTES;
     const ab = options.abTest === true;
-    const limitAuxFan = options.limitAuxFan !== false;
     // An A/B test is a measurement run: quiet hours and the deadline do not apply to it.
     const windows: WindowSpan[] = ab ? [] : parseWindows(options.quietHours ?? []);
     const deadline = ab || options.finishBy === undefined ? null : options.finishBy;
@@ -456,7 +466,7 @@ export class HushSession {
     const { original, index, deps } = this;
     const warnings = this.check(options.force === true);
 
-    const chain = candidates(options.level, index.meta, limitAuxFan);
+    const chain = candidates(options.level, index.meta, options);
     const search = deadline === null ? chain.slice(0, 1) : chain;
 
     // The simulations are nearly all of the run time, so progress counts them.
@@ -750,7 +760,8 @@ export class HushSession {
       aboveCaps,
       endQuiet,
       protectSurface: anyQuiet ? final.protect : (options.protectSurface ?? false),
-      limitAuxFan,
+      limitAuxFan: options.limitAuxFan !== false,
+      limitCoverFan: options.limitCoverFan !== false,
       layers,
       switches,
       edits,

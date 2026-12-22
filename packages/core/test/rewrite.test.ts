@@ -3,7 +3,7 @@ import { LEVELS } from '../src/levels.js';
 import { rewrite } from '../src/rewrite.js';
 import { readHushHeader } from '../src/unhush.js';
 import type { LayerLevel, QuietPolicy } from '../src/types.js';
-import { END_BLOCK, START_BLOCK, fixture, layer, lines, only, text } from './fixtures.js';
+import { COVER_LINE, END_BLOCK, START_BLOCK, fixture, layer, lines, only, text } from './fixtures.js';
 import type { Fixture } from './fixtures.js';
 
 const night = LEVELS.night;
@@ -384,6 +384,61 @@ describe('fans', () => {
   });
 });
 
+describe('the top cover', () => {
+  const moves = [layer(0.2, ['G1 X60 Y60 F6000']), layer(0.4, ['G1 X90 Y90 F6000']), layer(0.6, ['G1 X20 Y20 F6000'])];
+  const cover = (out: string[]): string[] => out.filter((l) => l.startsWith('SET_PURIFIER_MODE'));
+  const rewritten = (start: string[], levels: LayerLevel[]) => {
+    const file = fixture(moves, { start: [...START_BLOCK, ...start] });
+    return rewrite(file.bytes, file.index, levels);
+  };
+
+  it('lowers the exhaust fan for the quiet layers with every other setting repeated, and gives the sliced line back after them', () => {
+    const result = rewritten([COVER_LINE], [null, only({ coverFanMax: 0.3 }), null]);
+    const out = body(result.output);
+    expect(cover(out)).toEqual([
+      COVER_LINE,
+      'SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=42 ALARM_TEMP=48 FAN_SPEED=0.3 DELAY_OFF=0 ; hush+',
+      `${COVER_LINE} ; hush+`,
+    ]);
+    const starts = out.flatMap((l, i) => (l === ';LAYER_CHANGE' ? [i] : []));
+    expect(out[(starts[1] as number) - 1]).toContain('FAN_SPEED=0.3');
+    expect(out[(starts[2] as number) - 1]).toBe(`${COVER_LINE} ; hush+`);
+    expect(result.edits.coverFanLinesCapped).toBe(1);
+    expect(result.edits.fanLinesCapped).toBe(0);
+  });
+
+  it('does not switch the fan back on after PRINT_END, which switches the cover off', () => {
+    const silent = only({ coverFanMax: 0 });
+    const out = body(rewritten([COVER_LINE], [silent, silent, silent]).output);
+    expect(cover(out)).toEqual([COVER_LINE, 'SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=42 ALARM_TEMP=48 FAN_SPEED=0 DELAY_OFF=0 ; hush+']);
+  });
+
+  it('writes the speed a line leaves out, which the firmware takes as 60 %', () => {
+    const out = body(rewritten(['SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=45'], [null, only({ coverFanMax: 0.3 }), null]).output);
+    expect(cover(out).slice(1)).toEqual(['SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=45 FAN_SPEED=0.3 ; hush+', 'SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=45 ; hush+']);
+  });
+
+  it('leaves the cover alone where it heats the chamber, is slower already, or may not turn itself back up', () => {
+    for (const line of [
+      'SET_PURIFIER_MODE MODE=3 DESIRE_TEMP=45 FAN_SPEED=0.6 DELAY_OFF=600',
+      'SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=42 FAN_SPEED=0.2',
+      `${COVER_LINE} DYNAMIC_FAN_CONTROL=0`,
+      'SET_PURIFIER_MODE MODE=0',
+    ]) {
+      const policy = only({ coverFanMax: 0.3, zAccel: 200 });
+      expect(cover(body(rewritten([COVER_LINE, line], [policy, policy, policy]).output))).toEqual([COVER_LINE, line]);
+    }
+  });
+
+  it('lowers a line inside a quiet layer in place, and records the sliced speed', () => {
+    const file = fixture([layer(0.2, [COVER_LINE, 'G1 X60 Y60 F6000', 'SET_PURIFIER_MODE MODE=1 ; user'])]);
+    expect(cover(quiet(file, only({ coverFanMax: 0.3 })))).toEqual([
+      'SET_PURIFIER_MODE MODE=1 DESIRE_TEMP=42 ALARM_TEMP=48 FAN_SPEED=0.3 DELAY_OFF=0 ; hush FAN_SPEED=0.6',
+      'SET_PURIFIER_MODE MODE=1 FAN_SPEED=0.3 ; user ; hush FAN_SPEED+',
+    ]);
+  });
+});
+
 describe('surface protection', () => {
   const caps = only({ travelSpeed: 200, printSpeed: 140, accel: 2500 });
   const walls = layer(0.2, [
@@ -524,7 +579,7 @@ describe('header block', () => {
     expect(out.slice(at + 1, at + 8)).toEqual([
       '; hush: version=0.3.0 format=2',
       '; hush: each changed line ends with its sliced values after "; hush", each added line ends with "; hush+"',
-      '; hush: policy id=night travel=200 print=140 accel=2500 corner=6 z_accel=200 z_velocity=15 dock=200 aux_fan=0.5 part_fan=sliced',
+      '; hush: policy id=night travel=200 print=140 accel=2500 corner=6 z_accel=200 z_velocity=15 dock=200 aux_fan=0.5 part_fan=sliced cover_fan=0.3',
       '; hush: protect_surface=1',
       '; hush: layers=3 quiet_layers=2',
       '; hush: plan=1:normal,2-3:night',

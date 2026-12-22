@@ -6,6 +6,7 @@ import {
   AX_F,
   ByteWriter,
   CR,
+  K_COVER,
   K_LIMIT,
   K_M106,
   K_M204,
@@ -19,6 +20,7 @@ import {
   S_A2D,
   S_ACCEL,
   S_F,
+  S_FAN_SPEED,
   S_P,
   S_R,
   S_S,
@@ -58,6 +60,8 @@ function slotOf(kind: number, key: string): number {
       return key === 'A' ? S_A : -1;
     case K_ZVEL:
       return key === 'V' ? S_A : -1;
+    case K_COVER:
+      return key === 'FAN_SPEED' ? S_FAN_SPEED : -1;
     case K_M73:
       return key === 'P' ? S_P : key === 'R' ? S_R : -1;
     default:

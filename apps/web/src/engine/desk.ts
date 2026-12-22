@@ -5,7 +5,7 @@ import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-
 import { quietFileName } from '../lib/format';
 import { crewFor, type Helper, type QuietJob } from './crew';
 import type { DeskEvent, DeskRequest } from './protocol';
-import type { MeasureRequest, PlateOutcome, RunRequest } from './types';
+import { timingKey, timingOptions, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
 
 const GCODE_TYPE = 'text/x.gcode';
 
@@ -17,7 +17,7 @@ interface Making extends RunRequest {
 type Request<T extends DeskRequest['type']> = Extract<DeskRequest, { type: T }>;
 type Work = () => void | Promise<void>;
 
-const keyOf = ({ plate, level, protectSurface, limitAuxFan }: QuietJob): string => JSON.stringify([plate, level, protectSurface, limitAuxFan]);
+const keyOf = (job: QuietJob): string => JSON.stringify([job.plate, job.level, timingKey(job)]);
 
 /**
  * The work on one file, cut into steps of one simulation or less, so that a newer question never
@@ -106,7 +106,7 @@ export class DeskWork {
 
   private chosen(plate: string): QuietJob | null {
     const { measuring } = this;
-    return measuring && { plate, level: measuring.level, protectSurface: measuring.protectSurface, limitAuxFan: measuring.limitAuxFan };
+    return measuring && { ...timingOptions(measuring), plate, level: measuring.level };
   }
 
   /** Quiet jobs nobody has done or taken, the most pressing first. */
@@ -116,9 +116,9 @@ export class DeskWork {
     if (measuring) for (const plate of measuring.plates) all.push(this.chosen(plate) as QuietJob);
     if (making) for (const plate of making.plates.slice(making.done.length)) all.push(makeNeeds(plate, making.options));
     if (measuring) {
-      const { limitAuxFan } = measuring;
-      for (const protectSurface of [measuring.protectSurface, !measuring.protectSurface]) {
-        for (const plate of measuring.plates) for (const level of QUIET_ORDER) all.push({ plate, level, protectSurface, limitAuxFan });
+      const timing = timingOptions(measuring);
+      for (const protectSurface of [timing.protectSurface, !timing.protectSurface]) {
+        for (const plate of measuring.plates) for (const level of QUIET_ORDER) all.push({ ...timing, plate, level, protectSurface });
       }
     }
     const taken = new Set(this.away.values());
@@ -176,10 +176,9 @@ export class DeskWork {
   }
 
   private planQuiet(job: QuietJob, awaited: boolean): void {
-    const { plate, level, protectSurface, limitAuxFan } = job;
-    const quiet = this.session(plate).quietTimes(level, job, awaited ? this.reporting(job, 0.5) : undefined);
+    const quiet = this.session(job.plate).quietTimes(job.level, job, awaited ? this.reporting(job, 0.5) : undefined);
     this.told.add(keyOf(job));
-    this.post({ type: 'measured', measured: { plate, level, protectSurface, limitAuxFan, quiet } });
+    this.post({ type: 'measured', measured: { ...job, quiet } });
   }
 
   /** One plate, or the finished file when there is no `job` left. */
@@ -244,12 +243,8 @@ export class DeskWork {
 
 /** The whole-print run a file with these options is made from. */
 function makeNeeds(plate: string, options: RunRequest['options']): QuietJob {
-  return {
-    plate,
-    level: options.level,
-    protectSurface: options.protectSurface ?? (options.quietHours !== undefined && !options.abTest),
-    limitAuxFan: options.limitAuxFan !== false,
-  };
+  const protectSurface = options.protectSurface ?? (options.quietHours !== undefined && !options.abTest);
+  return { ...timingOptions({ ...options, protectSurface }), plate, level: options.level };
 }
 
 /** G-code whose moves are kept at once: all of an ordinary print, some layers of a very large one. */

@@ -54,6 +54,7 @@ export const CAP_ROWS: readonly CapRow[] = [
   { key: 'zVelocity', label: 'Z speed', unit: 'mm/s', hint: 'Bed speed on a Z-hop' },
   { key: 'dockSpeed', label: 'Dock travel speed', unit: 'mm/s', hint: 'Toolhead speed around a tool change' },
   { key: 'auxFanMax', label: 'Auxiliary fan', unit: '', hint: 'Ceiling for the cavity fan' },
+  { key: 'coverFanMax', label: 'Top cover fan', unit: '', hint: 'Its lowest speed; the printer still turns it up when the chamber gets warm' },
   { key: 'partFanMax', label: 'Part fan', unit: '', hint: 'Ceiling for part cooling' },
 ];
 
@@ -61,6 +62,7 @@ export const CAP_ROWS: readonly CapRow[] = [
 export function formatCap(policy: QuietPolicy, row: CapRow): string {
   const value = policy[row.key];
   if (value === null || typeof value !== 'number') return 'as sliced';
+  if (row.key === 'coverFanMax') return value <= 0 ? 'off' : `${Math.round(value * 100)} %`;
   if (row.key === 'auxFanMax' || row.key === 'partFanMax') {
     return value <= 0 ? 'off' : `≤ ${Math.round(value * 100)} %`;
   }

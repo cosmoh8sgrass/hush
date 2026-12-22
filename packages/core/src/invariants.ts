@@ -15,6 +15,9 @@
  *    sliced on extrude-only moves, Z-only moves and wipes;
  *  - acceleration, corner speed, Z limits and fans are never higher than sliced, and the
  *    ACCEL_TO_DECEL ratio is unchanged;
+ *  - the top cover's fan is only ever lowered while it cools the chamber and the firmware may
+ *    turn it back up by itself, and every other setting of that line, the temperature limits
+ *    first, is what the sliced file has in force;
  *  - on a wipe and on a move with Z, whose acceleration the firmware holds to its own
  *    extruder or Z limit, the corner speed is low enough that the lowered acceleration
  *    cannot make the corner faster than sliced;
@@ -107,7 +110,24 @@ function word(cmd: Command, key: string): Word | undefined {
 const MOVES = new Set(['G0', 'G1', 'G2', 'G3']);
 const AXES = new Set(['X', 'Y', 'Z', 'E', 'I', 'J', 'K', 'R']);
 // Extended commands that only set limits and never move the head.
-const LIMIT_ONLY = new Set(['SET_VELOCITY_LIMIT', 'SET_MAX_Z_ACCEL', 'SET_MAX_Z_VELOCITY']);
+const LIMIT_ONLY = new Set(['SET_VELOCITY_LIMIT', 'SET_MAX_Z_ACCEL', 'SET_MAX_Z_VELOCITY', 'SET_PURIFIER_MODE']);
+
+/** klippy/extras/purifier.py `_setup_cool_chamber_mode`: `gcmd.get_float('FAN_SPEED', 0.6, ...)`. */
+const COVER_FAN_UNSET = 0.6;
+
+/** True when the cover settings switch off the firmware's own control of the fan speed. */
+function coverFixed(settings: string): boolean {
+  return /(?:^| )DYNAMIC_FAN_CONTROL=(?!1(?: |$))/.test(settings);
+}
+
+/** Every word of a cover command but the fan speed, in one fixed order, to compare two of them. */
+function coverSettings(cmd: Command): string {
+  return cmd.words
+    .filter((w) => w.key !== 'FAN_SPEED')
+    .map((w) => `${w.key}=${num(w.value)}`)
+    .sort()
+    .join(' ');
+}
 
 /** Limits in force at one point of one file. */
 class Machine {
@@ -123,6 +143,9 @@ class Machine {
   zVelocity = STOCK_MAX_Z_VELOCITY;
   aux = NaN;
   part = NaN;
+  /** Lowest speed of the top cover's fan while it cools the chamber, and the other settings of that line. NaN in any other mode. */
+  cover = NaN;
+  coverWith = '';
 
   apply(cmd: Command): void {
     switch (cmd.name) {
@@ -167,7 +190,17 @@ class Machine {
         this.f = NaN;
         this.part = 0;
         this.aux = 0;
+        this.cover = NaN;
+        this.coverWith = '';
         break;
+      case 'SET_PURIFIER_MODE': {
+        const mode = num(word(cmd, 'MODE')?.value);
+        if (mode !== mode) break;
+        const speed = word(cmd, 'FAN_SPEED');
+        this.cover = mode === 1 ? (speed ? num(speed.value) : COVER_FAN_UNSET) : NaN;
+        this.coverWith = coverSettings(cmd);
+        break;
+      }
       case 'SET_MAX_Z_ACCEL': {
         const a = num(word(cmd, 'A')?.value);
         if (a === a) this.zAccel = a;
@@ -324,6 +357,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
     }
     if (before.aux === before.aux && after.aux !== before.aux) fail('limit-not-restored', `The auxiliary fan is at S${after.aux} at ${where}; the sliced file has S${before.aux}.`, line);
     if (before.part === before.part && after.part !== before.part) fail('limit-not-restored', `The part fan is at S${after.part} at ${where}; the sliced file has S${before.part}.`, line);
+    if (!Object.is(after.cover, before.cover)) fail('limit-not-restored', `The cover fan is at ${after.cover} at ${where}; the sliced file has ${before.cover}.`, line);
     return total === failuresBefore;
   };
 
@@ -333,6 +367,8 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
     if (after.zVelocity > before.zVelocity) fail('limit-raised', `Z velocity ${after.zVelocity} is above the sliced ${before.zVelocity}.`, line);
     if (after.aux > before.aux) fail('fan-raised', `Auxiliary fan S${after.aux} is above the sliced S${before.aux}.`, line);
     if (after.part > before.part) fail('fan-raised', `Part fan S${after.part} is above the sliced S${before.part}.`, line);
+    if (after.cover > before.cover) fail('fan-raised', `Cover fan ${after.cover} is above the sliced ${before.cover}.`, line);
+    if (after.coverWith !== before.coverWith) fail('cover-settings-changed', `The top cover runs with "${after.coverWith}"; the sliced file has "${before.coverWith}".`, line);
   };
 
   while (B.next()) {
@@ -350,12 +386,24 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       const keys = cmd.words.map((w) => w.key).join(',');
       const value = num(cmd.words[cmd.words.length - 1]?.value);
       let allowed = false;
-      if (cmd.name === 'SET_VELOCITY_LIMIT') allowed = keys === 'VELOCITY' || keys === 'ACCEL' || keys === 'SQUARE_CORNER_VELOCITY';
+      if (cmd.name === 'SET_PURIFIER_MODE') {
+        // Only ever a repeat of the cooling line in force, with a lower or the sliced speed, and
+        // only where the firmware's own temperature control stays on.
+        const speed = num(word(cmd, 'FAN_SPEED')?.value ?? String(COVER_FAN_UNSET));
+        if (before.cover !== before.cover || coverSettings(cmd) !== before.coverWith || !(speed >= 0 && speed <= before.cover)) {
+          fail('forbidden-insert', `Added line does not repeat the sliced top cover settings: "${textB}".`, A.lineNo);
+          continue;
+        }
+        if (speed < before.cover && coverFixed(before.coverWith)) {
+          fail('forbidden-insert', `The top cover's fan was lowered where the firmware may not turn it back up: "${textB}".`, A.lineNo);
+        }
+        allowed = true;
+      } else if (cmd.name === 'SET_VELOCITY_LIMIT') allowed = keys === 'VELOCITY' || keys === 'ACCEL' || keys === 'SQUARE_CORNER_VELOCITY';
       else if (cmd.name === 'SET_MAX_Z_ACCEL') allowed = keys === 'A';
       else if (cmd.name === 'SET_MAX_Z_VELOCITY') allowed = keys === 'V';
       else if (cmd.name === 'G1') allowed = keys === 'F';
       else if (cmd.name === 'M106') allowed = keys === 'S' || (keys === 'P,S' && cmd.words[0]!.value === '2');
-      if (!allowed || !(value >= 0) || (value === 0 && cmd.name !== 'M106' && keys !== 'SQUARE_CORNER_VELOCITY')) {
+      if (!allowed || (cmd.name !== 'SET_PURIFIER_MODE' && (!(value >= 0) || (value === 0 && cmd.name !== 'M106' && keys !== 'SQUARE_CORNER_VELOCITY')))) {
         fail('forbidden-insert', `Added line is not one Hush may add: "${textB}".`, A.lineNo);
         continue;
       }
@@ -502,6 +550,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
         : cmdA.name === 'M106' ? ['S']
         : cmdA.name === 'SET_MAX_Z_ACCEL' ? ['A']
         : cmdA.name === 'SET_MAX_Z_VELOCITY' ? ['V']
+        : cmdA.name === 'SET_PURIFIER_MODE' && num(word(cmdA, 'MODE')?.value) === 1 && !coverFixed(coverSettings(cmdA)) ? ['FAN_SPEED']
         : progressLine ? ['P', 'R']
         : [];
       if (tunable.length === 0) {
@@ -518,13 +567,14 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
           if (!tunable.includes(wb.key)) continue;
           const wa = word(cmdA, wb.key);
           if (!wa) {
-            // A word Hush added: only F on a move or S on a fan command, written as " F123".
-            const mayAdd = (wb.key === 'F' && MOVES.has(cmdA.name)) || (wb.key === 'S' && cmdA.name === 'M106');
+            // A word Hush added: only F on a move or the speed of a fan, written as " F123".
+            const fan = (wb.key === 'S' && cmdA.name === 'M106') || wb.key === 'FAN_SPEED';
+            const mayAdd = (wb.key === 'F' && MOVES.has(cmdA.name)) || fan;
             if (!mayAdd || restored[wb.at - 1] !== ' ') broken = true;
             restored = restored.slice(0, wb.at - 1) + restored.slice(wb.ve);
             addedWords.push(wb.key);
             const vb = num(wb.value);
-            if (!(vb > 0) && !(vb === 0 && cmdA.name === 'M106')) {
+            if (!(vb > 0) && !(vb === 0 && fan)) {
               fail('value-invalid', `${wb.key}${wb.value} is not a value the firmware accepts.`, lineNo);
             }
             if (wb.key === 'S' && !(vb <= 255)) fail('value-raised', `Fan speed S${wb.value} was added to a line that had none.`, lineNo);
@@ -539,7 +589,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
               continue;
             }
             if (!(vb <= va)) fail('value-raised', `${wb.key} was raised from ${wa.value} to ${wb.value}.`, lineNo);
-            if (!(vb > 0) && !(vb === 0 && (cmdA.name === 'M106' || wb.key === 'SQUARE_CORNER_VELOCITY'))) {
+            if (!(vb > 0) && !(vb === 0 && (cmdA.name === 'M106' || wb.key === 'FAN_SPEED' || wb.key === 'SQUARE_CORNER_VELOCITY'))) {
               fail('value-invalid', `${wb.key}=${wb.value} is not a value the firmware accepts.`, lineNo);
             }
           }

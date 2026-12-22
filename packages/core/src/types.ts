@@ -38,6 +38,12 @@ export interface QuietPolicy {
   auxFanMax: number | null;
   /** 0..1 ceiling for the part fan. Off by default because it changes print quality. */
   partFanMax: number | null;
+  /**
+   * 0..1 ceiling for the exhaust fan of the top cover while it cools the chamber
+   * (`SET_PURIFIER_MODE MODE=1 FAN_SPEED=`). The firmware takes the value as the lowest speed
+   * and turns the fan up by itself as the chamber nears the filament's temperature limit.
+   */
+  coverFanMax: number | null;
 }
 
 /** Local wall-clock window, "HH:MM" 24-hour. May wrap midnight ("22:00" to "07:00"). */
@@ -74,6 +80,12 @@ export interface HushOptions {
    * auxiliary fan runs as sliced at every level; a custom policy's `auxFanMax` is ignored too.
    */
   limitAuxFan?: boolean;
+  /**
+   * Apply the level's ceiling on the exhaust fan of the top cover (`SET_PURIFIER_MODE`).
+   * Default true. With false the cover's fan runs as sliced at every level; a custom policy's
+   * `coverFanMax` is ignored too.
+   */
+  limitCoverFan?: boolean;
   /** Process a file whose printer_model is not a Snapmaker U1. Default false. */
   force?: boolean;
   /**
@@ -125,6 +137,8 @@ export interface EditCounts {
   toolChangesWrapped: number;
   /** Fan settings lowered: `M106` lines rewritten to a ceiling, plus lines Hush added to apply it when a quiet stretch starts. */
   fanLinesCapped: number;
+  /** Settings of the top cover's exhaust fan lowered, counted the same way. */
+  coverFanLinesCapped: number;
   /** Command lines added (each ends with `; hush+`). The `; hush:` header block is not counted. */
   linesInserted: number;
   /** Lines of the source rewritten in place (each ends with a `; hush …` record of the original values). */
@@ -256,6 +270,8 @@ export interface HushReport {
   protectSurface: boolean;
   /** The level's auxiliary fan ceiling applied: the value actually used. */
   limitAuxFan: boolean;
+  /** The level's ceiling on the top cover's exhaust fan applied: the value actually used. */
+  limitCoverFan: boolean;
   layers: LayerPlan[];
   switches: SwitchPoint[];
   edits: EditCounts;

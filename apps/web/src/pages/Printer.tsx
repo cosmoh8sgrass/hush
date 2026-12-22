@@ -190,6 +190,10 @@ export function PrinterPage() {
                 The auxiliary fan is only held down if you also install the second file, <code>hush_aux_fan.cfg</code>.
               </li>
               <li>
+                The top cover's fan is lowered to 30 % at Night and switched off at Silent, while the chamber is cooler than
+                the slicer asked for. The printer turns it back up by itself when the chamber gets warm.
+              </li>
+              <li>
                 Quiet mode you switch on by hand ends when the print ends. It is also lost, with any timer, if the firmware restarts. Night hours in the file are not.
               </li>
             </ul>
