@@ -9,6 +9,8 @@ Download: [Evening](https://u1-hush.cosmocodm2518.workers.dev/presets/hush-eveni
 
 To remove one, pick it and press the minus button next to its name.
 
+With the [command line tool](../packages/cli/README.md), `hush slicer install` puts all three levels into the slicer's folder without a download, and `hush slicer remove` takes them out. It keeps a copy of your process presets first. Nobody has looked in the slicer yet whether presets put there that way show up; the menu above has been tried.
+
 ![Snapmaker Orca's Process list with the Hush Night presets above the stock ones](../docs/images/orca-presets.png)
 
 ## What a preset can and cannot do
