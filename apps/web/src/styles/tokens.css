@@ -1,66 +1,94 @@
 /*
- * Design tokens. Dark is the default because Hush is used at night; light follows the
- * system setting or the owner's explicit choice (data-theme on <html>).
+ * Design tokens. Light and dark follow the system setting, or the owner's explicit choice
+ * (data-theme on <html>). `.on-night` is dark in both themes: panels that sit in a night sky.
  *
  * Level colours come from a palette validated for protanopia and deuteranopia against
  * both chart surfaces (all pairs, OKLab ΔE ≥ 12). They are still never the only cue:
  * every use carries a label, and each level has its own bar mark.
- * Text tokens meet WCAG AA (4.5:1) on --bg, --surface and --surface-2.
+ * Text tokens meet WCAG AA (4.5:1) on --bg, --bg-tint, --surface and --surface-2.
  */
 
+@font-face {
+  font-family: 'Host Grotesk';
+  src: url('../fonts/host-grotesk.woff2') format('woff2');
+  font-weight: 300 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('../fonts/geist-mono.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
+  --font-sans: 'Host Grotesk', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
+
+  --radius: 16px;
+  --radius-small: 10px;
+  --page-width: 1240px;
+  --page-narrow: 760px;
+  --gutter: 32px;
+  --header-height: 72px;
+}
+
+:root,
+.on-night {
   color-scheme: dark;
 
-  --bg: #080c18;
-  --bg-glow: rgba(241, 215, 160, 0.07);
-  --surface: #0f1526;
-  --surface-2: #171f36;
-  --border: #2b3552;
-  --control-border: #66718f;
+  --bg: #080c26;
+  --bg-tint: #0c1231;
+  --surface: #0f1639;
+  --surface-2: #18204c;
+  --border: #242d61;
+  --control-border: #6d78ae;
 
-  --text: #e8ebf4;
-  --text-2: #aeb7cc;
-  --text-3: #8f99b2;
+  --text: #eef0ff;
+  --text-2: #b4bbe2;
+  --text-3: #97a0cd;
 
-  --accent: #f1d7a0;
-  --button-bg: #f1d7a0;
-  --button-bg-hover: #f8e6c0;
-  --button-ink: #1a1405;
+  --accent: #aab6ff;
+  --accent-wash: #1a2460;
+  --button-bg: #4a5ff0;
+  --button-bg-hover: #3b4fdc;
+  --button-ink: #ffffff;
 
   --danger: #ff9a9a;
-  --danger-surface: #2a1620;
-  --warning: #fbb315;
-  --warning-surface: #2a2210;
-  --good: #6fd3a0;
-  --good-surface: #10261f;
-  --info-surface: #151d36;
+  --danger-surface: #2c1530;
+  --warning: #fbb94a;
+  --warning-surface: #2a2130;
+  --good: #6fdcaa;
+  --good-surface: #0f2a3a;
+  --info-surface: #141c49;
 
   --sample-bg: #3a2c0a;
   --sample-ink: #f8e6c0;
 
-  --level-normal: #5f6a88;
+  --level-normal: #626d94;
   --level-evening: #e76624;
   --level-night: #338ced;
   --level-silent: #00a888;
   --on-level: #0b0b0b;
   --on-level-normal: #ffffff;
 
-  --grid: #232c47;
-  --axis: #4a567a;
-  --quiet-band: #2b3770;
-  --quiet-column: rgba(120, 140, 255, 0.07);
-  --hover-wash: rgba(255, 255, 255, 0.07);
-  --tooltip-bg: #1f2946;
-  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  /* Speed is a magnitude, so it gets one hue from dim to bright (light to dark on the light theme). */
+  --speed-low: #2f3c94;
+  --speed-mid: #8492ff;
+  --speed-high: #fff3d6;
 
-  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  --grid: #1c2552;
+  --axis: #46518c;
+  --quiet-band: #2c3a9a;
+  --quiet-column: rgba(120, 140, 255, 0.08);
+  --hover-wash: rgba(170, 182, 255, 0.1);
+  --tooltip-bg: #1b2558;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px rgba(2, 4, 20, 0.5);
+}
 
-  --radius: 12px;
-  --radius-small: 8px;
-  --page-width: 1080px;
-  --page-narrow: 760px;
-  --gutter: 20px;
+.on-night {
+  color: var(--text);
 }
 
 /* Light theme. The same block is repeated for the system setting and for an explicit choice. */
@@ -68,29 +96,30 @@
   :root:not([data-theme='dark']) {
     color-scheme: light;
 
-    --bg: #f4f2ec;
-    --bg-glow: rgba(24, 32, 58, 0.05);
+    --bg: #ffffff;
+    --bg-tint: #f4f5fc;
     --surface: #ffffff;
-    --surface-2: #ebe8df;
-    --border: #d9d4c7;
-    --control-border: #767d90;
+    --surface-2: #eef0fb;
+    --border: #dfe3f4;
+    --control-border: #7a82a8;
 
-    --text: #131a2e;
-    --text-2: #465069;
-    --text-3: #5a647c;
+    --text: #0b1030;
+    --text-2: #4a5174;
+    --text-3: #5f678c;
 
-    --accent: #754b00;
-    --button-bg: #18203a;
-    --button-bg-hover: #2a355c;
-    --button-ink: #fbf3dd;
+    --accent: #2b3fd0;
+    --accent-wash: #eceffe;
+    --button-bg: #2b3fd0;
+    --button-bg-hover: #2031ab;
+    --button-ink: #ffffff;
 
     --danger: #a32020;
-    --danger-surface: #fbeaea;
+    --danger-surface: #fdeeee;
     --warning: #8a4b00;
-    --warning-surface: #fbf1dc;
+    --warning-surface: #fdf3e0;
     --good: #0b6b3a;
-    --good-surface: #e6f4ec;
-    --info-surface: #eef1f9;
+    --good-surface: #e8f6ee;
+    --info-surface: #eef0fb;
 
     --sample-bg: #fdefc4;
     --sample-ink: #4a3300;
@@ -100,42 +129,47 @@
     --level-night: #257de0;
     --level-silent: #00a888;
 
-    --grid: #e9e6dd;
-    --axis: #a9a496;
-    --quiet-band: #d3dbf4;
-    --quiet-column: rgba(40, 60, 160, 0.06);
-    --hover-wash: rgba(19, 26, 46, 0.06);
+    --speed-low: #c9cef5;
+    --speed-mid: #6a78e6;
+    --speed-high: #0b1030;
+
+    --grid: #e8ebf7;
+    --axis: #a3aac9;
+    --quiet-band: #d5dbfb;
+    --quiet-column: rgba(43, 63, 208, 0.06);
+    --hover-wash: rgba(43, 63, 208, 0.07);
     --tooltip-bg: #ffffff;
-    --shadow: 0 10px 30px rgba(19, 26, 46, 0.16);
+    --shadow: 0 1px 2px rgba(11, 16, 48, 0.06), 0 14px 36px rgba(11, 16, 48, 0.12);
   }
 }
 
 :root[data-theme='light'] {
   color-scheme: light;
 
-  --bg: #f4f2ec;
-  --bg-glow: rgba(24, 32, 58, 0.05);
+  --bg: #ffffff;
+  --bg-tint: #f4f5fc;
   --surface: #ffffff;
-  --surface-2: #ebe8df;
-  --border: #d9d4c7;
-  --control-border: #767d90;
+  --surface-2: #eef0fb;
+  --border: #dfe3f4;
+  --control-border: #7a82a8;
 
-  --text: #131a2e;
-  --text-2: #465069;
-  --text-3: #5a647c;
+  --text: #0b1030;
+  --text-2: #4a5174;
+  --text-3: #5f678c;
 
-  --accent: #754b00;
-  --button-bg: #18203a;
-  --button-bg-hover: #2a355c;
-  --button-ink: #fbf3dd;
+  --accent: #2b3fd0;
+  --accent-wash: #eceffe;
+  --button-bg: #2b3fd0;
+  --button-bg-hover: #2031ab;
+  --button-ink: #ffffff;
 
   --danger: #a32020;
-  --danger-surface: #fbeaea;
+  --danger-surface: #fdeeee;
   --warning: #8a4b00;
-  --warning-surface: #fbf1dc;
+  --warning-surface: #fdf3e0;
   --good: #0b6b3a;
-  --good-surface: #e6f4ec;
-  --info-surface: #eef1f9;
+  --good-surface: #e8f6ee;
+  --info-surface: #eef0fb;
 
   --sample-bg: #fdefc4;
   --sample-ink: #4a3300;
@@ -145,11 +179,15 @@
   --level-night: #257de0;
   --level-silent: #00a888;
 
-  --grid: #e9e6dd;
-  --axis: #a9a496;
-  --quiet-band: #d3dbf4;
-  --quiet-column: rgba(40, 60, 160, 0.06);
-  --hover-wash: rgba(19, 26, 46, 0.06);
+  --speed-low: #c9cef5;
+  --speed-mid: #6a78e6;
+  --speed-high: #0b1030;
+
+  --grid: #e8ebf7;
+  --axis: #a3aac9;
+  --quiet-band: #d5dbfb;
+  --quiet-column: rgba(43, 63, 208, 0.06);
+  --hover-wash: rgba(43, 63, 208, 0.07);
   --tooltip-bg: #ffffff;
-  --shadow: 0 10px 30px rgba(19, 26, 46, 0.16);
+  --shadow: 0 1px 2px rgba(11, 16, 48, 0.06), 0 14px 36px rgba(11, 16, 48, 0.12);
 }

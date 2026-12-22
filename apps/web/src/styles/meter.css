@@ -3,7 +3,7 @@
  * that are read from arm's length, and touch targets of at least 48 px.
  */
 
-.hush-meter {
+.page.hush-meter {
   gap: 16px;
 }
 
@@ -18,7 +18,7 @@
 
 .hm-panel > h2,
 .hm-panel__head h2 {
-  font-size: 1.125rem;
+  font-size: 1.5rem;
 }
 
 .hm-panel p {
@@ -80,12 +80,13 @@
   gap: 14px;
   padding: clamp(14px, 4vw, 22px);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: 20px;
   background: var(--surface);
 }
 
 .hm-step--active {
-  border-color: var(--control-border);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 .hm-step--todo .hm-step__title {
@@ -110,7 +111,7 @@
   border-radius: 50%;
   font-family: var(--font-mono);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 550;
 }
 
 .hm-step--done .hm-step__number {
@@ -131,6 +132,7 @@
 }
 
 .hm-place {
+  list-style: disc;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -161,9 +163,9 @@
   gap: 10px;
   color: var(--text);
   font-size: clamp(3rem, 2.2rem + 5vw, 4.2rem);
-  font-weight: 650;
+  font-weight: 550;
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.045em;
 }
 
 /* Wins over the muted paragraph colour of a panel, which the live number sits inside in the comparison. */
@@ -203,7 +205,7 @@
 
 .hm-level__clip {
   color: var(--danger);
-  font-weight: 650;
+  font-weight: 550;
 }
 
 .hm-callout {
@@ -211,9 +213,8 @@
   flex-direction: column;
   gap: 12px;
   padding: 14px 16px;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius-small);
-  background: var(--surface-2);
+  border-radius: 14px;
+  background: var(--accent-wash);
 }
 
 .hm-callout p {
@@ -272,7 +273,7 @@
   margin: 0;
   color: var(--text);
   font-size: 1.0625rem;
-  font-weight: 600;
+  font-weight: 550;
 }
 
 @media (min-width: 560px) {
@@ -311,18 +312,16 @@
 .hm-figure__label {
   color: var(--text-2);
   font-size: 0.9375rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font-weight: 550;
 }
 
 .hm-panel .hm-figure__value,
 .hm-figure__value {
   color: var(--text);
   font-size: clamp(3.2rem, 2.4rem + 6vw, 4.6rem);
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.045em;
 }
 
 .hm-panel .hm-figure__value--none,
@@ -342,7 +341,7 @@
   align-items: flex-start;
   gap: 10px;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 550;
 }
 
 .hm-trust svg {
@@ -388,7 +387,7 @@
 
 .hm-copy-state {
   color: var(--good);
-  font-weight: 600;
+  font-weight: 550;
 }
 
 /* ---------- Band chart ---------- */
@@ -448,9 +447,8 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface-2);
+  border-radius: 14px;
+  background: var(--bg-tint);
 }
 
 .hm-slot h3 {

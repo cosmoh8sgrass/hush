@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { decodePlan, planBlocks, type PlanTimeline } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
+import { PageTop } from '../components/PageTop';
 import { UploadIcon } from '../components/icons';
 import { formatDuration } from '../lib/format';
 import { levelKey } from '../lib/levels';
@@ -73,93 +74,94 @@ export function MeterPage({ route }: { route: Route }) {
   };
 
   return (
-    <section className="page page--narrow hush-meter">
-      <header className="page__head">
-        <h1>Noise meter</h1>
-        <p className="lede">Measure with a phone how much quieter a print is in quiet mode than in normal mode.</p>
-        <p className="hm-privacy">The sound is turned into levels on this phone. No audio is stored, and nothing is sent anywhere.</p>
-      </header>
+    <>
+      <PageTop
+        title="Noise meter"
+        lede="Measure with a phone how much quieter a print is in quiet mode than in normal mode. No audio is stored, and nothing is sent anywhere."
+      />
+      <section className="page page--narrow hush-meter">
 
-      {canListen ? null : (
-        <Notice tone="warning" title="This browser cannot use the microphone on this page.">
-          The page must be opened over https in a current browser. You can still open a saved recording or see a sample result.
-        </Notice>
-      )}
+        {canListen ? null : (
+          <Notice tone="warning" title="This browser cannot use the microphone on this page.">
+            The page must be opened over https in a current browser. You can still open a saved recording or see a sample result.
+          </Notice>
+        )}
 
-      {shown ? (
-        <section className="panel hm-panel" ref={shownRef} aria-label={shown.title}>
-          <div className="hm-panel__head">
-            <h2>{shown.title}</h2>
-            <button type="button" className="button button--small" onClick={() => setShown(null)}>
-              Close
-            </button>
-          </div>
-          <ResultView outcome={shown.outcome} fileLabels={['ab']} sample={shown.sample} />
-        </section>
-      ) : null}
-
-      {plan.status === 'ready' ? (
-        <>
-          <PlanSummary plan={plan.plan} />
-          <PlanMeter plan={plan.plan} mic={mic.current} />
-        </>
-      ) : null}
-
-      {plan.status === 'unreadable' ? (
-        <Notice tone="error" title="The plan in this link could not be read.">
-          {plan.message}. Scan the QR code again, or copy the whole link.
-        </Notice>
-      ) : null}
-
-      {plan.status !== 'ready' ? (
-        <>
-          <section className="panel hm-panel">
-            <h2>Best: an A/B test print</h2>
-            <p>
-              One print switches back and forth between normal and quiet blocks, so both are heard in the same room, with the same phone, in
-              the same spot. <a href={`#${PATHS.test}`}>Get the ready-made test print</a>, or turn on A/B test mode for a print of your own
-              under <a href={`#${PATHS.quiet}`}>Quiet a file</a>. Each gives a code that opens this page with the print's schedule.
-            </p>
+        {shown ? (
+          <section className="panel hm-panel" ref={shownRef} aria-label={shown.title}>
+            <div className="hm-panel__head">
+              <h2>{shown.title}</h2>
+              <button type="button" className="button button--small" onClick={() => setShown(null)}>
+                Close
+              </button>
+            </div>
+            <ResultView outcome={shown.outcome} fileLabels={['ab']} sample={shown.sample} />
           </section>
-          <CompareMeter mic={mic.current} />
-        </>
-      ) : null}
+        ) : null}
 
-      <section className="panel hm-panel">
-        <h2>Other things you can do</h2>
-        <div className="hm-actions">
-          <button type="button" className="button button--large" onClick={showSample}>
-            See a sample result
-          </button>
-          <label className="button button--large hm-file">
-            <UploadIcon size={18} /> Open a saved recording
-            <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void openFile(e.currentTarget.files?.[0])} />
-          </label>
-        </div>
-        <p className="small muted">
-          The sample is a simulated recording, not a printer, put through the real analysis. A saved recording is a file from
-          "Download data".
-        </p>
-        {fileError ? <Notice tone="error">{fileError}</Notice> : null}
-      </section>
+        {plan.status === 'ready' ? (
+          <>
+            <PlanSummary plan={plan.plan} />
+            <PlanMeter plan={plan.plan} mic={mic.current} />
+          </>
+        ) : null}
 
-      <section className="panel hm-panel">
-        <h2>What the number means</h2>
-        <p>
-          Phone microphones are not calibrated, so the meter does not show a true sound level. It shows dBFS(A): decibels relative to
-          this phone's own maximum, weighted like a sound level meter. On its own that level means nothing.
-        </p>
-        <p>
-          The difference between two levels from the same phone in the same spot is a real difference in decibels, and that is the
-          result: quiet minus normal. 3 dB less is half the sound power. About 10 dB less sounds roughly half as loud.
-        </p>
-        <p>
-          If the recording is too weak to tell (too few blocks, an overloaded microphone, gain control, or the phone stopped
-          listening), the meter says so instead of showing a number. "No clear difference" is a result too: please post it.
-        </p>
-        <p>Nobody has measured a Snapmaker U1 with Hush yet. Every posted result helps.</p>
+        {plan.status === 'unreadable' ? (
+          <Notice tone="error" title="The plan in this link could not be read.">
+            {plan.message}. Scan the QR code again, or copy the whole link.
+          </Notice>
+        ) : null}
+
+        {plan.status !== 'ready' ? (
+          <>
+            <section className="panel hm-panel">
+              <h2>Best: an A/B test print</h2>
+              <p>
+                One print switches back and forth between normal and quiet blocks, so both are heard in the same room, with the same phone, in
+                the same spot. <a href={`#${PATHS.test}`}>Get the ready-made test print</a>, or turn on A/B test mode for a print of your own
+                under <a href={`#${PATHS.quiet}`}>Quiet a file</a>. Each gives a code that opens this page with the print's schedule.
+              </p>
+            </section>
+            <CompareMeter mic={mic.current} />
+          </>
+        ) : null}
+
+        <section className="panel hm-panel">
+          <h2>Other things you can do</h2>
+          <div className="hm-actions">
+            <button type="button" className="button button--large" onClick={showSample}>
+              See a sample result
+            </button>
+            <label className="button button--large hm-file">
+              <UploadIcon size={18} /> Open a saved recording
+              <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void openFile(e.currentTarget.files?.[0])} />
+            </label>
+          </div>
+          <p className="small muted">
+            The sample is a simulated recording, not a printer, put through the real analysis. A saved recording is a file from
+            "Download data".
+          </p>
+          {fileError ? <Notice tone="error">{fileError}</Notice> : null}
+        </section>
+
+        <section className="panel hm-panel">
+          <h2>What the number means</h2>
+          <p>
+            Phone microphones are not calibrated, so the meter does not show a true sound level. It shows dBFS(A): decibels relative to
+            this phone's own maximum, weighted like a sound level meter. On its own that level means nothing.
+          </p>
+          <p>
+            The difference between two levels from the same phone in the same spot is a real difference in decibels, and that is the
+            result: quiet minus normal. 3 dB less is half the sound power. About 10 dB less sounds roughly half as loud.
+          </p>
+          <p>
+            If the recording is too weak to tell (too few blocks, an overloaded microphone, gain control, or the phone stopped
+            listening), the meter says so instead of showing a number. "No clear difference" is a result too: please post it.
+          </p>
+          <p>Nobody has measured a Snapmaker U1 with Hush yet. Every posted result helps.</p>
+        </section>
       </section>
-    </section>
+    </>
   );
 }
 

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Notice } from '../components/Notice';
+import { PageTop } from '../components/PageTop';
 import {
   EngineError,
   inspectFile,
@@ -254,173 +255,168 @@ export function ToolPage({ active }: { active: boolean }) {
   const running = job.status === 'running';
   const levelName = LEVEL_LOOK[form.level].name;
 
+  const summary: Array<[string, string]> = [
+    ['Level', levelName],
+    ['Quiet', form.abTest ? 'Every other block' : form.when === 'whole' ? 'The whole print' : form.windows.map((w) => `${w.start} to ${w.end}`).join(', ')],
+    ['Starts', form.startMode === 'now' ? 'Now' : 'At the time you set'],
+  ];
+
   return (
-    <section className="page tool">
-      <header className="page__head">
-        <h1>Quiet a file</h1>
-        <p className="lede">
-          Drop a sliced file, choose how quiet and when, and see what it costs in time before you print. The file is read
-          and rewritten in this browser. It is not uploaded.
-        </p>
-      </header>
+    <section className="tool">
+      <PageTop
+        title="Quiet a file"
+        lede="Choose how quiet and when, and see what it costs in time before you print. Your file never leaves this browser."
+      >
+        <section aria-label="Your file" className="tool__file">
+          {picked.status === 'none' || picked.status === 'rejected' ? (
+            <>
+              <DropZone onFile={selectFile} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
+              {picked.status === 'rejected' ? <Notice tone="error">{picked.message}</Notice> : null}
+            </>
+          ) : (
+            <>
+              <FileCard
+                file={picked.file}
+                info={picked.status === 'ready' ? picked.info : null}
+                status={picked.status}
+                sample={SAMPLE_MODE}
+                samplePrint={picked.samplePrint}
+                onReplace={clearFile}
+                onCancel={clearFile}
+              />
+              {picked.status === 'failed' ? (
+                <Notice tone="error" title="This file could not be opened.">
+                  The engine reported: {picked.message}
+                </Notice>
+              ) : null}
+              {picked.status === 'ready' && picked.info.plates.length > 1 ? (
+                <PlatePicker info={picked.info} value={plates} onChange={setPlates} />
+              ) : null}
+            </>
+          )}
+        </section>
+      </PageTop>
 
-      <section className="step" aria-labelledby="step-file">
-        <h2 id="step-file">
-          <span className="step__number" aria-hidden="true">
-            1
-          </span>
-          Your file
-        </h2>
-        {picked.status === 'none' || picked.status === 'rejected' ? (
-          <>
-            <DropZone onFile={selectFile} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
-            {picked.status === 'rejected' ? <Notice tone="error">{picked.message}</Notice> : null}
-          </>
-        ) : (
-          <>
-            <FileCard
-              file={picked.file}
-              info={picked.status === 'ready' ? picked.info : null}
-              status={picked.status}
-              sample={SAMPLE_MODE}
-              samplePrint={picked.samplePrint}
-              onReplace={clearFile}
-              onCancel={clearFile}
-            />
-            {picked.status === 'failed' ? (
-              <Notice tone="error" title="This file could not be opened.">
-                The engine reported: {picked.message}
+      <div className="wrap tool__body">
+        <div className="tool__options">
+          <section className="step" aria-labelledby="step-level">
+            <h2 id="step-level">How quiet</h2>
+            <LevelPicker form={form} patch={patch} levels={levels} />
+          </section>
+          <section className="step" aria-labelledby="step-when">
+            <h2 id="step-when">When</h2>
+            <WhenPicker form={form} patch={patch} now={now} />
+          </section>
+          <section className="step" aria-labelledby="step-extras">
+            <h2 id="step-extras">Extras</h2>
+            <Extras form={form} patch={patch} levels={levels} />
+          </section>
+        </div>
+
+        <section className="run" aria-label="Make the quiet file">
+          <dl className="run__summary">
+            {summary.map(([term, value]) => (
+              <div key={term}>
+                <dt>{term}</dt>
+                <dd>{value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          {errors.length > 0 ? (
+            <div ref={errorBox} tabIndex={-1} className="error-summary">
+              <Notice tone="error" title="Check these before running">
+                <ul>
+                  {errors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
               </Notice>
-            ) : null}
-            {picked.status === 'ready' && picked.info.plates.length > 1 ? (
-              <PlatePicker info={picked.info} value={plates} onChange={setPlates} />
-            ) : null}
-          </>
-        )}
-      </section>
+            </div>
+          ) : null}
 
-      <section className="step" aria-labelledby="step-level">
-        <h2 id="step-level">
-          <span className="step__number" aria-hidden="true">
-            2
-          </span>
-          Level
-        </h2>
-        <LevelPicker form={form} patch={patch} levels={levels} />
-      </section>
+          {running ? (
+            <div className="progress-card">
+              <div className="progress-card__head">
+                <p className="progress-card__stage" role="status">
+                  {job.stage}
+                </p>
+                <p className="progress-card__percent mono">{Math.round(job.fraction * 100)} %</p>
+              </div>
+              <div
+                className="progress"
+                role="progressbar"
+                aria-label="Progress"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(job.fraction * 100)}
+              >
+                <div className="progress__fill" style={{ width: `${Math.min(100, Math.max(0, job.fraction * 100))}%` }} />
+              </div>
+              <button type="button" className="button" onClick={() => runAbort.current?.abort()}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="run__action">
+              <button type="button" className="button button--primary button--large" disabled={!ready} onClick={() => start()}>
+                {job.status === 'done' ? 'Run again' : `Quiet this file at ${levelName}`}
+              </button>
+              {!ready ? (
+                <p className="muted small">
+                  {picked.status === 'reading'
+                    ? 'Opening the file.'
+                    : picked.status === 'failed'
+                      ? 'Choose a file that opens to continue.'
+                      : 'Choose a file first.'}
+                </p>
+              ) : null}
+            </div>
+          )}
 
-      <section className="step" aria-labelledby="step-when">
-        <h2 id="step-when">
-          <span className="step__number" aria-hidden="true">
-            3
-          </span>
-          Timing
-        </h2>
-        <WhenPicker form={form} patch={patch} now={now} />
-        <Extras form={form} patch={patch} levels={levels} />
-      </section>
-
-      <section className="step run" aria-labelledby="step-run">
-        <h2 id="step-run">
-          <span className="step__number" aria-hidden="true">
-            4
-          </span>
-          Result
-        </h2>
-
-        {errors.length > 0 ? (
-          <div ref={errorBox} tabIndex={-1} className="error-summary">
-            <Notice tone="error" title="Check these before running">
-              <ul>
-                {errors.map((error) => (
-                  <li key={error}>{error}</li>
-                ))}
-              </ul>
+          {job.status === 'cancelled' ? (
+            <Notice tone="info" live>
+              Cancelled. Nothing was written.
             </Notice>
-          </div>
-        ) : null}
-
-        {running ? (
-          <div className="progress-card">
-            <div className="progress-card__head">
-              <p className="progress-card__stage" role="status">
-                {job.stage}
-              </p>
-              <p className="progress-card__percent mono">{Math.round(job.fraction * 100)} %</p>
-            </div>
-            <div
-              className="progress"
-              role="progressbar"
-              aria-label="Progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={Math.round(job.fraction * 100)}
+          ) : null}
+          {job.status === 'failed' ? (
+            <Notice
+              tone="error"
+              title="Hush could not process this file."
+              action={
+                job.code === NOT_U1 && ready ? (
+                  <button type="button" className="button button--small" onClick={processAnyway}>
+                    Process it anyway
+                  </button>
+                ) : undefined
+              }
             >
-              <div className="progress__fill" style={{ width: `${Math.min(100, Math.max(0, job.fraction * 100))}%` }} />
-            </div>
-            <button type="button" className="button" onClick={() => runAbort.current?.abort()}>
-              Cancel
-            </button>
-          </div>
-        ) : (
-          <div className="run__action">
-            <button type="button" className="button button--primary button--large" disabled={!ready} onClick={() => start()}>
-              {job.status === 'done' ? 'Run again' : `Quiet this file at ${levelName}`}
-            </button>
-            {!ready ? (
-              <p className="muted">
-                {picked.status === 'reading'
-                  ? 'Opening the file.'
-                  : picked.status === 'failed'
-                    ? 'Choose a file that opens to continue.'
-                    : 'Choose a file first.'}
-              </p>
-            ) : null}
-          </div>
-        )}
+              <p>The engine reported: {job.message}</p>
+              {job.code === NOT_U1 && ready ? (
+                <p>
+                  Hush writes commands that only U1 firmware has. If you know this file is for a U1, you can process it
+                  anyway.
+                </p>
+              ) : null}
+            </Notice>
+          ) : null}
+        </section>
+      </div>
 
-        {job.status === 'cancelled' ? (
-          <Notice tone="info" live>
-            Cancelled. Nothing was written.
-          </Notice>
-        ) : null}
-        {job.status === 'failed' ? (
-          <Notice
-            tone="error"
-            title="Hush could not process this file."
-            action={
-              job.code === NOT_U1 && ready ? (
-                <button type="button" className="button button--small" onClick={processAnyway}>
-                  Process it anyway
-                </button>
-              ) : undefined
-            }
-          >
-            <p>The engine reported: {job.message}</p>
-            {job.code === NOT_U1 && ready ? (
-              <p>
-                Hush writes commands that only U1 firmware has. If you know this file is for a U1, you can process it
-                anyway.
-              </p>
-            ) : null}
-          </Notice>
-        ) : null}
-
-        {job.status === 'done' ? (
-          <>
-            <h3 className="sr-only" tabIndex={-1} ref={resultHeading}>
-              Result for {job.sourceName}
-            </h3>
-            <Result
-              run={job.run}
-              submitted={job.submitted}
-              sourceName={job.sourceName}
-              source={job.source}
-              stale={job.submitted.signature !== formSignature(form)}
-            />
-          </>
-        ) : null}
-      </section>
+      {job.status === 'done' ? (
+        <section className="wrap tool__result" aria-labelledby="result-title">
+          <h2 id="result-title" tabIndex={-1} ref={resultHeading}>
+            Your quiet file<span className="sr-only">, made from {job.sourceName}</span>
+          </h2>
+          <Result
+            run={job.run}
+            submitted={job.submitted}
+            sourceName={job.sourceName}
+            source={job.source}
+            stale={job.submitted.signature !== formSignature(form)}
+          />
+        </section>
+      ) : null}
     </section>
   );
 }

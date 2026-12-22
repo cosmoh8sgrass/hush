@@ -45,11 +45,10 @@ export function DropZone({ onFile, onSample, loadingSample, dragging }: DropZone
         <UploadIcon size={28} className="dropzone__icon" />
         <p className="dropzone__title">Drop your sliced file here</p>
         <p className="dropzone__hint">
-          A <code>.gcode</code> or <code>.gcode.3mf</code> file from Snapmaker Orca. It is read on this device and is
-          never uploaded.
+          A <code>.gcode</code> or <code>.gcode.3mf</code> file from Snapmaker Orca
         </p>
         <div className="dropzone__actions">
-          <button type="button" className="button button--primary" onClick={() => input.current?.click()}>
+          <button type="button" className="button button--light button--large" onClick={() => input.current?.click()}>
             Choose a file
           </button>
         </div>

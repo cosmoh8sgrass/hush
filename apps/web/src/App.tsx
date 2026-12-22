@@ -52,7 +52,7 @@ export function App() {
         Skip to content
       </a>
       {SAMPLE_MODE ? <SampleBanner /> : null}
-      <Header path={route.path} />
+      <Header path={route.path} onNight={known} />
       <main id="main" ref={mainRef} tabIndex={-1} className="site-main">
         {route.path === PATHS.home ? <HomePage /> : null}
         {toolOpened ? (

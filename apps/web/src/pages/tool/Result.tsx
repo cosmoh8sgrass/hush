@@ -95,7 +95,8 @@ export function Result({ run, submitted, sourceName, source, stale }: ResultProp
         </div>
       ) : null}
 
-      <div className="headline">
+      <div className="headline on-night">
+        <span className="headline__moon" aria-hidden="true" />
         <p className="eyebrow">
           {run.sample ? <span className="tag tag--sample">Sample data</span> : 'Predicted'}
         </p>
@@ -106,40 +107,39 @@ export function Result({ run, submitted, sourceName, source, stale }: ResultProp
             ? 'These numbers are invented to show the layout. Nothing was simulated. With a real file, times come from the motion planner of firmware 2.2.0.'
             : `Simulated with the motion planner from firmware ${outcome.firmware}. Heating and settling waits are estimates. Hush does not predict sound levels.`}
         </p>
-      </div>
-
-      <div className="result__actions">
-        {run.sample ? (
-          <button type="button" className="button button--primary" disabled>
-            <DownloadIcon size={18} /> Download the quiet file
-          </button>
-        ) : (
-          <a
-            className="button button--primary"
-            href={downloadUrl ?? undefined}
-            download={run.fileName}
-            onClick={() => setPrintOpen(true)}
-          >
-            <DownloadIcon size={18} /> Download the quiet file
-          </a>
-        )}
-        <button type="button" className="button" onClick={() => copy(text)}>
-          <CopyIcon size={18} /> Copy report as text
-        </button>
-        <p className="result__file" role="status">
-          {copyState === 'copied' ? (
-            'Report copied.'
-          ) : copyState === 'failed' ? (
-            'Copying is blocked in this browser. Use the table views instead.'
-          ) : run.sample ? (
-            'No file is written with sample data.'
+        <div className="result__actions">
+          {run.sample ? (
+            <button type="button" className="button button--light button--large" disabled>
+              <DownloadIcon size={18} /> Download the quiet file
+            </button>
           ) : (
-            <>
-              <span className="mono">{run.fileName}</span> · {formatBytes(run.output.size)}
-              {run.plates.length > 1 ? ` · ${run.plates.length} plates` : ''}
-            </>
+            <a
+              className="button button--light button--large"
+              href={downloadUrl ?? undefined}
+              download={run.fileName}
+              onClick={() => setPrintOpen(true)}
+            >
+              <DownloadIcon size={18} /> Download the quiet file
+            </a>
           )}
-        </p>
+          <button type="button" className="button button--glass button--large" onClick={() => copy(text)}>
+            <CopyIcon size={18} /> Copy report as text
+          </button>
+          <p className="result__file" role="status">
+            {copyState === 'copied' ? (
+              'Report copied.'
+            ) : copyState === 'failed' ? (
+              'Copying is blocked in this browser. Use the table views instead.'
+            ) : run.sample ? (
+              'No file is written with sample data.'
+            ) : (
+              <>
+                <span className="mono">{run.fileName}</span> · {formatBytes(run.output.size)}
+                {run.plates.length > 1 ? ` · ${run.plates.length} plates` : ''}
+              </>
+            )}
+          </p>
+        </div>
       </div>
 
       {run.sample ? null : (

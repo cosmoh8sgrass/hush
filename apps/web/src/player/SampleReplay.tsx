@@ -22,7 +22,7 @@ export function SampleReplay() {
   }, []);
 
   return (
-    <figure className="sample-replay">
+    <figure className="sample-replay on-night">
       {pair ? <MotionPlayer pair={pair} afterLabel="Night" afterKey="night" loop /> : <div className="sample-replay__wait" role="status">{failed ? 'The replay could not be loaded.' : ''}</div>}
       <figcaption>
         Sixteen seconds of a four-colour print, with one tool change, in real time. Both sides make exactly the same

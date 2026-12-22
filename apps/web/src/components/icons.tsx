@@ -131,6 +131,12 @@ export const CloseIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const MenuIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 8.5h16M4 15.5h16" />
+  </Icon>
+);
+
 /**
  * Level mark: three bars, fewer lit for a quieter level. It gives each level a shape of
  * its own, so a level is never told apart by colour alone.

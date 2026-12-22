@@ -193,12 +193,13 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
     const { before, after } = canvases.current;
     if (!before || !after) return;
     lanes.current = { before: new Lane(before, pair.before, view), after: new Lane(after, pair.after, view) };
-    position.current = 0;
+    // A player that waits for a click shows the finished layer: an empty square says nothing.
+    position.current = loop && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : total;
     show();
     const redraw = new ResizeObserver(show);
     redraw.observe(before);
     return () => redraw.disconnect();
-  }, [pair, view, show]);
+  }, [pair, view, show, loop, total]);
 
   const silence = useCallback((): void => {
     audio.current?.source?.stop();
@@ -319,41 +320,45 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
           </div>
         ))}
       </div>
-      <div className="player__controls">
-        <button type="button" className="button button--small player__play" onClick={toggle}>
-          {playing ? 'Pause' : 'Play'}
-        </button>
-        <input
-          ref={slider}
-          className="player__seek"
-          type="range"
-          min={0}
-          max={total}
-          step={0.05}
-          defaultValue={0}
-          aria-label="Position, in seconds"
-          onChange={(event) => seek(Number(event.currentTarget.value))}
-        />
+      <div className="player__side">
         <fieldset className="player__sound">
           <legend>Hear the motors</legend>
-          {(['off', ...SIDES] as const).map((side) => (
-            <label key={side}>
-              <input className="sr-only" type="radio" name={name} checked={sound === side} onChange={() => listen(side)} />
-              <span>{side === 'off' ? 'Off' : labels[side]}</span>
-            </label>
-          ))}
+          <div className="segments">
+            {(['off', ...SIDES] as const).map((side) => (
+              <label key={side}>
+                <input className="sr-only" type="radio" name={name} checked={sound === side} onChange={() => listen(side)} />
+                <span>{side === 'off' ? 'Off' : labels[side]}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
+        <div className="player__controls">
+          <button type="button" className="button button--small player__play" onClick={toggle}>
+            {playing ? 'Pause' : 'Play'}
+          </button>
+          <input
+            ref={slider}
+            className="player__seek"
+            type="range"
+            min={0}
+            max={total}
+            step={0.05}
+            defaultValue={0}
+            aria-label="Position, in seconds"
+            onChange={(event) => seek(Number(event.currentTarget.value))}
+          />
+        </div>
+        <div className="player__legend">
+          <span>0</span>
+          <span className="player__ramp" aria-hidden="true" />
+          <span>{TOP_SPEED} mm/s</span>
+          <span className="player__legend-note">Thin lines: travel</span>
+        </div>
+        <p className="player__note">
+          <strong>Not a recording.</strong> The tones are worked out from the planned motor steps and play equally loud on both sides: pitch and rhythm are
+          the plan's, loudness is not.
+        </p>
       </div>
-      <div className="player__legend">
-        <span>0</span>
-        <span className="player__ramp" aria-hidden="true" />
-        <span>{TOP_SPEED} mm/s</span>
-        <span className="player__legend-note">Thin lines: travel</span>
-      </div>
-      <p className="player__note">
-        <strong>Not a recording.</strong> The tones are worked out from the planned motor steps and play equally loud on both sides: pitch and rhythm are
-        the plan's, loudness is not.
-      </p>
     </div>
   );
 }

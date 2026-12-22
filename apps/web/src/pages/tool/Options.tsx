@@ -7,7 +7,11 @@ import type { FileInfo, LevelTable } from '../../engine';
 import { formatBytes, formatClock, formatNumber, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 import { CAP_ROWS, formatCap, LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
 import { windowMinutes } from '../../lib/timeline';
+import { Landscape } from '../../scene/Landscape';
 import { DEFAULT_WINDOW, protectsSurface, timingOf, type FormState, type Timing } from './form';
+
+/** Low hills, so the difference in height between the levels fills the picture. */
+const CARD_LIE = { horizon: 0.86, front: 1.06, tall: [0.8, 1.1] } as const;
 
 type Patch = (patch: Partial<FormState>) => void;
 
@@ -53,7 +57,7 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
   const name = useId();
   return (
     <fieldset className="field-group">
-      <legend>How quiet</legend>
+      <legend className="sr-only">How quiet</legend>
       <div className="level-cards">
         {QUIET_LEVELS.map((id) => {
           const look = LEVEL_LOOK[id];
@@ -69,6 +73,9 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
                 onChange={() => patch({ level: id })}
               />
               <span className="level-card__body">
+                <span className="level-card__scene">
+                  <Landscape level={id} sky="night" hills={4} lie={CARD_LIE} />
+                </span>
                 <span className="level-card__head">
                   <LevelMark bars={look.bars} />
                   <span className="level-card__name">{look.name}</span>
@@ -77,9 +84,9 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
                 {policy?.description ? <span className="level-card__summary">{policy.description}</span> : null}
                 {policy && policy.travelSpeed !== null && policy.accel !== null ? (
                   <span className="level-card__caps">
-                    Travel up to {formatNumber(policy.travelSpeed)} mm/s
+                    Travel {formatNumber(policy.travelSpeed)} mm/s
                     <br />
-                    Acceleration up to {formatNumber(policy.accel)} mm/s²
+                    Accel. {formatNumber(policy.accel)} mm/s²
                   </span>
                 ) : null}
               </span>
@@ -87,6 +94,8 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
           );
         })}
       </div>
+
+      <p className="muted small">The hills show one print's planned speeds at each level, on one scale.</p>
 
       <details className="disclosure">
         <summary>What each level caps</summary>
@@ -329,7 +338,7 @@ export function Extras({ form, patch, levels }: { form: FormState; patch: Patch;
 
   return (
     <fieldset className="field-group">
-      <legend>Extras</legend>
+      <legend className="sr-only">Extras</legend>
       <div className="switch-list">
         <Switch
           checked={protectsSurface(form)}
