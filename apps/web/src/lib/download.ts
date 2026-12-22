@@ -1,3 +1,17 @@
+/** Offers a picture to the apps of a phone, or saves it where there is no such menu. */
+export async function shareOrSave(blob: Blob, fileName: string, text: string): Promise<void> {
+  const file = new File([blob], fileName, { type: blob.type });
+  // On a computer people look for a file, not for a share menu.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      return await navigator.share({ files: [file], text });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+  }
+  saveBlob(blob, fileName);
+}
+
 /** Hand a file to the browser's download. */
 export function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);

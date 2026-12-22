@@ -2,15 +2,20 @@ import { LEVELS, type HushReport } from '@u1-hush/core';
 import { memo, useMemo, type ReactNode } from 'react';
 import { BandChart, type CapLine } from '../../charts/BandChart';
 import { QrCode } from '../../components/QrCode';
-import { CheckIcon, CopyIcon, DownloadIcon, WarningIcon } from '../../components/icons';
+import { BellIcon, CheckIcon, CopyIcon, DownloadIcon, WarningIcon } from '../../components/icons';
 import type { Desk, HushRun, PlateOutcome, PrintShape } from '../../engine';
-import { saveBlob } from '../../lib/download';
+import { calendarEntry } from '../../lib/calendar';
+import { saveBlob, shareOrSave } from '../../lib/download';
 import { formatClockWithDay, formatDuration, formatElapsed, formatNumber, plateFileName } from '../../lib/format';
 import { useCopy } from '../../lib/hooks';
 import { levelKey, levelName } from '../../lib/levels';
 import { aboveCapLines, comparisonOf, controlledPeaks, editLines, limitLines, quietLevelLabel, reportText, SCOPE_NOTE, type PeakChange } from '../../lib/report';
 import { meterLink } from '../../lib/route';
+import { levelRuns } from '../../lib/timeline';
+import { LOCAL_MODE } from '../../printer/local';
 import { LayerReplay } from '../../player/LayerReplay';
+import { shareCard } from '../../player/shareCard';
+import type { Answer } from './answer';
 import { MARGIN_MINUTES } from './form';
 
 interface DetailsProps {
@@ -18,6 +23,7 @@ interface DetailsProps {
   outcome: PlateOutcome;
   trace: Desk['trace'];
   shape: PrintShape | undefined;
+  answer: Answer;
   /** Name of the file as it was opened. */
   sourceName: string;
   /** True while a newer file is being made. */
@@ -25,7 +31,7 @@ interface DetailsProps {
 }
 
 /** Everything about the quiet file that is worked out move by move. */
-export const Details = memo(function Details({ run, outcome, trace, shape, sourceName, stale }: DetailsProps) {
+export const Details = memo(function Details({ run, outcome, trace, shape, answer, sourceName, stale }: DetailsProps) {
   const [copyState, copy] = useCopy();
   const { report } = outcome;
   const level = quietLevelLabel(report);
@@ -40,6 +46,18 @@ export const Details = memo(function Details({ run, outcome, trace, shape, sourc
       plateName: run.plates.length > 1 ? outcome.name : null,
       firmware: outcome.firmware,
     });
+
+  const name = plateFileName(sourceName, outcome.name, run.plates.length).replace(/\.gcode$/, '');
+  const share = async (): Promise<void> => {
+    const site = LOCAL_MODE ? null : `${location.host}${location.pathname}`.replace(/\/$/, '');
+    await shareOrSave(await shareCard({ report, shape, ...answer, site }), `${name}_hush.png`, `${answer.lead} ${answer.done} ${answer.follow}`);
+  };
+  const remind = (): void => {
+    const at = (seconds: number): number => report.startAt + seconds * 1000;
+    const quiet = levelRuns(report.layers).filter((run) => run.level !== 'normal').map(({ start, end }) => ({ start: at(start), end: at(end) }));
+    const entry = calendarEntry({ name, startAt: report.startAt, finishAt: report.after.finishAt, quiet, utcOffsetMinutes: report.utcOffsetMinutes }, Date.now());
+    saveBlob(new Blob([entry], { type: 'text/calendar' }), `${name}.ics`);
+  };
 
   return (
     <div className={`result${stale ? ' result--stale' : ''}`} aria-busy={stale}>
@@ -63,9 +81,19 @@ export const Details = memo(function Details({ run, outcome, trace, shape, sourc
       {report.switches.length > 0 ? <Switches report={report} /> : null}
 
       <div className="result__foot">
-        <button type="button" className="button" onClick={() => copy(text())}>
-          <CopyIcon size={18} /> Copy the report as text
-        </button>
+        <div className="result__actions">
+          {changed ? (
+            <button type="button" className="button" onClick={() => void share()}>
+              <DownloadIcon size={18} /> Save as a picture
+            </button>
+          ) : null}
+          <button type="button" className="button" onClick={remind}>
+            <BellIcon size={18} /> Put it in the calendar
+          </button>
+          <button type="button" className="button" onClick={() => copy(text())}>
+            <CopyIcon size={18} /> Copy the report as text
+          </button>
+        </div>
         <span role="status" className="muted small">
           {copyState === 'copied' ? 'Copied.' : copyState === 'failed' ? 'Copying is blocked in this browser.' : ''}
         </span>

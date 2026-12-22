@@ -264,10 +264,8 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
     return found;
   }, [previews, startAt, utcOffsetMinutes]);
 
-  const fullSpeedAt = useMemo(
-    () => (current && !held ? fullSpeedStart(current, options, now, (startAt) => previewOf(times, shown, { ...options, startAt })) : null),
-    [current, held, options, now, times, shown],
-  );
+  const planAt = useCallback((startAt: number) => previewOf(times, shown, { ...options, startAt }), [times, shown, options]);
+  const fullSpeedAt = useMemo(() => (current && !held ? fullSpeedStart(current, options, now, planAt) : null), [current, held, options, now, planAt]);
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
@@ -357,7 +355,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
               {code === NOT_U1 ? <p>If you know this file is for a U1, you can process it anyway.</p> : null}
             </Notice>
           ) : (
-            <Timing form={form} patch={patch} options={options} previews={previews} preview={current} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} />
+            <Timing form={form} patch={patch} options={options} previews={previews} preview={current} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} planAt={planAt} />
           )}
           {built.ok ? null : (
             <Notice tone="error" title="One thing is missing" live>
@@ -397,7 +395,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
             <Reuse form={form} patch={patch} fileName={info?.fileName ?? file.name} />
           </section>
 
-          {made && outcome ? (
+          {made && outcome && answer ? (
             <section className="step" aria-labelledby="step-details">
               <h2 id="step-details">Your quiet file, move by move</h2>
               <details ref={printSteps} className="disclosure" open={printOpen} onToggle={(event) => setPrintOpen(event.currentTarget.open)}>
@@ -407,7 +405,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                   {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} /> : null}
                 </div>
               </details>
-              <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} sourceName={info?.fileName ?? file.name} stale={!fresh} />
+              <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} answer={answer} sourceName={info?.fileName ?? file.name} stale={!fresh} />
             </section>
           ) : null}
         </div>
