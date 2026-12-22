@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { HUSH_VERSION, isHushed } from '@u1-hush/core';
+import { BREAKS_OFF, breaksOff, HUSH_VERSION, isHushed } from '@u1-hush/core';
 import type { Plate, PrintFile } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
@@ -8,7 +8,7 @@ import { bytes as bytesText } from '../format.js';
 import { printerUrl, uploadGcode } from '../moonraker.js';
 import type { Uploaded } from '../moonraker.js';
 
-const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'plate'] } as const;
+export const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'plate'] } as const;
 
 export interface SentFile extends Uploaded {
   /** Name the file was uploaded under. */
@@ -70,6 +70,7 @@ export async function sendCommand(argv: readonly string[]): Promise<number> {
   const input = openInput(args.positionals[0] as string);
   const plate = plateToSend(input.file, args.values.get('plate'));
   if (plate.gcode.byteLength === 0) throw new RefusedError(`${basename(input.path)} is empty.`);
+  if (breaksOff(plate.gcode)) throw new RefusedError(`${basename(input.path)}: ${BREAKS_OFF}`);
   const sent = await sendPlate(address, input.file, plate);
 
   if (args.flags.has('json')) {

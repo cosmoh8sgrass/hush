@@ -15,7 +15,7 @@ export type QuietLevelId = Exclude<LevelId, 'normal'>;
  *  - 'already-hushed': `rewrite` was given a file that still carries Hush marks
  *  - 'damaged': a 3MF file that is cut short or whose content does not match its checksums
  */
-export type HushErrorCode = 'not-u1' | 'not-sliced' | 'edited-after-hush' | 'already-hushed' | 'damaged';
+export type HushErrorCode = 'not-u1' | 'not-sliced' | 'breaks-off' | 'edited-after-hush' | 'already-hushed' | 'damaged';
 
 /** A set of caps. `null` means "leave as sliced". */
 export interface QuietPolicy {

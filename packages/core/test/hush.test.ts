@@ -527,6 +527,13 @@ describe('hush, guards and warnings', () => {
     expect((thrown as HushError).message).not.toMatch(/force|option|flag/i);
   });
 
+  it('refuses a print that breaks off, whose heaters nobody would switch off, whatever printer it seems to be for', () => {
+    const whole = crossingFile(3).bytes;
+    const half = whole.subarray(0, Math.floor(whole.length * 0.7));
+    expect(() => hush(half, { level: 'night' }, sim())).toThrow('This print is not complete');
+    expect(hush(half, { level: 'night', force: true }, sim()).report.warnings.map((w) => w.code)).toContain('breaks-off');
+  });
+
   it('calls a file that is not a slicer output not sliced, rather than sliced for another printer', () => {
     let thrown: unknown;
     try {

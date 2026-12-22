@@ -39,13 +39,13 @@ export function printerUrl(address: string): URL {
   return url;
 }
 
-function shown(base: URL): string {
+export function shownUrl(base: URL): string {
   return base.href.replace(/\/$/, '');
 }
 
 function unreachable(base: URL): RefusedError {
   return new RefusedError(
-    `No printer answered at ${shown(base)}. Check the address, and that this computer and the printer are on the same network.`,
+    `No printer answered at ${shownUrl(base)}. Check the address, and that this computer and the printer are on the same network.`,
   );
 }
 
@@ -61,11 +61,8 @@ async function serverMessage(response: Response): Promise<string> {
   return `HTTP ${response.status} ${response.statusText}`.trim();
 }
 
-/**
- * Upload a G-code file to the printer's `gcodes` folder over Moonraker's HTTP API
- * (`POST /server/files/upload`). The request never asks the printer to start the print.
- */
-export async function uploadGcode(base: URL, fileName: string, gcode: Uint8Array): Promise<Uploaded> {
+/** Ask for the printer before anything is sent to it, and say what state it is in. Throws one plain sentence when it is not there. */
+export async function greet(base: URL): Promise<string> {
   let hello: Response;
   try {
     hello = await fetch(new URL('server/info', base), { signal: AbortSignal.timeout(HELLO_TIMEOUT_MS) });
@@ -74,7 +71,7 @@ export async function uploadGcode(base: URL, fileName: string, gcode: Uint8Array
   }
   if (hello.status === 401) {
     throw new RefusedError(
-      `The printer at ${shown(base)} asked for an API key. It only skips that for computers on its own home network; Hush does not send keys.`,
+      `The printer at ${shownUrl(base)} asked for an API key. It only skips that for computers on its own home network; Hush does not send keys.`,
     );
   }
   let info: { result?: { klippy_state?: unknown } } | null = null;
@@ -84,20 +81,30 @@ export async function uploadGcode(base: URL, fileName: string, gcode: Uint8Array
     info = null;
   }
   if (!info || typeof info.result !== 'object' || info.result === null) {
-    throw new RefusedError(`${shown(base)} answered, but not the way the printer's Moonraker service does. Check the address.`);
+    throw new RefusedError(`${shownUrl(base)} answered, but not the way the printer's Moonraker service does. Check the address.`);
   }
+  return typeof info.result.klippy_state === 'string' ? info.result.klippy_state : 'unknown';
+}
 
+/**
+ * Upload a G-code file to the printer's `gcodes` folder over Moonraker's HTTP API
+ * (`POST /server/files/upload`), into a folder in it if one is named. The request never asks the
+ * printer to start the print.
+ */
+export async function uploadGcode(base: URL, fileName: string, gcode: Uint8Array, folder = ''): Promise<Uploaded> {
+  await greet(base);
   const form = new FormData();
   form.append('root', 'gcodes');
+  if (folder !== '') form.append('path', folder);
   form.append('file', new Blob([gcode.slice()]), fileName);
   let response: Response;
   try {
     response = await fetch(new URL('server/files/upload', base), { method: 'POST', body: form });
   } catch {
-    throw new RefusedError(`The upload to ${shown(base)} broke off. Check the network and try again.`);
+    throw new RefusedError(`The upload to ${shownUrl(base)} broke off. Check the network and try again.`);
   }
   if (!response.ok) {
-    throw new RefusedError(`The printer at ${shown(base)} refused the file: ${await serverMessage(response)}.`);
+    throw new RefusedError(`The printer at ${shownUrl(base)} refused the file: ${await serverMessage(response)}.`);
   }
   let answer: { item?: { path?: unknown; size?: unknown }; print_started?: unknown } | null;
   try {
@@ -108,8 +115,33 @@ export async function uploadGcode(base: URL, fileName: string, gcode: Uint8Array
   const item = answer?.item;
   if (!item || typeof item.path !== 'string' || typeof item.size !== 'number') {
     throw new RefusedError(
-      `The printer at ${shown(base)} took the request but did not answer the way Moonraker does, so Hush cannot confirm the upload. Look for the file on the printer.`,
+      `The printer at ${shownUrl(base)} took the request but did not answer the way Moonraker does, so Hush cannot confirm the upload. Look for the file on the printer.`,
     );
   }
-  return { printer: shown(base), path: item.path, bytes: item.size, printStarted: answer?.print_started === true };
+  return { printer: shownUrl(base), path: item.path, bytes: item.size, printStarted: answer?.print_started === true };
+}
+
+/**
+ * Start a file that is on the printer (`POST /printer/print/start`). Only `hush relay` does this,
+ * and only when the slicer asked for it. The printer decides, and its reason is passed on.
+ *
+ * Snapmaker's Moonraker answers a start it turns down with status 200 and the refusal inside
+ * (`klippy_apis.py`, `_gcode_start_print`), so only its "ok" counts as started.
+ */
+export async function startPrint(base: URL, path: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch(new URL('printer/print/start', base), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ filename: path }),
+    });
+  } catch {
+    throw new RefusedError(`The printer at ${shownUrl(base)} did not answer the request to start. Look at its screen.`);
+  }
+  if (!response.ok) throw new RefusedError(`The printer did not start it: ${await serverMessage(response)}`);
+  const { result } = ((await response.json().catch(() => null)) ?? {}) as { result?: unknown };
+  if (result === 'ok') return;
+  const message = (result as { message?: unknown } | undefined)?.message;
+  throw new RefusedError(`The printer did not start it: ${typeof message === 'string' ? message : 'it did not say why. Look at its screen.'}`);
 }

@@ -1,4 +1,4 @@
-import { LEVELS } from '@u1-hush/core';
+import { LEVELS, dayWords } from '@u1-hush/core';
 import type { HushReport, QuietPolicy, QuietWindow } from '@u1-hush/core';
 import { clock, duration, height, percent, whole } from './format.js';
 
@@ -26,11 +26,12 @@ function row(label: string, value: string): string {
   return `  ${label.padEnd(11)}${value}`;
 }
 
-function levelName(report: HushReport, id: string): string {
+export function levelName(report: HushReport, id: string): string {
   return id === 'normal' ? 'as sliced' : (report.policies.find((policy) => policy.id === id)?.label ?? id);
 }
 
-function limits(report: HushReport, p: QuietPolicy): string {
+/** The limits of one level that this run applied, each in a few words. */
+export function limits(report: HushReport, p: QuietPolicy): string[] {
   const parts: string[] = [];
   if (p.travelSpeed !== null) parts.push(`travel ${whole(p.travelSpeed)} mm/s`);
   if (p.printSpeed !== null) parts.push(`printing ${whole(p.printSpeed)} mm/s`);
@@ -43,29 +44,37 @@ function limits(report: HushReport, p: QuietPolicy): string {
   }
   if (p.partFanMax !== null) parts.push(`part fan ${Math.round(p.partFanMax * 100)} %`);
   if (report.lightOff) parts.push('chamber light off');
-  return parts.join(', ');
+  return parts;
 }
+
+/** What was asked for, in one line: "Night for the whole print". */
+export function modeText(report: HushReport, quietHours: QuietWindow[] | null): string {
+  const { label } = report.policy;
+  if (report.abBlocks !== null) {
+    const quietBlocks = report.abBlocks.filter((block) => block.quiet).length;
+    return `A/B test: ${report.abBlocks.length} blocks, ${quietBlocks} of them at ${label}, the rest as sliced`;
+  }
+  if (quietHours === null) return `${label} for the whole print`;
+  const when = (w: QuietWindow): string => `${w.start}-${w.end}${w.days ? ` (${dayWords(w.days)})` : ''}`;
+  if (!quietHours.some((w) => w.level !== undefined)) return `${label} during quiet hours ${quietHours.map(when).join(', ')}`;
+  const main = report.policies.find((policy) => !quietHours.some((w) => w.level === policy.id)) ?? report.policy;
+  return `Quiet hours ${quietHours.map((w) => `${when(w)} at ${w.level === undefined ? main.label : LEVELS[w.level].label}`).join(', ')}`;
+}
+
+/** What the owner should know besides the numbers, the outcome of a finish time or time budget first. */
+export function notesOf(report: HushReport): string[] {
+  const outcome = report.finishBy ?? report.budget;
+  return [...(outcome === null ? [] : [outcome.note]), ...report.warnings.map((warning) => warning.message)];
+}
+
+export const PREDICTED = "Times are predicted with a model of the firmware's motion planner. Heating and the start routine are estimates.";
 
 function plateLines(plate: PlateReport, context: ReportContext): string[] {
   const { report } = plate;
   const offset = report.utcOffsetMinutes;
-  const label = report.policy.label;
   const quietLayers = report.layers.filter((layer) => layer.level !== 'normal').length;
   const lines: string[] = [];
-
-  let mode: string;
-  if (report.abBlocks !== null) {
-    const quietBlocks = report.abBlocks.filter((block) => block.quiet).length;
-    mode = `A/B test: ${report.abBlocks.length} blocks, ${quietBlocks} of them at ${label}, the rest as sliced`;
-  } else if (context.quietHours !== null) {
-    const own = context.quietHours.some((w) => w.level !== undefined);
-    const main = report.policies.find((policy) => !context.quietHours?.some((w) => w.level === policy.id)) ?? report.policy;
-    mode = own
-      ? `Quiet hours ${context.quietHours.map((w) => `${w.start}-${w.end} at ${w.level === undefined ? main.label : LEVELS[w.level].label}`).join(', ')}`
-      : `${label} during quiet hours ${context.quietHours.map((w) => `${w.start}-${w.end}`).join(', ')}`;
-  } else {
-    mode = `${label} for the whole print`;
-  }
+  const mode = modeText(report, context.quietHours);
   lines.push(context.showPlateNames ? `${plate.name}: ${mode}` : mode);
 
   if (quietLayers === 0) {
@@ -93,7 +102,7 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
       }
     }
     for (const policy of report.policies) {
-      lines.push(row(policy === report.policies[0] ? 'Limits' : '', `${report.policies.length > 1 ? `${policy.label}: ` : ''}${limits(report, policy)}`));
+      lines.push(row(policy === report.policies[0] ? 'Limits' : '', `${report.policies.length > 1 ? `${policy.label}: ` : ''}${limits(report, policy).join(', ')}`));
     }
     if (report.quietControlled !== null) {
       const { before, after } = report.quietControlled;
@@ -116,10 +125,7 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
     }
   }
 
-  const notes = report.warnings.map((warning) => warning.message);
-  const outcome = report.finishBy ?? report.budget;
-  if (outcome !== null) notes.unshift(outcome.note);
-  for (const note of notes) lines.push(`  Note: ${note}`);
+  for (const note of notesOf(report)) lines.push(`  Note: ${note}`);
   return lines;
 }
 
@@ -127,6 +133,6 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
 export function reportText(context: ReportContext): string[] {
   const lines: string[] = [];
   for (const plate of context.plates) lines.push(...plateLines(plate, context));
-  lines.push('Times are predicted with a model of the firmware\'s motion planner. Heating and the start routine are estimates.');
+  lines.push(PREDICTED);
   return lines;
 }

@@ -6,6 +6,7 @@ import { indexGcode, mergeStats, simulate } from '@u1-hush/sim';
 import type { GcodeIndex, MotionStats, PlannedMove, Simulation } from '@u1-hush/sim';
 import { DeadlineSearch, chooseLevels, isQuiet, nearEnough, planPrint, secondsAllowed } from './choice.js';
 import type { PlanSettings, PrintPlan, SlicedTimes } from './choice.js';
+import { BREAKS_OFF, breaksOff } from './complete.js';
 import { HushError } from './errors.js';
 import { daysText } from './hours.js';
 import { MoveSorter, aboveCaps as movesAboveCaps } from './exposure.js';
@@ -318,7 +319,13 @@ export class HushSession {
         'This does not look like a sliced print: it has no printer settings and no layers. Export the plate from your slicer as G-code and try again.',
       );
     }
-    if (meta.isU1) return [];
+    // Asked first: the settings that name the printer are at the end too, and are then missing with it.
+    const warnings: HushWarning[] = [];
+    if (breaksOff(this.original)) {
+      if (!force) throw new HushError('breaks-off', BREAKS_OFF);
+      warnings.push({ code: 'breaks-off', message: BREAKS_OFF });
+    }
+    if (meta.isU1) return warnings;
     const model = meta.printerModel ? `"${meta.printerModel}"` : 'an unnamed printer';
     if (!force) {
       throw new HushError(
@@ -326,12 +333,11 @@ export class HushSession {
         `This file was sliced for ${model}, not for a Snapmaker U1. Hush relies on the U1's firmware and would be guessing on another printer.`,
       );
     }
-    return [
-      {
-        code: 'not-u1',
-        message: `This file was sliced for ${model}, not for a Snapmaker U1. It was processed anyway; the commands Hush adds and the predicted times assume U1 firmware.`,
-      },
-    ];
+    warnings.push({
+      code: 'not-u1',
+      message: `This file was sliced for ${model}, not for a Snapmaker U1. It was processed anyway; the commands Hush adds and the predicted times assume U1 firmware.`,
+    });
+    return warnings;
   }
 
   /** Predicted seconds of every layer as sliced. Also counts what every later question needs, so none of them simulates the sliced print again. */

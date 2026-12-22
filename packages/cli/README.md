@@ -19,7 +19,9 @@ Nobody has measured a Hush print on a real U1 yet, so nothing here claims a nois
 
 Check the download against `SHA256SUMS` from the same release: `sha256sum -c SHA256SUMS --ignore-missing` (on a Mac: `shasum -a 256 -c SHA256SUMS --ignore-missing`). On Linux and macOS, make it runnable with `chmod +x hush-*`. The programs are not signed by a developer account, so Windows SmartScreen may ask before the first run, and macOS may refuse a downloaded file until you run `xattr -d com.apple.quarantine hush-darwin-arm64`.
 
-The programs are about 60 to 115 MB because each carries the Bun runtime. `hush.mjs` is 2 MB.
+On Windows you can also use it without a command line: drop a print file on the program, or let [`hush explorer install`](#hush-explorer-install-a-right-click-on-windows) add it to the right-click menu. The quiet copy appears next to the file, and the window stays open until you press Enter.
+
+The programs are about 60 to 115 MB because each carries the Bun runtime. `hush.mjs` is 3 MB.
 
 **From the source.** With [Bun](https://bun.sh) and pnpm: `pnpm install` in the repository, then `bun packages/cli/src/main.ts <arguments>`.
 
@@ -49,6 +51,78 @@ Times are predicted with a model of the firmware's motion planner. Heating and t
 To get the sliced file back: hush undo quad-4t-pla_hush.gcode.3mf
 ```
 
+### Several files, a folder, a wildcard
+
+```
+$ hush *.gcode *.gcode.3mf --start 22:30
+File                         As sliced   With Hush           Added  Finish
+box-1t-pla.gcode                25 min      32 min   6 min (+25 %)  23:01
+broken.gcode                                               refused
+duo-2t-pla-petg.gcode           42 min      51 min   9 min (+23 %)  23:21
+quad-4t-pla.gcode.3mf       1 h 16 min  1 h 26 min  11 min (+14 %)  23:56
+
+Refused:
+  broken.gcode: This does not look like a sliced print: it has no printer settings and no layers. Export the plate from your slicer as G-code and try again.
+
+4 files: 3 written next to the sliced files, 1 refused. Finish is for each print starting at 22:30.
+```
+
+- Give names, folders and wildcards in any mix: `hush prints/ extra.gcode`. Hush expands `*` and `?` itself, because PowerShell and cmd do not. A folder means the files right in it, not in folders below it.
+- One refused file does not stop the others. The exit code is 1 when any was refused.
+- Quiet copies (`_hush`) found by a folder or wildcard are left out, so running the same line again does not make copies of copies.
+- `-o <folder>` puts the quiet files there. `--in-place`, `--send` and the options below work for every file; `--plate` and `--ab` go with one.
+- `hush undo` takes folders and wildcards too: `hush undo prints/ --in-place` puts every file in it back that Hush changed.
+- `--json` gives `files` (one entry each, with `error` for a refused one), `refused` and `skipped`.
+
+### Pipes
+
+```
+$ hush - < in.gcode > out.gcode
+$ hush - --level silent < in.gcode.3mf > out.gcode.3mf
+$ hush undo - < out.gcode > in-again.gcode
+```
+
+`-` reads the print from the standard input and writes the quiet one to the standard output. Every message, the report and `--json` go to the standard error, so nothing gets into the print. A print with nothing to change is passed on as it came. `hush file.gcode -o -` writes a file to the standard output the same way. In PowerShell, run it through cmd (`cmd /c "hush - < in.gcode > out.gcode"`): PowerShell has no `<`, and its `>` rewrites what passes through.
+
+### `hush watch <folder>`: quiet what the slicer exports
+
+```
+$ hush watch prints
+Watching D:\prints. Every sliced file that lands there gets a quiet copy next to it. Press Ctrl+C to stop.
+2 already there are left alone. Start with --all to quiet those without a quiet copy too.
+22:31  box-1t-pla.gcode: 32 min, 6 min longer (+25 %). Wrote box-1t-pla_hush.gcode.
+```
+
+Start it once and export from Snapmaker Orca to that folder as usual. It takes the options of `hush <file>` that say how to quiet, and your settings.
+
+- A file is taken when its size and time have stood still for two seconds. If it changes again while Hush works on it, the result is thrown away and the new version is taken. The quiet copy appears in one step, never half written.
+- An export under the same name is taken again. Hush's own copies (`_hush`) and files it already quieted are left alone.
+- A refused file is named with the reason, and the next one is waited for. When the folder goes away (a network drive), Hush waits for it to come back.
+- `--in-place`, `-o <folder>`, `--send <address>` and `--to-printer` work as they do for one file. `--all` also takes the files that are already there and have no quiet copy yet. `--json` prints one line of JSON per file.
+
+### `hush relay`: a print host for OrcaSlicer
+
+```
+$ hush relay --printer 192.168.1.50
+Hush relay for the printer at http://192.168.1.50:7125. Files sent to it are made quiet and passed on.
+In OrcaSlicer, open the printer's connection settings: Host Type "Octo/Klipper", Hostname http://127.0.0.1:4875, no API key.
+Snapmaker Orca does not send U1 prints to such an address: use "hush watch" there.
+Press Ctrl+C to stop.
+22:31  box.gcode: 32 min, 6 min longer (+25 %). On the printer as box_hush.gcode.
+```
+
+For [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer), which prints to a U1 through a print host. Snapmaker Orca opens its own window for the U1 and never uses one (read in its source, version 2.4.3), so with that slicer use `hush watch` or the post-processing script.
+
+- It answers what OrcaSlicer 2.4.2 asks of the host types "Octo/Klipper" and "Moonraker", and nothing else. A `.gcode.3mf` goes to the printer as the G-code of the plate the slicer names.
+- A print starts only when the slicer asked for it. The request is passed on after the upload, the printer decides, and its reason for a no is shown in the slicer. `--no-start` never passes it on. A print started over the network does not get the U1's automatic filament-to-toolhead mapping, with or without Hush.
+- A file Hush cannot use is not passed on, and the slicer shows why.
+- Only programs on this computer can reach it. `--lan` opens it to your network. Requests from web pages are turned away in both cases. `--port` picks another port than 4875.
+- http://127.0.0.1:4875 in a browser lists what was passed on.
+
+Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moonraker and firmware in Docker. It has not been used with the OrcaSlicer program itself or a real U1.
+
+### Options
+
 | Option | What it does |
 |---|---|
 | `--level evening\|night\|silent` | How far to slow down. Default `night`. |
@@ -63,10 +137,12 @@ To get the sliced file back: hush undo quad-4t-pla_hush.gcode.3mf
 | `--light-off` | Chamber light off in the quiet layers, and on again after them if the file had switched it on. The camera then sees nothing: no timelapse, and the printer cannot notice a failed print. |
 | `--ab` | A/B test print: blocks alternate between as sliced and quiet. Cannot be combined with `--quiet-hours` or `--finish-by`. Prints a link (and, in a terminal, a QR code) that opens the phone noise meter with this print's plan. |
 | `--plate N` | Work on plate N of a `.gcode.3mf` only. Default: every plate. |
-| `-o <path>` | Write here instead. |
+| `-o <path>` | Write here instead: a file, or a folder to put it in. |
 | `--in-place` | Replace the input file. This is the mode for a slicer post-processing script. |
-| `--force` | Process a file that was not sliced for a Snapmaker U1. |
-| `--send <address>` | Upload the result to the printer afterwards (see `hush send`). |
+| `--force` | Process a file that was not sliced for a Snapmaker U1, or one that breaks off before its end. |
+| `--send <address>` | Upload the result to the printer afterwards (see `hush send`). `--to-printer` does the same with the printer in your settings. |
+| `--no-settings` | Leave your settings (`hush config`) out of this run. |
+| `--report plan.html` | Write the plan as a web page: times, limits, switches, and a chart of how long the head moves at each speed, before and after. One file with everything in it, for a screen (light or dark) or for paper. With several files it has a table and a part for each. |
 | `--json` | Print the whole report as JSON on stdout. |
 | `--quiet` | Print nothing unless something is wrong. |
 
@@ -121,6 +197,58 @@ https://u1-hush.cosmocodm2518.workers.dev/#/meter?plan=hp2~cv2~38o~normal%2Cnigh
 ```
 
 The QR code is drawn only when the output is a terminal. Opening the link is the only time anything goes to the web site, and it is the phone that opens it.
+
+### `hush compare <file> [<file>]`: two prints side by side
+
+```
+$ hush compare quad-4t-pla.gcode
+                           quad-4t-pla.gcode  quad-4t-pla_hush.gcode            Difference
+Time                              1 h 16 min              1 h 26 min       +11 min (+14 %)
+  printing                            35 min                  44 min        +9 min (+25 %)
+  travelling                          15 min                  21 min        +6 min (+43 %)
+  tool changes                         8 min                  11 min        +2 min (+26 %)
+  waiting                             17 min                  11 min        -7 min (-37 %)
+Layers                                    40                      40                  same
+Tool changes                             120                     120                  same
+Top speed, printing                 225 mm/s                140 mm/s      -85 mm/s (-38 %)
+Top speed, travelling               500 mm/s                200 mm/s     -300 mm/s (-60 %)
+  printer's own moves               400 mm/s                200 mm/s     -200 mm/s (-50 %)
+Highest acceleration            10,000 mm/s²             2,500 mm/s²  -7,500 mm/s² (-75 %)
+  printer's own moves           10,000 mm/s²            10,000 mm/s²                  same
+Highest Z acceleration             500 mm/s²               200 mm/s²    -300 mm/s² (-60 %)
+Hard starts and stops                 53,221                     150     -53,071 (-99.7 %)
+Time above 100 mm/s                   16 min                  20 min        +4 min (+28 %)
+Time above 200 mm/s                    6 min                    none       -6 min (-100 %)
+Time above 300 mm/s                    4 min                    none       -4 min (-100 %)
+...
+```
+
+Any two files, sliced or quiet. With one file, Hush finds the other: a quiet file is set against the sliced print inside it, and a sliced file against its `_hush` copy in the same folder. `--speeds "150,250"` picks other speeds, `--plate N` a plate, `--json` prints the exact numbers. A hard start or stop changes the speed by 20 mm/s or more at above 5,000 mm/s². The numbers are predictions of the motion and not a measurement of noise.
+
+### `hush plan <file>`: when to start a print
+
+```
+$ hush plan duo-2t-pla-petg.gcode --quiet-hours 22:00-07:00 --start 2026-12-23T23:30
+duo-2t-pla-petg.gcode: Night during quiet hours 22:00-07:00. 42 min as sliced.
+
+Start      Finish      Takes   Added  Quiet
+Wed 23:30  Thu 00:21  51 min  +9 min  44 min (86 %)  start routine in quiet hours
+Thu 00:00  Thu 00:51  51 min  +9 min  44 min (86 %)  start routine in quiet hours
+...
+Thu 07:00  Thu 07:42  42 min   +34 s  4 min (8.9 %)  start routine in quiet hours
+Thu 08:00  Thu 08:41  42 min          none
+...
+Thu 23:00  Thu 23:51  51 min  +9 min  44 min (86 %)  start routine in quiet hours
+
+Best start: Thu 07:15, done Thu 07:56. No other start with the start routine outside the quiet hours is done sooner.
+Started Wed 23:30 it would be done Thu 00:21, with the printer's start routine (heating, homing, calibration: 7 min) in the quiet hours. Hush cannot make that part quiet.
+Make the file for the best start: hush <file> with the same options and --start 2026-12-24T07:15
+Times are predicted with a model of the firmware's motion planner. Heating and the start routine are estimates.
+```
+
+One row for every hour of the next day, from now or from `--start`: when the print is done, how long it takes, how much longer than as sliced, and how much of it is quiet. The best start is the one that is done first with the printer's start routine outside the quiet hours. Heating, homing and calibration are the printer's own moves and Hush cannot make them quiet; the layers are never the problem, because each one that touches the quiet hours gets its level.
+
+With `--finish-by 07:30` it also gives the latest start that makes that time without loosening the limits, and leaves later starts that miss it out of the table. It takes the options that say how to quiet, and your settings; quiet hours from `hush config` are used when none are typed. The print is simulated once at each level, and every start is then worked out from the layer times, so a row can differ by a few seconds from the report of the finished file. It writes nothing. `--json` has all rows with exact seconds, `best` and `latest`.
 
 ### `hush info <file>`: what a file is
 
@@ -259,6 +387,43 @@ Chamber 31 °C. Top cover fan at 60 %. Chamber light on.
 - `hush status` works on a printer without the macros as well and changes nothing. The time left is the time so far, stretched over the rest of the file.
 - They exit with 1 and say why when the printer did not do it.
 
+### `hush slicer`: Hush in Snapmaker Orca
+
+```
+$ hush slicer --level silent
+For the slicer: Process settings, Others, Post-processing Scripts. Add this line:
+  "C:\Tools\hush-windows-x64.exe" --in-place --level silent
+...
+$ hush slicer install
+Put 54 Hush presets into C:\Users\me\AppData\Roaming\Snapmaker_Orca\user\default\process? [y/N] y
+Put 54 Hush presets into Snapmaker Orca.
+Your process presets as they were: C:\Users\me\AppData\Roaming\hush\backups\snapmaker-orca-2026-12-23-001206
+Close Snapmaker Orca and open it again. Then pick one under Process, for example "Hush Evening 0.20mm Standard @Snapmaker U1 (0.4 nozzle)".
+To take them out again: hush slicer remove
+```
+
+- `hush slicer` prints the post-processing line for this computer, with the options you give it checked and in it, and the same line for PowerShell and cmd to try by hand. It changes nothing.
+- `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
+- Both `install` and `remove` ask first (`--yes` answers) and keep a copy of all your process presets. `remove` takes out Hush's presets only.
+- Nobody has yet looked in the slicer whether they show up; where they go and what makes the slicer skip one was read in its source.
+- A portable slicer keeps its data folder next to the program: name it with `--folder`. In the slicer, Help, Show Configuration Folder opens it.
+
+### `hush doctor`: what usually goes wrong
+
+```
+$ hush doctor box.gcode
+ok     Hush            0.3.0, C:\Tools\hush-windows-x64.exe
+ok     Settings        level night, printer 192.168.1.50.
+ok     Snapmaker Orca  C:\Users\me\AppData\Roaming\Snapmaker_Orca
+wrong  Script line     in "My 0.2", it has no --in-place, so the exported file stays as sliced.
+                       Do this: Add --in-place to the line.
+ok     Printer         http://192.168.1.50:7125 is ready.
+...
+1 thing is wrong. Nothing was changed.
+```
+
+It looks at your settings, the scripts in your saved process presets, the Hush presets in the slicer, the last export Hush refused, the printer (answers, ready, Advanced Mode, version of the macros, night hours, clock) and the files you name (for the U1, complete, quiet already). For each it says what to do. It only reads. Exit code 0 when nothing is wrong, 1 when something is.
+
 ### `hush ui [--port N]`: the web app from this computer
 
 ```
@@ -272,15 +437,65 @@ Its "On the printer" page shows the printer as it is now: what it prints and how
 
 How the web app gets into the program: `scripts/build.ts` replaces `src/web-assets.ts` with a module that holds every file of `apps/web/dist` as base64, so `hush.mjs` and every program carry it (it makes `hush.mjs` about 1.1 MB larger). From a source checkout, `hush ui` reads `apps/web/dist` instead; build the web app first with `pnpm --filter @u1-hush/web build`. Both refuse a web build that still sets its security policy in `index.html`, because a policy in the page cannot be loosened by the header and the page would not reach the printer.
 
+### `hush config`: your defaults
+
+Set once what you would type every time. The names are the names of the options.
+
+```
+$ hush config level silent
+level is now silent. Saved in C:\Users\me\AppData\Roaming\hush\settings.json.
+
+$ hush config quiet-hours 22:00-07:00
+$ hush config printer 192.168.1.50
+$ hush config
+Setting          Value                                From
+level            silent                               your settings
+quiet-hours      22:00-07:00                          your settings
+printer          192.168.1.50                         your settings
+light-off        no                                   Hush
+travel           the level's own                      Hush
+...
+```
+
+- Settings: `level`, `quiet-hours`, `printer`, `light-off`, `travel`, `print-speed`, `accel`, `aux-fan`, `part-fan`, `cover-fan`, `add-at-most`, `protect-surface`, `keep-aux-fan`, `keep-cover-fan`. `hush config <name>` says what a setting can be, `hush config <name> default` puts it back, `hush config clear` forgets all of them.
+- What is typed on the command line wins. `--quiet-hours off` quiets the whole print once, `--no-light-off`, `--no-keep-aux-fan` and `--no-keep-cover-fan` turn a "yes" off once, and `--no-settings` leaves all settings out.
+- Own limits are changes to the level they were set with, so a `--level` on the command line comes without them: `--level silent` is Silent, not Silent with a faster travel from last week.
+- The report ends with what came from the settings, and `--json` has it as `settings`.
+- With a printer set, `hush send` and `hush night` need no `--printer`, and `hush <file> --to-printer` uploads the result there.
+- The file is plain text on this computer (Windows `%APPDATA%\hush\settings.json`, macOS `~/Library/Application Support/hush/`, Linux `~/.config/hush/`; `HUSH_CONFIG` names another). Hush refuses to keep an address with a login in it. A settings file with a mistake in it stops the run, because a default that is skipped without a word would print loud at night.
+
+### `hush explorer install`: a right-click on Windows
+
+Adds "Make quiet with Hush" to the right-click menu of `.gcode` and `.gcode.3mf` files. On Windows 11 it is under "Show more options". A `.3mf` that is only a project does not get it. The entry does what `hush <file>` does, with your settings from `hush config`, and keeps its window open until you press Enter. It is added for your Windows account only, needs no administrator, and `hush explorer remove` takes it out. It starts the program from where it is now, so run it again after moving that.
+
+`--wait` is what keeps the window open, for a shortcut or a script of your own. A file dropped on the program, or a double click on it, waits by itself. A program that starts Hush with options, or without a window, is never kept waiting, and neither is the slicer.
+
+### `hush version --check`: is there a newer one
+
+Hush never looks for a new version by itself. `hush version --check` asks `api.github.com` for the name of the newest release and says whether it is newer than yours. Nothing about you, your prints or your printer is sent; like every web server, GitHub sees your internet address.
+
+### `hush completions <shell>`: finish commands with the Tab key
+
+The Tab key then finishes commands, options, levels and the names of your settings. Put one line into the file your shell reads when it starts, and open a new window:
+
+| Shell | File | Line |
+|---|---|---|
+| PowerShell | the one `$PROFILE` names | `hush completions powershell \| Out-String \| Invoke-Expression` |
+| bash | `~/.bashrc` | `eval "$(hush completions bash)"` |
+| zsh | `~/.zshrc`, below the line with `compinit` | `eval "$(hush completions zsh)"` |
+| fish | `~/.config/fish/config.fish` | `hush completions fish \| source` |
+
+The shell must find Hush by its name, so its folder has to be in `PATH`. A release file that still has its long name is completed under that name too. Everything offered is written into the script, so pressing Tab starts nothing. Windows PowerShell never asks a script about a bare `--`: type the first letter too, `hush --l`.
+
 ## Use it as a Snapmaker Orca post-processing script
 
-In Snapmaker Orca, Process settings, Others, Post-processing Scripts, add one line:
+In Snapmaker Orca, Process settings, Others, Post-processing Scripts, add one line. `hush slicer` prints it for your computer:
 
 - Windows: `"C:\Tools\hush-windows-x64.exe" --in-place --level night`
 - macOS and Linux: `/usr/local/bin/hush --in-place --level night`
 - With Node on Windows: `"C:\Program Files\nodejs\node.exe" "C:\Tools\hush.mjs" --in-place --level night` (on Windows the slicer starts the line directly, so a script must name its interpreter)
 
-Any option of the main command works, for example `--quiet-hours 22:00-07:00`. The slicer adds the path of its temporary G-code (`<something>.gcode.pp`) as the last argument and expects that file changed in place; Hush tells G-code from a package by its content, so the odd name does not matter. Hush exits 0 when it is done or has nothing to change, and 1 with one line on stderr when it refuses the file; by the slicer's source, that fails the export and shows the line. Quiet hours are placed from the moment of export, since a script cannot be told when you will start the print.
+Any option of the main command works, for example `--quiet-hours 22:00-07:00`. The slicer adds the path of its temporary G-code (`<something>.gcode.pp`) as the last argument and expects that file changed in place; Hush tells G-code from a package by its content, so the odd name does not matter. Hush exits 0 when it is done or has nothing to change, and 1 with one line on stderr when it refuses the file. By the slicer's source, that fails the export. On macOS and Linux it shows Hush's line; on Windows it shows only the error code, so Hush keeps the reason and `hush doctor` tells it. Quiet hours are placed from the moment of export, since a script cannot be told when you will start the print.
 
 What is known about when the slicer runs the script (Snapmaker Orca 2.4.3, details in `tools/slice/README.md`):
 
@@ -299,19 +514,19 @@ So the script route is only for "Export G-code file" (and plain G-code uploads).
 | Code | Meaning |
 |---|---|
 | 0 | Done, including "nothing needed changing" |
-| 1 | Bad input or file refused: missing file, not a print file, not for a U1 without `--force`, printer not reachable |
+| 1 | Bad input or file refused: missing file, not a print file, a print that breaks off before its end or is not for a U1 (without `--force`), printer not reachable. With several files: any of them refused |
 | 2 | Wrong command line: unknown option, bad time, options that exclude each other |
 
-An expected error is one line on stderr starting with `hush:`, with what to do next, and never a stack trace. `--json` prints one JSON document: `hush` (version), `command`, `input`, `kind`, `output` (null when nothing was written), `inPlace`, `changed`, `plates` (each with `name`, `changed`, `planCode`, `meterLink` and the engine's full `report`) and `sent`.
+An expected error is one line on stderr starting with `hush:`, with what to do next, and never a stack trace. `--json` prints one JSON document: `hush` (version), `command`, `input`, `kind`, `output` (null when nothing was written), `inPlace`, `changed`, `settings` (what came from your settings), `plates` (each with `name`, `changed`, `planCode`, `meterLink` and the engine's full `report`) and `sent`.
 
 ## Tests
 
 | Command | What it runs |
 |---|---|
-| `pnpm --filter u1-hush test` | The command from source, as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
+| `pnpm --filter u1-hush test` | The command from source (bundled once per run), as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
-| `pnpm --filter u1-hush test:rig` | `hush send` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
-| `pnpm --filter u1-hush test:live` | `hush night` and `hush on`, `off`, `status` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
+| `pnpm --filter u1-hush test:rig` | `hush send` and `hush relay` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
+| `pnpm --filter u1-hush test:live` | `hush night`, `hush on`, `off`, `status` and `hush doctor` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 
@@ -321,9 +536,12 @@ The release workflow (`.github/workflows/release.yml`) runs the source tests, bu
 
 ## Not tested
 
-- Nothing has run on a real U1: no upload to a real printer, no print of a Hush file, no night hours. `send` was tested only against Snapmaker's Moonraker in Docker, with no Klipper behind it.
+- Nothing has run on a real U1: no upload to a real printer, no print of a Hush file, no night hours. `send` and `relay` were tested against Snapmaker's Moonraker in Docker. A start asked for through `relay` reached the firmware there; the print then stopped, because that setup lacks a module of the printer.
 - The slicer app calling Hush as a post-processing script (see the table above).
-- The macOS and Linux arm64 programs have been built but not run here; the Linux x64 program was run once in Docker. The release workflow runs the tests on all of them, but it has not run yet.
-- `hush.mjs` on Node 20 (only Node 24 was used here; the release workflow tests Node 20).
+- OrcaSlicer itself sending to `hush relay`. Its requests were read in its source and are sent the same way by the tests.
+- The presets that `hush slicer install` puts into the slicer's folder showing up in the slicer. Where they go and when one is skipped was read in the slicer's source, and tested on a folder made like it.
+- `hush doctor` with a real printer, and with a slicer on macOS or Linux.
+- The release workflow tested 0.2.0 on all five systems and on Node 20. What came after it, from "Several files" to `hush completions`, was run on Windows, as a program and with Node 24. The parts for macOS and Linux run there with the next release.
+- The bash of macOS (3.2) with `hush completions bash`. The script keeps to what that version has, and was run with bash 5.2 only. zsh 5.9 and fish 3.7 were run on Ubuntu.
 - Scanning the terminal QR code with a phone, and `hush ui` opening the browser by itself.
 - Whether the U1 also answers Moonraker requests on a port other than 7125. Only 7125 was used.

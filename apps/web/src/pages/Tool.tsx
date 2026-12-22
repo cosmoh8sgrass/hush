@@ -348,7 +348,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
           {error ? (
             <Notice
               tone="error"
-              title={code === NOT_U1 ? 'This file was not sliced for a U1.' : code === null ? 'The engine stopped.' : undefined}
+              title={code === NOT_U1 ? 'This file was not sliced for a U1.' : code === 'breaks-off' ? 'Part of this file is missing.' : code === null ? 'The engine stopped.' : undefined}
               action={
                 code === NOT_U1 ? (
                   <button type="button" className="button button--small" onClick={() => setForce(true)}>

@@ -23,6 +23,7 @@ export {
   AB_SHORTEST_BLOCK_SECONDS,
 } from './schedule.js';
 export * from './hours.js';
+export { breaksOff, BREAKS_OFF } from './complete.js';
 export type { WindowSpan, LayerTimes, LevelTimes, QuietPlan, AbPlan } from './schedule.js';
 export type { SlicedTimes } from './choice.js';
 export { planTimeline } from './plan.js';

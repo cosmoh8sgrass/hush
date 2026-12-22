@@ -70,6 +70,11 @@ describe('hush <file>', () => {
       ['--level', 'silent', '--quiet-hours', '22:00-23:00=evening,23:00-06:00'],
       { level: 'silent', quietHours: [{ start: '22:00', end: '23:00', level: 'evening' }, { start: '23:00', end: '06:00' }] },
     ],
+    [
+      'other hours on some days',
+      ['--quiet-hours', '23:00-06:00 fri-sat 23:30-09:00=silent'],
+      { level: 'night', quietHours: [{ start: '23:00', end: '06:00', days: [0, 1, 2, 3, 6] }, { start: '23:30', end: '09:00', level: 'silent', days: [4, 5] }] },
+    ],
     ['--add-at-most', ['--add-at-most', '6m'], { level: 'night', addAtMost: 360 }],
     ['--light-off', ['--light-off'], { level: 'night', lightOff: true }],
     [
@@ -98,7 +103,7 @@ describe('hush <file>', () => {
     const run = hush(['quad-4t-pla.gcode.3mf', '--quiet-hours', '23:00-06:00', '--start', START, '--json'], dir);
     expect(run.code).toBe(0);
     const json = JSON.parse(run.stdout) as Record<string, unknown>;
-    expect(Object.keys(json).sort()).toEqual(['changed', 'command', 'hush', 'inPlace', 'input', 'kind', 'output', 'plates', 'sent'].sort());
+    expect(Object.keys(json).sort()).toEqual(['changed', 'command', 'hush', 'inPlace', 'input', 'kind', 'output', 'plates', 'sent', 'settings'].sort());
     expect(json).toMatchObject({
       hush: HUSH_VERSION,
       command: 'quiet',
@@ -108,6 +113,7 @@ describe('hush <file>', () => {
       inPlace: false,
       changed: true,
       sent: null,
+      settings: {},
     });
     const plates = json['plates'] as Array<Record<string, unknown>>;
     expect(plates.map((p) => Object.keys(p).sort())).toEqual([['changed', 'meterLink', 'name', 'planCode', 'report']]);

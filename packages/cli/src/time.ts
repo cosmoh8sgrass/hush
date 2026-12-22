@@ -1,23 +1,8 @@
+import { minuteOf, readQuietHours, windowsOf } from '@u1-hush/core';
 import type { QuietWindow } from '@u1-hush/core';
 import { UsageError } from './errors.js';
-import { parseLevel } from './limits.js';
 
-const CLOCK = /^(\d{1,2}):(\d{2})$/;
 const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
-
-function two(n: number): string {
-  return n < 10 ? `0${n}` : String(n);
-}
-
-/** Minutes after midnight for "HH:MM", or null. "24:00" is allowed only where `endOfDay` says so. */
-function clockMinutes(text: string, endOfDay: boolean): number | null {
-  const m = CLOCK.exec(text.trim());
-  if (!m) return null;
-  const hours = Number(m[1]);
-  const minutes = Number(m[2]);
-  if (minutes > 59 || hours > 24 || (hours === 24 && (minutes !== 0 || !endOfDay))) return null;
-  return hours * 60 + minutes;
-}
 
 /** `45`, `45m`, `1h30`, `1h30m`, `2h`: a length of time, in seconds. A bare number is minutes. */
 export function parseLength(text: string, option: string): number {
@@ -27,30 +12,17 @@ export function parseLength(text: string, option: string): number {
 }
 
 /**
- * `22:00-07:00` or several separated by commas, each with a level of its own when it says so
- * (`20:00-22:00=evening`). A window whose end is before its start runs past midnight.
+ * `22:00-07:00`, or several with a level each and other hours on some days
+ * (`20:00-22:00=evening,22:00-07:00 fri-sat 23:00-09:00`).
  * `option` is what the owner typed the hours after, for the messages.
  */
 export function parseQuietHours(text: string, option = '--quiet-hours'): QuietWindow[] {
-  const example = 'Write it like 22:00-07:00, or 22:00-07:00,13:00-14:00 for two windows.';
-  const windows: QuietWindow[] = [];
-  for (const part of text.split(',')) {
-    const [hours, level, ...more] = part.trim().split('=') as [string, ...string[]];
-    const sides = more.length > 0 ? [] : hours.split('-');
-    const start = sides.length === 2 ? clockMinutes(sides[0] as string, false) : null;
-    const end = sides.length === 2 ? clockMinutes(sides[1] as string, true) : null;
-    if (start === null || end === null) {
-      throw new UsageError(`${option} "${part.trim()}" is not a time window. ${example}`);
-    }
-    if (start === end % 1440) {
-      throw new UsageError(
-        `${option} "${part.trim()}" starts and ends at the same time.${option === '--quiet-hours' ? ' To quiet the whole print, leave --quiet-hours out.' : ''}`,
-      );
-    }
-    const text24 = (minutes: number): string => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
-    windows.push({ start: text24(start), end: text24(end), ...(level === undefined ? {} : { level: parseLevel(level.trim(), option) }) });
+  try {
+    return windowsOf(readQuietHours(text));
+  } catch (error) {
+    if (error instanceof RangeError) throw new UsageError(`${option}: ${error.message}`);
+    throw error;
   }
-  return windows;
 }
 
 /**
@@ -62,7 +34,7 @@ export function parseQuietHours(text: string, option = '--quiet-hours'): QuietWi
  */
 export function parseWhen(text: string, from: number, option: string): number {
   const trimmed = text.trim();
-  const minutes = clockMinutes(trimmed, false);
+  const minutes = minuteOf(trimmed);
   if (minutes !== null) {
     const at = new Date(from);
     at.setHours(Math.floor(minutes / 60), minutes % 60, 0, 0);

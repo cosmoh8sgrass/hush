@@ -5,7 +5,15 @@ Z acceleration, dock speed and fan speeds in the layers you choose.
 
 Usage
   hush <file> [options]        write <name>_hush.gcode (or .gcode.3mf) next to the file
-  hush undo <file>             give back the sliced file from a Hush file
+  hush *.gcode <folder> …      several at once: names, folders, wildcards, and a table at the end
+  hush - < in.gcode > out.gcode
+                               through a pipe; every message goes to the standard error
+  hush watch <folder>          quiet every file your slicer exports there, until you stop it
+  hush relay --printer <address>
+                               a print host for OrcaSlicer: what it sends goes to the printer quiet
+  hush undo <file>             give back the sliced file from a Hush file; folders and wildcards too
+  hush compare <file> [<file>] two files side by side, or a file and its quiet copy
+  hush plan <file>             when to start it: every hour of the next day, and the best start
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>
                                upload a file to the printer; you start it on the touchscreen
@@ -16,13 +24,22 @@ Usage
   hush status --printer <address>
                                quiet mode of a running printer, once hush night put it there
   hush ui [--port N]           open the Hush page from this computer
+  hush slicer                  the post-processing line for your slicer; "hush slicer install" adds
+                               the quiet presets to it, "hush slicer remove" takes them out
+  hush doctor [<file> …]       look for what usually goes wrong, and say what to do; changes nothing
+  hush config [<name> <value>] your defaults: level, quiet hours, printer, light, own limits
+  hush explorer install        "Make quiet with Hush" in Explorer's right-click menu; "remove" ends it
+  hush version [--check]       which Hush this is; --check asks GitHub whether there is a newer one
+  hush completions <shell>     finish commands with the Tab key: powershell, bash, zsh or fish
+  hush help <command>          more about one command
 
 Options for hush <file>
   --level evening|night|silent   how far to slow down (default night)
   --travel, --print-speed <mm/s>, --accel <mm/s²>, --aux-fan, --part-fan, --cover-fan <%>
                                  your own number in place of the level's; "sliced" leaves it alone
   --quiet-hours 22:00-07:00      only these hours; several, with a level for each if you like:
-                                 20:00-22:00=evening,22:00-07:00=silent
+                                 20:00-22:00=evening,22:00-07:00=silent; other hours on some days:
+                                 "22:00-07:00 fri-sat 23:00-09:00"; "off" for the whole print
   --start <time>                 when the print starts: HH:MM or 2026-12-22T22:30 (default now)
   --finish-by <time>             latest finish; limits are loosened just enough to make it
   --add-at-most 45m              the same for the time a print may gain: 45m, 1h30m
@@ -34,12 +51,17 @@ Options for hush <file>
   --light-off                    chamber light off in the quiet layers (the camera then sees nothing)
   --ab                           A/B test print: normal and quiet blocks, with a link for the phone meter
   --plate N                      work on one plate of a .gcode.3mf (default: all)
-  -o, --output <path>            where to write the quiet file
+  -o, --output <path>            where to write the quiet file, or the folder for it
   --in-place                     change the file itself (for a slicer post-processing script)
-  --force                        process a file that was not sliced for a Snapmaker U1
+  --force                        process a file that was not sliced for a Snapmaker U1, or breaks off
   --send <address>               upload the result to the printer afterwards
+  --to-printer                   the same, to the printer in your settings
+  --no-settings                  leave your settings out of this run; --no-light-off,
+                                 --no-keep-aux-fan and --no-keep-cover-fan leave out one of them
+  --report plan.html             write the plan as a page to keep, send or print
   --json                         print the report as JSON
   --quiet                        print nothing unless something is wrong
+  --wait                         keep the window open until you press Enter
 
 Forms of hush night (the printer needs Advanced Mode on; prints need no processing)
   hush night 22:00-07:00 --printer <address> [--level evening|night|silent]

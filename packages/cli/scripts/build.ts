@@ -12,11 +12,13 @@
  *   SHA256SUMS             checksums of all of the above, in `sha256sum` format
  *
  * The web app (default apps/web/dist) is carried inside both, for `hush ui`. Build it first.
+ * So are the slicer presets of presets/snapmaker-orca, for `hush slicer install`.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadPresetFiles } from '../src/preset-assets.js';
 
 const TARGETS = ['windows-x64', 'linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64'] as const;
 
@@ -73,6 +75,13 @@ function embeddedWebAssets(): string {
   ].join('\n');
 }
 
+/** The same for src/preset-assets.ts, which reads the preset files of the repository. */
+function embeddedPresets(): string {
+  const files = [...loadPresetFiles()];
+  if (files.length === 0) fail('presets/snapmaker-orca has no presets.');
+  return `const FILES: Array<[string, string]> = ${JSON.stringify(files)};\nexport function loadPresetFiles(): Map<string, string> {\n  return new Map(FILES);\n}\n`;
+}
+
 const targets = chosenTargets();
 rmSync(outDir, { recursive: true, force: true });
 mkdirSync(outDir, { recursive: true });
@@ -81,11 +90,14 @@ const bundle = await Bun.build({
   entrypoints: [join(packageDir, 'src', 'main.ts')],
   target: 'node',
   format: 'esm',
+  // Only there when Bun runs it; window.ts asks before it looks.
+  external: ['bun:ffi'],
   plugins: [
     {
-      name: 'embed-web-app',
+      name: 'embed-files',
       setup(build) {
         build.onLoad({ filter: /[\\/]src[\\/]web-assets\.ts$/ }, () => ({ contents: embeddedWebAssets(), loader: 'ts' }));
+        build.onLoad({ filter: /[\\/]src[\\/]preset-assets\.ts$/ }, () => ({ contents: embeddedPresets(), loader: 'ts' }));
       },
     },
   ],

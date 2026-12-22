@@ -1,15 +1,27 @@
 import { HUSH_VERSION } from '@u1-hush/core';
+import { compareCommand } from './commands/compare.js';
+import { completionsCommand } from './commands/completions.js';
+import { configCommand } from './commands/config.js';
+import { doctorCommand } from './commands/doctor.js';
+import { explorerCommand } from './commands/explorer.js';
 import { infoCommand } from './commands/info.js';
 import { offCommand, onCommand, statusCommand } from './commands/live.js';
 import { nightCommand } from './commands/night.js';
+import { planCommand } from './commands/plan.js';
 import { quietCommand } from './commands/quiet.js';
+import { relayCommand } from './commands/relay.js';
 import { sendCommand } from './commands/send.js';
+import { slicerCommand } from './commands/slicer.js';
 import { uiCommand } from './commands/ui.js';
 import { undoCommand } from './commands/undo.js';
-import { EXIT, RefusedError, UsageError } from './errors.js';
+import { versionCommand } from './commands/version.js';
+import { watchCommand } from './commands/watch.js';
+import { EXIT, ISSUES_URL, RefusedError, UsageError, reasonFor } from './errors.js';
 import { HELP } from './help.js';
-
-const ISSUES_URL = 'https://github.com/cosmoh8sgrass/u1-hush/issues';
+import { calledBySlicer, keepProblem } from './last-problem.js';
+import { withPrinter } from './settings.js';
+import { TOPICS } from './topics.js';
+import { keepWindow } from './window.js';
 
 /**
  * A command word counts only as the very first argument. The slicer puts the G-code path
@@ -22,10 +34,11 @@ async function run(argv: readonly string[]): Promise<number> {
     return EXIT.usage;
   }
   if (argv.includes('--help') || argv.includes('-h') || first === 'help') {
-    process.stdout.write(HELP);
+    const topic = first === 'help' ? argv[1] : first;
+    process.stdout.write((topic === undefined ? undefined : TOPICS[topic]) ?? HELP);
     return EXIT.ok;
   }
-  if (first === '--version' || first === '-V' || first === 'version') {
+  if (first === '--version' || first === '-V') {
     process.stdout.write(`hush ${HUSH_VERSION}\n`);
     return EXIT.ok;
   }
@@ -36,28 +49,52 @@ async function run(argv: readonly string[]): Promise<number> {
     case 'info':
       return infoCommand(rest);
     case 'night':
-      return nightCommand(rest);
+      // With -o the hours go into a file, and an address would be one too many.
+      return nightCommand(withPrinter(rest, ['-o', '--output']));
     case 'on':
-      return onCommand(rest);
+      return onCommand(withPrinter(rest));
     case 'off':
-      return offCommand(rest);
+      return offCommand(withPrinter(rest));
     case 'status':
-      return statusCommand(rest);
+      return statusCommand(withPrinter(rest));
     case 'send':
-      return sendCommand(rest);
+      return sendCommand(withPrinter(rest));
     case 'ui':
       return uiCommand(rest);
+    case 'config':
+      return configCommand(rest);
+    case 'completions':
+      return completionsCommand(rest);
+    case 'compare':
+      return compareCommand(rest);
+    case 'version':
+      return versionCommand(rest);
+    case 'explorer':
+      return explorerCommand(rest);
+    case 'doctor':
+      return doctorCommand(rest);
+    case 'slicer':
+      return slicerCommand(rest);
+    case 'plan':
+      return planCommand(rest);
+    case 'relay':
+      return relayCommand(rest);
+    case 'watch':
+      return watchCommand(rest);
     default:
       return quietCommand(argv);
   }
 }
 
-export function main(argv: readonly string[]): void {
-  run(argv).then(
+export function main(all: readonly string[]): void {
+  const argv = all.filter((arg) => arg !== '--wait');
+  const settled = run(argv).then(
     (code) => {
       process.exitCode = code;
+      if (calledBySlicer()) keepProblem(null);
     },
     (error: unknown) => {
+      if (calledBySlicer()) keepProblem(reasonFor(error));
       if (error instanceof UsageError) {
         process.stderr.write(`hush: ${error.message} Run "hush --help" for the options.\n`);
         process.exitCode = EXIT.usage;
@@ -71,4 +108,5 @@ export function main(argv: readonly string[]): void {
       }
     },
   );
+  void settled.then(() => keepWindow(argv.length !== all.length, argv));
 }

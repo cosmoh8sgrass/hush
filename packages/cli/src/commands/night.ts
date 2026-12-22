@@ -30,12 +30,12 @@ import { stepLine } from '../progress.js';
 const LIMITS: Readonly<Record<string, LimitName>> = { travel: 'velocity', accel: 'accel', 'aux-fan': 'aux_fan', 'cover-fan': 'cover_fan' };
 
 /** Limits a file can have and a printer cannot, with the reason. */
-const ONLY_IN_FILES: Readonly<Record<string, string>> = {
+export const ONLY_IN_FILES: Readonly<Record<string, string>> = {
   'print-speed': 'the printer has one top speed for print moves and travel. Set it with --travel.',
   'part-fan': 'Hush leaves the part fan alone on the printer.',
 };
 
-const SPEC = {
+export const SPEC = {
   flags: ['json', 'quiet', 'force', 'light-off', 'no-light-off'],
   values: ['printer', 'level', 'output', ...Object.keys(LIMITS), ...Object.keys(ONLY_IN_FILES)],
   short: { o: 'output' },

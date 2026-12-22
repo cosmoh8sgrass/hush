@@ -7,7 +7,7 @@ import { duration, whole } from '../format.js';
 
 /** `hush on`, `hush off` and `hush status`: quiet mode of a printer that is running, through its macros. */
 
-const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'until', 'level'] } as const;
+export const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'until', 'level'] } as const;
 
 const DONE: Record<Exclude<PrintNow['state'], 'printing' | 'paused'>, string> = {
   idle: 'Nothing is printing.',
