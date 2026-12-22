@@ -67,7 +67,10 @@ function backUp(slicer: Slicer): string | null {
   if (!existsSync(slicer.processes) || readdirSync(slicer.processes).length === 0) return null;
   const now = new Date();
   const stamp = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 19).replace('T', '-').replaceAll(':', '');
-  const folder = join(dirname(settingsPath()), 'backups', `${slicer.program.toLowerCase().replaceAll(' ', '-')}-${stamp}`);
+  const first = join(dirname(settingsPath()), 'backups', `${slicer.program.toLowerCase().replaceAll(' ', '-')}-${stamp}`);
+  // Two changes in one second each keep a copy.
+  let folder = first;
+  for (let n = 2; existsSync(folder); n++) folder = `${first}-${n}`;
   try {
     cpSync(slicer.processes, folder, { recursive: true, errorOnExist: true, force: false });
   } catch (error) {

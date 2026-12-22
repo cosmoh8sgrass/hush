@@ -25,6 +25,25 @@ function slicerFolder(stock: readonly string[], own: Record<string, unknown> = {
 }
 
 describe('hush slicer', () => {
+  it('keeps a copy of its own for every change, also for two in one second', () => {
+    const { data, processes } = slicerFolder(PARENTS);
+    const settings = join(workDir(), 'settings.json');
+    expect(hush(['slicer', 'install', '--folder', data, '--yes'], undefined, { HUSH_CONFIG: settings }).code).toBe(0);
+    // Every name a copy made in the next half minute would take is taken.
+    const backups = join(settings, '..', 'backups');
+    const taken = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - new Date().getTimezoneOffset() * 60_000 + i * 1000).toISOString().slice(0, 19).replace('T', '-').replaceAll(':', ''));
+    for (const stamp of taken) {
+      mkdirSync(join(backups, `snapmaker-orca-${stamp}`), { recursive: true });
+      writeFileSync(join(backups, `snapmaker-orca-${stamp}`, 'Mine.json'), 'an earlier copy');
+    }
+    const removed = hush(['slicer', 'remove', '--folder', data, '--yes'], undefined, { HUSH_CONFIG: settings });
+    expect(removed).toMatchObject({ code: 0, stderr: '' });
+    const copy = /as they were: (.+)/.exec(removed.stdout)?.[1] as string;
+    expect(readdirSync(copy)).toHaveLength(3 * PARENTS.length + 1);
+    expect(readdirSync(processes)).toEqual(['Mine.json']);
+    expect(readFileSync(join(backups, `snapmaker-orca-${taken[29]}`, 'Mine.json'), 'utf8')).toBe('an earlier copy');
+  });
+
   it('puts the presets this slicer can load into the owner\'s folder after a yes, keeps a copy, and takes only its own out', () => {
     const { data, processes } = slicerFolder(PARENTS.slice(1));
     const env = { HUSH_CONFIG: join(workDir(), 'settings.json') };

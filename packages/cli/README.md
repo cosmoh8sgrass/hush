@@ -360,6 +360,7 @@ To take them out again: hush slicer remove
 - `hush slicer` prints the post-processing line for this computer, with the options you give it checked and in it, and the same line for PowerShell and cmd to try by hand. It changes nothing.
 - `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
 - Both `install` and `remove` ask first (`--yes` answers) and keep a copy of all your process presets. `remove` takes out Hush's presets only.
+- Nobody has yet looked in the slicer whether they show up; where they go and what makes the slicer skip one was read in its source.
 - A portable slicer keeps its data folder next to the program: name it with `--folder`. In the slicer, Help, Show Configuration Folder opens it.
 
 ### `hush doctor`: what usually goes wrong
@@ -488,9 +489,12 @@ The release workflow (`.github/workflows/release.yml`) runs the source tests, bu
 
 ## Not tested
 
-- Nothing has run on a real U1: no upload to a real printer, no print of a Hush file, no night hours. `send` was tested only against Snapmaker's Moonraker in Docker, with no Klipper behind it.
+- Nothing has run on a real U1: no upload to a real printer, no print of a Hush file, no night hours. `send` and `relay` were tested against Snapmaker's Moonraker in Docker. A start asked for through `relay` reached the firmware there; the print then stopped, because that setup lacks a module of the printer.
 - The slicer app calling Hush as a post-processing script (see the table above).
-- The macOS and Linux arm64 programs have been built but not run here; the Linux x64 program was run once in Docker. The release workflow runs the tests on all of them, but it has not run yet.
-- `hush.mjs` on Node 20 (only Node 24 was used here; the release workflow tests Node 20).
+- OrcaSlicer itself sending to `hush relay`. Its requests were read in its source and are sent the same way by the tests.
+- The presets that `hush slicer install` puts into the slicer's folder showing up in the slicer. Where they go and when one is skipped was read in the slicer's source, and tested on a folder made like it.
+- `hush doctor` with a real printer, and with a slicer on macOS or Linux.
+- The release workflow tested 0.2.0 on all five systems and on Node 20. What came after it, from "Several files" to `hush completions`, was run on Windows, as a program and with Node 24. The parts for macOS and Linux run there with the next release.
+- The bash of macOS (3.2) with `hush completions bash`. The script keeps to what that version has, and was run with bash 5.2 only. zsh 5.9 and fish 3.7 were run on Ubuntu.
 - Scanning the terminal QR code with a phone, and `hush ui` opening the browser by itself.
 - Whether the U1 also answers Moonraker requests on a port other than 7125. Only 7125 was used.
