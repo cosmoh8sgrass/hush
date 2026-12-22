@@ -105,7 +105,8 @@ describe('hush plan', () => {
   it('leaves the starts that miss a finish time out of the table', () => {
     const run = hush(['plan', DUO, ...NIGHT, '--start', '2026-12-22T22:30', '--finish-by', '2026-12-23T02:00']);
     expect(run.stdout.match(/^(Tue|Wed) \d\d:\d\d(?= )/gm)).toEqual(['Tue 22:30', 'Tue 23:00', 'Wed 00:00', 'Wed 01:00']);
-    expect(run.stdout).toMatch(/^Latest start to be done by Wed 02:00 without loosening the limits: Wed 00:\d\d, with the start routine in the quiet hours\.$/m);
+    // The print takes 51 minutes, so 01:05 is the last round five minutes that will do.
+    expect(run.stdout).toContain('Latest start to be done by Wed 02:00 without loosening the limits: Wed 01:05, with the start routine in the quiet hours.');
   });
 
   it('asks for the quiet hours, and refuses what hush would refuse', () => {
