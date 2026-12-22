@@ -1,4 +1,5 @@
 import { HUSH_VERSION } from '@u1-hush/core';
+import { configCommand } from './commands/config.js';
 import { infoCommand } from './commands/info.js';
 import { nightCommand } from './commands/night.js';
 import { quietCommand } from './commands/quiet.js';
@@ -7,6 +8,8 @@ import { uiCommand } from './commands/ui.js';
 import { undoCommand } from './commands/undo.js';
 import { EXIT, RefusedError, UsageError } from './errors.js';
 import { HELP } from './help.js';
+import { withPrinter } from './settings.js';
+import { TOPICS } from './topics.js';
 
 const ISSUES_URL = 'https://github.com/cosmoh8sgrass/u1-hush/issues';
 
@@ -21,7 +24,8 @@ async function run(argv: readonly string[]): Promise<number> {
     return EXIT.usage;
   }
   if (argv.includes('--help') || argv.includes('-h') || first === 'help') {
-    process.stdout.write(HELP);
+    const topic = first === 'help' ? argv[1] : first;
+    process.stdout.write((topic === undefined ? undefined : TOPICS[topic]) ?? HELP);
     return EXIT.ok;
   }
   if (first === '--version' || first === '-V' || first === 'version') {
@@ -35,11 +39,14 @@ async function run(argv: readonly string[]): Promise<number> {
     case 'info':
       return infoCommand(rest);
     case 'night':
-      return nightCommand(rest);
+      // With -o the hours go into a file, and an address would be one too many.
+      return nightCommand(withPrinter(rest, ['-o', '--output']));
     case 'send':
-      return sendCommand(rest);
+      return sendCommand(withPrinter(rest));
     case 'ui':
       return uiCommand(rest);
+    case 'config':
+      return configCommand(rest);
     default:
       return quietCommand(argv);
   }

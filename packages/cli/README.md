@@ -66,7 +66,8 @@ To get the sliced file back: hush undo quad-4t-pla_hush.gcode.3mf
 | `-o <path>` | Write here instead. |
 | `--in-place` | Replace the input file. This is the mode for a slicer post-processing script. |
 | `--force` | Process a file that was not sliced for a Snapmaker U1. |
-| `--send <address>` | Upload the result to the printer afterwards (see `hush send`). |
+| `--send <address>` | Upload the result to the printer afterwards (see `hush send`). `--to-printer` does the same with the printer in your settings. |
+| `--no-settings` | Leave your settings (`hush config`) out of this run. |
 | `--json` | Print the whole report as JSON on stdout. |
 | `--quiet` | Print nothing unless something is wrong. |
 
@@ -225,6 +226,33 @@ It serves the web app that is built into the program and opens the browser. The 
 
 How the web app gets into the program: `scripts/build.ts` replaces `src/web-assets.ts` with a module that holds every file of `apps/web/dist` as base64, so `hush.mjs` and every program carry it (it makes `hush.mjs` about 1.1 MB larger). From a source checkout, `hush ui` reads `apps/web/dist` instead; build the web app first with `pnpm --filter @u1-hush/web build`. Both refuse a web build that still sets its security policy in `index.html`, because a policy in the page cannot be loosened by the header and the page would not reach the printer.
 
+### `hush config`: your defaults
+
+Set once what you would type every time. The names are the names of the options.
+
+```
+$ hush config level silent
+level is now silent. Saved in C:\Users\me\AppData\Roaming\hush\settings.json.
+
+$ hush config quiet-hours 22:00-07:00
+$ hush config printer 192.168.1.50
+$ hush config
+Setting          Value                                From
+level            silent                               your settings
+quiet-hours      22:00-07:00                          your settings
+printer          192.168.1.50                         your settings
+light-off        no                                   Hush
+travel           the level's own                      Hush
+...
+```
+
+- Settings: `level`, `quiet-hours`, `printer`, `light-off`, `travel`, `print-speed`, `accel`, `aux-fan`, `part-fan`, `cover-fan`, `add-at-most`, `protect-surface`, `keep-aux-fan`, `keep-cover-fan`. `hush config <name>` says what a setting can be, `hush config <name> default` puts it back, `hush config clear` forgets all of them.
+- What is typed on the command line wins. `--quiet-hours off` quiets the whole print once, `--no-light-off`, `--no-keep-aux-fan` and `--no-keep-cover-fan` turn a "yes" off once, and `--no-settings` leaves all settings out.
+- Own limits are changes to the level they were set with, so a `--level` on the command line comes without them: `--level silent` is Silent, not Silent with a faster travel from last week.
+- The report ends with what came from the settings, and `--json` has it as `settings`.
+- With a printer set, `hush send` and `hush night` need no `--printer`, and `hush <file> --to-printer` uploads the result there.
+- The file is plain text on this computer (Windows `%APPDATA%\hush\settings.json`, macOS `~/Library/Application Support/hush/`, Linux `~/.config/hush/`; `HUSH_CONFIG` names another). Hush refuses to keep an address with a login in it. A settings file with a mistake in it stops the run, because a default that is skipped without a word would print loud at night.
+
 ## Use it as a Snapmaker Orca post-processing script
 
 In Snapmaker Orca, Process settings, Others, Post-processing Scripts, add one line:
@@ -255,13 +283,13 @@ So the script route is only for "Export G-code file" (and plain G-code uploads).
 | 1 | Bad input or file refused: missing file, not a print file, not for a U1 without `--force`, printer not reachable |
 | 2 | Wrong command line: unknown option, bad time, options that exclude each other |
 
-An expected error is one line on stderr starting with `hush:`, with what to do next, and never a stack trace. `--json` prints one JSON document: `hush` (version), `command`, `input`, `kind`, `output` (null when nothing was written), `inPlace`, `changed`, `plates` (each with `name`, `changed`, `planCode`, `meterLink` and the engine's full `report`) and `sent`.
+An expected error is one line on stderr starting with `hush:`, with what to do next, and never a stack trace. `--json` prints one JSON document: `hush` (version), `command`, `input`, `kind`, `output` (null when nothing was written), `inPlace`, `changed`, `settings` (what came from your settings), `plates` (each with `name`, `changed`, `planCode`, `meterLink` and the engine's full `report`) and `sent`.
 
 ## Tests
 
 | Command | What it runs |
 |---|---|
-| `pnpm --filter u1-hush test` | The command from source, as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
+| `pnpm --filter u1-hush test` | The command from source (bundled once per run), as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
 | `pnpm --filter u1-hush test:rig` | `hush send` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
 | `pnpm --filter u1-hush test:live` | `hush night` against three live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |

@@ -78,7 +78,7 @@ export function splitName(fileName: string, kind: PrintFile['kind']): { stem: st
   return { stem: fileName, ext: kind === 'gcode3mf' ? '.gcode.3mf' : '.gcode' };
 }
 
-const HUSH_SUFFIX = '_hush';
+export const HUSH_SUFFIX = '_hush';
 
 /**
  * Where the quiet file goes when no output path is given: `<name>_hush.<ext>` next to the

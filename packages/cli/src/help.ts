@@ -12,13 +12,15 @@ Usage
   hush night 22:00-07:00 --printer <address>
                                make the printer itself quiet every night (Klipper macros)
   hush ui [--port N]           open the Hush page from this computer
+  hush config [<name> <value>] your defaults: level, quiet hours, printer, light, own limits
+  hush help <command>          more about one command
 
 Options for hush <file>
   --level evening|night|silent   how far to slow down (default night)
   --travel, --print-speed <mm/s>, --accel <mm/s²>, --aux-fan, --part-fan, --cover-fan <%>
                                  your own number in place of the level's; "sliced" leaves it alone
   --quiet-hours 22:00-07:00      only these hours; several, with a level for each if you like:
-                                 20:00-22:00=evening,22:00-07:00=silent
+                                 20:00-22:00=evening,22:00-07:00=silent; "off" for the whole print
   --start <time>                 when the print starts: HH:MM or 2026-12-22T22:30 (default now)
   --finish-by <time>             latest finish; limits are loosened just enough to make it
   --add-at-most 45m              the same for the time a print may gain: 45m, 1h30m
@@ -34,6 +36,9 @@ Options for hush <file>
   --in-place                     change the file itself (for a slicer post-processing script)
   --force                        process a file that was not sliced for a Snapmaker U1
   --send <address>               upload the result to the printer afterwards
+  --to-printer                   the same, to the printer in your settings
+  --no-settings                  leave your settings out of this run; --no-light-off,
+                                 --no-keep-aux-fan and --no-keep-cover-fan leave out one of them
   --json                         print the report as JSON
   --quiet                        print nothing unless something is wrong
 

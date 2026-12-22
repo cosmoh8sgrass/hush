@@ -59,3 +59,13 @@ export function bytes(count: number): string {
 export function height(z: number): string {
   return `${Number(z.toFixed(2))} mm`;
 }
+
+/**
+ * Rows as text columns, two spaces apart. The first row is the heading. Columns named in `right`
+ * are set flush right, the way numbers are compared.
+ */
+export function table(rows: ReadonlyArray<readonly string[]>, right: readonly number[] = []): string[] {
+  const widths: number[] = [];
+  for (const row of rows) row.forEach((cell, i) => (widths[i] = Math.max(widths[i] ?? 0, cell.length)));
+  return rows.map((row) => row.map((cell, i) => (right.includes(i) ? cell.padStart(widths[i] as number) : cell.padEnd(widths[i] as number))).join('  ').trimEnd());
+}

@@ -11,13 +11,13 @@ const packageDir = fileURLToPath(new URL('..', import.meta.url));
 export const CORPUS = fileURLToPath(new URL('../../../fixtures/corpus/', import.meta.url));
 
 /**
- * The command under test. By default the TypeScript source, run by bun. With `HUSH_CLI`
+ * The command under test. By default the TypeScript source, bundled by bundle.ts and run by bun. With `HUSH_CLI`
  * set, a built file instead: `hush.mjs` is run by this Node, anything else is started
  * directly. The same tests then prove the release files.
  */
 export function hushCommand(args: readonly string[]): { command: string; args: string[] } {
   const artifact = process.env['HUSH_CLI'];
-  if (artifact === undefined || artifact === '') return { command: 'bun', args: [join(packageDir, 'src', 'main.ts'), ...args] };
+  if (artifact === undefined || artifact === '') return { command: 'bun', args: [process.env['HUSH_TEST_BUNDLE'] ?? join(packageDir, 'src', 'main.ts'), ...args] };
   const path = resolve(artifact);
   if (path.endsWith('.mjs')) return { command: process.execPath, args: [path, ...args] };
   return { command: path, args: [...args] };
@@ -29,17 +29,22 @@ export interface Run {
   stderr: string;
 }
 
-export function hush(args: readonly string[], cwd?: string): Run {
+/** The command must not see the settings of whoever runs the tests. A test that needs some names its own file. */
+export function testEnv(own: Readonly<Record<string, string>> = {}): NodeJS.ProcessEnv {
+  return { ...process.env, HUSH_CONFIG: join(packageDir, 'test', 'no-settings.json'), ...own };
+}
+
+export function hush(args: readonly string[], cwd?: string, env: Readonly<Record<string, string>> = {}): Run {
   const { command, args: full } = hushCommand(args);
-  const result = spawnSync(command, full, { encoding: 'utf8', cwd, maxBuffer: 256 * 1024 * 1024 });
+  const result = spawnSync(command, full, { encoding: 'utf8', cwd, env: testEnv(env), maxBuffer: 256 * 1024 * 1024 });
   if (result.error) throw result.error;
   return { code: result.status, stdout: result.stdout, stderr: result.stderr };
 }
 
-/** Start the command without waiting for it, for `hush ui`. */
-export function hushProcess(args: readonly string[]): ChildProcess {
+/** Start the command without waiting for it, for the commands that keep running. */
+export function hushProcess(args: readonly string[], cwd?: string, env: Readonly<Record<string, string>> = {}): ChildProcess {
   const { command, args: full } = hushCommand(args);
-  return spawn(command, full, { stdio: ['ignore', 'pipe', 'pipe'] });
+  return spawn(command, full, { stdio: ['ignore', 'pipe', 'pipe'], cwd, env: testEnv(env) });
 }
 
 const made: string[] = [];
