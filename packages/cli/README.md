@@ -114,8 +114,8 @@ plate_1.gcode
   Sliced     by Snapmaker Orca 2.4.3 for Snapmaker U1
   Print      40 layers, 120 tool changes, PLA + PLA + PLA + PLA
   Time       Hush predicts 1 h 26 min; the slicer's estimate for the sliced file was 1 h
-  Hush       processed by Hush 0.2.0; the sliced original is predicted at 1 h 16 min, so this adds 11 min
-             version=0.2.0 format=2
+  Hush       processed by Hush 0.3.0; the sliced original is predicted at 1 h 16 min, so this adds 11 min
+             version=0.3.0 format=2
              ...
 ```
 

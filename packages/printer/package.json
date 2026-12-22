@@ -1,6 +1,6 @@
 {
   "name": "@u1-hush/printer",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "What Hush does on the printer over its network interface: upload, console commands, night hours",
   "license": "GPL-3.0-or-later",
   "type": "module",
