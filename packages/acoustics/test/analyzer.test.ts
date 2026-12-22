@@ -126,3 +126,30 @@ describe('stream analyzer', () => {
     expect(() => new StreamAnalyzer(48000, { fastSeconds: 0.3 })).toThrow(RangeError);
   });
 });
+
+describe('the clock of the trace', () => {
+  const RATE = 48000;
+  const CHUNK = 2048;
+  const chunkMs = (1000 * CHUNK) / RATE;
+  /** A minute of chunks, stamped with the time they were heard. `heard` picks those that arrive and may delay their stamp. */
+  const minute = (heard: (i: number) => number | null): StreamAnalyzer => {
+    const analyzer = new StreamAnalyzer(RATE);
+    for (let i = 0; i < 60_000 / chunkMs; i++) {
+      const late = heard(i);
+      if (late !== null) analyzer.push(new Float32Array(CHUNK).fill(0.1), 1e6 + i * chunkMs + late);
+    }
+    return analyzer;
+  };
+
+  it('stays with the wall when a busy phone keeps losing pieces far too short to be noticed one by one', () => {
+    const analyzer = minute((i) => (i % 10 === 9 ? null : 0));
+    expect(analyzer.audioSeconds).toBeLessThan(55);
+    expect(Math.abs(analyzer.elapsedSeconds - 60)).toBeLessThan(0.7);
+  });
+
+  it('does not take a late delivery for lost sound when all of it arrives', () => {
+    // Every five seconds the audio thread stands still for 0.4 s and then catches up.
+    const analyzer = minute((i) => (i % 117 < 10 ? 400 - (i % 117) * 40 : 0));
+    expect(analyzer.gaps).toEqual([]);
+  });
+});

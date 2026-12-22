@@ -54,7 +54,7 @@ export interface AnalyzerOptions {
   fastSeconds?: number;
   /** Default 8192. */
   fftSize?: number;
-  /** A jump of the wall clock past the sample clock larger than this is filled in as a gap. Default 0.5 s. */
+  /** When the trace falls behind the wall clock by more than this, at once or bit by bit, the difference is filled in as a gap. Default 0.5 s. */
   gapThresholdSeconds?: number;
   onFast?: (frame: FastFrame) => void;
   onSecond?: (frame: SecondFrame) => void;
@@ -129,6 +129,11 @@ export class StreamAnalyzer {
   private secondClipped = 0;
   private secondPeak = 0;
   private lastWallMs: number | null = null;
+  /** Wall clock minus trace, milliseconds, when the first block had been taken in. */
+  private clockOffsetMs = 0;
+  /** Least the trace was behind the wall clock since the last look, seconds. */
+  private leastLag = Infinity;
+  private lagLookedAt = 0;
 
   private readonly levelStore = new GrowableFloat32(4096);
   private readonly bandStore = new GrowableFloat32(THIRD_OCTAVE_BAND_COUNT * 512);
@@ -182,18 +187,13 @@ export class StreamAnalyzer {
   /**
    * Feeds a block of samples (−1..1). `wallMs`, if given, is the wall-clock
    * time in milliseconds at which the block was captured; it is used only to
-   * notice that capture stopped for a while (phone locked, tab suspended), in
-   * which case the missing time is filled with NaN frames so the trace stays
-   * on the wall clock and can still be lined up with the print.
+   * notice that sound was lost: all at once (phone locked, tab suspended) or in
+   * many pieces too short to stand out one by one (a busy phone). The missing time
+   * is filled with NaN frames so the trace stays on the wall clock and can still
+   * be lined up with the print.
    */
   push(block: Float32Array, wallMs?: number): void {
-    if (wallMs !== undefined) {
-      if (this.lastWallMs !== null) {
-        const extra = (wallMs - this.lastWallMs) / 1000 - block.length / this.sampleRate;
-        if (extra > this.gapThresholdSeconds) this.insertGap(extra);
-      }
-      this.lastWallMs = wallMs;
-    }
+    if (wallMs !== undefined) this.followClock(block.length / this.sampleRate, wallMs);
     const n = block.length;
     if (n === 0) return;
     if (this.weighted.length < n) this.weighted = new Float32Array(n);
@@ -225,6 +225,27 @@ export class StreamAnalyzer {
       this.audioSamples += take;
       if (this.timelineSamples >= boundary) this.closeFastFrame();
     }
+  }
+
+  private followClock(blockSeconds: number, wallMs: number): void {
+    const last = this.lastWallMs;
+    this.lastWallMs = wallMs;
+    const lag = (): number => (wallMs - this.clockOffsetMs) / 1000 - this.elapsedSeconds - blockSeconds;
+    if (last === null) {
+      this.clockOffsetMs = wallMs - 1000 * (this.elapsedSeconds + blockSeconds);
+      return;
+    }
+    const jump = (wallMs - last) / 1000 - blockSeconds;
+    if (jump > this.gapThresholdSeconds) {
+      this.insertGap(jump);
+      this.leastLag = Infinity;
+    }
+    // A block can come late and the ones after it catch up. Sound is lost only when the trace stayed behind for a whole second.
+    this.leastLag = Math.min(this.leastLag, lag());
+    if (this.elapsedSeconds - this.lagLookedAt < 1) return;
+    if (this.leastLag > this.gapThresholdSeconds) this.insertGap(this.leastLag);
+    this.leastLag = Infinity;
+    this.lagLookedAt = this.elapsedSeconds;
   }
 
   /**

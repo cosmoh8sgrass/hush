@@ -128,12 +128,15 @@ function CheckResult({ state, next, onStart, onAgain }: { state: Extract<PlanFlo
   );
 }
 
+/** Less than this in all is a busy phone, not a locked one, and the owner can do nothing about it. */
+const NOTICED_SECONDS = 3;
+
 /** What went wrong while listening: time lost, and whatever the session has to say. */
 export function LiveNotices({ live, gapAdvice }: { live: LiveState; gapAdvice: string }) {
   const missing = live.gaps.reduce((sum, g) => sum + g.seconds, 0);
   return (
     <>
-      {missing > 0 ? (
+      {missing > NOTICED_SECONDS ? (
         <Notice tone="warning" title={`The phone stopped listening for ${formatDuration(missing)}.`} live>
           {gapAdvice}
         </Notice>
