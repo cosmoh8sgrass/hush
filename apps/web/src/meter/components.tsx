@@ -1,16 +1,17 @@
 import { useCallback } from 'react';
 import { THIRD_OCTAVE_A_WEIGHTS_DB, planBlocks, type ABSpectra, type PlanTimeline } from '@u1-hush/acoustics';
-import { CheckIcon, CopyIcon, InfoIcon, WarningIcon } from '../components/icons';
+import { CheckIcon, InfoIcon, WarningIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
-import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
 import type { Conditions } from './conditions';
+import { CopyResult } from './CopyResult';
 import { Keep, type KeepAs } from './Keep';
 import { Kinds } from './Kinds';
 import { Knocks } from './Knocks';
 import type { Outcome } from './outcome';
 import { pictureOf } from './picture';
-import { blockerText, copyText, headline, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
+import { formLevel, resultText } from './send';
+import { blockerText, headline, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
 const BAR_FLOOR_DB = -90;
@@ -127,7 +128,6 @@ export interface ResultViewProps {
 }
 
 export function ResultView({ outcome, keep = null, onKept, fileLabels, sample = false, onAgain }: ResultViewProps) {
-  const [copyState, copy] = useCopy();
   const { verdict, summary, result } = outcome;
   const figure = verdict.figure;
   const picture = useCallback((conditions: Conditions) => pictureOf(outcome, conditions), [outcome]);
@@ -199,21 +199,8 @@ export function ResultView({ outcome, keep = null, onKept, fileLabels, sample = 
       ) : null}
       {sample ? null : (
         <Keep as={keep} recordings={outcome.recordings} labels={fileLabels} headline={headline(outcome)} picture={picture} onKept={onKept}>
-          {() => (
-            <button type="button" className="button button--primary button--large" onClick={() => copy(copyText(outcome))}>
-              <CopyIcon size={18} /> Copy result
-            </button>
-          )}
+          {(conditions) => <CopyResult text={resultText(outcome, conditions)} level={formLevel(outcome)} form={!outcome.simulated} />}
         </Keep>
-      )}
-      <p className="hm-copy-state" role="status">
-        {copyState === 'copied' ? 'Copied. Paste it into the forum thread.' : copyState === 'failed' ? 'This browser did not allow copying.' : ''}
-      </p>
-      {sample ? null : (
-        <p className="small muted">
-          Copy result puts a short text on the clipboard: the figures and a result code, ready to paste into the project's forum thread.
-          It holds no audio, and nothing is sent anywhere.
-        </p>
       )}
       {onAgain ? (
         <div className="hm-actions">

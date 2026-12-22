@@ -4,11 +4,13 @@ import { Notice } from '../components/Notice';
 import { formatDuration } from '../lib/format';
 import { NightChart } from './NightChart';
 import type { Conditions } from './conditions';
+import { CopyResult } from './CopyResult';
 import { Keep, type KeepAs } from './Keep';
 import { momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, partName, placeText } from './nightwords';
 import { clockOfMark, marksFromClock } from './printclock';
 import { pictureOfNight } from './picture';
+import { nightText } from './send';
 
 const db = (value: number): string => `${Math.max(0, Math.round(value))} dB`;
 
@@ -104,7 +106,9 @@ export function NightView({ recording, keep, onKept, onChange, onAgain }: { reco
         A knock is an eighth of a second at least 6 dB above the two seconds before it. The first {formatDuration(from)} and the last {formatDuration(recording.durationSeconds - to)} are
         left out: that is you, putting the phone down and picking it up.
       </p>
-      <Keep as={keep} recordings={recordings} labels={['night']} headline={nightHeadline(summary, recording)} picture={picture} onKept={onKept} />
+      <Keep as={keep} recordings={recordings} labels={['night']} headline={nightHeadline(summary, recording)} picture={picture} onKept={onKept}>
+        {(conditions) => <CopyResult text={nightText(summary, recording, conditions)} level={null} form={false} />}
+      </Keep>
       {onAgain ? (
         <div className="hm-actions">
           <button type="button" className="button button--quiet button--large" onClick={onAgain}>

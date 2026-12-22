@@ -28,7 +28,7 @@ interface KeepProps {
   picture: (conditions: Conditions) => Picture;
   /** Told once the measurement is on the disk. */
   onKept?: () => void;
-  /** Further buttons, next to the one for the picture. */
+  /** What else can be done with it, with what the owner said about it. */
   children?: (conditions: Conditions) => ReactNode;
 }
 
@@ -78,8 +78,8 @@ export function Keep({ as, recordings, labels, headline, picture, onKept, childr
         </Notice>
       ) : null}
       {conditions ? <ConditionsForm value={conditions} onChange={setConditions} /> : null}
+      {children?.(said)}
       <div className="hm-actions">
-        {children?.(said)}
         <SharePicture picture={drawn} name={recordingFileName(recordings[0]!, labels[0] ?? 'result', 'png')} />
       </div>
       <SaveData recordings={noted} labels={labels} />
