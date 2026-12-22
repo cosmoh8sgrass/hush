@@ -26,4 +26,21 @@ Own limits belong to the level they were set with: with --level typed, they are 
 The report says which values came from the settings. The file is plain text, so Hush refuses to
 keep a login in it. Its place is on the last lines of "hush config"; HUSH_CONFIG names another.
 `,
+  watch: `hush watch <folder>: quiet every sliced file that lands in a folder, until you press Ctrl+C
+
+  hush watch prints                          each new file gets its quiet copy (_hush) next to it
+  hush watch prints -o prints/quiet          the copies go into another folder
+  hush watch prints --in-place               the file itself is changed; hush undo puts it back
+  hush watch prints --to-printer             and the result is uploaded to the printer in your settings
+  hush watch prints --all                    files already there too, when they have no quiet copy yet
+
+Point it at the folder your slicer exports to. It takes the options of hush <file> that say how to
+quiet (--level, --quiet-hours, --finish-by, own limits, --light-off …) and your settings. Times
+without a date (--start 22:30) mean the next one after the file came.
+
+A file is taken when it has not changed for two seconds, and again when you export it again. Hush
+never works on its own copies. A file it cannot use is named with the reason, and it goes on. Only
+the folder itself is watched, not the folders in it. --json prints one line of JSON per file.
+Starting the print stays with you, on the touchscreen.
+`,
 };

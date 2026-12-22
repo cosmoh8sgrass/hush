@@ -1,4 +1,4 @@
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { openPrintFile } from '@u1-hush/core';
 import type { Plate, PrintFile } from '@u1-hush/core';
@@ -70,6 +70,21 @@ export function writeOutput(path: string, bytes: Uint8Array): void {
   try {
     writeFileSync(path, bytes);
   } catch (error) {
+    throw new RefusedError(`${path} cannot be written: ${describe(error)}`);
+  }
+}
+
+/**
+ * The same, but the file appears in one step: whoever looks at the folder sees the old one or the
+ * whole new one, never a half. The name in between is not one a slicer or a printer takes for a print.
+ */
+export function writeWhole(path: string, bytes: Uint8Array): void {
+  const part = `${path}.part`;
+  try {
+    writeFileSync(part, bytes);
+    renameSync(part, path);
+  } catch (error) {
+    rmSync(part, { force: true });
     throw new RefusedError(`${path} cannot be written: ${describe(error)}`);
   }
 }

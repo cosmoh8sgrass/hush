@@ -6,6 +6,7 @@ import { quietCommand } from './commands/quiet.js';
 import { sendCommand } from './commands/send.js';
 import { uiCommand } from './commands/ui.js';
 import { undoCommand } from './commands/undo.js';
+import { watchCommand } from './commands/watch.js';
 import { EXIT, ISSUES_URL, RefusedError, UsageError } from './errors.js';
 import { HELP } from './help.js';
 import { withPrinter } from './settings.js';
@@ -45,6 +46,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return uiCommand(rest);
     case 'config':
       return configCommand(rest);
+    case 'watch':
+      return watchCommand(rest);
     default:
       return quietCommand(argv);
   }

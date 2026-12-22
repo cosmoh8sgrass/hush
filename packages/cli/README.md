@@ -82,6 +82,22 @@ $ hush undo - < out.gcode > in-again.gcode
 
 `-` reads the print from the standard input and writes the quiet one to the standard output. Every message, the report and `--json` go to the standard error, so nothing gets into the print. A print with nothing to change is passed on as it came. `hush file.gcode -o -` writes a file to the standard output the same way. In PowerShell, run it through cmd (`cmd /c "hush - < in.gcode > out.gcode"`): PowerShell has no `<`, and its `>` rewrites what passes through.
 
+### `hush watch <folder>`: quiet what the slicer exports
+
+```
+$ hush watch prints
+Watching D:\prints. Every sliced file that lands there gets a quiet copy next to it. Press Ctrl+C to stop.
+2 already there are left alone. Start with --all to quiet those without a quiet copy too.
+22:31  box-1t-pla.gcode: 32 min, 6 min longer (+25 %). Wrote box-1t-pla_hush.gcode.
+```
+
+Start it once and export from Snapmaker Orca to that folder as usual. It takes the options of `hush <file>` that say how to quiet, and your settings.
+
+- A file is taken when its size and time have stood still for two seconds. If it changes again while Hush works on it, the result is thrown away and the new version is taken. The quiet copy appears in one step, never half written.
+- An export under the same name is taken again. Hush's own copies (`_hush`) and files it already quieted are left alone.
+- A refused file is named with the reason, and the next one is waited for. When the folder goes away (a network drive), Hush waits for it to come back.
+- `--in-place`, `-o <folder>`, `--send <address>` and `--to-printer` work as they do for one file. `--all` also takes the files that are already there and have no quiet copy yet. `--json` prints one line of JSON per file.
+
 ### Options
 
 | Option | What it does |

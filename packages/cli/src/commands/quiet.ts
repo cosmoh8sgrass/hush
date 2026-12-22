@@ -5,6 +5,7 @@ import type { PrintFile } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError, reasonFor } from '../errors.js';
 import { isFolder, openInput, openPiped, quietPath, writeOutput, writePiped } from '../files.js';
+import type { Opened } from '../files.js';
 import { clock, duration, percent, table } from '../format.js';
 import { expandInputs } from '../inputs.js';
 import type { Inputs } from '../inputs.js';
@@ -24,7 +25,7 @@ const SPEC = {
 } as const;
 
 /** One file's run, with everything the report needs. */
-interface Done {
+export interface Done {
   input: string;
   kind: PrintFile['kind'];
   /** Where the quiet file is, or null when nothing needed changing. */
@@ -33,7 +34,7 @@ interface Done {
   sent: SentFile | null;
 }
 
-interface How {
+export interface How {
   job: Job;
   inPlace: boolean;
   explicit: string | undefined;
@@ -42,8 +43,8 @@ interface How {
   showProgress: boolean;
 }
 
-async function quietOne(path: string, how: How): Promise<Done> {
-  const input = openInput(path);
+/** Make one file quiet and put the result where it belongs. `write` is how it gets onto the disk. */
+export async function quietOne(input: Opened, how: How, write: (path: string, bytes: Uint8Array) => void = writeOutput): Promise<Done> {
   const sendPlateOf = how.sendTo === undefined ? null : plateToSend(input.file, how.plate);
   const { outcomes, bytes } = quiet(input, how.plate, how.job, how.showProgress);
 
@@ -51,7 +52,7 @@ async function quietOne(path: string, how: How): Promise<Done> {
   let target: string | null = null;
   if (bytes !== null) {
     target = how.inPlace ? input.path : (how.explicit ?? quietPath(input.path, input.file.kind));
-    writeOutput(target, bytes);
+    write(target, bytes);
   }
 
   // The file on the printer is the one this run settled on, quiet or not: the owner asked for it to be there.
@@ -60,13 +61,18 @@ async function quietOne(path: string, how: How): Promise<Done> {
     const outcome = outcomes.find((o) => o.name === sendPlateOf.name);
     const gcode = outcome?.changed === true ? outcome.output : sendPlateOf.gcode;
     const named: PrintFile = { ...input.file, fileName: basename(target ?? input.path) };
-    sent = await sendPlate(how.sendTo, named, { name: sendPlateOf.name, gcode });
+    try {
+      sent = await sendPlate(how.sendTo, named, { name: sendPlateOf.name, gcode });
+    } catch (error) {
+      if (target === null || !(error instanceof RefusedError)) throw error;
+      throw new RefusedError(`${basename(target)} is ready on this computer, but it is not on the printer. ${error.message}`);
+    }
   }
   return { input: input.path, kind: input.file.kind, output: target, outcomes, sent };
 }
 
 /** One file's part of the `--json` document. */
-function resultOf(done: Done, inPlace: boolean): Record<string, unknown> {
+export function resultOf(done: Done, inPlace: boolean): Record<string, unknown> {
   return {
     input: done.input,
     kind: done.kind,
@@ -168,7 +174,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   for (const [i, path] of paths.entries()) {
     if (how.showProgress && process.stderr.isTTY === true) process.stderr.write(`${i + 1} of ${paths.length}: ${basename(path)}\n`);
     try {
-      results.push(await quietOne(path, { ...how, explicit: targets?.get(path) }));
+      results.push(await quietOne(openInput(path), { ...how, explicit: targets?.get(path) }));
     } catch (error) {
       results.push({ input: path, error: reasonFor(error) });
     }
@@ -261,7 +267,7 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   const inputs = expandInputs(args.positionals);
   if (inputs.group) return quietGroup(inputs, how, json, silent);
   const path = inputs.paths[0] as string;
-  const done = await quietOne(path, { ...how, explicit: outputPath(explicit, path) });
+  const done = await quietOne(openInput(path), { ...how, explicit: outputPath(explicit, path) });
   if (json) {
     process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, ...resultOf(done, inPlace) }, null, 2)}\n`);
   } else if (!silent) {
