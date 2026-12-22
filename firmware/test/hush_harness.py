@@ -351,7 +351,7 @@ class HushHarness:
             "position": list(toolhead.commanded_pos),
             "print_state": self.print_stats.state,
             "layer": self.print_stats.info_current_layer,
-            "timers": {},
+            "timers": {}, "due": {},
         }
         fans = self.printer.lookup_object("fan", None)
         if fans is not None:
@@ -376,7 +376,10 @@ class HushHarness:
         # Whether each Hush timer is scheduled, read from the reactor and not from Hush's notes.
         for name, timer in self.printer.lookup_objects("delayed_gcode"):
             if "_HUSH" in name and timer.timer_handler is not None:
-                record["timers"][name.split()[1]] = timer.timer_handler.waketime < self.reactor.NEVER
+                due = timer.timer_handler.waketime
+                record["timers"][name.split()[1]] = due < self.reactor.NEVER
+                if due < self.reactor.NEVER:
+                    record["due"][name.split()[1]] = due - self.reactor.monotonic()
         self._write(record)
 
     def _wait_gate(self, name):
