@@ -32,7 +32,7 @@ const QUESTIONS: ReadonlyArray<{ question: string; answer: ReactNode }> = [
   },
   {
     question: 'Do I have to change anything on the printer?',
-    answer: 'No. Hush only rewrites the sliced file, using commands the stock U1 firmware already has. There is an optional macro pack for switching by hand during a print.',
+    answer: 'No. Hush rewrites the sliced file, using commands the stock U1 firmware already has. If you would rather set it once, the printer can also keep night hours itself: see "On the printer".',
   },
   {
     question: 'Is my file uploaded?',

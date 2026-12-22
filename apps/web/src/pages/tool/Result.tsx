@@ -6,6 +6,7 @@ import { PrintSteps } from '../../components/PrintSteps';
 import { QrCode } from '../../components/QrCode';
 import { CheckIcon, CopyIcon, DownloadIcon, WarningIcon } from '../../components/icons';
 import { plateGcode, type HushRun, type PlateOutcome } from '../../engine';
+import { saveBlob } from '../../lib/download';
 import {
   formatBytes,
   formatClock,
@@ -221,16 +222,6 @@ function useObjectUrl(blob: Blob): string | null {
   return url;
 }
 
-function saveAs(blob: Blob, fileName: string): void {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // The browser has taken the download by the next task; the URL would otherwise pin the file in memory.
-  setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
 /** The shown plate of a quiet `.gcode.3mf` as a plain `.gcode` download, which is what the upload route needs. */
 function PlainGcode({ run, outcome }: { run: HushRun; outcome: PlateOutcome }) {
   const [state, setState] = useState<'idle' | 'working' | { failed: string }>('idle');
@@ -239,7 +230,7 @@ function PlainGcode({ run, outcome }: { run: HushRun; outcome: PlateOutcome }) {
     setState('working');
     plateGcode(run.output, run.fileName, outcome.name).then(
       (blob) => {
-        saveAs(blob, name);
+        saveBlob(blob, name);
         setState('idle');
       },
       (error: unknown) => setState({ failed: error instanceof Error ? error.message : String(error) }),

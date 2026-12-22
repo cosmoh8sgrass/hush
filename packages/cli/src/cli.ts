@@ -1,5 +1,6 @@
 import { HUSH_VERSION } from '@u1-hush/core';
 import { infoCommand } from './commands/info.js';
+import { nightCommand } from './commands/night.js';
 import { quietCommand } from './commands/quiet.js';
 import { sendCommand } from './commands/send.js';
 import { uiCommand } from './commands/ui.js';
@@ -33,6 +34,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return undoCommand(rest);
     case 'info':
       return infoCommand(rest);
+    case 'night':
+      return nightCommand(rest);
     case 'send':
       return sendCommand(rest);
     case 'ui':

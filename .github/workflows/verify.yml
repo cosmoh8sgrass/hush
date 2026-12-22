@@ -1,6 +1,6 @@
 name: verify
 
-# Runs Snapmaker's U1 firmware code in Klipper batch mode (see verify/README.md).
+# Runs Snapmaker's U1 firmware code: in Klipper batch mode (see verify/README.md), and live behind Moonraker.
 
 on:
   push:
@@ -193,3 +193,30 @@ jobs:
           cat undo.log
           test "$code" = 1
           grep -q "^0 passed, 4 failed" undo.log
+
+  night-hours:
+    name: Night hours on live printers (Klipper and Moonraker)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.4
+
+      - run: pnpm install --frozen-lockfile
+
+      # Three printers for both suites: stock, stock with Advanced Mode off, Extended Firmware.
+      - name: Install, change, print, restart, refuse and remove
+        run: |
+          bash packages/printer/test/live-rig/run.sh bash -c '
+            pnpm --filter @u1-hush/printer exec vitest run --config vitest.live.config.ts &&
+            pnpm --filter u1-hush exec vitest run --config vitest.live.config.ts'

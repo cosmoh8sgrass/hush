@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { PrinterError, runCommand } from '@u1-hush/printer';
-import { PrinterAddress } from './PrinterAddress';
 import { usePrinter } from './usePrinter';
 
 /** The commands of the macro pack this page offers. Wording follows firmware/README.md. */
@@ -42,8 +41,8 @@ export function MacroControls() {
         ? 'The buttons work once Klipper is ready.'
         : connection.info.macros
           ? null
-          : 'The buttons need the Hush macro pack, and this printer does not have it. The install steps are in the macro pack notes above.'
-      : 'Test the connection first. The buttons work once the printer answers and has the Hush macro pack.';
+          : 'The buttons need the Hush macros. Set the night hours at the top of this page to put them on the printer.'
+      : 'Test the connection at the top of this page first.';
 
   const send = async (script: string): Promise<void> => {
     if (connection.status !== 'ok') return;
@@ -59,7 +58,6 @@ export function MacroControls() {
 
   return (
     <div className="macro-controls">
-      <PrinterAddress />
       <div className="macro-controls__group" role="group" aria-labelledby="macro-buttons-title" aria-describedby="macro-buttons-why">
         <p id="macro-buttons-title" className="field__label">
           Send to the printer

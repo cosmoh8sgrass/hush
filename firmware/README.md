@@ -1,12 +1,17 @@
-# Hush live mode: quiet a running print from the console
+# Hush on the printer: night hours, and quieting a running print
 
-`hush.cfg` is a set of Klipper macros for the Snapmaker U1. Type `HUSH` in the Fluidd console
-during a print and the printer holds lower speed and acceleration limits until you type
-`HUSH_OFF` or the print ends. The limits stay in place through tool changes and through the
-slicer's own acceleration lines, which a limit typed by hand does not.
+`hush.cfg` is a set of Klipper macros for the Snapmaker U1. It does two things:
+
+- **Night hours.** Give it the hours once. Every print that runs in them is quiet from its first
+  layer on, and as sliced outside them, with no file to process and nothing to type.
+- **By hand.** Type `HUSH` in the Fluidd console during a print, and the printer holds lower speed
+  and acceleration limits until you type `HUSH_OFF` or the print ends.
+
+The limits stay in place through tool changes and through the slicer's own acceleration lines,
+which a limit typed by hand does not.
 
 This is the on-printer part of [Hush](../README.md). The main Hush tool rewrites sliced G-code
-and needs nothing installed on the printer. This part is for a print that is already running.
+and needs nothing installed on the printer.
 
 > **Status: checked in simulation only. It has not been run on a physical U1.**
 > Everything below was checked by running Snapmaker's published firmware source
@@ -49,6 +54,9 @@ and needs nothing installed on the printer. This part is for a print that is alr
 | `HUSH NOW=1` | Do not wait for the first layer. Only for files with no layer counter. Only accepted while a print is running. |
 | `HUSH_OFF` | Quiet mode off. Limits go back to what the print last asked for. |
 | `HUSH_STATUS` | What is in force, what the print asked for, and why quiet mode is waiting if it is. |
+| `HUSH_NIGHT START=22:00 END=07:00` | Night hours, until Klipper restarts. Add `LEVEL=` for another level than `night`. To keep them, put them in the file: see [Night hours](#night-hours). |
+| `HUSH_NIGHT` | Says which night hours are set. `HUSH_NIGHT OFF=1` ends them. |
+| `HUSH_CLOCK` | The time night hours go by. `HUSH_CLOCK NOW=21:45` corrects it. |
 | `HUSH_IN MINUTES=30` | Quiet mode in 30 minutes. `MINUTES=0` means now. 0 to 10080. |
 | `HUSH_IN MINUTES=30 FOR=480 LEVEL=silent` | The same, then off again 480 minutes after it came on. |
 | `HUSH_CANCEL_TIMERS` | Remove pending timers. Quiet mode itself stays as it is. |
@@ -60,13 +68,42 @@ Good to know:
   `HUSH_STATUS` says which.
 - **Do not type `HUSH NOW=1` before the first layer has begun.** It skips the wait for the
   layer counter, so the ceilings would apply to whatever is left of the start sequence.
-- Timers count minutes from the moment you type them. Macros have no clock, so there is no
-  "at 22:00".
+- Timers count minutes from the moment you type them. For a time of day, use night hours.
 - A pending timer outlives the print. If the print ends first, the timer still fires and arms
   quiet mode for the next print. `HUSH_CANCEL_TIMERS` removes it. So does a restart.
-- Quiet mode and timers are kept in memory only. After a Klipper restart or a power-loss
-  recovery the printer is on stock limits.
+- Quiet mode switched on by hand, and timers, are kept in memory only. After a Klipper restart or
+  a power-loss recovery the printer is on stock limits. Night hours in the file start again by
+  themselves.
 - To keep quiet mode armed for every print, set `variable_keep: True` in `hush.cfg`.
+
+## Night hours
+
+Three lines near the top of `hush.cfg` hold them:
+
+```
+variable_night_start: '22:00'
+variable_night_end: '07:00'
+variable_night_level: 'night'
+```
+
+Empty times mean no night hours, which is how the file ships. `hush night` and the web page fill
+them in for you.
+
+- When the hours begin during a print, quiet mode comes on at once, or at the first layer if the
+  print is still in its start sequence. When they end, the print goes back to what it asked for.
+- `HUSH_OFF` during the night means "not tonight". The next night is quiet again.
+- `HUSH` typed by hand wins over the schedule until you type `HUSH_OFF` or the print ends.
+- With no hours set, no timer runs at all.
+
+**The clock.** Klipper gives macros no clock. Snapmaker's Klipper does not sandbox its macro
+templates, though, so a macro can reach the clock of the computer inside the printer, which is
+what `hush.cfg` does every 20 seconds while hours are set. If the printer has never been online,
+its clock starts in 1970; Hush sees that and waits instead of guessing. If a later firmware closes
+this door, `HUSH_CLOCK` says there is no clock and nothing else changes.
+
+If the printer is on another time zone, type `HUSH_CLOCK NOW=21:45` with your own time. It says
+which number to put in `variable_clock_offset`. `hush night` compares the clocks and does this for
+you. An offset does not follow daylight saving time if the printer's zone does not.
 
 ## Levels
 
@@ -91,7 +128,21 @@ Two floors apply, set at the top of `hush.cfg`:
 
 ## Install
 
-Install while no print is running. Both ways end with a Klipper restart.
+**In one step**, from a computer on the same network, with
+[the `hush` command](../packages/cli/README.md):
+
+```
+hush night 22:00-07:00 --printer 192.168.1.42
+```
+
+`hush ui` has a button for the same thing. Either one finds the right folder (stock or Extended
+Firmware), uploads the file, adds the include line, keeps a copy of `printer.cfg` as
+`printer.cfg.before-hush`, restarts Klipper, and checks that the macros are there. If Klipper
+does not accept the change, every file is put back and Klipper is restarted again. It refuses
+to restart a printer that is printing. `hush night remove --printer …` takes it all off again.
+On stock firmware, Advanced Mode must be on first (step 1 below).
+
+**By hand:** install while no print is running. Both ways end with a Klipper restart.
 
 ### Extended Firmware
 
@@ -164,8 +215,9 @@ it a macro. That is expected. (How Fluidd shows them was not checked.)
 
 ### Uninstall
 
-Stock: delete the `[include hush.cfg]` line (and the fan line). Extended Firmware: delete the
-file from `extended/klipper/`. Then restart Klipper. Hush writes nothing to disk and edits no
+`hush night remove --printer <address>`, or by hand. Stock: delete the `[include hush.cfg]` line
+(and the fan line). Extended Firmware: delete the file from `extended/klipper/`. Then restart
+Klipper. Hush writes nothing to disk and edits no
 other file, so there is nothing else to undo.
 
 ## Without installing anything
@@ -441,8 +493,8 @@ What a pure-macro pack cannot do on this firmware:
    `HUSH NOW=1`, typed after the start sequence.
 6. **The end of a print is noticed by looking every 2 s**, so the end or cancel routine runs
    under the ceilings.
-7. **No clock and no saved state.** Timers are minutes from now, and everything is forgotten on
-   a restart.
+7. **What you type is not saved.** Quiet mode, timers and `HUSH_NIGHT` typed by hand are forgotten
+   on a restart. Night hours written in `hush.cfg` are kept.
 8. **Changes apply to moves planned after the command.** Moves already queued, a second or two
    of printing, keep their old limits. `HUSH` and `HUSH_OFF` are not instant.
 9. **`M204` is followed downwards only**, because firmware routines leave `M204 S10000` behind.
@@ -475,8 +527,16 @@ planner plans and the limits in force. Each scenario is run with and without Hus
 are compared. Each scenario runs under Jinja2 2.11.3, which the firmware's requirements file
 pins, and under Jinja2 3.1.4.
 
-Last full run: **59 tests passed, 0 failed**. 94 firmware runs for the tests on a short
-two-tool fixture file and 30 runs of five real sliced files.
+Last full run before night hours were added: **59 tests passed, 0 failed**, 94 firmware runs for
+the tests on a short two-tool fixture file and 30 runs of five real sliced files. With night
+hours: every fixture test and H1 to H6 pass on both Jinja2 versions; the five real files were not
+run again.
+
+The installer has tests of its own, against Snapmaker's Klipper and Moonraker running live
+([`packages/printer/test/live`](../packages/printer/test/live)): the include line, the backup,
+putting everything back when Klipper refuses, a quiet print with nothing typed, new hours during a
+print, a restart, a printer on another time zone, and a removal that leaves `printer.cfg` byte for
+byte as it was.
 
 | Tests | What was checked | Result |
 |---|---|---|
@@ -489,6 +549,7 @@ two-tool fixture file and 30 runs of five real sliced files.
 | W1 to W3, E1 | 18 odd console lines and 5 rejected ones through the wrappers. | The limit in force is always the lower of stock's and the ceiling. The stock command gets the text exactly as typed. Rejected lines give the stock message and the print carries on. |
 | A1, B1 | A firmware routine that announces itself. A broken level table. | Hush steps aside. A level with a missing or bad value is refused, nothing is half applied. |
 | T1 to T4 | Timers. | T1 and T3 let the real timers fire, with delays of 1.2 s and 2.4 s. T2 refuses 9 bad inputs. **T4 calls the timers' bodies by hand: it shows what a timer does when it fires, not that it fires.** No test waited for a timer of minutes. |
+| H1 to H6 | Night hours. | With 22:00 to 07:00 in the file and nothing typed, a print is stock to the bit until 22:00, under the ceilings until 07:00, and stock again. Two prints in one night each start at stock limits and go quiet at layer 1. A level typed by hand is left alone, and `HUSH_OFF` lasts for the night. A clock that is not set, wrong or out of reach starts nothing. H1 to H5 set the clock; H6 uses the computer's real clock and Klipper's real 20 s timer. |
 | P1 to P3 | Pause and resume. | Both routines complete. 75 strokes behind the bed identical to stock. `HUSH` typed during a pause waits for the resume. |
 | X1 to X4 | The fan file. | Auxiliary fan held at 50 % where stock has 70 %. Part cooling fan equal at every check. `M107 P2` from the print is respected. The only fan command Hush issued itself was `M106.9 P2 S127.5`. |
 | F1 to F5 | Five real Snapmaker Orca files, each off, on, and on then off. | See the next table. |
@@ -529,7 +590,10 @@ Two things about the comparison itself:
   another file in the Extended Firmware already wraps the same commands was not checked.
 - **`printer_v2.cfg`** and firmware versions other than 2.2.0.
 - **Which Jinja2 a printer runs.** Both candidates pass.
-- **Timers of real length.** The longest timer a test waited for was 2.4 s.
+- **Timers of real length.** The longest timer a test waited for was 2.4 s, and no test sat through
+  a real night.
+- **The clock of a U1.** Night hours read the clock of the computer Klipper runs on. That works in
+  Snapmaker's Klipper on a PC; how a U1 sets its clock and time zone has not been seen.
 - **Fluidd**: macro buttons, parameter fields, the upload steps.
 - **Reading the bed limits by hand.** The source says `SET_MAX_Z_ACCEL` and `SET_MAX_Z_VELOCITY`
   with nothing after them print the value in force. No test exercised that.

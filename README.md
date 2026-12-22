@@ -56,7 +56,7 @@ Whether that sounds quieter is what the A/B test in [Help measure it](#help-meas
 
 1. **Web app**: https://u1-hush.cosmocodm2518.workers.dev. Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
 2. **Command line**: `hush my-print.gcode.3mf --level night --quiet-hours 22:00-07:00`. Also `hush undo`, `hush info`, `hush send` (upload to the printer on your network) and `hush ui` (the web app on your own computer, with printer upload). Single-file programs for Windows, macOS and Linux. See [packages/cli](packages/cli/README.md).
-3. **Live mode on the printer** (optional macro pack): `HUSH LEVEL=night` from the Fluidd console quiets a print that is already running. An optional extra softens the tool change itself (its acceleration, 5,000 → 2,500 mm/s²), which no print file can do. See [firmware](firmware/README.md).
+3. **Night hours on the printer itself**: `hush night 22:00-07:00 --printer 192.168.1.42`, or the button on the "On the printer" page of `hush ui`. After that every print between those hours runs quiet, straight from the slicer, with no file to process and nothing to type. It works on stock firmware with Advanced Mode on (no root), survives restarts, takes new hours during a print, and puts everything back if Klipper refuses the file. The same macros switch a running print by hand (`HUSH LEVEL=night`). An optional extra softens the tool change itself (its acceleration, 5,000 → 2,500 mm/s²), which no print file can do. See [firmware](firmware/README.md).
 
 To print the quiet file: upload it in Fluidd (or with `hush send`) and start it from the touchscreen. Starting a multi-colour print from Fluidd skips the U1's automatic filament-to-toolhead mapping (a known limitation, forum t/43291), so the touchscreen is the safe route.
 
@@ -140,7 +140,8 @@ The simulator ports Klipper's look-ahead planner and replays the U1's tool-chang
 | [`packages/acoustics`](packages/acoustics) | Phone noise meter: capture, A-weighting, A/B analysis |
 | [`packages/cli`](packages/cli) | `hush` command line tool |
 | [`apps/web`](apps/web) | Web app (static, on Cloudflare) |
-| [`firmware`](firmware) | Optional Klipper macro pack for live mode, and softer tool changes |
+| [`packages/printer`](packages/printer) | Puts night hours on a printer over the network, and takes them off again |
+| [`firmware`](firmware) | Klipper macros: night hours, live mode, and softer tool changes |
 | [`verify`](verify) | Snapmaker's firmware code in Docker: acceptance, caps, timing |
 | [`tools/slice`](tools/slice) | Headless Snapmaker Orca 2.4.3 that makes the test prints |
 | [`fixtures/corpus`](fixtures/corpus) | Committed sample prints |

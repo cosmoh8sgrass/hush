@@ -1,4 +1,5 @@
 import { exportRecording, importRecording, type Recording } from '@u1-hush/acoustics';
+import { saveBlob } from '../lib/download';
 
 function stamp(iso: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(iso);
@@ -13,15 +14,7 @@ export function recordingFileName(recording: Recording, label: string): string {
 /** Saves the level trace as JSON on this device. It holds levels, never audio. */
 export function downloadRecording(recording: Recording, label: string): void {
   const blob = new Blob([exportRecording(recording)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = recordingFileName(recording, label);
-  document.body.append(link);
-  link.click();
-  link.remove();
-  // Revoked on a later task, once the browser has started the download.
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  saveBlob(blob, recordingFileName(recording, label));
 }
 
 /** Reads a file saved by "Download data". Rejects with a sentence the owner can read. */

@@ -144,8 +144,8 @@ async function restartAndWait(base: string): Promise<string | null> {
       if (info.state === 'ready') return null;
       if (info.state === 'error' || info.state === 'shutdown') return info.stateMessage;
     } catch (error) {
-      // Moonraker answers with an error until Klipper is back. No answer at all is another matter.
-      if (!(error instanceof PrinterError) || error.status === null) throw error;
+      // Moonraker answers with an error until Klipper is back, and a weak Wi-Fi link drops a request now and then.
+      if (!(error instanceof PrinterError)) throw error;
     }
     if (Date.now() > deadline) return `it did not come back within ${RESTART_TIMEOUT_MS / 1000} seconds.`;
   }
@@ -206,11 +206,14 @@ async function setClock(base: string, now: () => Date): Promise<{ corrected: num
   const mine = minutesNow(now());
   const apart = minute < 0 ? null : ((mine - minute + 720 + 1440) % 1440) - 720;
   if (apart !== null && Math.abs(apart) < CLOCK_TOLERANCE_MIN) return { corrected: 0, offset: Number(state['offset'] ?? 0), keep: true };
-  await runCommand(base, `HUSH_CLOCK NOW=${clockOf(mine)}`);
+  // Time zones differ by whole quarters of an hour. What is left over is the two clocks read a moment apart.
+  const zone = apart === null ? 0 : Math.round(apart / 15) * 15;
+  const corrected = apart !== null && Math.abs(apart - zone) <= CLOCK_TOLERANCE_MIN ? zone : apart;
+  await runCommand(base, `HUSH_CLOCK NOW=${clockOf(corrected === null ? mine : minute + corrected)}`);
   state = await read();
   const offset = Number(state['offset'] ?? 0);
   // An offset to a clock that was never set means nothing after the next restart, so it is not kept.
-  return { corrected: apart ?? 0, offset, keep: state['by_hand'] !== true };
+  return { corrected: corrected ?? 0, offset, keep: state['by_hand'] !== true };
 }
 
 /**

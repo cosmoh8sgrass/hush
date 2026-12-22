@@ -1,0 +1,31 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterAll, expect, it } from 'vitest';
+import { cleanWorkDirs, hush, workDir } from './run.js';
+
+afterAll(cleanWorkDirs);
+
+const PACK = readFileSync(new URL('../../../firmware/hush.cfg', import.meta.url), 'utf8').replaceAll('\r\n', '\n');
+
+it('writes the macro pack with the hours in it, and changes nothing else in it', () => {
+  const dir = workDir();
+  const run = hush(['night', '22:30-24:00', '--level', 'evening', '-o', 'hush.cfg'], dir);
+  expect(run).toMatchObject({ code: 0, stderr: '' });
+  const written = readFileSync(join(dir, 'hush.cfg'), 'utf8').split('\n');
+  const shipped = PACK.split('\n');
+  expect(written).toHaveLength(shipped.length);
+  expect(written.filter((line, i) => line !== shipped[i])).toEqual(["variable_night_start: '22:30'", "variable_night_end: '00:00'", "variable_night_level: 'evening'"]);
+});
+
+it('does not write over a file unless told to', () => {
+  const dir = workDir();
+  expect(hush(['night', '22:00-07:00', '-o', 'hush.cfg'], dir).code).toBe(0);
+  const first = readFileSync(join(dir, 'hush.cfg'), 'utf8');
+  const again = hush(['night', '21:00-07:00', '-o', 'hush.cfg'], dir);
+  expect(again.code).toBe(1);
+  expect(again.stderr).toMatch(/already there/);
+  expect(readFileSync(join(dir, 'hush.cfg'), 'utf8')).toBe(first);
+  expect(hush(['night', '21:00-07:00', '-o', 'hush.cfg', '--force'], dir).code).toBe(0);
+  expect(readFileSync(join(dir, 'hush.cfg'), 'utf8')).toContain("variable_night_start: '21:00'");
+  expect(readdirSync(dir)).toEqual(['hush.cfg']);
+});

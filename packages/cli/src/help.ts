@@ -9,6 +9,8 @@ Usage
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>
                                upload a file to the printer; you start it on the touchscreen
+  hush night 22:00-07:00 --printer <address>
+                               make the printer itself quiet every night (Klipper macros)
   hush ui [--port N]           open the Hush page from this computer
 
 Options for hush <file>
@@ -29,8 +31,16 @@ Options for hush <file>
   --json                         print the report as JSON
   --quiet                        print nothing unless something is wrong
 
+Forms of hush night (the printer needs Advanced Mode on; prints need no processing)
+  hush night 22:00-07:00 --printer <address> [--level evening|night|silent]
+                               set the hours; the first time this restarts the printer's firmware
+  hush night --printer <address>          say what is set
+  hush night off --printer <address>      no more night hours; the macros stay
+  hush night remove --printer <address>   take Hush off the printer
+  hush night 22:00-07:00 -o hush.cfg      write the macro file here instead
+
 undo takes -o, --in-place, --json, --quiet. info takes --json. send takes --plate, --json, --quiet.
-ui takes --port (default 4874) and --no-open.
+night takes --json, --quiet. ui takes --port (default 4874) and --no-open.
 
 Exit codes: 0 done, 1 bad input or file refused, 2 wrong command line.
 Web app: ${SITE_URL}

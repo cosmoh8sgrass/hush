@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Start three live printers in Docker and run test/live against them.
-#   bash test/live-rig/run.sh          (or: pnpm test:live)
+# Start three live printers in Docker and run a command against them, in the folder it was called from.
+#   bash test/live-rig/run.sh pnpm exec vitest run --config vitest.live.config.ts     (or: pnpm test:live)
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -27,5 +27,4 @@ for port in 17225 17226 17227; do
   done
 done
 
-cd "$package"
-npx vitest run --config vitest.live.config.ts
+"$@"

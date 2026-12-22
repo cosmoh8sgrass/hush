@@ -18,8 +18,11 @@ function clockMinutes(text: string, endOfDay: boolean): number | null {
   return hours * 60 + minutes;
 }
 
-/** `22:00-07:00` or several separated by commas. A window whose end is before its start runs past midnight. */
-export function parseQuietHours(text: string): QuietWindow[] {
+/**
+ * `22:00-07:00` or several separated by commas. A window whose end is before its start runs past midnight.
+ * `option` is what the owner typed the hours after, for the messages.
+ */
+export function parseQuietHours(text: string, option = '--quiet-hours'): QuietWindow[] {
   const example = 'Write it like 22:00-07:00, or 22:00-07:00,13:00-14:00 for two windows.';
   const windows: QuietWindow[] = [];
   for (const part of text.split(',')) {
@@ -27,11 +30,11 @@ export function parseQuietHours(text: string): QuietWindow[] {
     const start = sides.length === 2 ? clockMinutes(sides[0] as string, false) : null;
     const end = sides.length === 2 ? clockMinutes(sides[1] as string, true) : null;
     if (start === null || end === null) {
-      throw new UsageError(`--quiet-hours "${part.trim()}" is not a time window. ${example}`);
+      throw new UsageError(`${option} "${part.trim()}" is not a time window. ${example}`);
     }
     if (start === end % 1440) {
       throw new UsageError(
-        `--quiet-hours "${part.trim()}" starts and ends at the same time. To quiet the whole print, leave --quiet-hours out.`,
+        `${option} "${part.trim()}" starts and ends at the same time.${option === '--quiet-hours' ? ' To quiet the whole print, leave --quiet-hours out.' : ''}`,
       );
     }
     const text24 = (minutes: number): string => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;

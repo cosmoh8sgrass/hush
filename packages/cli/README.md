@@ -165,6 +165,38 @@ hush: No printer answered at http://127.0.0.1:1. Check the address, and that thi
 - `--printer` takes an IP address or host name, with or without a port (default 7125, Moonraker's). An address that starts with `http://` or `https://` is used exactly as written, port included.
 - `hush <file> --send <address>` processes the file and then sends it the same way.
 
+### `hush night 22:00-07:00 --printer <address>`: quiet every night, on the printer itself
+
+This puts [Hush's Klipper macros](../../firmware/README.md) on the printer with your hours in them. After that, every print that runs in those hours is quiet from its first layer on, whatever file it is, and nothing has to be processed or typed. The printer needs Advanced Mode on (Settings, Maintenance).
+
+These runs went to Snapmaker's own Klipper and Moonraker, live in Docker (`packages/printer/test/live-rig/`), whose clock runs on UTC.
+
+```
+$ hush night 22:00-07:00 --printer 127.0.0.1:17225
+Night hours: 22:00 to 07:00, level night. Prints run quiet in those hours with nothing to type.
+Right now: not quiet.
+The clock Hush goes by on the printer: 15:52.
+The printer's own clock is 4 h behind this computer's. Hush allows for that; the printer's clock was not changed.
+Changed on the printer: hush.cfg, printer.cfg. The file as it was is kept there as printer.cfg.before-hush.
+To print loud for one night, type HUSH_OFF in the printer's console. To undo all of this: hush night remove --printer <address>
+
+$ hush night --printer 127.0.0.1:17225
+Night hours: 22:00 to 07:00, level night. Prints run quiet in those hours with nothing to type.
+Right now: not quiet.
+The clock Hush goes by on the printer: 15:52.
+
+$ hush night remove --printer 127.0.0.1:17225
+Taken off the printer: the include line in printer.cfg, hush.cfg. Its firmware restarted without errors.
+```
+
+- The first time restarts the printer's firmware, so it refuses while a print is running. Changing the hours later needs no restart and works during a print.
+- If Klipper does not accept the file, every file is put back as it was and Klipper is restarted again.
+- It compares the printer's clock with this computer's and corrects Hush when they differ. The printer's own clock is not touched.
+- `--level evening|night|silent` picks the level. New hours without `--level` keep the level that is set.
+- `hush night off` ends the night hours and leaves the macros for use by hand. `hush night remove` takes everything off.
+- `hush night 22:00-07:00 -o hush.cfg` writes the file here instead, to install by hand.
+- On the Extended Firmware the file goes into `extended/klipper/`, which that firmware loads by itself and keeps across updates. On stock firmware a Snapmaker update rewrites `printer.cfg`; run the command again afterwards.
+
 ### `hush ui [--port N]`: the web app from this computer
 
 ```
@@ -215,6 +247,7 @@ An expected error is one line on stderr starting with `hush:`, with what to do n
 | `pnpm --filter u1-hush test` | The command from source, as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
 | `pnpm --filter u1-hush test:rig` | `hush send` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
+| `pnpm --filter u1-hush test:live` | `hush night` against three live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 
@@ -224,7 +257,7 @@ The release workflow (`.github/workflows/release.yml`) runs the source tests, bu
 
 ## Not tested
 
-- Nothing has run on a real U1: no upload to a real printer, no print of a Hush file. `send` was tested only against Snapmaker's Moonraker in Docker, with no Klipper behind it.
+- Nothing has run on a real U1: no upload to a real printer, no print of a Hush file, no night hours. `send` was tested only against Snapmaker's Moonraker in Docker, with no Klipper behind it.
 - The slicer app calling Hush as a post-processing script (see the table above).
 - The macOS and Linux arm64 programs have been built but not run here; the Linux x64 program was run once in Docker. The release workflow runs the tests on all of them, but it has not run yet.
 - `hush.mjs` on Node 20 (only Node 24 was used here; the release workflow tests Node 20).

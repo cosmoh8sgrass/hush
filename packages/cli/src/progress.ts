@@ -19,3 +19,16 @@ export function progressLine(enabled: boolean): { update: (fraction: number, sta
     },
   };
 }
+
+/** The same line for work that has steps and no percentage. */
+export function stepLine(enabled: boolean): { update: (text: string) => void; clear: () => void } {
+  const active = enabled && process.stderr.isTTY === true;
+  return {
+    update(text) {
+      if (active) process.stderr.write(`\r\u001b[K${text}…`);
+    },
+    clear() {
+      if (active) process.stderr.write('\r\u001b[K');
+    },
+  };
+}

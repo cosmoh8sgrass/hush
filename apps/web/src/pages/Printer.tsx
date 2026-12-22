@@ -1,15 +1,14 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { REPO_URL } from '../components/Chrome';
+import { CodeBlock } from '../components/CodeBlock';
 import { Contents } from '../components/Contents';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
-import { CopyIcon } from '../components/icons';
-import { useCopy } from '../lib/hooks';
 import { PATHS } from '../lib/route';
 import { LOCAL_MODE } from '../printer/local';
 import { MacroControls } from '../printer/MacroControls';
+import { NightHoursCard } from '../printer/NightHours';
 import { UntestedTag } from '../printer/PrinterAddress';
-import { usePrinter } from '../printer/usePrinter';
 
 const MACRO_NOTES_URL = `${REPO_URL}/blob/main/firmware/README.md`;
 const CLI_URL = `${REPO_URL}/tree/main/packages/cli`;
@@ -19,6 +18,15 @@ const RESTORE_LINES = ['SET_VELOCITY_LIMIT VELOCITY=500', 'SET_MAX_Z_ACCEL A=500
 
 /** Wording follows the macro descriptions in firmware/hush.cfg. */
 const MACROS: Array<{ command: string; does: ReactNode }> = [
+  {
+    command: 'HUSH_NIGHT START=22:00 END=07:00',
+    does: (
+      <>
+        Night hours, by the printer's own clock. Add <code>LEVEL=</code> for another level. <code>HUSH_NIGHT OFF=1</code> ends them. Typed by hand they last until the
+        firmware restarts; the ones in the file stay.
+      </>
+    ),
+  },
   {
     command: 'HUSH',
     does: (
@@ -30,20 +38,20 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
   },
   {
     command: 'HUSH_OFF',
-    does: 'Quiet mode off. Limits go back to what the print last asked for.',
+    does: 'Quiet mode off. Limits go back to what the print last asked for. During night hours it means not tonight.',
   },
   {
     command: 'HUSH_IN MINUTES=90 FOR=480',
     does: (
       <>
         Quiet mode on in 90 minutes, and off 480 minutes after that. Without <code>FOR</code> it stays on until the print
-        ends or you type <code>HUSH_OFF</code>. Times are minutes from now, because a macro has no clock.
+        ends or you type <code>HUSH_OFF</code>.
       </>
     ),
   },
   {
     command: 'HUSH_STATUS',
-    does: 'Says what quiet mode is doing, and why it is waiting if it is.',
+    does: 'Says what quiet mode is doing, why it is waiting if it is, and which night hours are set.',
   },
   {
     command: 'HUSH_CANCEL_TIMERS',
@@ -60,65 +68,28 @@ function HostedLocalModeNote() {
   return (
     <>
       <p>
-        When Hush runs on your own computer, this page can type the macro commands for you: buttons for Evening, Night,
-        Silent, quiet mode off, and status. The result page can also put a quiet file on the printer for you.
-      </p>
-      <p>
-        This copy of the page cannot do that, on purpose. It may only connect to the site it came from, which is how it
-        keeps your print files in your browser. The printer would refuse it as well: it only answers web pages from a
-        short list of addresses, and this site is not on that list.
-      </p>
-      <p>
-        To get the controls, run <code>hush ui</code> from the Hush command-line tool on a computer on the same network as
-        the printer. It opens this same page at <code>http://localhost:4874</code>, with the printer controls switched on.{' '}
+        When Hush runs on your own computer, this page can type these commands for you, set the night hours with one button, and put a quiet file on the printer. Run{' '}
+        <code>hush ui</code> from{' '}
         <a href={CLI_URL} rel="noreferrer">
-          The command-line tool is in the repo
-        </a>
-        .
+          the command-line tool
+        </a>{' '}
+        on a computer on the same network as the printer. It opens this same page with the controls switched on.
       </p>
-      <p className="muted">
-        The controls have not been tried on a printer yet. They use the printer's own web interface, the same one Fluidd
-        uses, and they never start a print.
+      <p>
+        This copy cannot do that, on purpose. It may only connect to the site it came from, which is how it keeps your print files in your browser. The printer would refuse
+        it as well: it only answers web pages from a short list of addresses, and this site is not on that list.
       </p>
     </>
   );
 }
 
-/** Local mode: the printer's address, a connection test, and the macro buttons. */
+/** Local mode: buttons for the macros, with the printer the night hours card is connected to. */
 function LocalControls() {
-  const printer = usePrinter();
-  const { address, connection, check } = printer;
-  // A stored address is tested once on arrival, so the buttons are ready without a click.
-  useEffect(() => {
-    if (address.trim() !== '' && connection.status === 'idle') void check();
-    // Only on arrival: later address edits wait for the owner to press the button.
-  }, []);
   return (
     <>
-      <p>
-        This page runs on your own computer, so it can talk to the printer. The buttons type the macro pack's commands for
-        you and show the printer's answer. They need the macro pack on the printer.
-      </p>
+      <p>The buttons type the commands above for you and show the printer's answer. They never start a print.</p>
       <MacroControls />
-      <p className="muted small">
-        These controls have not been tried on a printer yet. They use the printer's own web interface, the same one
-        Fluidd uses, and they never start a print.
-      </p>
     </>
-  );
-}
-
-function CodeBlock({ lines, label }: { lines: string[]; label: string }) {
-  const [state, copy] = useCopy();
-  return (
-    <div className="code-block">
-      <pre aria-label={label}>
-        <code>{lines.join('\n')}</code>
-      </pre>
-      <button type="button" className="button button--quiet button--small" onClick={() => copy(lines.join('\n'))}>
-        <CopyIcon size={16} /> {state === 'copied' ? 'Copied' : state === 'failed' ? 'Copy blocked' : 'Copy'}
-      </button>
-    </div>
   );
 }
 
@@ -127,14 +98,94 @@ export function PrinterPage() {
     <>
       <PageTop
         title="On the printer"
-        lede="A quiet file needs nothing on the printer. This page is for switching by hand, during a print that is already running."
+        lede="Give the printer your night hours once. Every print in them runs quiet, with no file to process and nothing to type."
       />
       <article className="page prose">
         <Contents />
         <div className="prose__text">
 
+          <section aria-labelledby="night-title">
+            <h2 id="night-title">
+              Quiet every night <UntestedTag />
+            </h2>
+            <p>
+              Snapmaker's firmware runs small programs called macros. Hush adds one that reads the printer's clock. When your night hours begin it holds speed and
+              acceleration down, from the first layer on, and when they end it lets go. Files are printed as you sliced them, so this also works when you print straight from
+              Snapmaker Orca.
+            </p>
+            <NightHoursCard />
+            <Notice tone="warning" title="Checked on Snapmaker's firmware, not yet on a real U1.">
+              The installation, the clock and a quiet print were run on Snapmaker's own Klipper and Moonraker software in a simulated printer. No motor has moved yet. For the
+              first night, stay near the printer until the first layers are down.
+            </Notice>
+          </section>
+
           <section>
-            <h2>Three lines that work with nothing installed</h2>
+            <h2>Which one to use</h2>
+            <ul>
+              <li>
+                <strong>Night hours on the printer</strong> when you want every night quiet and do not want to think about it again.
+              </li>
+              <li>
+                <strong>A quiet file</strong> when you want to know the finish time first, slow print moves and travel separately, or install nothing.
+              </li>
+              <li>
+                <strong>The console lines</strong> when a print is already running and it is later than you planned. They cap
+                speed and soften the bed, but not XY acceleration.
+              </li>
+            </ul>
+          </section>
+          <section>
+            <h2>Switch by hand</h2>
+            <p>
+              The same file adds these commands to the printer's console, for a print that is already running. While quiet mode is on it holds a ceiling over the limits the
+              print asks for, so it also keeps acceleration down. It only ever lowers a limit, and it only acts in the body of a print, from the first layer on.
+            </p>
+            <dl className="definition-list">
+              {MACROS.map((macro) => (
+                <div key={macro.command}>
+                  <dt>
+                    <code>{macro.command}</code>
+                  </dt>
+                  <dd>{macro.does}</dd>
+                </div>
+              ))}
+            </dl>
+            <h3>How live levels differ from a quiet file</h3>
+            <ul>
+              <li>
+                The firmware has one top speed for print moves and travel moves alike, so a live level uses its travel speed
+                for both. A quiet file can slow them separately.
+              </li>
+              <li>
+                The top speed never goes below 170 mm/s, to leave the firmware's nozzle wipe alone. Live Silent therefore
+                tops out at 170 mm/s, not 120.
+              </li>
+              <li>
+                The auxiliary fan is only held down if you also install the second file, <code>hush_aux_fan.cfg</code>.
+              </li>
+              <li>
+                Quiet mode you switch on by hand ends when the print ends. It is also lost, with any timer, if the firmware restarts. Night hours in the file are not.
+              </li>
+            </ul>
+            <p>
+              <a href={MACRO_NOTES_URL} rel="noreferrer">
+                Read the macro notes: every command, what was checked, and a ten-minute test for owners
+              </a>
+              .
+            </p>
+          </section>
+
+          <section aria-labelledby="local-title">
+            <h2 id="local-title">
+              Send commands from this page
+            </h2>
+            {LOCAL_MODE ? <LocalControls /> : <HostedLocalModeNote />}
+          </section>
+
+
+          <section>
+            <h2>Three lines that need nothing installed</h2>
             <p>
               Type these in the printer's console while it prints. They are commands in Snapmaker's stock firmware, so there
               is nothing to add.
@@ -174,79 +225,10 @@ export function PrinterPage() {
             <p>
               These lines do not lower XY acceleration. The sliced file sets acceleration again before nearly every feature,
               so a value typed in the console is gone within seconds. Holding it down takes the{' '}
-              <a href={`#${PATHS.quiet}`}>quiet file</a> or the macro pack below.
+              <a href={`#${PATHS.quiet}`}>quiet file</a> or the macros above.
             </p>
           </section>
 
-          <section>
-            <h2>The macro pack</h2>
-            <Notice tone="warning" title="Not yet run on a real printer.">
-              The macro pack has been checked against Snapmaker's firmware code in simulation only. Read the notes in the
-              repo before you load it.
-            </Notice>
-            <p>
-              The optional macro pack is <code>firmware/hush.cfg</code> in the repo. While quiet mode is on it holds a ceiling
-              over the limits the print asks for, so it can keep acceleration down during a running print. It only ever
-              lowers a limit, and it only acts in the body of a print, from the first layer on.
-            </p>
-            <dl className="definition-list">
-              {MACROS.map((macro) => (
-                <div key={macro.command}>
-                  <dt>
-                    <code>{macro.command}</code>
-                  </dt>
-                  <dd>{macro.does}</dd>
-                </div>
-              ))}
-            </dl>
-            <h3>How live levels differ from a quiet file</h3>
-            <ul>
-              <li>
-                The firmware has one top speed for print moves and travel moves alike, so a live level uses its travel speed
-                for both. A quiet file can slow them separately.
-              </li>
-              <li>
-                The top speed never goes below 170 mm/s, to leave the firmware's nozzle wipe alone. Live Silent therefore
-                tops out at 170 mm/s, not 120.
-              </li>
-              <li>
-                The auxiliary fan is only held down if you also install the second file, <code>hush_aux_fan.cfg</code>.
-              </li>
-              <li>Quiet mode ends when the print ends. It is also lost, with any timer, if the firmware restarts.</li>
-            </ul>
-            <p>
-              Installing it means adding the file to the printer's configuration.{' '}
-              <a href={MACRO_NOTES_URL} rel="noreferrer">
-                Read the macro pack notes: install steps, what was checked, and a ten-minute test for owners
-              </a>
-              .
-            </p>
-          </section>
-
-          <section aria-labelledby="local-title">
-            <h2 id="local-title">
-              Send commands from this page <UntestedTag />
-            </h2>
-            {LOCAL_MODE ? <LocalControls /> : <HostedLocalModeNote />}
-          </section>
-
-          <section>
-            <h2>Which one to use</h2>
-            <ul>
-              <li>
-                <strong>A quiet file</strong> when you know your quiet hours before you start. It tells you the finish time
-                first, and nothing is installed on the printer.
-              </li>
-              <li>
-                <strong>The console lines</strong> when a print is already running and it is later than you planned. They cap
-                speed and soften the bed, but not XY acceleration.
-              </li>
-              <li>
-                <strong>The macro pack</strong> if you switch during prints often and want one command for it, acceleration
-                included.
-              </li>
-            </ul>
-          </section>
         </div>
       </article>
     </>

@@ -40,6 +40,10 @@ describe('exit codes and messages', () => {
     ['send without a printer', ['send', 'print.gcode']],
     ['send to an address that is not one', ['send', 'print.gcode', '--printer', 'ftp://printer']],
     ['undo with two files', ['undo', 'print.gcode', 'print.gcode']],
+    ['night without a printer', ['night', '22:00-07:00']],
+    ['night hours that are not times', ['night', '22-7', '--printer', '192.168.1.50']],
+    ['a level without night hours', ['night', 'off', '--level', 'silent', '--printer', '192.168.1.50']],
+    ['two pairs of night hours', ['night', '22:00-07:00,13:00-14:00', '--printer', '192.168.1.50']],
     ['ui with a port out of range', ['ui', '--port', '70000']],
   ];
 

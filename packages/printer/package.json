@@ -9,7 +9,7 @@
   },
   "scripts": {
     "test": "vitest run --exclude test/live/**",
-    "test:live": "bash test/live-rig/run.sh",
+    "test:live": "bash test/live-rig/run.sh pnpm exec vitest run --config vitest.live.config.ts",
     "typecheck": "tsc -p tsconfig.json"
   }
 }
