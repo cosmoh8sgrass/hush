@@ -312,8 +312,9 @@ function MarkPanel({ plan, planNow, marks, onMark, onUndo }: { plan: PlanTimelin
     return (
       <div className="hm-callout">
         <p>
-          <strong>Now start the print on the printer.</strong> It heats up first, for about {formatDuration(firstLayer)}. When the
-          nozzle starts to draw the first layer, tap the button. A few seconds early or late is fine.
+          <strong>Now start the print on the printer.</strong> It heats up first, for about {formatDuration(firstLayer)}, and draws one
+          straight line along the front of the plate. That line is not the first layer yet: tap when the nozzle moves on and starts
+          the print itself. A few seconds early or late is fine.
         </p>
         <button type="button" className="button button--primary button--large hm-wide" onClick={() => onMark(firstLayer)}>
           The first layer is starting

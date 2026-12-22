@@ -104,7 +104,7 @@ How much quieter is the real printer? That needs owners. The quick way is the [t
 
 1. Download the test print (one colour: 8 g of PLA, about 28 minutes; or four colours with tool changes) and upload it to the printer.
 2. Scan the code with your phone. It opens the meter with this print's schedule. Put the phone about 1 m away.
-3. Start the print on the touchscreen, and tap once when the first layer starts. The print alternates between normal and Night on its own.
+3. Start the print on the touchscreen, and tap once when the first layer starts, just after the straight line it draws at the front of the plate. The print alternates between normal and Night on its own.
 4. The meter reports quiet minus normal in dB with its margin. Tap **Copy result** and post it in a [noise result issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml). "No clear difference" is a result too.
 
 Any print of your own works as well: turn on **A/B test mode**. It needs about 40 layers and 20 minutes. The phone does the analysis; no audio is stored or sent.

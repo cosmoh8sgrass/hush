@@ -1,6 +1,6 @@
 # Media
 
-- `hush-demo.mp4`: 1280 × 720, 25 fps, 67 s, with sound.
+- `hush-demo.mp4`: 1280 × 720, 25 fps, 68 s, with sound.
 - `replay.gif`: the first 16 seconds of its replay, which play by themselves in a README or a forum post.
 
 | Part of the video | Length | What it is |

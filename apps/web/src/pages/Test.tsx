@@ -135,7 +135,8 @@ export function TestPage() {
         <li>
           <h2>Start the print on the touchscreen</h2>
           <p>
-            When the nozzle starts the first layer, tap once on the phone. Then leave the room alone until the print is done.
+            The printer heats up and draws one straight line along the front of the plate. When it moves on and starts the first layer, tap once
+            on the phone. Then leave the room alone until the print is done.
             {test.sample.toolChanges > 0 ? (
               <>
                 {' '}
