@@ -5,6 +5,7 @@
 import type { GcodeIndex, MotionStats, SimOptions, Simulation } from '@u1-hush/sim';
 
 export type LevelId = 'normal' | 'evening' | 'night' | 'silent';
+export type QuietLevelId = Exclude<LevelId, 'normal'>;
 
 /**
  * Why Hush refused a file (`HushError.code`):
@@ -46,15 +47,20 @@ export interface QuietPolicy {
   coverFanMax: number | null;
 }
 
+/** The numbers of a level an owner may set, in the policy's units. `null` leaves that one as sliced. */
+export type LimitChanges = Partial<Pick<QuietPolicy, 'travelSpeed' | 'printSpeed' | 'accel' | 'auxFanMax' | 'partFanMax' | 'coverFanMax'>>;
+
 /** Local wall-clock window, "HH:MM" 24-hour. May wrap midnight ("22:00" to "07:00"). */
 export interface QuietWindow {
   start: string;
   end: string;
+  /** Level for these hours only. Default: `HushOptions.level`. Where windows overlap the quieter level holds. */
+  level?: QuietLevelId;
 }
 
 export interface HushOptions {
-  /** Policy used in quiet stretches. */
-  level: Exclude<LevelId, 'normal'> | QuietPolicy;
+  /** Policy used in quiet stretches. A window may name another built-in level for its own hours. */
+  level: QuietLevelId | QuietPolicy;
   /**
    * When to be quiet. Omitted or empty: the whole print is quiet.
    * With windows, layers outside them print exactly as sliced.
@@ -64,9 +70,17 @@ export interface HushOptions {
   startAt?: number;
   /** Offset of the user's wall clock from UTC in minutes (e.g. +330 for IST). Default: the runtime's. */
   utcOffsetMinutes?: number;
-  /** Latest acceptable finish time, epoch milliseconds. */
+  /**
+   * Latest acceptable finish time, epoch milliseconds. A print that would be later gets looser
+   * limits, by no more than it needs to finish `marginMinutes` before that time.
+   */
   finishBy?: number;
-  /** Minutes of safety applied on both sides of each quiet window. Default 10. */
+  /**
+   * Seconds the print may take longer than as sliced. A print that would gain more gets looser
+   * limits, by no more than it needs. Not together with `finishBy`.
+   */
+  addAtMost?: number;
+  /** Minutes of safety applied on both sides of each quiet window, and in front of a finish time that limits are loosened for. Default 10. */
   marginMinutes?: number;
   /**
    * Leave outer-wall extrusion at its sliced speed and acceleration. Default: true when the
@@ -86,6 +100,12 @@ export interface HushOptions {
    * `coverFanMax` is ignored too.
    */
   limitCoverFan?: boolean;
+  /**
+   * Switch the chamber light off when a quiet stretch starts, and on again after it if the file had
+   * switched it on. Default false: the printer's camera needs the light for a timelapse and to
+   * notice a failed print.
+   */
+  lightOff?: boolean;
   /** Process a file whose printer_model is not a Snapmaker U1. Default false. */
   force?: boolean;
   /**
@@ -141,6 +161,8 @@ export interface EditCounts {
   coverFanLinesCapped: number;
   /** Command lines added (each ends with `; hush+`). The `; hush:` header block is not counted. */
   linesInserted: number;
+  /** Lines that switch the chamber light off or back on. Counted in `linesInserted` too. */
+  lightLinesAdded: number;
   /** Lines of the source rewritten in place (each ends with a `; hush …` record of the original values). */
   linesChanged: number;
 }
@@ -151,6 +173,8 @@ export type LayerLevel = QuietPolicy | null;
 export interface RewriteOptions {
   /** Leave outer-wall extrusion (speed and acceleration) exactly as sliced. Default true. */
   protectSurface?: boolean;
+  /** Switch the chamber light off for the quiet stretches. Default false. */
+  lightOff?: boolean;
   /**
    * Extra lines for the `; hush:` header block, for example how the plan was made
    * (quiet hours, start time). Each is written as `; hush: <text>`.
@@ -209,8 +233,18 @@ export interface PrintSummary {
 export interface FinishByOutcome {
   requested: number;
   met: boolean;
-  /** Level actually used in quiet stretches after the search. */
-  levelUsed: string;
+  /** The limits were raised above those of the level, to finish in time. The report's policies hold the numbers used. */
+  loosened: boolean;
+  /** Plain-language explanation of the choice. */
+  note: string;
+}
+
+/** What came of `HushOptions.addAtMost`. */
+export interface BudgetOutcome {
+  /** Seconds. */
+  requested: number;
+  /** The limits were raised above those of the level, to stay within it. */
+  loosened: boolean;
   /** Plain-language explanation of the choice. */
   note: string;
 }
@@ -251,7 +285,10 @@ export interface AbBlock {
 }
 
 export interface HushReport {
+  /** The limits of the quietest level used, with any fan ceiling left out or eased and any loosening for the finish time. */
   policy: QuietPolicy;
+  /** The limits of every level used, the quietest first. One, unless quiet hours name levels of their own. */
+  policies: QuietPolicy[];
   before: PrintSummary;
   after: PrintSummary;
   timeAddedSeconds: number;
@@ -272,10 +309,13 @@ export interface HushReport {
   limitAuxFan: boolean;
   /** The level's ceiling on the top cover's exhaust fan applied: the value actually used. */
   limitCoverFan: boolean;
+  /** The chamber light goes off in the quiet stretches. */
+  lightOff: boolean;
   layers: LayerPlan[];
   switches: SwitchPoint[];
   edits: EditCounts;
   finishBy: FinishByOutcome | null;
+  budget: BudgetOutcome | null;
   warnings: HushWarning[];
   /** The planned start the predictions are counted from, epoch milliseconds. */
   startAt: number;

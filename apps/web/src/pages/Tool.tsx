@@ -3,7 +3,7 @@ import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { PrintSteps } from '../components/PrintSteps';
 import { DownloadIcon } from '../components/icons';
-import { EngineError, isCancelled, warmUp, type EngineOptions, type HushErrorCode } from '../engine';
+import { EngineError, isCancelled, levelsOf, warmUp, type EngineOptions, type HushErrorCode, type MeasureRequest } from '../engine';
 import { saveBlob } from '../lib/download';
 import { formatBytes, formatClock, formatDuration } from '../lib/format';
 import { useNow, useOnScreen } from '../lib/hooks';
@@ -12,10 +12,11 @@ import { LOCAL_MODE } from '../printer/local';
 import { SendToPrinter } from '../printer/SendToPrinter';
 import { Landscape } from '../scene/Landscape';
 import { answerOf, fileKey, fullSpeedStart, previewFrom, previewOf, shownDelay, type LevelPreviews } from './tool/answer';
+import { OWN_LIMITS, type Preview } from '@u1-hush/core';
 import { Details, PlainGcode } from './tool/Details';
 import { DropZone, FileCard } from './tool/DropZone';
-import { acceptsFileName, buildOptions, defaultForm, protectsSurface, type FormState } from './tool/form';
-import { Extras, LevelPicker, type LevelCost } from './tool/Options';
+import { acceptsFileName, buildOptions, defaultForm, levelOf, type FormState, type LevelPick } from './tool/form';
+import { Extras, LevelPicker, type LevelCosts } from './tool/Options';
 import { SlicerPresets } from './tool/SlicerPresets';
 import { fetchSample, type SamplePrint } from './tool/samples';
 import { Timing } from './tool/Timing';
@@ -117,8 +118,8 @@ export function ToolPage({ active }: { active: boolean }) {
       </PageTop>
       <div className="wrap tool__body">
         <section className="step" aria-labelledby="step-level">
-          <h2 id="step-level">Three levels of quiet</h2>
-          <LevelPicker level={form.level} patch={patch} costs={null} />
+          <h2 id="step-level">Three levels of quiet, or your own</h2>
+          <LevelPicker form={form} patch={patch} costs={null} />
         </section>
         <SlicerPresets />
       </div>
@@ -158,17 +159,19 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
 
   const built = useMemo(() => buildOptions(form, now), [form, now]);
   // While a time is half typed, the page goes on showing the last complete choice.
-  const complete = useRef<EngineOptions>({ level: form.level, startAt: now });
+  const complete = useRef<EngineOptions>({ level: levelOf(form), startAt: now });
   if (built.ok) complete.current = built.options;
   const base = complete.current;
   const options = useMemo<EngineOptions>(() => (force ? { ...base, force } : base), [base, force]);
   const startsNow = form.startMode === 'now';
 
-  const { level, limitAuxFan, limitCoverFan } = form;
-  const protectSurface = protectsSurface(form);
+  const { level } = form;
+  // The text stays the same while only the clock moves on, so nothing is asked for twice.
+  const { protectSurface = false, limitAuxFan = true, limitCoverFan = true } = options;
+  const asked = JSON.stringify({ levels: levelsOf(options), protectSurface, limitAuxFan, limitCoverFan });
   useEffect(() => {
-    if (plates.length > 0) measure({ plates, level, protectSurface, limitAuxFan, limitCoverFan, force });
-  }, [measure, plates, level, protectSurface, limitAuxFan, limitCoverFan, force]);
+    if (plates.length > 0) measure({ plates, force, ...(JSON.parse(asked) as Omit<MeasureRequest, 'plates' | 'force'>) });
+  }, [measure, plates, asked, force]);
 
   const planned = useMemo(() => plates.map((plate) => previewOf(times, plate, options)), [times, plates, options]);
   const key = fileKey(options, planned, startsNow);
@@ -176,26 +179,30 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const fresh = made !== null && made.key === key;
   const outcome = made?.run.plates.find((plate) => plate.name === shown);
   // The file that was made was simulated from end to end, so its times are the better ones.
-  const preview = fresh && outcome ? previewFrom(outcome.report) : (planned[0] ?? null);
+  const current = fresh && outcome ? previewFrom(outcome.report) : (planned[0] ?? null);
+  // The last answer stays up, dimmed, while limits nobody has asked for before are worked out.
+  const lastAnswer = useRef<{ plate: string; preview: Preview } | null>(null);
+  if (current) lastAnswer.current = { plate: shown, preview: current };
+  const preview = current ?? (lastAnswer.current?.plate === shown ? lastAnswer.current.preview : null);
+  const settling = current === null && preview !== null;
 
   const at = times[shown];
   const sliced = useMemo(() => (at ? at.lead + at.normal.reduce((sum, seconds) => sum + seconds, 0) + at.tail : null), [at]);
   const { startAt = now, utcOffsetMinutes = 0 } = options;
 
   const previews = useMemo(() => {
-    const { finishBy: _, ...free } = options;
+    const { finishBy: _, addAtMost: __, ...free } = options;
     const found: LevelPreviews = {};
-    for (const id of QUIET_LEVELS) {
-      const cost = previewOf(times, shown, free, { level: id });
+    const picks: LevelPick[] = level === OWN_LIMITS ? [...QUIET_LEVELS, OWN_LIMITS] : [...QUIET_LEVELS];
+    for (const id of picks) {
+      const cost = previewOf(times, shown, { ...free, level: id === OWN_LIMITS ? options.level : id });
       if (cost) found[id] = cost;
     }
     return found;
-  }, [times, shown, options]);
+  }, [times, shown, options, level]);
   const costs = useMemo(() => {
-    const found: Partial<Record<FormState['level'], LevelCost>> = {};
-    for (const id of QUIET_LEVELS) {
-      const cost = previews[id];
-      if (!cost) continue;
+    const found: LevelCosts = {};
+    for (const [id, cost] of Object.entries(previews) as Array<[LevelPick, Preview]>) {
       const added = shownDelay(cost, startAt);
       found[id] = { added: added === 0 ? 'No time added' : `${added < 0 ? '−' : '+'}${formatDuration(added)}`, finish: formatClock(startAt + cost.after * 1000, utcOffsetMinutes) };
     }
@@ -203,8 +210,8 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   }, [previews, startAt, utcOffsetMinutes]);
 
   const fullSpeedAt = useMemo(
-    () => (preview && !held ? fullSpeedStart(preview, options, now, (startAt) => previewOf(times, shown, { ...options, startAt })) : null),
-    [preview, held, options, now, times, shown],
+    () => (current && !held ? fullSpeedStart(current, options, now, (startAt) => previewOf(times, shown, { ...options, startAt })) : null),
+    [current, held, options, now, times, shown],
   );
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
@@ -234,12 +241,12 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   return (
     <section className="tool">
       <header className="tonight on-night">
-        <Landscape level={level} sky="deep" hills={7} lie={HILLS} />
+        <Landscape level={level === OWN_LIMITS ? form.own.base : level} sky="deep" hills={7} lie={HILLS} />
         <div className="wrap tonight__inner">
           <FileCard file={file} info={info} samplePrint={picked.samplePrint} onReplace={onReplace} />
 
           <div className="tonight__head">
-            <div className="tonight__answer">
+            <div className={`tonight__answer${settling ? ' is-settling' : ''}`} aria-busy={settling}>
               <h1 ref={heading} tabIndex={-1}>
                 {answer ? (
                   <>
@@ -295,7 +302,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
               {code === NOT_U1 ? <p>If you know this file is for a U1, you can process it anyway.</p> : null}
             </Notice>
           ) : (
-            <Timing form={form} patch={patch} options={options} previews={previews} preview={preview} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} />
+            <Timing form={form} patch={patch} options={options} previews={previews} preview={current} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} />
           )}
           {built.ok ? null : (
             <Notice tone="error" title="One thing is missing" live>
@@ -326,7 +333,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
         <div className="wrap tool__body">
           <section className="step" aria-labelledby="step-level">
             <h2 id="step-level">How quiet</h2>
-            <LevelPicker level={level} patch={patch} costs={costs} />
+            <LevelPicker form={form} patch={patch} costs={costs} />
           </section>
 
           <section className="step" aria-labelledby="step-extras">

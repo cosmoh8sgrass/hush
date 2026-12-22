@@ -70,6 +70,7 @@
   --level-evening: #e76624;
   --level-night: #338ced;
   --level-silent: #00a888;
+  --level-own: #f0b429;
   --on-level: #0b0b0b;
   --on-level-normal: #ffffff;
 
@@ -126,6 +127,7 @@
     --level-evening: #e76624;
     --level-night: #257de0;
     --level-silent: #00a888;
+    --level-own: #7d2a00;
 
     --speed-low: #c9cef5;
     --speed-mid: #6a78e6;
@@ -174,6 +176,7 @@
   --level-evening: #e76624;
   --level-night: #257de0;
   --level-silent: #00a888;
+  --level-own: #7d2a00;
 
   --speed-low: #c9cef5;
   --speed-mid: #6a78e6;

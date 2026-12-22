@@ -1,20 +1,28 @@
-import type { QuietWindow } from '@u1-hush/core';
-import type { EngineOptions, QuietLevelId } from '../../engine';
+import { OWN_LIMITS, ownLimits, type LimitChanges, type QuietWindow } from '@u1-hush/core';
+import type { EngineOptions, Level, QuietLevelId } from '../../engine';
 import { fromDateTimeInputValue, parseClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 
+/** What the owner may pick: a built-in level, or limits of their own. */
+export type LevelPick = QuietLevelId | typeof OWN_LIMITS;
+
 export interface FormState {
-  level: QuietLevelId;
+  level: LevelPick;
+  /** An owner's own limits: what they changed on a built-in level. Kept while another level is picked. */
+  own: { base: QuietLevelId; changes: LimitChanges };
   when: 'whole' | 'hours';
   windows: QuietWindow[];
   startMode: 'now' | 'at';
   /** `datetime-local` value, used when `startMode` is "at". */
   startValue: string;
-  finishByOn: boolean;
+  timeLimit: 'none' | 'finishBy' | 'addAtMost';
   finishByValue: string;
+  /** Minutes the print may take longer than as sliced. */
+  addAtMost: number;
   /** Null until the owner touches the switch; the timing then decides (see `protectsSurface`). */
   protectSurface: boolean | null;
   limitAuxFan: boolean;
   limitCoverFan: boolean;
+  lightOff: boolean;
   abTest: boolean;
 }
 
@@ -23,15 +31,18 @@ export const DEFAULT_WINDOW: QuietWindow = { start: '22:00', end: '07:00' };
 export function defaultForm(): FormState {
   return {
     level: 'night',
+    own: { base: 'night', changes: {} },
     when: 'whole',
     windows: [{ ...DEFAULT_WINDOW }],
     startMode: 'now',
     startValue: '',
-    finishByOn: false,
+    timeLimit: 'none',
     finishByValue: '',
+    addAtMost: 30,
     protectSurface: null,
     limitAuxFan: true,
     limitCoverFan: true,
+    lightOff: false,
     abTest: false,
   };
 }
@@ -50,6 +61,11 @@ export function timingOf(form: FormState): Timing {
  */
 export function protectsSurface(form: FormState): boolean {
   return form.protectSurface ?? timingOf(form) === 'hours';
+}
+
+/** The limits behind the owner's pick. */
+export function levelOf({ level, own }: Pick<FormState, 'level' | 'own'>): Level {
+  return level === OWN_LIMITS ? ownLimits(own.base, own.changes) : level;
 }
 
 export type BuildResult =
@@ -80,14 +96,14 @@ export function buildOptions(form: FormState, now: number): BuildResult {
       } else if (window.start === window.end) {
         errors.push(`${label} starts and ends at the same time. To quiet everything, choose "The whole print".`);
       } else {
-        quietHours?.push({ start: window.start, end: window.end });
+        quietHours?.push({ start: window.start, end: window.end, ...(window.level ? { level: window.level } : {}) });
       }
     });
     if (form.windows.length === 0) errors.push('Add at least one quiet window.');
   }
 
   let finishBy: number | undefined;
-  if (form.finishByOn && !form.abTest) {
+  if (form.timeLimit === 'finishBy' && !form.abTest) {
     const chosen = fromDateTimeInputValue(form.finishByValue);
     if (chosen === null) errors.push('Choose the time the print must finish by, or switch that option off.');
     else if (chosen <= startAt) errors.push('The finish-by time is before the print starts.');
@@ -97,17 +113,20 @@ export function buildOptions(form: FormState, now: number): BuildResult {
   if (errors.length > 0) return { ok: false, errors };
 
   const options: EngineOptions = {
-    level: form.level,
+    level: levelOf(form),
     startAt,
     utcOffsetMinutes: runtimeUtcOffset(startAt),
     marginMinutes: MARGIN_MINUTES,
     // Always sent, so the file is made with exactly what the switch showed.
     protectSurface: protectsSurface(form),
-    limitAuxFan: form.limitAuxFan,
-    limitCoverFan: form.limitCoverFan,
+    // Own limits hold the fans' ceilings themselves.
+    limitAuxFan: form.level === OWN_LIMITS || form.limitAuxFan,
+    limitCoverFan: form.level === OWN_LIMITS || form.limitCoverFan,
   };
+  if (form.lightOff) options.lightOff = true;
   if (quietHours !== null) options.quietHours = quietHours;
   if (finishBy !== undefined) options.finishBy = finishBy;
+  if (form.timeLimit === 'addAtMost' && !form.abTest) options.addAtMost = form.addAtMost * 60;
   if (form.abTest) options.abTest = true;
 
   return { ok: true, options };

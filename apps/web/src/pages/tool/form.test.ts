@@ -41,7 +41,7 @@ describe('buildOptions', () => {
         form({
           startMode: 'at',
           startValue: toDateTimeInputValue(startAt),
-          finishByOn: true,
+          timeLimit: 'finishBy',
           finishByValue: toDateTimeInputValue(finishBy),
         }),
         NOW,
@@ -51,14 +51,40 @@ describe('buildOptions', () => {
     expect(options.finishBy).toBe(finishBy);
   });
 
+  it('sends a time budget in seconds, and never together with a finish-by time', () => {
+    const { options } = expectOk(buildOptions(form({ timeLimit: 'addAtMost', addAtMost: 45, finishByValue: toDateTimeInputValue(NOW + 3600_000) }), NOW));
+    expect(options.addAtMost).toBe(2700);
+    expect(options.finishBy).toBeUndefined();
+    expect(expectOk(buildOptions(form({ timeLimit: 'addAtMost', abTest: true }), NOW)).options.addAtMost).toBeUndefined();
+  });
+
+  it('sends the level a window has of its own', () => {
+    const windows = [{ start: '19:00', end: '22:00', level: 'evening' as const }, { start: '22:00', end: '07:00' }];
+    expect(expectOk(buildOptions(form({ when: 'hours', windows }), NOW)).options.quietHours).toEqual(windows);
+  });
+
+  it("turns the owner's own numbers into limits, fans included", () => {
+    const own = { base: 'silent' as const, changes: { accel: 3000, auxFanMax: null } };
+    const { options } = expectOk(buildOptions(form({ level: 'own', own, limitAuxFan: false }), NOW));
+    expect(options.level).toMatchObject({ id: 'own', accel: 3000, auxFanMax: null, travelSpeed: 120, coverFanMax: 0 });
+    // The switches for the fans are not on the page then, so they must not take a limit away.
+    expect(options.limitAuxFan).toBe(true);
+    expect(expectOk(buildOptions(form({ level: 'night', own }), NOW)).options.level).toBe('night');
+  });
+
+  it('leaves the light on unless asked', () => {
+    expect(expectOk(buildOptions(defaultForm(), NOW)).options.lightOff).toBeUndefined();
+    expect(expectOk(buildOptions(form({ lightOff: true }), NOW)).options.lightOff).toBe(true);
+  });
+
   it('rejects a finish-by time that is not after the start', () => {
-    const result = buildOptions(form({ finishByOn: true, finishByValue: toDateTimeInputValue(NOW - 60_000) }), NOW);
+    const result = buildOptions(form({ timeLimit: 'finishBy', finishByValue: toDateTimeInputValue(NOW - 60_000) }), NOW);
     expect(result).toEqual({ ok: false, errors: ['The finish-by time is before the print starts.'] });
   });
 
   it('asks for the missing pieces instead of guessing', () => {
     const result = buildOptions(
-      form({ startMode: 'at', startValue: '', finishByOn: true, finishByValue: '', when: 'hours', windows: [{ start: '', end: '07:00' }] }),
+      form({ startMode: 'at', startValue: '', timeLimit: 'finishBy', finishByValue: '', when: 'hours', windows: [{ start: '', end: '07:00' }] }),
       NOW,
     );
     expect(result.ok).toBe(false);
@@ -76,7 +102,7 @@ describe('buildOptions', () => {
         form({
           when: 'hours',
           abTest: true,
-          finishByOn: true,
+          timeLimit: 'finishBy',
           finishByValue: toDateTimeInputValue(NOW + 3600_000),
         }),
         NOW,
@@ -89,7 +115,7 @@ describe('buildOptions', () => {
 
   it('does not check options the A/B test ignores', () => {
     const result = buildOptions(
-      form({ abTest: true, when: 'hours', windows: [{ start: '', end: '' }], finishByOn: true, finishByValue: '' }),
+      form({ abTest: true, when: 'hours', windows: [{ start: '', end: '' }], timeLimit: 'finishBy', finishByValue: '' }),
       NOW,
     );
     expect(result.ok).toBe(true);

@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest';
 import { openPrintFile, savePrintFile } from '../src/container.js';
 import { hush } from '../src/hush.js';
 import { checkInvariants } from '../src/invariants.js';
-import { LEVELS } from '../src/levels.js';
+import { LEVELS, ownLimits } from '../src/levels.js';
 import { isHushed } from '../src/marker.js';
 import { md5Hex } from '../src/md5.js';
 import { dhms } from '../src/retime.js';
@@ -129,6 +129,23 @@ function fasterThanSliced(sliced: Float64Array, rewritten: Float64Array): string
   return found;
 }
 
+/**
+ * The sliced file with that look-ahead smoothing switched off. Its speeds are the most the sliced
+ * limits allow at any point, so a stretch of several moves the smoothing no longer holds back may
+ * reach them and no more. Limits near the sliced ones meet such stretches; the built-in levels do
+ * not, and are held to `fasterThanSliced` alone.
+ */
+function unsmoothed(source: Uint8Array): Uint8Array {
+  const text = latin1(source).replace(/ ACCEL_TO_DECEL=[\d.]+/g, '');
+  return new Uint8Array(Buffer.from(`SET_VELOCITY_LIMIT MINIMUM_CRUISE_RATIO=0\n${text}`, 'latin1'));
+}
+
+/** `sliced`, with each speed raised to `free`'s. Acceleration and length stay the sliced ones. */
+function atMost(sliced: Float64Array, free: Float64Array): Float64Array {
+  expect(free.length).toBe(sliced.length);
+  return sliced.map((value, i) => (i % FIELDS.length < 3 ? Math.max(value, free[i] as number) : value));
+}
+
 /** Quiet hours that open half-way through the print as sliced and run past its end. */
 function halfWayWindow(slicedSeconds: number): { start: string; end: string } {
   const half = START_AT + (slicedSeconds / 2) * 1000;
@@ -148,7 +165,15 @@ function checkResult(source: Uint8Array, result: HushResult, where: string): voi
   expect(result.after.layers.length, where).toBe(result.before.layers.length);
   if (!quietLayers.some(Boolean)) return;
 
-  const policy = report.policy as QuietPolicy;
+  // The highest limit of any level used, since the peaks are over all quiet layers.
+  const policy = report.policies.reduce((high, p) => ({
+    ...high,
+    travelSpeed: Math.max(high.travelSpeed!, p.travelSpeed!),
+    printSpeed: Math.max(high.printSpeed!, p.printSpeed!),
+    accel: Math.max(high.accel!, p.accel!),
+    zVelocity: Math.max(high.zVelocity!, p.zVelocity!),
+    zAccel: Math.max(high.zAccel!, p.zAccel!),
+  })) as QuietPolicy;
   const controlled = report.quietControlled;
   expect(controlled, where).not.toBeNull();
   const after = controlled!.after;
@@ -305,6 +330,42 @@ export function corpusTests(part: number): void {
               // Infill turns from layer to layer, which alone changes the sound, so neither kind of block may favour one direction.
               expect(Math.abs(evenShare(true) - evenShare(false)), `${level}: odd and even layers`).toBeLessThan(0.2);
             }
+          }
+        },
+        LONG,
+      );
+
+      it(
+        'takes two levels in one night, a finish time, own limits and the light off, and is never faster for it',
+        () => {
+          const source = load(path);
+          const allowed = atMost(speeds(source), speeds(unsmoothed(source)));
+          const total = hush(source, { level: 'evening' }).report.before.time;
+          const at = (share: number): string => halfWayWindow(total * 2 * share).start;
+          const base: Omit<HushOptions, 'level'> = { startAt: START_AT, utcOffsetMinutes: UTC_OFFSET, marginMinutes: 0, lightOff: true };
+          const two: HushOptions = {
+            ...base,
+            level: 'silent',
+            quietHours: [{ start: at(0.3), end: at(0.6), level: 'evening' }, { start: at(0.6), end: at(8) }],
+          };
+          const full = hush(source, two);
+          const cost = full.report.timeAddedSeconds;
+          const runs: Array<[string, HushOptions]> = [
+            ['two levels', two],
+            ['two levels, in time', { ...two, finishBy: START_AT + (total + cost / 3) * 1000 }],
+            ['own limits', { ...base, level: ownLimits('silent', { travelSpeed: 260, printSpeed: 70, accel: 3300, partFanMax: 0.5 }) }],
+            ['own limits, in time', { ...base, level: ownLimits('night', { travelSpeed: 150 }), finishBy: START_AT + (total + cost / 4) * 1000 }],
+          ];
+          for (const [what, options] of runs) {
+            const result = hush(source, options);
+            checkResult(source, result, what);
+            expect(result.report.layers.some((l) => l.level !== 'normal') || cost <= 120, what).toBe(true);
+            // A vase gains so little that there is nothing to loosen.
+            if (options.finishBy !== undefined && cost > 120) {
+              expect(result.report.finishBy, what).toMatchObject({ met: true, loosened: true });
+              expect(result.report.after.finishAt, what).toBeGreaterThan(options.finishBy - Math.max(30, total * 0.02) * 1000);
+            }
+            expect(fasterThanSliced(allowed, speeds(result.output)), what).toEqual([]);
           }
         },
         LONG,

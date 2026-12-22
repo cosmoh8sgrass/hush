@@ -64,11 +64,33 @@ export function snap(at: number, step: number, utcOffsetMinutes: number): number
   return Math.round(local / (step * MINUTE)) * step * MINUTE - utcOffsetMinutes * MINUTE;
 }
 
+interface Span {
+  start: number;
+  end: number;
+}
+
 /** Move one end of a window, keeping it at least one step long and shorter than a day. */
-export function moveEdge(occurrence: { start: number; end: number }, edge: 'start' | 'end', to: number, step: number): { start: number; end: number } {
+export function moveEdge(occurrence: Span, edge: 'start' | 'end', to: number, step: number): Span {
   const least = step * MINUTE;
   const { start, end } = occurrence;
   return edge === 'start'
     ? { start: Math.min(end - least, Math.max(end - DAY + least, to)), end }
     : { start, end: Math.max(start + least, Math.min(start + DAY - least, to)) };
+}
+
+/**
+ * Every span after the edge of one is moved. A span that touched that edge goes with it, so hours
+ * that follow each other stay joined, unless nothing would be left of it.
+ */
+export function moveJoinedEdge(spans: ReadonlyArray<Span | null>, index: number, which: 'start' | 'end', to: number, step: number): Array<Span | null> {
+  const span = spans[index];
+  if (!span) return [...spans];
+  const moved = moveEdge(span, which, to, step);
+  const other = which === 'start' ? 'end' : 'start';
+  return spans.map((each, i) => {
+    if (i === index) return moved;
+    if (!each || each[other] !== span[which]) return each;
+    const joined = { ...each, [other]: moved[which] };
+    return joined.end - joined.start >= step * MINUTE ? joined : each;
+  });
 }

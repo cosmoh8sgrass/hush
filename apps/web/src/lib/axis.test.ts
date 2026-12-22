@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitAxis, moveEdge, nextOccurrence, shareAt, snap, stepOf, timeAt } from './axis';
+import { fitAxis, moveEdge, moveJoinedEdge, nextOccurrence, shareAt, snap, stepOf, timeAt } from './axis';
 
 const at = (day: number, hour: number, minute = 0): number => Date.UTC(2026, 11, day, hour, minute);
 const HOUR = 3600_000;
@@ -63,5 +63,22 @@ describe('dragging', () => {
     expect(moveEdge(window, 'start', at(21, 9), 15)).toEqual({ start: at(22, 7, 15), end: at(23, 7) });
     expect(moveEdge(window, 'end', at(22, 1), 15)).toEqual({ start: at(22, 22), end: at(22, 22, 15) });
     expect(moveEdge(window, 'end', at(23, 6), 15)).toEqual({ start: at(22, 22), end: at(23, 6) });
+  });
+});
+
+describe('moveJoinedEdge', () => {
+  const evening = { start: at(22, 19), end: at(22, 22) };
+  const night = { start: at(22, 22), end: at(23, 7) };
+
+  it('takes the hours next to it along, whichever side is dragged', () => {
+    const moved = [{ ...evening, end: at(22, 21) }, { ...night, start: at(22, 21) }];
+    expect(moveJoinedEdge([evening, night], 1, 'start', at(22, 21), 15)).toEqual(moved);
+    expect(moveJoinedEdge([evening, night], 0, 'end', at(22, 21), 15)).toEqual(moved);
+  });
+
+  it('leaves hours alone that do not touch it, or that it would swallow', () => {
+    const nap = { start: at(22, 13), end: at(22, 15) };
+    expect(moveJoinedEdge([nap, null, night], 2, 'start', at(22, 21), 15)).toEqual([nap, null, { ...night, start: at(22, 21) }]);
+    expect(moveJoinedEdge([evening, night], 1, 'start', at(22, 18), 15)).toEqual([evening, { ...night, start: at(22, 18) }]);
   });
 });

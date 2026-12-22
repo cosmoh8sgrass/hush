@@ -1,14 +1,21 @@
 import type { EditCounts, HushReport } from '@u1-hush/core';
 import type { MotionStats } from '@u1-hush/sim';
 import { formatClock, formatClockWithDay, formatDay, formatDuration, formatDurationWords, formatNumber, formatPercent } from './format';
-import { levelName } from './levels';
+import { levelName, limitsLine } from './levels';
 
 export function everyLayerQuiet(report: HushReport): boolean {
   return report.layers.length > 0 && report.layers.every((layer) => layer.level !== 'normal');
 }
 
+/** The levels a report is about, the quietest first: "Night", or "Silent and Evening". */
 export function quietLevelLabel(report: HushReport): string {
-  return levelName(report.policy.id, report.policy);
+  return report.policies.map(({ id }) => levelName(id)).join(' and ');
+}
+
+/** The numbers each level used, loosened ones included. */
+export function limitLines(report: HushReport): Array<{ id: string; name: string; text: string }> {
+  const loosened = report.finishBy?.loosened === true || report.budget?.loosened === true;
+  return report.policies.map((policy) => ({ id: policy.id, name: `${levelName(policy.id)}${loosened ? ', loosened' : ''}`, text: limitsLine(policy) }));
 }
 
 export interface Comparison {
@@ -158,6 +165,7 @@ export function editLines(edits: EditCounts): EditLine[] {
     { key: 'toolChangesWrapped', count: edits.toolChangesWrapped, text: `${plural(edits.toolChangesWrapped, 'tool change', 'tool changes')} given a slower dock speed` },
     { key: 'fanLinesCapped', count: edits.fanLinesCapped, text: `${plural(edits.fanLinesCapped, 'fan setting', 'fan settings')} capped` },
     { key: 'coverFanLinesCapped', count: edits.coverFanLinesCapped, text: 'top cover fan slowed, if the printer has the cover' },
+    { key: 'lightLinesAdded', count: edits.lightLinesAdded, text: `chamber light switched off${edits.lightLinesAdded > 1 ? ', and on again after the quiet hours' : ''}` },
     { key: 'linesInserted', count: edits.linesInserted, text: `${plural(edits.linesInserted, 'line', 'lines')} added` },
     { key: 'linesChanged', count: edits.linesChanged, text: `${plural(edits.linesChanged, 'line', 'lines')} changed in total` },
   ];
@@ -191,7 +199,7 @@ export function reportText(input: ReportTextInput): string {
   out.push('Hush report (predicted)');
   out.push(`File: ${input.sourceName}${input.plateName ? ` (${input.plateName})` : ''}`);
   out.push(`Quiet file: ${input.outputName}`);
-  out.push(`Level: ${level}`);
+  for (const line of limitLines(report)) out.push(`${line.name}: ${line.text.replace('mm/s²', 'mm/s^2')}`);
   out.push('', `${lead} ${follow}`, '');
 
   out.push(`Print starts: ${formatDay(startAt, offset)} ${formatClock(startAt, offset)}`);
@@ -218,12 +226,13 @@ export function reportText(input: ReportTextInput): string {
     out.push('', `Finish by ${clock(report.finishBy.requested)}: ${report.finishBy.met ? 'met' : 'not met'}`);
     out.push(report.finishBy.note);
   }
+  if (report.budget) out.push('', report.budget.note);
 
   if (report.switches.length > 0) {
     out.push('', 'Mode switches');
     for (const s of report.switches) {
       out.push(
-        `${clock(s.atClock)}  layer ${s.layer + 1} (z ${s.z.toFixed(2)} mm)  ${levelName(s.from, report.policy)} -> ${levelName(s.to, report.policy)}`,
+        `${clock(s.atClock)}  layer ${s.layer + 1} (z ${s.z.toFixed(2)} mm)  ${levelName(s.from)} -> ${levelName(s.to)}`,
       );
     }
   }

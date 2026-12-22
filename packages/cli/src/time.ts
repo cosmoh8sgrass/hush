@@ -1,5 +1,6 @@
 import type { QuietWindow } from '@u1-hush/core';
 import { UsageError } from './errors.js';
+import { parseLevel } from './limits.js';
 
 const CLOCK = /^(\d{1,2}):(\d{2})$/;
 const DATE_TIME = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
@@ -18,15 +19,24 @@ function clockMinutes(text: string, endOfDay: boolean): number | null {
   return hours * 60 + minutes;
 }
 
+/** `45`, `45m`, `1h30`, `1h30m`, `2h`: a length of time, in seconds. A bare number is minutes. */
+export function parseLength(text: string, option: string): number {
+  const m = /^\s*(?:(\d+)\s*h\s*)?(?:(\d+)\s*(?:m|min)?)?\s*$/i.exec(text);
+  if (!m || (m[1] === undefined && m[2] === undefined)) throw new UsageError(`${option} "${text}" is not a length of time. Write it like 45m or 1h30m.`);
+  return (Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0)) * 60;
+}
+
 /**
- * `22:00-07:00` or several separated by commas. A window whose end is before its start runs past midnight.
+ * `22:00-07:00` or several separated by commas, each with a level of its own when it says so
+ * (`20:00-22:00=evening`). A window whose end is before its start runs past midnight.
  * `option` is what the owner typed the hours after, for the messages.
  */
 export function parseQuietHours(text: string, option = '--quiet-hours'): QuietWindow[] {
   const example = 'Write it like 22:00-07:00, or 22:00-07:00,13:00-14:00 for two windows.';
   const windows: QuietWindow[] = [];
   for (const part of text.split(',')) {
-    const sides = part.trim().split('-');
+    const [hours, level, ...more] = part.trim().split('=') as [string, ...string[]];
+    const sides = more.length > 0 ? [] : hours.split('-');
     const start = sides.length === 2 ? clockMinutes(sides[0] as string, false) : null;
     const end = sides.length === 2 ? clockMinutes(sides[1] as string, true) : null;
     if (start === null || end === null) {
@@ -38,7 +48,7 @@ export function parseQuietHours(text: string, option = '--quiet-hours'): QuietWi
       );
     }
     const text24 = (minutes: number): string => `${two(Math.floor(minutes / 60))}:${two(minutes % 60)}`;
-    windows.push({ start: text24(start), end: text24(end) });
+    windows.push({ start: text24(start), end: text24(end), ...(level === undefined ? {} : { level: parseLevel(level.trim(), option) }) });
   }
   return windows;
 }

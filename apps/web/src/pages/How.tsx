@@ -422,9 +422,12 @@ export function HowPage() {
             </p>
             <p>
               For quiet hours, the file is planned once at each level. A clock then walks the layers in order, and a layer
-              that touches a quiet window is printed quiet. With a finish-by time, Hush uses the quietest level that still
-              finishes in time and says so if none does. The finished file is planned once more, and that last prediction is
-              the one you see.
+              that touches a quiet window is printed quiet. The finished file is planned once more, and that last prediction
+              is the one you see.
+            </p>
+            <p>
+              With a time to keep to, a print that would be late gets its limits raised, all of them together and by no more
+              than it needs. Hush makes the file, plans it, and tries again until it ends just before the time you gave.
             </p>
             <p>
               Some waits are not in the file: heating, and sensors settling after a tool change. Those are estimates, and the

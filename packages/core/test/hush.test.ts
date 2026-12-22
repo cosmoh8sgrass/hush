@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HushError } from '../src/errors.js';
 import { hush } from '../src/hush.js';
-import { LEVELS } from '../src/levels.js';
+import { LEVELS, ownLimits } from '../src/levels.js';
 import { checkInvariants } from '../src/invariants.js';
 import { readHushHeader, unhush } from '../src/unhush.js';
 import type { HushOptions, HushResult } from '../src/types.js';
@@ -210,7 +210,7 @@ describe('hush, quiet hours', () => {
 });
 
 describe('hush, finish-by', () => {
-  it('keeps the requested level when it is already fast enough', () => {
+  it('leaves the limits alone when they are already fast enough', () => {
     const file = crossingFile(4);
     const deps = sim();
     // Silent: 300 + 4 x 2500 + 20 s = 172 minutes.
@@ -218,96 +218,105 @@ describe('hush, finish-by', () => {
     expect(result.report.finishBy).toEqual({
       requested: ist(21, 0) + 180 * 60_000,
       met: true,
-      levelUsed: 'silent',
+      loosened: false,
       note: 'Silent finishes at 23:52 on Monday, 8 minutes before the finish-by time.',
     });
-    expect(result.report.policy.id).toBe('silent');
+    expect(result.report.policy).toMatchObject({ id: 'silent', label: 'Silent', travelSpeed: 120 });
     expect(deps.runs()).toBe(2);
   });
 
-  it('steps towards Evening until the print finishes in time', () => {
+  it('loosens them by no more than it takes to finish ten minutes early, with the fans as quiet as asked', () => {
     const file = crossingFile(4);
-    // Silent 10320 s, Night 300 + 4 x 1500 + 20 = 6320 s; the limit is 7200 s.
-    const result = hush(file.bytes, { level: 'silent', ...at9pm, finishBy: ist(23, 0) }, sim());
-    expect(result.report.finishBy).toEqual({
-      requested: ist(23, 0),
-      met: true,
-      levelUsed: 'night',
-      note: 'Silent would finish 52 minutes after the finish-by time, so the quiet layers use Night, which finishes at 22:45 on Monday, 14 minutes before it.',
-    });
-    expect(result.report.policy.id).toBe('night');
-    expect(result.report.layers.every((l) => l.level === 'night')).toBe(true);
-    expect(result.report.after.time).toBeCloseTo(6320, 6);
+    const deps = sim();
+    // Silent takes 10320 s. The limit is 7200 s, less ten minutes is 6600 s: 4 layers of 1570 s, or 191 mm/s.
+    const result = hush(file.bytes, { level: 'silent', ...at9pm, finishBy: ist(23, 0) }, deps);
+    const { policy, finishBy, after } = result.report;
+    expect(after.time).toBeLessThanOrEqual(6620);
+    expect(after.time).toBeGreaterThan(6575);
+    expect(policy).toMatchObject({ id: 'silent', label: 'Silent, loosened', auxFanMax: LEVELS.silent.auxFanMax === 0 ? 0.5 : null, coverFanMax: 0 });
+    expect(policy.travelSpeed).toBeGreaterThanOrEqual(190);
+    expect(policy.travelSpeed).toBeLessThan(194);
+    // Every limit moves, and none past the next level's.
+    for (const cap of ['printSpeed', 'accel', 'zAccel', 'zVelocity', 'dockSpeed'] as const) {
+      expect(policy[cap], cap).toBeGreaterThan(LEVELS.silent[cap] as number);
+      expect(policy[cap], cap).toBeLessThanOrEqual(LEVELS.night[cap] as number);
+    }
+    expect(finishBy).toMatchObject({ requested: ist(23, 0), met: true, loosened: true });
+    expect(finishBy?.note).toMatch(
+      /^Silent would finish 52 minutes after the finish-by time, so the limits are loosened just enough: up to 19\d mm\/s travel, 1\d\d mm\/s printing and 2,\d{3} mm\/s² acceleration\. The print finishes at 22:\d\d on Monday, \d+ minutes before it\.$/,
+    );
+    expect(result.report.layers.every((l) => l.level === 'silent')).toBe(true);
+    expect(deps.runs()).toBeLessThanOrEqual(2 + 3);
     expectSafe(file, result);
+    // The file says which limits it was made with.
+    expect(readHushHeader(result.output)?.lines).toContainEqual(expect.stringContaining(`policy id=silent travel=${policy.travelSpeed} `));
   });
 
-  it('names every level it had to pass over', () => {
+  it('goes past Evening when it has to, as far as the print as sliced', () => {
     const file = crossingFile(4);
-    // Silent 10320 s, Night 6320 s, Evening 4320 s; the limit is 5400 s.
-    const result = hush(file.bytes, { level: 'silent', ...at9pm, finishBy: ist(22, 30) }, sim());
-    expect(result.report.finishBy).toEqual({
-      requested: ist(22, 30),
+    // Evening takes 4320 s and the print as sliced 2720 s; the limit is 3600 s.
+    const result = hush(file.bytes, { level: 'silent', ...at9pm, finishBy: ist(22, 0) }, sim());
+    expect(result.report.finishBy).toMatchObject({ met: true, loosened: true });
+    expect(result.report.policy.travelSpeed).toBeGreaterThan(300);
+    expect(result.report.policy.travelSpeed).toBeLessThan(500);
+    expect(result.report.after.time).toBeLessThanOrEqual(3000);
+    // Ten minutes early is out of reach here, so on time will do: as sliced it takes 45 minutes and 20 seconds.
+    const tight = hush(file.bytes, { level: 'silent', ...at9pm, finishBy: ist(21, 50) }, sim());
+    expect(tight.report.finishBy).toMatchObject({ met: true, loosened: true });
+    expect(tight.report.after.time).toBeGreaterThan(2880);
+    expect(tight.report.after.time).toBeLessThanOrEqual(3000);
+    const none = hush(file.bytes, { level: 'silent', ...at9pm, finishBy: ist(21, 45) + 30_000 }, sim());
+    expect(none.output).toBe(file.bytes);
+    expect(none.report.finishBy).toEqual({
+      requested: ist(21, 45) + 30_000,
       met: true,
-      levelUsed: 'evening',
-      note: 'Silent would finish 82 minutes after the finish-by time and Night 16 minutes after it, so the quiet layers use Evening, which finishes at 22:12 on Monday, 18 minutes before it.',
+      loosened: false,
+      note: 'Silent would finish 127 minutes after the finish-by time, and there is no time for anything quieter than the print as sliced, so nothing was changed. The print finishes at 21:45 on Monday, 0 minutes before it.',
     });
-    // Silent does not switch the fan off for PLA, but Evening was used and has no fan cap to warn about.
-    expect(result.report.warnings).toEqual([]);
   });
 
-  it('uses Evening and states the shortfall in minutes when no level is fast enough', () => {
-    const file = crossingFile(4);
-    // Evening: 300 + 4 x 1000 + 20 = 4320 s; the limit is 4200 s.
-    const result = hush(file.bytes, { level: 'silent', ...at9pm, finishBy: ist(22, 10) }, sim());
-    expect(result.report.finishBy).toEqual({
-      requested: ist(22, 10),
-      met: false,
-      levelUsed: 'evening',
-      note: 'No quiet level finishes in time. Evening, the fastest, was used and finishes at 22:12 on Monday, 2 minutes after the finish-by time.',
-    });
-    expect(result.report.policy.id).toBe('evening');
-    expect(result.report.after.time).toBeCloseTo(4320, 6);
-    expectSafe(file, result);
-  });
-
-  it('says so when even the sliced print would be late', () => {
+  it('stays at Evening and says how late it is when even the sliced print would be late', () => {
     const file = crossingFile(4);
     // As sliced: 300 + 4 x 600 + 20 = 2720 s; the limit is 2400 s.
     const result = hush(file.bytes, { level: 'night', ...at9pm, finishBy: ist(21, 40) }, sim());
-    expect(result.report.finishBy?.met).toBe(false);
-    expect(result.report.finishBy?.levelUsed).toBe('evening');
-    expect(result.report.finishBy?.note).toBe(
-      'No quiet level finishes in time. Evening, the fastest, was used and finishes at 22:12 on Monday, 32 minutes after the finish-by time. The print as sliced would already finish 6 minutes after it.',
-    );
+    expect(result.report.policy).toMatchObject({ id: 'night', travelSpeed: 300, accel: 5000 });
+    expect(result.report.finishBy).toEqual({
+      requested: ist(21, 40),
+      met: false,
+      loosened: true,
+      note:
+        'Night would finish 66 minutes after the finish-by time, so the limits are loosened to those of Evening: up to 300 mm/s travel, 200 mm/s printing and 5,000 mm/s² acceleration.' +
+        ' The print finishes at 22:12 on Monday, 32 minutes after it. The print as sliced would already finish 6 minutes after it.',
+    });
+    const evening = hush(file.bytes, { level: 'evening', ...at9pm, finishBy: ist(21, 40) }, sim());
+    expect(evening.report.policy).toEqual(LEVELS.evening);
+    expect(evening.report.finishBy).toMatchObject({ met: false, loosened: false });
+    expect(evening.report.finishBy?.note).toBe('Evening would finish 32 minutes after the finish-by time, and looser limits would not help. The print as sliced would already finish 6 minutes after it.');
   });
 
-  it('does not search other levels for a custom policy', () => {
+  it("loosens an owner's own limits the same way, and never adds one they left out", () => {
     const file = crossingFile(4);
     const slow = { ...only({ travelSpeed: 100 }), id: 'library', label: 'Library' };
-    // 300 + 4 x 3000 + 20 = 12320 s, which is 145 minutes and 20 seconds past 22:00; a miss is rounded up.
-    const result = hush(file.bytes, { level: slow, ...at9pm, finishBy: ist(22, 0) }, sim());
-    expect(result.report.finishBy?.met).toBe(false);
-    expect(result.report.finishBy?.levelUsed).toBe('library');
-    expect(result.report.finishBy?.note).toMatch(/^Library finishes at 00:25 on Tuesday, 146 minutes after the finish-by time\. Hush does not try other levels for a custom policy\.$/);
+    // 300 + 4 x 3000 + 20 = 12320 s against 9000 s: 4 layers of 2020 s with ten minutes to spare.
+    const result = hush(file.bytes, { level: slow, ...at9pm, finishBy: ist(23, 30) }, sim());
+    expect(result.report.finishBy).toMatchObject({ met: true, loosened: true });
+    expect(result.report.policy).toMatchObject({ id: 'library', label: 'Library, loosened', accel: null, printSpeed: null, zAccel: null, auxFanMax: null });
+    expect(result.report.after.time).toBeLessThanOrEqual(8400);
+    expect(result.report.after.time).toBeGreaterThan(8200);
   });
 
-  it('searches with the quiet hours applied, so only the quiet layers count against the deadline', () => {
+  it('counts only the quiet layers against the finish time when there are quiet hours', () => {
     const file = crossingFile(12);
     // With 22:00 to 07:00 and a 10-minute margin, layers 4 to 11 are quiet.
-    // Silent: 300 + 2400 + 8 x 2500 + 20 = 22720 s (03:18). Night: 14720 s (01:05). Evening: 10720 s (23:58).
+    // Silent: 300 + 2400 + 8 x 2500 + 20 = 22720 s (03:18).
     const options: HushOptions = { level: 'silent', ...at9pm, quietHours: [{ start: '22:00', end: '07:00' }] };
-    const night = hush(file.bytes, { ...options, finishBy: ist(1, 30, 22) }, sim());
-    expect(night.report.finishBy).toMatchObject({ met: true, levelUsed: 'night' });
-    expect(night.report.after.time).toBeCloseTo(14720, 6);
-    expect(night.report.layers.map((l) => l.level)).toEqual(['normal', 'normal', 'normal', 'normal', ...new Array<string>(8).fill('night')]);
-    expectSafe(file, night);
-    const silent = hush(file.bytes, { ...options, finishBy: ist(3, 30, 22) }, sim());
-    expect(silent.report.finishBy).toMatchObject({ met: true, levelUsed: 'silent' });
-    const evening = hush(file.bytes, { ...options, finishBy: ist(0, 0, 22) }, sim());
-    expect(evening.report.finishBy).toMatchObject({ met: true, levelUsed: 'evening' });
-    const late = hush(file.bytes, { ...options, finishBy: ist(23, 30) }, sim());
-    expect(late.report.finishBy).toMatchObject({ met: false, levelUsed: 'evening' });
-    expect(late.report.finishBy?.note).toContain('29 minutes after the finish-by time');
+    const loosened = hush(file.bytes, { ...options, finishBy: ist(1, 30, 22) }, sim());
+    expect(loosened.report.finishBy).toMatchObject({ met: true, loosened: true });
+    expect(loosened.report.layers.map((l) => l.level)).toEqual([...new Array<string>(4).fill('normal'), ...new Array<string>(8).fill('silent')]);
+    // Within a minute of ten to spare.
+    expect(Math.abs(loosened.report.after.finishAt - ist(1, 20, 22))).toBeLessThan(60_000);
+    expectSafe(file, loosened);
+    expect(hush(file.bytes, { ...options, finishBy: ist(3, 30, 22) }, sim()).report.finishBy).toMatchObject({ met: true, loosened: false });
   });
 
   it('reports against the deadline even when nothing is quiet', () => {
@@ -316,9 +325,130 @@ describe('hush, finish-by', () => {
     expect(result.report.finishBy).toEqual({
       requested: ist(22, 0),
       met: true,
-      levelUsed: 'normal',
+      loosened: false,
       note: 'Nothing was changed. The print finishes at 21:45 on Monday, 14 minutes before the finish-by time.',
     });
+  });
+});
+
+describe('hush, a time budget', () => {
+  it('loosens the limits until the print gains no more than allowed, to the last minute', () => {
+    const file = crossingFile(4);
+    // Night gains 3600 s.
+    const result = hush(file.bytes, { level: 'night', addAtMost: 1800 }, sim());
+    expect(result.report.timeAddedSeconds).toBeLessThanOrEqual(1800);
+    expect(result.report.timeAddedSeconds).toBeGreaterThan(1760);
+    expect(result.report.finishBy).toBeNull();
+    expect(result.report.budget).toMatchObject({ requested: 1800, loosened: true });
+    expect(result.report.budget?.note).toMatch(
+      /^Night would take 60 minutes longer than as sliced, so the limits are loosened: up to 2\d\d mm\/s travel, .* The print takes 30 minutes longer than as sliced, within the 30 minutes allowed\.$/,
+    );
+    expect(readHushHeader(result.output)?.lines).toContain('add_at_most_min=30');
+    expectSafe(file, result);
+  });
+
+  it('changes nothing about a print that gains less, and says when there is no time for quiet', () => {
+    const file = crossingFile(4);
+    const enough = hush(file.bytes, { level: 'evening', addAtMost: 7200 }, sim());
+    expect(enough.report.policy).toEqual(LEVELS.evening);
+    expect(enough.report.budget).toEqual({ requested: 7200, loosened: false, note: 'The print takes 27 minutes longer than as sliced, within the 120 minutes allowed.' });
+    const none = hush(file.bytes, { level: 'night', addAtMost: 0 }, sim());
+    expect(none.output).toBe(file.bytes);
+    expect(none.report.budget?.note).toBe(
+      'Night would take 60 minutes longer than as sliced, and the 0 minutes allowed leave no time for anything quieter than the print as sliced, so nothing was changed.',
+    );
+    expect(() => hush(file.bytes, { level: 'night', addAtMost: 60, finishBy: ist(23, 0) }, sim())).toThrow(/either finishBy or addAtMost/);
+  });
+});
+
+describe('hush, a level for each window', () => {
+  const eveningThenNight = [
+    { start: '20:00', end: '22:00', level: 'evening' as const },
+    { start: '22:00', end: '07:00' },
+  ];
+
+  it('runs each stretch at its own level and reports both', () => {
+    const file = crossingFile(20);
+    const deps = sim();
+    const result = hush(file.bytes, { level: 'night', startAt: ist(19, 0), utcOffsetMinutes: IST, quietHours: eveningThenNight }, deps);
+    const { report } = result;
+    // Layers from 19:05 as sliced; the fifth (19:45 to 19:55) touches 19:50. At Evening they take
+    // 1000 s, so the eleventh starts at 21:25 and the twelfth, at 21:41, touches 21:50.
+    expect(report.layers.map((l) => l.level)).toEqual([...new Array<string>(4).fill('normal'), ...new Array<string>(7).fill('evening'), ...new Array<string>(9).fill('night')]);
+    expect(report.switches.map(({ from, to }) => [from, to])).toEqual([['normal', 'evening'], ['evening', 'night']]);
+    expect(report.policies.map((p) => p.id)).toEqual(['night', 'evening']);
+    expect(report.policy.id).toBe('night');
+    expect(report.after.time).toBeCloseTo(300 + 4 * 600 + 7 * 1000 + 9 * 1500 + 20, 6);
+    // Sliced, whole at each of the two levels, and the finished file.
+    expect(deps.runs()).toBe(4);
+    expectSafe(file, result);
+    const header = readHushHeader(result.output)?.lines ?? [];
+    expect(header).toContain('mode=quiet_hours windows=20:00-22:00:evening,22:00-07:00 margin_min=10');
+    expect(header).toContain('plan=1-4:normal,5-11:evening,12-20:night');
+    expect(header.filter((l) => l.startsWith('policy id='))).toHaveLength(2);
+  });
+
+  it('loosens the quietest window first for a finish time', () => {
+    const file = crossingFile(20);
+    const options: HushOptions = { level: 'night', startAt: ist(19, 0), utcOffsetMinutes: IST, quietHours: eveningThenNight };
+    // On its own it ends at 01:27.
+    const result = hush(file.bytes, { ...options, finishBy: ist(0, 45, 22) }, sim());
+    expect(result.report.finishBy).toMatchObject({ met: true, loosened: true });
+    const [night, evening] = result.report.policies;
+    expect(night?.travelSpeed).toBeGreaterThan(200);
+    expect(night?.travelSpeed).toBeLessThanOrEqual(300);
+    expect(evening?.travelSpeed).toBe(300);
+    expect(result.report.finishBy?.note).toMatch(/^Night and Evening would finish 42 minutes after/);
+    expectSafe(file, result);
+  });
+});
+
+describe('hush, own limits', () => {
+  it('starts from a level, changes what the owner set, and keeps dock moves in step with travel', () => {
+    const own = ownLimits('night', { travelSpeed: 250, partFanMax: 0.4 });
+    expect(own).toEqual({ ...LEVELS.night, description: undefined, id: 'own', label: 'Own limits', travelSpeed: 250, dockSpeed: 250, partFanMax: 0.4 });
+    // Under 170 mm/s the firmware's own nozzle wipe would slow down with it.
+    expect(ownLimits('night', { travelSpeed: 90 }).dockSpeed).toBe(170);
+    expect(ownLimits('night', { travelSpeed: null }).dockSpeed).toBeNull();
+    expect(ownLimits('silent', { accel: 3000 }).dockSpeed).toBe(170);
+    const file = crossingFile(3);
+    const result = hush(file.bytes, { level: own }, sim());
+    expect(result.report.after.time).toBeCloseTo(300 + 3 * 1200 + 20, 6);
+    expectSafe(file, result);
+  });
+
+  it('refuses numbers that would stall the print', () => {
+    expect(() => ownLimits('night', { travelSpeed: 0 })).toThrow(/travelSpeed is 0/);
+    expect(() => ownLimits('night', { accel: 10 })).toThrow(/accel is 10/);
+    expect(() => ownLimits('night', { auxFanMax: 40 })).toThrow(/auxFanMax is 40/);
+  });
+});
+
+describe('hush, the chamber light', () => {
+  const light = (result: HushResult): string[] => lines(result.output).filter((l) => l.startsWith('SET_LED'));
+  const tenToSeven = [{ start: '22:00', end: '07:00' }];
+
+  it('goes off when the quiet hours begin and on again after them, when the file had it on', () => {
+    const file = crossingFile(40, { start: [...START_BLOCK, 'TIMELAPSE_START'] });
+    const options: HushOptions = { level: 'night', ...at9pm, quietHours: tenToSeven, lightOff: true };
+    const result = hush(file.bytes, options, sim());
+    expect(light(result)).toEqual(['SET_LED LED=cavity_led WHITE=0 ; hush+', 'SET_LED LED=cavity_led WHITE=1 ; hush+']);
+    expect(result.report.edits.lightLinesAdded).toBe(2);
+    expect(result.report.lightOff).toBe(true);
+    expect(result.report.warnings.map((w) => w.code)).toEqual(['light-off']);
+    expectSafe(file, result);
+    // Asked for by its owner only.
+    expect(light(hush(file.bytes, { ...options, lightOff: false }, sim()))).toEqual([]);
+  });
+
+  it('stays off when the print ends at night, and is not switched on by Hush when the file never did', () => {
+    const night = hush(crossingFile(12, { start: [...START_BLOCK, 'TIMELAPSE_START'] }).bytes, { level: 'night', ...at9pm, quietHours: tenToSeven, lightOff: true }, sim());
+    expect(light(night)).toEqual(['SET_LED LED=cavity_led WHITE=0 ; hush+']);
+    const file = crossingFile(40);
+    const unlit = hush(file.bytes, { level: 'night', ...at9pm, quietHours: tenToSeven, lightOff: true }, sim());
+    expect(light(unlit)).toEqual(['SET_LED LED=cavity_led WHITE=0 ; hush+']);
+    expect(unlit.report.warnings).toEqual([]);
+    expectSafe(file, unlit);
   });
 });
 

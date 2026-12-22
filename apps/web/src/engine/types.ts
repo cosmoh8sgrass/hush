@@ -1,15 +1,17 @@
-import type { HushErrorCode, HushOptions, HushReport, LayerTimes, QuietLevel } from '@u1-hush/core';
+import type { HushErrorCode, HushOptions, HushReport, LevelTimes, QuietLevelId, SlicedTimes } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
 import type { TracePair } from '../player/clip';
 
-export type QuietLevelId = QuietLevel;
-export type { HushErrorCode };
+export type { HushErrorCode, QuietLevelId, SlicedTimes };
+
+/** A built-in level, or an owner's own limits. */
+export type Level = HushOptions['level'];
 
 /**
  * Options as they cross to the worker. `onProgress` is a function and cannot be posted;
  * progress comes back as messages instead.
  */
-export type EngineOptions = Omit<HushOptions, 'onProgress' | 'level'> & { level: QuietLevelId };
+export type EngineOptions = Omit<HushOptions, 'onProgress'>;
 
 export interface PlateInfo {
   name: string;
@@ -72,11 +74,21 @@ export function timingKey(options: Partial<TimingOptions>): string {
   return JSON.stringify([protectSurface, limitAuxFan, limitCoverFan]);
 }
 
+/** The same text for the same limits. */
+export function limitsKey(level: Level): string {
+  return typeof level === 'string' ? level : JSON.stringify(level);
+}
+
+/** Every level a plan with these options uses. Quiet hours may name levels of their own. */
+export function levelsOf({ level, quietHours = [], abTest }: Pick<EngineOptions, 'level' | 'quietHours' | 'abTest'>): Level[] {
+  return abTest || quietHours.length === 0 ? [level] : [...new Set(quietHours.map((window) => window.level ?? level))];
+}
+
 export interface MeasureRequest extends TimingOptions {
   /** Plate names, the one on the screen first. */
   plates: string[];
-  /** Worked out first; the other levels follow. */
-  level: QuietLevelId;
+  /** Worked out first; the other built-in levels follow. */
+  levels: Level[];
   /** Go on with a file that was sliced for another printer. */
   force: boolean;
 }
@@ -86,13 +98,10 @@ export interface RunRequest {
   options: EngineOptions;
 }
 
-export type SlicedTimes = Pick<LayerTimes, 'lead' | 'normal' | 'tail'>;
-export type QuietTimes = Required<Pick<LayerTimes, 'quiet' | 'quietTail'>>;
-
 /** Predicted layer times as they become known, one message for each simulation. */
 export type Measured =
   | { plate: string; sliced: SlicedTimes }
-  | ({ plate: string; level: QuietLevelId; quiet: QuietTimes } & TimingOptions);
+  | ({ plate: string; level: Level; quiet: LevelTimes } & TimingOptions);
 
 export interface DeskListener {
   onOpen?: (info: FileInfo) => void;

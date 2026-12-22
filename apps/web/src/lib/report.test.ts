@@ -1,3 +1,4 @@
+import { LEVELS } from '@u1-hush/core';
 import type { HushReport, LayerPlan, QuietPolicy } from '@u1-hush/core';
 import type { MotionStats } from '@u1-hush/sim';
 import { describe, expect, it } from 'vitest';
@@ -57,6 +58,7 @@ function report(patch: Partial<HushReport> = {}): HushReport {
   ];
   return {
     policy: NIGHT,
+    policies: [NIGHT],
     before: { time: beforeTime, finishAt: START + beforeTime * 1000, stats: stats({ time: beforeTime }) },
     after: { time: afterTime, finishAt: START + afterTime * 1000, stats: stats({ time: afterTime }) },
     timeAddedSeconds: 37 * 60,
@@ -65,8 +67,10 @@ function report(patch: Partial<HushReport> = {}): HushReport {
     quietStretch: null,
     layers,
     switches: [{ layer: 1, z: 0.4, atSeconds: 17_000, atClock: START + 17_000_000, from: 'normal', to: 'night' }],
-    edits: { feedRatesCapped: 1200, accelLinesCapped: 1, toolChangesWrapped: 121, fanLinesCapped: 0, coverFanLinesCapped: 0, linesInserted: 40, linesChanged: 1201 },
+    edits: { feedRatesCapped: 1200, accelLinesCapped: 1, toolChangesWrapped: 121, fanLinesCapped: 0, coverFanLinesCapped: 0, lightLinesAdded: 0, linesInserted: 40, linesChanged: 1201 },
     finishBy: null,
+    budget: null,
+    lightOff: false,
     warnings: [],
     startAt: START,
     utcOffsetMinutes: IST,
@@ -233,6 +237,13 @@ describe('reportText', () => {
     expect(text).not.toContain('Warnings');
   });
 
+  it('names both levels of a night with two', () => {
+    const text = reportText({ ...input, report: report({ policies: [LEVELS.silent, LEVELS.evening] }) });
+    expect(text).toContain('will run in Silent and Evening mode.');
+    expect(text).toContain('Silent: travel 120 mm/s');
+    expect(text).toContain('Evening: travel 300 mm/s, print 200 mm/s, acceleration 5,000 mm/s^2\n');
+  });
+
   it('gives the controlled peaks next to what Hush could not change', () => {
     const quietControlled = { before: stats({ peakAccel: 10000 }), after: stats({ peakAccel: 2500 }) };
     const text = reportText({ ...input, report: report({ quietControlled, aboveCaps: [TOOL_CHANGE_MOVES] }) });
@@ -245,11 +256,12 @@ describe('reportText', () => {
       ...input,
       report: report({
         warnings: [{ code: 'x', message: 'Heating time is an estimate.' }],
-        finishBy: { requested: START + 10 * 3600_000, met: true, levelUsed: 'night', note: 'Night finishes in time.' },
+        finishBy: { requested: START + 10 * 3600_000, met: true, loosened: true, note: 'Night finishes in time.' },
       }),
     });
     expect(text).toContain('Finish by 08:15 on Tue 22 Dec: met');
     expect(text).toContain('Night finishes in time.');
+    expect(text).toContain('Night, loosened: travel 200 mm/s, print 140 mm/s, acceleration 2,500 mm/s^2, auxiliary fan 50 %, top cover fan 30 %');
     expect(text).toContain('- Heating time is an estimate.');
   });
 });

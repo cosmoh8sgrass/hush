@@ -1,7 +1,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { encodePlan } from '@u1-hush/acoustics';
-import { HUSH_VERSION, planTimeline } from '@u1-hush/core';
+import { HUSH_VERSION, ownLimits, planTimeline } from '@u1-hush/core';
 import type { HushOptions } from '@u1-hush/core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { SITE_URL } from '../src/site.js';
@@ -65,6 +65,18 @@ describe('hush <file>', () => {
     ['--keep-aux-fan', ['--keep-aux-fan'], { level: 'night', limitAuxFan: false }],
     ['--keep-cover-fan', ['--keep-cover-fan'], { level: 'night', limitCoverFan: false }],
     ['--ab', ['--ab'], { level: 'night', abTest: true }],
+    [
+      'a level for each window',
+      ['--level', 'silent', '--quiet-hours', '22:00-23:00=evening,23:00-06:00'],
+      { level: 'silent', quietHours: [{ start: '22:00', end: '23:00', level: 'evening' }, { start: '23:00', end: '06:00' }] },
+    ],
+    ['--add-at-most', ['--add-at-most', '6m'], { level: 'night', addAtMost: 360 }],
+    ['--light-off', ['--light-off'], { level: 'night', lightOff: true }],
+    [
+      'own limits',
+      ['--level', 'silent', '--travel', '240', '--accel=3000', '--aux-fan', '40%', '--cover-fan', 'sliced'],
+      { level: ownLimits('silent', { travelSpeed: 240, accel: 3000, auxFanMax: 0.4, coverFanMax: null }) },
+    ],
   ];
 
   it.each(OPTION_CASES)('%s gives the library output for the same options', (_label, args, options) => {
@@ -184,7 +196,7 @@ describe('hush <file>', () => {
     expect(lines.some((line) => /^ {2}Switches {3}\d\d:\d\d, layer \d+ at [\d.]+ mm: as sliced to Night$/.test(line))).toBe(true);
     expect(lines.some((line) => /^ {2}Peaks {6}speed 200 mm\/s \(was \d[\d,]*\), acceleration 2,500 mm\/s² \(was [\d,]+\), /.test(line))).toBe(true);
     if (report.aboveCaps.length === 0) throw new Error('the case needs moves above the caps');
-    expect(lines).toContain('  Still above the Night limits in quiet layers:');
+    expect(lines).toContain('  Still above these limits in quiet layers:');
     for (const item of report.aboveCaps) expect(run.stdout).toContain(`    - ${item.note} `);
     for (const warning of report.warnings) expect(lines).toContain(`  Note: ${warning.message}`);
     expect(lines).toContain('To get the sliced file back: hush undo quad-4t-pla_hush.gcode');

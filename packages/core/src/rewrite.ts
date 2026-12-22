@@ -85,6 +85,7 @@ import {
   fmt,
 } from './gline.js';
 import { HushError } from './errors.js';
+import { hasLightOn, LIGHT_OFF, LIGHT_ON } from './light.js';
 import { COVER_FAN_DEFAULT, STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
 import { CHANGE_MARK, HEADER_PREFIX, HUSH_FORMAT, HUSH_VERSION, INSERT_SUFFIX, findHeaderSlot, hasHushMarks } from './marker.js';
 import { estimateHeaderLines, readEstimates } from './retime.js';
@@ -178,6 +179,7 @@ export function emptyEdits(): EditCounts {
     toolChangesWrapped: 0,
     fanLinesCapped: 0,
     coverFanLinesCapped: 0,
+    lightLinesAdded: 0,
     linesInserted: 0,
     linesChanged: 0,
   };
@@ -362,6 +364,8 @@ export function rewrite(
   let segEnd = segCount > 1 ? (segStart[1] as number) : n + 1;
   let ended = false;
   let endQuiet = false;
+  const dark = options.lightOff === true;
+  const lightWasOn = dark && hasLightOn(source, layers[0]?.byteStart ?? 0);
 
   const lineEndAt = (from: number): number => {
     const nl = source.indexOf(LF, from);
@@ -531,6 +535,11 @@ export function rewrite(
 
   /** Start a stretch under `policy`; with `null`, hand the printer back exactly as the sliced file had it. */
   const enter = (policy: QuietPolicy | null, pos: number): void => {
+    // After PRINT_END the firmware decides about the light: a print that ends at night stays dark.
+    if (dark && !ended && (policy === null) !== (cur === null) && (policy !== null || lightWasOn)) {
+      insert(pos, policy ? LIGHT_OFF : LIGHT_ON);
+      edits.lightLinesAdded++;
+    }
     cur = policy;
     travelCap = policy && policy.travelSpeed !== null ? policy.travelSpeed * 60 : 0;
     printCap = policy && policy.printSpeed !== null ? policy.printSpeed * 60 : 0;

@@ -1,4 +1,4 @@
-import type { QuietPolicy } from '@u1-hush/core';
+import { OWN_LIMITS, type QuietPolicy } from '@u1-hush/core';
 import type { QuietLevelId } from '../engine/types';
 import { formatNumber } from './format';
 
@@ -25,18 +25,31 @@ function isQuietLevel(id: string): id is QuietLevelId {
 }
 
 /** Display name for a level id from a report or a plan. */
-export function levelName(id: string, policy?: QuietPolicy | null): string {
+export function levelName(id: string): string {
   if (id === 'normal') return 'Normal';
-  if (policy && policy.id === id && policy.label !== '') return policy.label;
-  if (isQuietLevel(id)) return LEVEL_LOOK[id].name;
-  return id;
+  if (id === OWN_LIMITS) return 'Own limits';
+  return isQuietLevel(id) ? LEVEL_LOOK[id].name : id;
 }
 
 /** CSS class suffix that carries the level's colour: one hue per level, everywhere. */
-export function levelKey(id: string): 'normal' | QuietLevelId | 'custom' {
+export function levelKey(id: string): 'normal' | QuietLevelId | 'own' {
   if (id === 'normal') return 'normal';
-  return isQuietLevel(id) ? id : 'custom';
+  return isQuietLevel(id) ? id : 'own';
 }
+
+/** The numbers of a policy in one line, without those left as sliced. */
+export function limitsLine(policy: QuietPolicy): string {
+  const parts: string[] = [];
+  if (policy.travelSpeed !== null) parts.push(`travel ${formatNumber(policy.travelSpeed)} mm/s`);
+  if (policy.printSpeed !== null) parts.push(`print ${formatNumber(policy.printSpeed)} mm/s`);
+  if (policy.accel !== null) parts.push(`acceleration ${formatNumber(policy.accel)} mm/s²`);
+  if (policy.auxFanMax !== null) parts.push(`auxiliary fan ${percent(policy.auxFanMax)}`);
+  if (policy.partFanMax !== null) parts.push(`part fan ${percent(policy.partFanMax)}`);
+  if (policy.coverFanMax !== null) parts.push(`top cover fan ${percent(policy.coverFanMax)}`);
+  return parts.length === 0 ? 'nothing limited' : parts.join(', ');
+}
+
+const percent = (share: number): string => (share <= 0 ? 'off' : `${Math.round(share * 100)} %`);
 
 export interface CapRow {
   key: keyof QuietPolicy;

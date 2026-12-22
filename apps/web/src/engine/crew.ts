@@ -1,10 +1,10 @@
 import type { WholeRun } from '@u1-hush/core';
-import type { QuietLevelId, TimingOptions } from './types';
+import type { Level, TimingOptions } from './types';
 
 /** The whole of one plate at one level: a rewrite and a simulation that need nothing but the plate. */
 export interface QuietJob extends TimingOptions {
   plate: string;
-  level: QuietLevelId;
+  level: Level;
 }
 
 /** Someone who does one `QuietJob` at a time while the desk goes on with something else. */

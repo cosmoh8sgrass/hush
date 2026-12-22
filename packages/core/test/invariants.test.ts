@@ -214,6 +214,24 @@ describe('checkInvariants catches a broken rewrite', () => {
     });
   });
 
+  describe('around the chamber light', () => {
+    const lit = richFile({ start: [...START_BLOCK, 'TIMELAPSE_START'] });
+    const quietLayers = lit.index.layers.map((_, i) => i < 2);
+    const half = text(rewrite(lit.bytes, lit.index, lit.index.layers.map((_, i) => (i < 2 ? LEVELS.night : null)), { lightOff: true }).output);
+    const against = (output: string): string[] => checkInvariants(lit.bytes, bytes(output), { index: lit.index, quietLayers }).violations.map((v) => v.code);
+
+    it('left off after the quiet layers', () => {
+      expect(against(half)).toEqual([]);
+      expect(against(swap(half, 'SET_LED LED=cavity_led WHITE=1 ; hush+\n', ''))).toContain('limit-not-restored');
+    });
+
+    it('switched on where the sliced file has not, or another light', () => {
+      const dark = hushed(file);
+      expect(codes(file, swap(dark, 'SET_MAX_Z_ACCEL', 'SET_LED LED=cavity_led WHITE=1 ; hush+\nSET_MAX_Z_ACCEL'))).toContain('forbidden-insert');
+      expect(against(swap(half, 'SET_LED LED=cavity_led WHITE=0 ; hush+', 'SET_LED LED=other WHITE=0 ; hush+'))).toContain('forbidden-insert');
+    });
+  });
+
   it('a changed line ending', () => {
     const crlf = richFile({ eol: '\r\n' });
     const out = hushed(crlf);

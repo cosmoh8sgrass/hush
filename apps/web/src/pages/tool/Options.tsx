@@ -1,12 +1,14 @@
-import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS, LEVELS } from '@u1-hush/core';
-import { useId } from 'react';
+import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS, LEVELS, OWN_LIMITS } from '@u1-hush/core';
+import { useCallback, useId } from 'react';
 import { Switch } from '../../components/Switch';
-import { LevelMark } from '../../components/icons';
+import { LevelMark, SlidersIcon } from '../../components/icons';
+import type { QuietPolicy } from '@u1-hush/core';
 import type { QuietLevelId } from '../../engine';
-import { formatNumber, toDateTimeInputValue } from '../../lib/format';
-import { CAP_ROWS, formatCap, LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
+import { formatDuration, formatNumber, toDateTimeInputValue } from '../../lib/format';
+import { CAP_ROWS, formatCap, LEVEL_LOOK, limitsLine, QUIET_LEVELS } from '../../lib/levels';
 import { Landscape } from '../../scene/Landscape';
-import { protectsSurface, timingOf, type FormState, type Timing } from './form';
+import { levelOf, protectsSurface, timingOf, type FormState, type LevelPick, type Timing } from './form';
+import { OwnLimits } from './OwnLimits';
 
 /** Low hills, so the difference in height between the levels fills the picture. */
 const CARD_LIE = { horizon: 0.86, front: 1.06, tall: [0.8, 1.1] } as const;
@@ -19,15 +21,22 @@ export interface LevelCost {
   finish: string;
 }
 
+export type LevelCosts = Partial<Record<LevelPick, LevelCost>>;
+
 interface LevelPickerProps {
-  level: QuietLevelId;
+  form: Pick<FormState, 'level' | 'own'>;
   patch: Patch;
   /** Null before a file is open. A level that is still being worked out has no entry. */
-  costs: Partial<Record<QuietLevelId, LevelCost>> | null;
+  costs: LevelCosts | null;
 }
 
-export function LevelPicker({ level, patch, costs }: LevelPickerProps) {
+export function LevelPicker({ form, patch, costs }: LevelPickerProps) {
+  const { level, own } = form;
   const name = useId();
+  const onOwn = useCallback((changed: FormState['own']) => patch({ own: changed }), [patch]);
+  // The sliders start at the level the owner was on, until one has been moved.
+  const pickOwn = (): void =>
+    patch({ level: OWN_LIMITS, own: level !== OWN_LIMITS && Object.keys(own.changes).length === 0 ? { base: level, changes: {} } : own });
   return (
     <fieldset className="field-group">
       <legend className="sr-only">How quiet</legend>
@@ -55,17 +64,7 @@ export function LevelPicker({ level, patch, costs }: LevelPickerProps) {
                   <span className="level-card__name">{look.name}</span>
                   <span className="level-card__check" aria-hidden="true" />
                 </span>
-                {costs ? (
-                  <span className="level-card__cost">
-                    {cost ? (
-                      <>
-                        <strong>{cost.added}</strong> done {cost.finish}
-                      </>
-                    ) : (
-                      <span className="level-card__waiting">Working it out</span>
-                    )}
-                  </span>
-                ) : null}
+                {costs ? <Cost cost={cost} /> : null}
                 <span className="level-card__summary">{policy.description}</span>
                 {policy.travelSpeed !== null && policy.accel !== null ? (
                   <span className="level-card__caps">
@@ -78,7 +77,22 @@ export function LevelPicker({ level, patch, costs }: LevelPickerProps) {
             </label>
           );
         })}
+        <label className="level-card level-card--own">
+          <input className="sr-only" type="radio" name={name} value={OWN_LIMITS} checked={level === OWN_LIMITS} onChange={pickOwn} />
+          <span className="level-card__body">
+            <span className="level-card__head">
+              <SlidersIcon size={20} />
+              <span className="level-card__name">Own limits</span>
+              <span className="level-card__check" aria-hidden="true" />
+            </span>
+            {costs && level === OWN_LIMITS ? <Cost cost={costs[OWN_LIMITS]} /> : null}
+            <span className="level-card__summary">
+              {level === OWN_LIMITS ? capital(limitsLine(levelOf(form) as QuietPolicy)) + '.' : 'Set speeds, acceleration and fans yourself.'}
+            </span>
+          </span>
+        </label>
       </div>
+      {level === OWN_LIMITS ? <OwnLimits own={own} onChange={onOwn} /> : null}
 
       <p className="muted small">The hills show one print's planned speeds at each level, on one scale.</p>
 
@@ -90,7 +104,23 @@ export function LevelPicker({ level, patch, costs }: LevelPickerProps) {
   );
 }
 
-function CapsTable({ selected }: { selected: QuietLevelId }) {
+function Cost({ cost }: { cost: LevelCost | undefined }) {
+  return (
+    <span className="level-card__cost">
+      {cost ? (
+        <>
+          <strong>{cost.added}</strong> done {cost.finish}
+        </>
+      ) : (
+        <span className="level-card__waiting">Working it out</span>
+      )}
+    </span>
+  );
+}
+
+const capital = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
+function CapsTable({ selected }: { selected: LevelPick }) {
   return (
     <div className="table-scroll">
       <table className="data-table caps-table">
@@ -158,26 +188,48 @@ function coverText(level: QuietLevelId): string {
   return `With the top cover fitted: its fan starts ${what} instead of the 60 % every Snapmaker profile asks for. The printer still turns it up by itself when the chamber gets warm.`;
 }
 
+/** Minutes. */
+const TIME_BUDGETS = [5, 10, 15, 30, 45, 60, 90, 120, 180, 240, 360] as const;
+
 export function Extras({ form, patch, now }: { form: FormState; patch: Patch; now: number }) {
-  const hasFanCap = LEVELS[form.level].auxFanMax !== null;
-  const hasCoverCap = LEVELS[form.level].coverFanMax !== null;
-  const finishBy = form.finishByOn && !form.abTest;
+  const { level } = form;
+  const limit = form.abTest ? 'none' : form.timeLimit;
+  const name = useId();
+  const limitTo = (timeLimit: FormState['timeLimit']): void => patch({ timeLimit, finishByValue: form.finishByValue || toDateTimeInputValue(now + 12 * 3600_000) });
   return (
     <fieldset className="field-group">
       <legend className="sr-only">Extras</legend>
       <div className="extras">
         <Switch
-          checked={finishBy}
+          checked={limit !== 'none'}
           disabled={form.abTest}
-          onChange={(checked) => patch({ finishByOn: checked, finishByValue: form.finishByValue || toDateTimeInputValue(now + 12 * 3600_000) })}
-          label="Must finish by a set time"
-          description="Hush then uses the quietest level that still finishes in time, and tells you if none does. You can drag the time on the clock too."
+          onChange={(checked) => limitTo(checked ? 'finishBy' : 'none')}
+          label="Keep to a time"
+          description="When the level you picked would take too long, Hush raises its limits, just enough to be in time and no more."
         >
-          {finishBy ? (
-            <label className="field">
-              <span className="field__label">Finish by</span>
-              <input type="datetime-local" value={form.finishByValue} onChange={(event) => patch({ finishByValue: event.target.value })} />
-            </label>
+          {limit !== 'none' ? (
+            <div className="time-limit">
+              <fieldset className="segments">
+                <legend className="sr-only">Which time</legend>
+                {(['finishBy', 'addAtMost'] as const).map((which) => (
+                  <label key={which}>
+                    <input className="sr-only" type="radio" name={name} checked={limit === which} onChange={() => limitTo(which)} />
+                    <span>{which === 'finishBy' ? 'Done by' : 'Add at most'}</span>
+                  </label>
+                ))}
+              </fieldset>
+              {limit === 'finishBy' ? (
+                <input type="datetime-local" aria-label="Done by" value={form.finishByValue} onChange={(event) => patch({ finishByValue: event.target.value })} />
+              ) : (
+                <select aria-label="Add at most" value={form.addAtMost} onChange={(event) => patch({ addAtMost: Number(event.target.value) })}>
+                  {TIME_BUDGETS.map((minutes) => (
+                    <option key={minutes} value={minutes}>
+                      {formatDuration(minutes * 60)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
           ) : null}
         </Switch>
         <Switch
@@ -186,19 +238,29 @@ export function Extras({ form, patch, now }: { form: FormState; patch: Patch; no
           label="Protect surface finish"
           description={`Outer walls keep their sliced speed and acceleration, so they stay as loud as sliced. ${PROTECT_DEFAULT[timingOf(form)]}`}
         />
+        {level === OWN_LIMITS ? null : (
+          <>
+            <Switch
+              checked={form.limitAuxFan && LEVELS[level].auxFanMax !== null}
+              disabled={LEVELS[level].auxFanMax === null}
+              onChange={(checked) => patch({ limitAuxFan: checked })}
+              label="Limit the auxiliary fan"
+              description={fanText(level)}
+            />
+            <Switch
+              checked={form.limitCoverFan && LEVELS[level].coverFanMax !== null}
+              disabled={LEVELS[level].coverFanMax === null}
+              onChange={(checked) => patch({ limitCoverFan: checked })}
+              label="Quiet the top cover's fan"
+              description={coverText(level)}
+            />
+          </>
+        )}
         <Switch
-          checked={form.limitAuxFan && hasFanCap}
-          disabled={!hasFanCap}
-          onChange={(checked) => patch({ limitAuxFan: checked })}
-          label="Limit the auxiliary fan"
-          description={fanText(form.level)}
-        />
-        <Switch
-          checked={form.limitCoverFan && hasCoverCap}
-          disabled={!hasCoverCap}
-          onChange={(checked) => patch({ limitCoverFan: checked })}
-          label="Quiet the top cover's fan"
-          description={coverText(form.level)}
+          checked={form.lightOff}
+          onChange={(checked) => patch({ lightOff: checked })}
+          label="Chamber light off while it is quiet"
+          description="For a printer in the bedroom. The camera then sees nothing: leave the light on if you make timelapses or want the printer to notice a failed print."
         />
         <Switch
           checked={form.abTest}

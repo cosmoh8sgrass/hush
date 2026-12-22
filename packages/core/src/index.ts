@@ -1,6 +1,6 @@
 export type * from './types.js';
 
-export { LEVELS, QUIET_ORDER, STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
+export { LEVELS, OWN_LIMITS, QUIET_ORDER, STOCK, isIdentityPolicy, ownLimits, validatePolicy } from './levels.js';
 export { hush, HushSession, DEFAULT_MARGIN_MINUTES } from './hush.js';
 export type { WholeRun } from './hush.js';
 export { HushError } from './errors.js';
@@ -9,8 +9,9 @@ export { unhush, readHushHeader } from './unhush.js';
 export { isHushed, HUSH_VERSION } from './marker.js';
 export { checkInvariants } from './invariants.js';
 export {
+  AS_SLICED,
   parseWindows,
-  touchesQuiet,
+  levelDuring,
   planQuietHours,
   planAllQuiet,
   planAbTest,
@@ -19,9 +20,10 @@ export {
   AB_MAX_BLOCK_SECONDS,
   AB_SHORTEST_BLOCK_SECONDS,
 } from './schedule.js';
-export type { WindowSpan, LayerTimes, QuietPlan, AbPlan } from './schedule.js';
+export type { WindowSpan, LayerTimes, LevelTimes, QuietPlan, AbPlan } from './schedule.js';
+export type { SlicedTimes } from './choice.js';
 export { planTimeline } from './plan.js';
 export { previewPlan } from './preview.js';
-export type { Preview, PreviewOptions, PreviewStretch, PrintTimes, QuietLevel } from './preview.js';
+export type { Preview, PreviewOptions, PreviewStretch, PrintTimes } from './preview.js';
 export { openPrintFile, savePrintFile } from './container.js';
 export { md5, md5Hex } from './md5.js';

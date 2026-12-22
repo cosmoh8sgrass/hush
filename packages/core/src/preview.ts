@@ -3,23 +3,26 @@
  * alone. It takes well under a millisecond, so a page can answer while a handle is being dragged.
  *
  * `HushSession.run` makes its plan with the same functions from the same times, so both pick the
- * same quiet layers. It then simulates the file it wrote. The only thing a preview does not see is
- * the layer boundary where the level changes, which is worth seconds in a print of hours.
+ * same quiet layers. It then simulates the file it wrote. A preview does not see the layer
+ * boundary where the level changes, which is worth seconds in a print of hours. For limits
+ * loosened to a finish time it shows the estimate the engine starts from.
  */
-import { QUIET_ORDER } from './levels.js';
-import { parseWindows, planAbTest, planAllQuiet, planQuietHours } from './schedule.js';
-import type { LayerTimes, QuietPlan } from './schedule.js';
-import type { HushOptions, LevelId } from './types.js';
+import { DeadlineSearch, chooseLevels, isQuiet, planPrint, secondsAllowed } from './choice.js';
+import type { PlanSettings, SlicedTimes } from './choice.js';
+import { LEVELS } from './levels.js';
+import { AS_SLICED } from './schedule.js';
+import type { LevelTimes } from './schedule.js';
+import type { HushOptions, QuietPolicy } from './types.js';
 
-export type QuietLevel = Exclude<LevelId, 'normal'>;
-
-/** Layer times of one file: as sliced, and at each quiet level worked out so far. */
-export interface PrintTimes extends Pick<LayerTimes, 'lead' | 'normal' | 'tail'> {
-  quiet: Partial<Record<QuietLevel, Required<Pick<LayerTimes, 'quiet' | 'quietTail'>>>>;
+/** Layer times of one file: as sliced, and at each quiet level worked out so far, by the id of its policy. */
+export interface PrintTimes extends SlicedTimes {
+  quiet: Partial<Record<string, LevelTimes>>;
 }
 
 export interface PreviewStretch {
   quiet: boolean;
+  /** Policy id, 'normal' for layers left as sliced. */
+  level: string;
   /** 0-based, inclusive. */
   firstLayer: number;
   lastLayer: number;
@@ -29,8 +32,9 @@ export interface PreviewStretch {
 }
 
 export interface Preview {
-  /** The level the quiet layers use: the one asked for, or a louder one that makes the deadline. */
-  level: QuietLevel;
+  /** The limits in play, the quietest first, loosened when the finish time needs it. */
+  policies: QuietPolicy[];
+  loosened: boolean;
   /** Stretches of layers, in order. They cover every layer. */
   stretches: PreviewStretch[];
   /** Seconds, start routine and end included. */
@@ -41,71 +45,52 @@ export interface Preview {
   deadlineMet: boolean | null;
 }
 
-export type PreviewOptions = Pick<HushOptions, 'quietHours' | 'finishBy' | 'abTest'> & {
-  level: QuietLevel;
-  startAt: number;
-  utcOffsetMinutes: number;
-  marginMinutes: number;
-};
-
-function sum(values: ReadonlyArray<number>): number {
-  let total = 0;
-  for (const value of values) total += value;
-  return total;
-}
+export type PreviewOptions = Pick<HushOptions, 'level' | 'quietHours' | 'finishBy' | 'addAtMost' | 'abTest'> & Omit<PlanSettings, 'abTest'>;
 
 /** Null when the times at a level it needs are not known yet. */
 export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview | null {
-  const { lead, normal, tail } = times;
-  const windows = options.abTest ? [] : parseWindows(options.quietHours ?? []);
-  const deadline = options.abTest ? undefined : options.finishBy;
-  const before = lead + sum(normal) + tail;
-
-  const planAt = ({ quiet, quietTail }: { quiet: number[]; quietTail: number }): QuietPlan => {
-    const at: LayerTimes = { lead, normal, quiet, tail };
-    const made = options.abTest
-      ? planAbTest(at)
-      : windows.length === 0
-        ? planAllQuiet(at)
-        : planQuietHours(at, options.startAt, windows, options.utcOffsetMinutes, options.marginMinutes);
-    return { quiet: made.quiet, totalSeconds: made.totalSeconds + (made.quiet[made.quiet.length - 1] ? quietTail - tail : 0) };
-  };
-
-  const chain = deadline === undefined ? [options.level] : QUIET_ORDER.slice(QUIET_ORDER.indexOf(options.level));
-  let level = options.level;
-  let quiet: number[] = [];
-  let plan: QuietPlan | null = null;
-  for (const candidate of chain) {
-    const known = times.quiet[candidate];
+  const { startAt, utcOffsetMinutes, marginMinutes, abTest = false } = options;
+  const settings: PlanSettings = { startAt, utcOffsetMinutes, marginMinutes, abTest };
+  const choice = chooseLevels(options, (level) => (typeof level === 'string' ? LEVELS[level] : level));
+  const levels: LevelTimes[] = [];
+  for (const { id } of choice.policies) {
+    const known = times.quiet[id];
     if (!known) return null;
-    level = candidate;
-    quiet = known.quiet;
-    plan = planAt(known);
-    if (deadline === undefined || options.startAt + plan.totalSeconds * 1000 <= deadline || !plan.quiet.includes(true)) break;
+    levels.push(known);
   }
-  if (!plan) return null;
+  const before = times.lead + times.normal.reduce((sum, seconds) => sum + seconds, 0) + times.tail;
+  const limit = secondsAllowed(before, startAt, options);
+
+  let plan = planPrint(times, levels, choice, settings);
+  if (isQuiet(plan) && plan.totalSeconds > limit) {
+    const search = new DeadlineSearch(times, levels, choice, settings, plan.totalSeconds, limit, options.addAtMost === undefined ? marginMinutes * 60 : 0);
+    plan = search.possible ? search.next().plan : search.leastLate();
+  }
 
   const stretches: PreviewStretch[] = [];
-  let at = lead;
+  let at = times.lead;
   let quietSeconds = 0;
-  plan.quiet.forEach((isQuiet, i) => {
-    const seconds = (isQuiet ? quiet[i] : normal[i]) as number;
+  // Times of the plan's own limits: loosened ones take a share of the time gained.
+  plan.level.forEach((level, i) => {
+    const seconds = plan.seconds[i] as number;
+    const id = level === AS_SLICED ? 'normal' : (plan.policies[level] as QuietPolicy).id;
     const last = stretches[stretches.length - 1];
-    if (last && last.quiet === isQuiet) {
+    if (last && last.level === id) {
       last.lastLayer = i;
       last.end = at + seconds;
     } else {
-      stretches.push({ quiet: isQuiet, firstLayer: i, lastLayer: i, start: at, end: at + seconds });
+      stretches.push({ quiet: level !== AS_SLICED, level: id, firstLayer: i, lastLayer: i, start: at, end: at + seconds });
     }
     at += seconds;
-    if (isQuiet) quietSeconds += seconds;
+    if (level !== AS_SLICED) quietSeconds += seconds;
   });
   return {
-    level,
+    policies: plan.policies,
+    loosened: plan.policies.some((policy, i) => policy !== choice.policies[i]),
     stretches,
     before,
     after: plan.totalSeconds,
     quietSeconds,
-    deadlineMet: deadline === undefined ? null : options.startAt + plan.totalSeconds * 1000 <= deadline,
+    deadlineMet: abTest || options.finishBy === undefined ? null : plan.totalSeconds <= limit,
   };
 }

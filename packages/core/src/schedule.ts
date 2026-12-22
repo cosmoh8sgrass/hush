@@ -1,5 +1,5 @@
 /**
- * Which layers are quiet. Pure functions over predicted layer times, so they can be
+ * Which layers are quiet, and at which level. Pure functions over predicted layer times, so they can be
  * tested without a simulator. See "Quiet hours and finish-by" in docs/ARCHITECTURE.md.
  */
 import type { QuietWindow } from './types.js';
@@ -11,6 +11,8 @@ const DAY = 86_400_000;
 export interface WindowSpan {
   start: number;
   length: number;
+  /** Which of the plan's levels these hours use, counted from the quietest. */
+  level: number;
 }
 
 function parseClock(text: string, what: string): number {
@@ -28,60 +30,88 @@ function parseClock(text: string, what: string): number {
  * Validate quiet windows. A window whose end is not after its start wraps midnight
  * ("22:00" to "07:00"); equal start and end mean the whole day.
  */
-export function parseWindows(windows: ReadonlyArray<QuietWindow>): WindowSpan[] {
+export function parseWindows(windows: ReadonlyArray<QuietWindow>, levelOf: (window: QuietWindow) => number = () => 0): WindowSpan[] {
   return windows.map((w) => {
     const start = parseClock(w.start, 'start');
     const end = parseClock(w.end, 'end');
-    return { start, length: end > start ? end - start : end + 1440 - start };
+    return { start, length: end > start ? end - start : end + 1440 - start, level: levelOf(w) };
   });
 }
 
+/** In a plan: this layer prints as sliced. */
+export const AS_SLICED = -1;
+
 /**
- * True when any part of [fromMs, toMs] (epoch milliseconds) falls inside a quiet window
- * widened by the margin on both sides. Windows repeat every day on the wall clock that is
+ * The quietest level of the windows that any part of [fromMs, toMs] (epoch milliseconds) falls
+ * inside, each widened by the margin on both sides, or `AS_SLICED`. Windows repeat every day on the wall clock that is
  * `utcOffsetMinutes` ahead of UTC; a change of offset during the print (daylight saving)
  * is not modelled.
  */
-export function touchesQuiet(
+export function levelDuring(
   fromMs: number,
   toMs: number,
   windows: ReadonlyArray<WindowSpan>,
   utcOffsetMinutes: number,
   marginMinutes: number,
-): boolean {
+): number {
   const a = fromMs + utcOffsetMinutes * MINUTE;
   const b = toMs + utcOffsetMinutes * MINUTE;
   const margin = marginMinutes * MINUTE;
   // A window that started the day before can still be running, hence the extra day on each side.
   const firstDay = Math.floor((a - margin) / DAY) - 1;
   const lastDay = Math.floor((b + margin) / DAY) + 1;
+  let level = AS_SLICED;
   for (const w of windows) {
+    if (level !== AS_SLICED && w.level >= level) continue;
     for (let day = firstDay; day <= lastDay; day++) {
       const start = day * DAY + w.start * MINUTE - margin;
       const end = start + w.length * MINUTE + 2 * margin;
-      if (a <= end && b >= start) return true;
+      if (a <= end && b >= start) {
+        level = w.level;
+        break;
+      }
     }
   }
-  return false;
+  return level;
 }
 
-/** Predicted seconds of each layer as sliced and at the quiet level, plus what surrounds the layers. */
+/** Predicted seconds of a print that is quiet at one level all the way. */
+export interface LevelTimes {
+  /** Of each layer. */
+  quiet: number[];
+  /** After the last layer: the printer then lifts and parks quietly too. */
+  quietTail: number;
+}
+
+/** Predicted seconds of each layer as sliced and at each level of the plan, plus what surrounds the layers. */
 export interface LayerTimes {
   /** Seconds from print start to the first layer. */
   lead: number;
   normal: number[];
-  quiet: number[];
   /** Seconds after the last layer (end G-code). */
   tail: number;
-  /** The same when the last layer is quiet: the printer then lifts and parks quietly too. */
-  quietTail?: number;
+  /** The quietest first. */
+  levels: LevelTimes[];
 }
 
 export interface QuietPlan {
-  /** Per layer: true when it prints at the quiet level. */
-  quiet: boolean[];
+  /** Per layer: an index into the levels, or `AS_SLICED`. */
+  level: number[];
+  /** Predicted seconds of each layer at that level. */
+  seconds: number[];
   /** Predicted total seconds of the print under this plan. */
   totalSeconds: number;
+}
+
+function secondsAt(times: LayerTimes, layer: number, level: number): number {
+  return (level === AS_SLICED ? times.normal[layer] : (times.levels[level] as LevelTimes).quiet[layer]) as number;
+}
+
+function planned(times: LayerTimes, level: number[]): QuietPlan {
+  const seconds = level.map((at, i) => secondsAt(times, i, at));
+  const inLayers = seconds.reduce((sum, one) => sum + one, 0);
+  const last = level[level.length - 1] ?? AS_SLICED;
+  return { level, seconds, totalSeconds: times.lead + inLayers + (last === AS_SLICED ? times.tail : (times.levels[last] as LevelTimes).quietTail) };
 }
 
 /**
@@ -96,23 +126,20 @@ export function planQuietHours(
   utcOffsetMinutes: number,
   marginMinutes: number,
 ): QuietPlan {
-  const quiet: boolean[] = [];
+  const levels: number[] = [];
   let t = times.lead;
   for (let i = 0; i < times.normal.length; i++) {
-    const normal = times.normal[i] as number;
     const from = startAtMs + t * 1000;
-    const isQuiet = touchesQuiet(from, from + normal * 1000, windows, utcOffsetMinutes, marginMinutes);
-    quiet.push(isQuiet);
-    t += isQuiet ? (times.quiet[i] as number) : normal;
+    const level = levelDuring(from, from + (times.normal[i] as number) * 1000, windows, utcOffsetMinutes, marginMinutes);
+    levels.push(level);
+    t += secondsAt(times, i, level);
   }
-  return { quiet, totalSeconds: t + times.tail };
+  return planned(times, levels);
 }
 
-/** Predicted total of a plan that is quiet in every layer. */
+/** The whole print at the quietest level. */
 export function planAllQuiet(times: LayerTimes): QuietPlan {
-  let t = times.lead;
-  for (const q of times.quiet) t += q;
-  return { quiet: times.quiet.map(() => true), totalSeconds: t + times.tail };
+  return planned(times, times.normal.map(() => 0));
 }
 
 export interface AbPlan extends QuietPlan {
@@ -165,18 +192,19 @@ function seededRandom(seed: number): () => number {
  */
 export function planAbTest(times: LayerTimes): AbPlan {
   const n = times.normal.length;
+  const ownTimes = (times.levels[0] as LevelTimes).quiet;
   const quiet: boolean[] = new Array<boolean>(n).fill(false);
   const blocks: AbPlan['blocks'] = [];
   const random = seededRandom(AB_SEED);
   const spread = AB_MAX_BLOCK_SECONDS / AB_MIN_BLOCK_SECONDS;
   let i = Math.min(AB_LEAD_LAYERS, n);
   let available = 0;
-  for (let k = i; k < n; k++) available += ((times.normal[k] as number) + (times.quiet[k] as number)) / 2;
+  for (let k = i; k < n; k++) available += ((times.normal[k] as number) + (ownTimes[k] as number)) / 2;
   const wanted = available / AB_TARGET_BLOCKS / ((1 + spread) / 2);
   const shortest = Math.min(AB_MIN_BLOCK_SECONDS, Math.max(AB_SHORTEST_BLOCK_SECONDS, wanted));
   let mode = false;
   while (i < n) {
-    const layerTimes = mode ? times.quiet : times.normal;
+    const layerTimes = mode ? ownTimes : times.normal;
     const base = Math.max(shortest, layerTimes[i] as number);
     const aim = base + base * (spread - 1) * random();
     const first = i;
@@ -196,7 +224,5 @@ export function planAbTest(times: LayerTimes): AbPlan {
     }
     mode = !mode;
   }
-  let t = times.lead;
-  for (let k = 0; k < n; k++) t += (quiet[k] ? times.quiet[k] : times.normal[k]) as number;
-  return { quiet, blocks, totalSeconds: t + times.tail };
+  return { ...planned(times, quiet.map((isQuiet) => (isQuiet ? 0 : AS_SLICED))), blocks };
 }

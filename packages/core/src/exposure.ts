@@ -68,18 +68,25 @@ const FIELDS = 4;
 export class MoveSorter {
   private readonly controlled: MoveStats;
   private readonly groups: Float64Array;
-  private readonly caps: Caps | null;
+  /** By slot; null for a slot that is not quiet. */
+  private readonly caps: ReadonlyArray<Caps | null>;
   private sawLayer = false;
 
-  /** `policy` null: only the controlled moves are counted (the print as sliced). */
+  /** `levels`: the policy of each layer; the end block has the last one's. Null: only the controlled moves are counted (the print as sliced). */
   constructor(
     private readonly layerCount: number,
     private readonly protectSurface: boolean,
-    policy: QuietPolicy | null,
+    levels: ReadonlyArray<QuietPolicy | null> | null,
   ) {
     this.controlled = new MoveStats(layerCount + 1);
-    this.caps = policy ? capsOf(policy) : null;
-    this.groups = new Float64Array(policy ? (layerCount + 1) * REASONS.length * FIELDS : 0);
+    const known = new Map<QuietPolicy, Caps>();
+    const capsAt = (policy: QuietPolicy | null | undefined): Caps | null => {
+      if (!policy) return null;
+      if (!known.has(policy)) known.set(policy, capsOf(policy));
+      return known.get(policy) as Caps;
+    };
+    this.caps = levels ? [...levels.map(capsAt), capsAt(levels[levels.length - 1])] : [];
+    this.groups = new Float64Array(levels ? (layerCount + 1) * REASONS.length * FIELDS : 0);
   }
 
   readonly onMove = (move: PlannedMove): void => {
@@ -97,7 +104,7 @@ export class MoveSorter {
     else if (this.protectSurface && move.origin === 'file' && move.feature === 'outer-wall' && extruding) reason = R_PROTECTED;
     if (reason < 0) this.controlled.add(move, slot);
 
-    const caps = this.caps;
+    const caps = this.caps[slot];
     if (!caps || !(xy || dz !== 0) || !(move.distance > 0)) return;
     const ramps = move.accelT + move.decelT > 0;
     const xyRatio = Math.sqrt(dx * dx + dy * dy) / move.distance;

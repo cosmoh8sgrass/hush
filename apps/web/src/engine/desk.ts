@@ -5,7 +5,7 @@ import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-
 import { quietFileName } from '../lib/format';
 import { crewFor, type Helper, type QuietJob } from './crew';
 import type { DeskEvent, DeskRequest } from './protocol';
-import { timingKey, timingOptions, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
+import { levelsOf, limitsKey, timingKey, timingOptions, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
 
 const GCODE_TYPE = 'text/x.gcode';
 
@@ -17,7 +17,7 @@ interface Making extends RunRequest {
 type Request<T extends DeskRequest['type']> = Extract<DeskRequest, { type: T }>;
 type Work = () => void | Promise<void>;
 
-const keyOf = (job: QuietJob): string => JSON.stringify([job.plate, job.level, timingKey(job)]);
+const keyOf = (job: QuietJob): string => JSON.stringify([job.plate, limitsKey(job.level), timingKey(job)]);
 
 /**
  * The work on one file, cut into steps of one simulation or less, so that a newer question never
@@ -86,15 +86,15 @@ export class DeskWork {
     for (const plate of measuring?.plates ?? []) {
       if (!this.checked.has(plate)) return () => this.guard(null, () => this.check(plate, measuring?.force === true));
       if (!this.told.has(plate)) return () => this.guard(null, () => this.planSliced(plate));
-      const job = this.chosen(plate);
-      if (job && this.crew.length === 0 && !this.told.has(keyOf(job))) return () => this.guard(null, () => this.planQuiet(job, true));
+      const job = this.crew.length > 0 ? undefined : this.chosen(plate).find((each) => !this.told.has(keyOf(each)));
+      if (job) return () => this.guard(null, () => this.planQuiet(job, true));
     }
     if (making) {
       const plate = making.plates[making.done.length];
       if (plate !== undefined && !this.checked.has(plate)) return () => this.guard(making.id, () => this.check(plate, making.options.force === true));
       if (plate !== undefined && !this.told.has(plate)) return () => this.guard(making.id, () => this.planSliced(plate));
-      const job = plate === undefined ? null : makeNeeds(plate, making.options);
-      if (!job || ![...this.away.values()].includes(keyOf(job))) return () => this.guard(making.id, () => this.makeSome(making, job));
+      const away = new Set(this.away.values());
+      if (plate === undefined || !makeNeeds(plate, making.options).some((job) => away.has(keyOf(job)))) return () => this.guard(making.id, () => this.makeSome(making, plate));
     }
     if (tracing) return () => this.guard(tracing.id, () => this.traceOne(tracing));
     if (this.crew.length === 0) {
@@ -104,17 +104,17 @@ export class DeskWork {
     return null;
   }
 
-  private chosen(plate: string): QuietJob | null {
+  private chosen(plate: string): QuietJob[] {
     const { measuring } = this;
-    return measuring && { ...timingOptions(measuring), plate, level: measuring.level };
+    return measuring ? measuring.levels.map((level) => ({ ...timingOptions(measuring), plate, level })) : [];
   }
 
   /** Quiet jobs nobody has done or taken, the most pressing first. */
   private *wanted(): Generator<QuietJob> {
     const { measuring, making } = this;
     const all: QuietJob[] = [];
-    if (measuring) for (const plate of measuring.plates) all.push(this.chosen(plate) as QuietJob);
-    if (making) for (const plate of making.plates.slice(making.done.length)) all.push(makeNeeds(plate, making.options));
+    if (measuring) for (const plate of measuring.plates) all.push(...this.chosen(plate));
+    if (making) for (const plate of making.plates.slice(making.done.length)) all.push(...makeNeeds(plate, making.options));
     if (measuring) {
       const timing = timingOptions(measuring);
       for (const protectSurface of [timing.protectSurface, !timing.protectSurface]) {
@@ -158,8 +158,7 @@ export class DeskWork {
   /** Progress of a job counts only while the page waits for it. */
   private reporting(job: QuietJob, base: number): (fraction: number) => void {
     return (fraction) => {
-      const chosen = this.chosen(job.plate);
-      if (chosen && keyOf(chosen) === keyOf(job)) this.post({ type: 'progress', fraction: base + fraction / 2, stage: 'Planning it again, quiet' });
+      if (this.chosen(job.plate).some((each) => keyOf(each) === keyOf(job))) this.post({ type: 'progress', fraction: base + fraction / 2, stage: 'Planning it again, quiet' });
     };
   }
 
@@ -181,11 +180,10 @@ export class DeskWork {
     this.post({ type: 'measured', measured: { ...job, quiet } });
   }
 
-  /** One plate, or the finished file when there is no `job` left. */
-  private async makeSome(making: Making, job: QuietJob | null): Promise<void> {
+  /** One plate, or the finished file when there is no plate left. */
+  private async makeSome(making: Making, name: string | undefined): Promise<void> {
     const file = this.file as PrintFile;
-    if (job) {
-      const name = job.plate;
+    if (name !== undefined) {
       const result = this.session(name).run(making.options);
       making.done.push({ outcome: summarise(making.id, name, result), output: result.output });
       return;
@@ -241,10 +239,10 @@ export class DeskWork {
   }
 }
 
-/** The whole-print run a file with these options is made from. */
-function makeNeeds(plate: string, options: RunRequest['options']): QuietJob {
+/** The whole-print runs a file with these options is made from. */
+function makeNeeds(plate: string, options: RunRequest['options']): QuietJob[] {
   const protectSurface = options.protectSurface ?? (options.quietHours !== undefined && !options.abTest);
-  return { ...timingOptions({ ...options, protectSurface }), plate, level: options.level };
+  return levelsOf(options).map((level) => ({ ...timingOptions({ ...options, protectSurface }), plate, level }));
 }
 
 /** G-code whose moves are kept at once: all of an ordinary print, some layers of a very large one. */

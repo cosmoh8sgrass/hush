@@ -129,7 +129,16 @@ What the firmware does when a quiet print is interrupted, from `u1-klipper` at `
 
 ## Quiet hours and finish-by
 
-For each level, the whole file is rewritten at that level and simulated, which gives the time of every layer at every level. The scheduler then walks the layers in order with a clock: a layer gets the quiet level if any part of it falls inside a quiet window (with the margin). With a finish-by time, the scheduler picks the quietest level for the quiet window that still finishes in time, and says so if none does. The final file is simulated once more and that prediction is what the report shows.
+For each level, the whole file is rewritten at that level and simulated, which gives the time of every layer at every level. The scheduler then walks the layers in order with a clock: a layer gets the quiet level if any part of it falls inside a quiet window (with the margin). Windows can name levels of their own; where two overlap, the quieter one holds. The final file is simulated once more and that prediction is what the report shows.
+
+### A time to keep to
+
+With a finish-by time or a time budget, a print that would be late gets looser limits, by no more than it needs (`packages/core/src/tune.ts`, `DeadlineSearch` in `choice.ts`).
+
+- **One number says how loose.** 0 is Silent, 1 Night, 2 Evening, 3 the printer's own limits, with everything in between. A policy loosened to a position has each cap raised to what that position allows and never lowered. Fan ceilings stay, because fans cost no time.
+- **The search simulates, it does not guess.** The layer times known already give an estimate for any position. The file for that position is made and simulated, and the estimate is bent to run through the result. Each further try lies between a position known to be late and one known to be in time, at most five in all; most prints need one or two.
+- **It aims early for a clock time.** The target is the margin (10 minutes) before the finish-by time, because neither the start nor the prediction is exact. A budget has no margin.
+- **When even the sliced print is late,** the limits go no looser than Evening's, and the report says by how much it misses. When the time allows less than 20 seconds of slowing, nothing is changed and the report says that.
 
 ### One simulation per level, however many plans
 

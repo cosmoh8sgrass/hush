@@ -533,8 +533,12 @@ input[type='range']::-moz-range-thumb {
   background-color: var(--level-evening);
 }
 
-.level-fill--night,
-.level-fill--custom {
+.level-fill--own {
+  fill: var(--level-own);
+  background-color: var(--level-own);
+}
+
+.level-fill--night {
   fill: var(--level-night);
   background-color: var(--level-night);
 }
@@ -589,6 +593,93 @@ input[type='range']::-moz-range-thumb {
 
 .level-card--silent {
   --level: var(--level-silent);
+}
+
+/* A fourth choice, lying under the three: it has no hills, because its numbers are the owner's. */
+.level-card--own {
+  grid-column: 1 / -1;
+}
+
+.level-card--own .level-card__body {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 16px 18px;
+}
+
+.level-card--own .level-card__head {
+  display: contents;
+}
+
+.level-card--own .level-card__check {
+  order: 1;
+}
+
+.level-card--own .level-card__cost strong {
+  display: inline;
+  margin-right: 4px;
+  font-size: 1.25rem;
+}
+
+.level-card--own .level-card__waiting {
+  min-height: 0;
+}
+
+.level-card--own .level-card__cost,
+.level-card--own .level-card__summary {
+  margin-left: 12px;
+}
+
+.own-limits {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.own-limits__rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px 28px;
+}
+
+.own-limits__row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.own-limits__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 550;
+}
+
+.own-limits__head strong {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.own-limits__hint {
+  color: var(--text-2);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.own-limits__reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
 }
 
 .level-card__body {
@@ -753,6 +844,27 @@ input[type='range']::-moz-range-thumb {
 
   .level-card__caps {
     display: none;
+  }
+
+  .level-card--own .level-card__body {
+    display: flex;
+    padding: 14px 16px;
+  }
+
+  .level-card--own .level-card__cost,
+  .level-card--own .level-card__summary {
+    order: 2;
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-bottom: 0;
+  }
+
+  .own-limits {
+    padding: 18px 16px;
+  }
+
+  .own-limits__rows {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -1062,7 +1174,7 @@ input[type='range']::-moz-range-thumb {
   .level-fill--evening,
   .level-fill--night,
   .level-fill--silent,
-  .level-fill--custom {
+  .level-fill--own {
     forced-color-adjust: none;
     fill: Highlight;
     background-color: Highlight;

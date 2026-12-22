@@ -2,9 +2,11 @@ import type { Preview } from '@u1-hush/core';
 import { useId } from 'react';
 import { CloseIcon, PlusIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
+import type { QuietLevelId } from '../../engine';
 import { formatClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
+import { levelName, QUIET_LEVELS } from '../../lib/levels';
 import type { LevelPreviews } from './answer';
-import { MARGIN_MINUTES, DEFAULT_WINDOW, type FormState } from './form';
+import { MARGIN_MINUTES, type FormState, type LevelPick } from './form';
 import type { Patch } from './Options';
 import { Timeline } from './Timeline';
 
@@ -73,9 +75,9 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
         windows={options.quietHours ?? NONE}
         held={held}
         onHold={onHold}
-        onLevel={(level) => patch({ level })}
+        onLevel={(level: LevelPick) => patch({ level })}
         onStart={startAt}
-        onWindow={setWindow}
+        onWindows={(hours) => patch({ windows: form.windows.map((window, i) => ({ ...window, ...hours[i] })) })}
         onFinishBy={(at) => patch({ finishByValue: toDateTimeInputValue(at) })}
       />
 
@@ -89,6 +91,16 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
               <span>to</span>
               <input type="time" aria-label="To" value={window.end} onChange={(event) => setWindow(i, { end: event.target.value })} />
               {form.windows.length > 1 ? (
+                <select aria-label="Level for these hours" value={window.level ?? ''} onChange={(event) => setWindow(i, { level: (event.target.value || undefined) as QuietLevelId | undefined })}>
+                  <option value="">{levelName(form.level)}, as picked</option>
+                  {QUIET_LEVELS.map((id) => (
+                    <option key={id} value={id}>
+                      {levelName(id)}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              {form.windows.length > 1 ? (
                 <button type="button" className="icon-button" aria-label={`Remove quiet hours ${i + 1}`} onClick={() => patch({ windows: form.windows.filter((_, j) => j !== i) })}>
                   <CloseIcon size={18} />
                 </button>
@@ -96,7 +108,7 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
             </div>
           ))}
           {form.windows.length < MOST_WINDOWS ? (
-            <button type="button" className="button button--quiet button--small" onClick={() => patch({ windows: [...form.windows, { ...DEFAULT_WINDOW, start: '13:00', end: '15:00' }] })}>
+            <button type="button" className="button button--quiet button--small" onClick={() => patch({ windows: withNextWindow(form) })}>
               <PlusIcon size={16} /> Add quiet hours
             </button>
           ) : null}
@@ -113,6 +125,13 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
       ) : null}
     </section>
   );
+}
+
+/** The next hours an owner is likely to want: a softer evening before the night, then an afternoon nap. */
+function withNextWindow({ windows, level }: FormState): FormState['windows'] {
+  const night = windows[0];
+  if (windows.length === 1 && night && night.start >= '20:00' && level !== 'evening') return [{ start: '19:00', end: night.start, level: 'evening' }, night];
+  return [...windows, { start: '13:00', end: '15:00' }];
 }
 
 const NONE: NonNullable<EngineOptions['quietHours']> = [];

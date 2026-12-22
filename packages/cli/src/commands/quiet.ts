@@ -7,23 +7,21 @@ import type { ParsedArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { choosePlates, openInput, quietPath, writeOutput } from '../files.js';
 import { printerUrl } from '../moonraker.js';
+import { LIMIT_OPTIONS, levelFrom } from '../limits.js';
 import { progressLine } from '../progress.js';
 import { terminalQr } from '../qr.js';
 import { reportText } from '../report.js';
 import type { PlateReport } from '../report.js';
 import { meterLink } from '../site.js';
-import { parseQuietHours, parseWhen } from '../time.js';
+import { parseLength, parseQuietHours, parseWhen } from '../time.js';
 import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
 
 const SPEC = {
-  flags: ['protect-surface', 'no-protect-surface', 'keep-aux-fan', 'keep-cover-fan', 'ab', 'in-place', 'force', 'json', 'quiet'],
-  values: ['level', 'quiet-hours', 'start', 'finish-by', 'plate', 'output', 'send'],
+  flags: ['protect-surface', 'no-protect-surface', 'keep-aux-fan', 'keep-cover-fan', 'light-off', 'ab', 'in-place', 'force', 'json', 'quiet'],
+  values: ['level', ...Object.keys(LIMIT_OPTIONS), 'quiet-hours', 'start', 'finish-by', 'add-at-most', 'plate', 'output', 'send'],
   short: { o: 'output' },
 } as const;
-
-const LEVEL_IDS = ['evening', 'night', 'silent'] as const;
-type Level = (typeof LEVEL_IDS)[number];
 
 interface Plan {
   options: HushOptions;
@@ -33,23 +31,22 @@ interface Plan {
 
 /** Turn the command line into engine options. Every mistake here is a usage error, found before the file is read. */
 function plan(args: ParsedArgs, now: number): Plan {
-  const levelText = args.values.get('level') ?? 'night';
-  if (!(LEVEL_IDS as readonly string[]).includes(levelText)) {
-    throw new UsageError(`--level "${levelText}" is not a level. Use evening, night or silent.`);
-  }
+  const level = levelFrom(args);
   const ab = args.flags.has('ab');
   const hoursText = args.values.get('quiet-hours');
   const finishText = args.values.get('finish-by');
-  if (ab && (hoursText !== undefined || finishText !== undefined)) {
-    throw new UsageError('--ab makes a test print that switches between normal and quiet blocks. It cannot be combined with --quiet-hours or --finish-by.');
+  const mostText = args.values.get('add-at-most');
+  if (ab && (hoursText !== undefined || finishText !== undefined || mostText !== undefined)) {
+    throw new UsageError('--ab makes a test print that switches between normal and quiet blocks. It cannot be combined with --quiet-hours, --finish-by or --add-at-most.');
   }
+  if (finishText !== undefined && mostText !== undefined) throw new UsageError('Use either --finish-by or --add-at-most, not both.');
   if (args.flags.has('protect-surface') && args.flags.has('no-protect-surface')) {
     throw new UsageError('Use either --protect-surface or --no-protect-surface, not both.');
   }
 
   const startText = args.values.get('start');
   const startAt = startText === undefined ? now : parseWhen(startText, now, '--start');
-  const options: HushOptions = { level: levelText as Level, startAt };
+  const options: HushOptions = { level, startAt };
 
   const quietHours = hoursText === undefined ? null : parseQuietHours(hoursText);
   if (quietHours !== null) options.quietHours = quietHours;
@@ -58,6 +55,8 @@ function plan(args: ParsedArgs, now: number): Plan {
     if (finishBy <= startAt) throw new UsageError('--finish-by is not after the start of the print.');
     options.finishBy = finishBy;
   }
+  if (mostText !== undefined) options.addAtMost = parseLength(mostText, '--add-at-most');
+  if (args.flags.has('light-off')) options.lightOff = true;
   // Left out unless asked for, so the engine's own default applies.
   if (args.flags.has('protect-surface')) options.protectSurface = true;
   if (args.flags.has('no-protect-surface')) options.protectSurface = false;

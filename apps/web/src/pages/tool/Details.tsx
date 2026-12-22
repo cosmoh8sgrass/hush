@@ -1,4 +1,4 @@
-import type { HushReport } from '@u1-hush/core';
+import { LEVELS, type HushReport } from '@u1-hush/core';
 import { memo, useMemo, type ReactNode } from 'react';
 import { BandChart, type CapLine } from '../../charts/BandChart';
 import { QrCode } from '../../components/QrCode';
@@ -8,7 +8,7 @@ import { saveBlob } from '../../lib/download';
 import { formatClockWithDay, formatDuration, formatElapsed, formatNumber, plateFileName } from '../../lib/format';
 import { useCopy } from '../../lib/hooks';
 import { levelKey, levelName } from '../../lib/levels';
-import { aboveCapLines, comparisonOf, controlledPeaks, editLines, quietLevelLabel, reportText, SCOPE_NOTE, type PeakChange } from '../../lib/report';
+import { aboveCapLines, comparisonOf, controlledPeaks, editLines, limitLines, quietLevelLabel, reportText, SCOPE_NOTE, type PeakChange } from '../../lib/report';
 import { meterLink } from '../../lib/route';
 import { LayerReplay } from '../../player/LayerReplay';
 import { MARGIN_MINUTES } from './form';
@@ -28,7 +28,7 @@ export const Details = memo(function Details({ run, outcome, trace, sourceName, 
   const [copyState, copy] = useCopy();
   const { report } = outcome;
   const level = quietLevelLabel(report);
-  const swatch = levelKey(report.policy.id);
+  const swatch = levelKey(report.policies.length === 1 ? report.policy.id : 'own');
   const changed = report.quietSeconds > 0;
 
   const text = (): string =>
@@ -195,7 +195,7 @@ function Tiles({ outcome }: { outcome: PlateOutcome }) {
           toolChanges === 0
             ? 'This print has no tool changes.'
             : policy.dockSpeed !== null
-              ? `Dock moves capped at ${formatNumber(policy.dockSpeed)} mm/s.`
+              ? `Dock moves capped at ${report.policies.map(({ dockSpeed }) => formatNumber(dockSpeed ?? 0)).join(' and ')} mm/s.`
               : 'This level leaves dock moves as sliced.'
         }
       />
@@ -238,7 +238,8 @@ function NotChanged({ outcome }: { outcome: PlateOutcome }) {
 function BandCharts({ outcome, level, swatch }: { outcome: PlateOutcome; level: string; swatch: string }) {
   const { report, bins } = outcome;
   const compare = comparisonOf(report);
-  const policy = report.policy;
+  // Two levels have two caps each, and the chart is of both together.
+  const policy = report.policies.length === 1 ? report.policy : LEVELS.normal;
   const scope = SCOPE_NOTE[compare.scope];
   const afterLabel = `With Hush (${level})`;
 
@@ -291,6 +292,16 @@ function Changes({ outcome }: { outcome: PlateOutcome }) {
   }
   return (
     <>
+      <dl className="limits-used">
+        {limitLines(report).map((line) => (
+          <div key={line.id}>
+            <dt>
+              <span className={`legend__swatch level-fill--${levelKey(line.id)}`} aria-hidden="true" /> {line.name}
+            </dt>
+            <dd>{line.text}</dd>
+          </div>
+        ))}
+      </dl>
       <ul className="plain-list">
         {lines.map((line) => (
           <li key={line.key}>
@@ -327,7 +338,7 @@ function Warnings({ outcome }: { outcome: PlateOutcome }) {
 
 /** Every place where the print changes level, for reading the clock times against the layers. */
 function Switches({ report }: { report: HushReport }) {
-  const { switches, startAt, utcOffsetMinutes: offset, policy } = report;
+  const { switches, startAt, utcOffsetMinutes: offset } = report;
   return (
     <details className="disclosure">
       <summary>
@@ -357,7 +368,7 @@ function Switches({ report }: { report: HushReport }) {
                 <td className="num">{s.layer + 1}</td>
                 <td className="num">{s.z.toFixed(2)} mm</td>
                 <td>
-                  {levelName(s.from, policy)} to {levelName(s.to, policy)}
+                  {levelName(s.from)} to {levelName(s.to)}
                 </td>
               </tr>
             ))}
@@ -438,7 +449,7 @@ function MeterHandOff({ outcome }: { outcome: PlateOutcome }) {
                     <td className="num">{block.index + 1}</td>
                     <td>
                       <span className={`legend__swatch level-fill--${levelKey(block.level)}`} aria-hidden="true" />{' '}
-                      {levelName(block.level, report.policy)}
+                      {levelName(block.level)}
                     </td>
                     <td className="num">{formatElapsed(block.start)}</td>
                     <td className="num">{formatElapsed(block.end - block.start)}</td>

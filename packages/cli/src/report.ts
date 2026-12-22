@@ -1,4 +1,5 @@
-import type { HushReport, QuietWindow } from '@u1-hush/core';
+import { LEVELS } from '@u1-hush/core';
+import type { HushReport, QuietPolicy, QuietWindow } from '@u1-hush/core';
 import { clock, duration, height, percent, whole } from './format.js';
 
 export interface PlateReport {
@@ -26,11 +27,10 @@ function row(label: string, value: string): string {
 }
 
 function levelName(report: HushReport, id: string): string {
-  return id === 'normal' ? 'as sliced' : id === report.policy.id ? report.policy.label : id;
+  return id === 'normal' ? 'as sliced' : (report.policies.find((policy) => policy.id === id)?.label ?? id);
 }
 
-function limits(report: HushReport): string {
-  const p = report.policy;
+function limits(report: HushReport, p: QuietPolicy): string {
   const parts: string[] = [];
   if (p.travelSpeed !== null) parts.push(`travel ${whole(p.travelSpeed)} mm/s`);
   if (p.printSpeed !== null) parts.push(`printing ${whole(p.printSpeed)} mm/s`);
@@ -41,6 +41,8 @@ function limits(report: HushReport): string {
   if (p.coverFanMax !== null && report.edits.coverFanLinesCapped > 0) {
     parts.push(p.coverFanMax === 0 ? 'top cover fan off until the chamber is warm' : `top cover fan ${Math.round(p.coverFanMax * 100)} % until the chamber is warm`);
   }
+  if (p.partFanMax !== null) parts.push(`part fan ${Math.round(p.partFanMax * 100)} %`);
+  if (report.lightOff) parts.push('chamber light off');
   return parts.join(', ');
 }
 
@@ -56,7 +58,11 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
     const quietBlocks = report.abBlocks.filter((block) => block.quiet).length;
     mode = `A/B test: ${report.abBlocks.length} blocks, ${quietBlocks} of them at ${label}, the rest as sliced`;
   } else if (context.quietHours !== null) {
-    mode = `${label} during quiet hours ${context.quietHours.map((w) => `${w.start}-${w.end}`).join(', ')}`;
+    const own = context.quietHours.some((w) => w.level !== undefined);
+    const main = report.policies.find((policy) => !context.quietHours?.some((w) => w.level === policy.id)) ?? report.policy;
+    mode = own
+      ? `Quiet hours ${context.quietHours.map((w) => `${w.start}-${w.end} at ${w.level === undefined ? main.label : LEVELS[w.level].label}`).join(', ')}`
+      : `${label} during quiet hours ${context.quietHours.map((w) => `${w.start}-${w.end}`).join(', ')}`;
   } else {
     mode = `${label} for the whole print`;
   }
@@ -86,7 +92,9 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
         lines.push(row('Quiet for', `${duration(report.quietSeconds)}, ${quietLayers} of ${report.layers.length} layers`));
       }
     }
-    lines.push(row('Limits', limits(report)));
+    for (const policy of report.policies) {
+      lines.push(row(policy === report.policies[0] ? 'Limits' : '', `${report.policies.length > 1 ? `${policy.label}: ` : ''}${limits(report, policy)}`));
+    }
     if (report.quietControlled !== null) {
       const { before, after } = report.quietControlled;
       const was = (now: number, then: number, unit: string): string => `${whole(now)} ${unit}${Math.round(now) === Math.round(then) ? '' : ` (was ${whole(then)})`}`;
@@ -102,14 +110,15 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
   }
 
   if (report.aboveCaps.length > 0) {
-    lines.push(`  Still above the ${label} limits in quiet layers:`);
+    lines.push('  Still above these limits in quiet layers:');
     for (const item of report.aboveCaps) {
       lines.push(`    - ${item.note} ${whole(item.moves)} moves, ${duration(item.seconds)} in all, up to ${whole(item.peakVelocity)} mm/s and ${whole(item.peakAccel)} mm/s².`);
     }
   }
 
   const notes = report.warnings.map((warning) => warning.message);
-  if (report.finishBy !== null) notes.unshift(report.finishBy.note);
+  const outcome = report.finishBy ?? report.budget;
+  if (outcome !== null) notes.unshift(outcome.note);
   for (const note of notes) lines.push(`  Note: ${note}`);
   return lines;
 }

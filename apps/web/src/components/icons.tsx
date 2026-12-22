@@ -119,6 +119,14 @@ export const ArrowRightIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const SlidersIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M4 7h7M17 7h3M4 17h3M13 17h7" />
+    <circle cx="14" cy="7" r="2.5" />
+    <circle cx="10" cy="17" r="2.5" />
+  </Icon>
+);
+
 export const PlusIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M12 5v14M5 12h14" />

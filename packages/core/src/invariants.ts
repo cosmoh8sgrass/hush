@@ -110,7 +110,7 @@ function word(cmd: Command, key: string): Word | undefined {
 const MOVES = new Set(['G0', 'G1', 'G2', 'G3']);
 const AXES = new Set(['X', 'Y', 'Z', 'E', 'I', 'J', 'K', 'R']);
 // Extended commands that only set limits and never move the head.
-const LIMIT_ONLY = new Set(['SET_VELOCITY_LIMIT', 'SET_MAX_Z_ACCEL', 'SET_MAX_Z_VELOCITY', 'SET_PURIFIER_MODE']);
+const LIMIT_ONLY = new Set(['SET_VELOCITY_LIMIT', 'SET_MAX_Z_ACCEL', 'SET_MAX_Z_VELOCITY', 'SET_PURIFIER_MODE', 'SET_LED']);
 
 /** klippy/extras/purifier.py `_setup_cool_chamber_mode`: `gcmd.get_float('FAN_SPEED', 0.6, ...)`. */
 const COVER_FAN_UNSET = 0.6;
@@ -146,6 +146,8 @@ class Machine {
   /** Lowest speed of the top cover's fan while it cools the chamber, and the other settings of that line. NaN in any other mode. */
   cover = NaN;
   coverWith = '';
+  /** Chamber light: 1 on, 0 off, NaN while the file has not said. */
+  light = NaN;
 
   apply(cmd: Command): void {
     switch (cmd.name) {
@@ -201,6 +203,14 @@ class Machine {
         this.coverWith = coverSettings(cmd);
         break;
       }
+      // klippy/extras/timelapse.py and defect_detection.py switch the light on for the camera.
+      case 'TIMELAPSE_START':
+      case 'DEFECT_DETECTION_START':
+        this.light = 1;
+        break;
+      case 'SET_LED':
+        if (word(cmd, 'LED')?.value === 'cavity_led') this.light = num(word(cmd, 'WHITE')?.value) > 0 ? 1 : 0;
+        break;
       case 'SET_MAX_Z_ACCEL': {
         const a = num(word(cmd, 'A')?.value);
         if (a === a) this.zAccel = a;
@@ -357,6 +367,9 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
     }
     if (before.aux === before.aux && after.aux !== before.aux) fail('limit-not-restored', `The auxiliary fan is at S${after.aux} at ${where}; the sliced file has S${before.aux}.`, line);
     if (before.part === before.part && after.part !== before.part) fail('limit-not-restored', `The part fan is at S${after.part} at ${where}; the sliced file has S${before.part}.`, line);
+    if (!printEndSeen && before.light === before.light && after.light !== before.light) {
+      fail('limit-not-restored', `The chamber light is ${after.light === 1 ? 'on' : 'off'} at ${where}; the sliced file has it ${before.light === 1 ? 'on' : 'off'}.`, line);
+    }
     if (!Object.is(after.cover, before.cover)) fail('limit-not-restored', `The cover fan is at ${after.cover} at ${where}; the sliced file has ${before.cover}.`, line);
     return total === failuresBefore;
   };
@@ -398,12 +411,19 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
           fail('forbidden-insert', `The top cover's fan was lowered where the firmware may not turn it back up: "${textB}".`, A.lineNo);
         }
         allowed = true;
+      } else if (cmd.name === 'SET_LED') {
+        // Off at any time; on only where the sliced file has it on.
+        if (keys !== 'LED,WHITE' || cmd.words[0]!.value !== 'cavity_led' || !(value === 0 || (value === 1 && before.light === 1))) {
+          fail('forbidden-insert', `Added line switches a light the sliced file has not switched on: "${textB}".`, A.lineNo);
+          continue;
+        }
+        allowed = true;
       } else if (cmd.name === 'SET_VELOCITY_LIMIT') allowed = keys === 'VELOCITY' || keys === 'ACCEL' || keys === 'SQUARE_CORNER_VELOCITY';
       else if (cmd.name === 'SET_MAX_Z_ACCEL') allowed = keys === 'A';
       else if (cmd.name === 'SET_MAX_Z_VELOCITY') allowed = keys === 'V';
       else if (cmd.name === 'G1') allowed = keys === 'F';
       else if (cmd.name === 'M106') allowed = keys === 'S' || (keys === 'P,S' && cmd.words[0]!.value === '2');
-      if (!allowed || (cmd.name !== 'SET_PURIFIER_MODE' && (!(value >= 0) || (value === 0 && cmd.name !== 'M106' && keys !== 'SQUARE_CORNER_VELOCITY')))) {
+      if (!allowed || (cmd.name !== 'SET_PURIFIER_MODE' && cmd.name !== 'SET_LED' && (!(value >= 0) || (value === 0 && cmd.name !== 'M106' && keys !== 'SQUARE_CORNER_VELOCITY')))) {
         fail('forbidden-insert', `Added line is not one Hush may add: "${textB}".`, A.lineNo);
         continue;
       }

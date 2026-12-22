@@ -65,6 +65,13 @@
   outline: none;
 }
 
+/* The answer to the last question, until the next one is worked out. */
+.tonight__answer.is-settling h1,
+.tonight__answer.is-settling .lede {
+  opacity: 0.5;
+  transition: opacity 0.2s ease 0.15s;
+}
+
 .tonight .lede {
   max-width: 56ch;
   color: #dfe3ff;
@@ -278,7 +285,7 @@
   --ticks: 30px;
   --lane: 34px;
   --gap: 6px;
-  --lanes: calc(4 * var(--lane) + 3 * var(--gap));
+  --lanes: calc(var(--count) * var(--lane) + (var(--count) - 1) * var(--gap));
   --names: 104px;
   display: grid;
   grid-template-columns: var(--names) minmax(0, 1fr);
@@ -428,6 +435,10 @@ label.timeline__name:hover {
   margin-top: calc(3 * (var(--lane) + var(--gap)));
 }
 
+.timeline__lane--level + .timeline__lane--level + .timeline__lane--level + .timeline__lane--level {
+  margin-top: calc(4 * (var(--lane) + var(--gap)));
+}
+
 .timeline__lane:not(.timeline__lane--level) + .timeline__lane--level {
   margin-top: calc(var(--lane) + var(--gap));
 }
@@ -443,6 +454,10 @@ label.timeline__name:hover {
 
 .timeline__bar--quiet.level-fill--evening {
   background: var(--level-evening);
+}
+
+.timeline__bar--quiet.level-fill--own {
+  background: var(--level-own);
 }
 
 .timeline__bar--quiet.level-fill--night {
@@ -549,6 +564,29 @@ label.timeline__name:hover {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+}
+
+.time-limit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.limits-used {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.limits-used dt {
+  font-weight: 550;
+}
+
+.limits-used dd {
+  margin: 0;
+  color: var(--text-2);
 }
 
 /* ---------- Presets for the slicer ---------- */

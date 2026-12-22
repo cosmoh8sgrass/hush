@@ -26,9 +26,11 @@ The U1 is a fast four-toolhead machine, and owners say it is loud: travel at 500
 | Cavity fan | Caps the auxiliary fan (optional) | `M106 P2` |
 | Top cover fan | Lowers the fixed 60 % to 30 % (Night) or off (Silent); the printer still turns it up when the chamber gets warm | `SET_PURIFIER_MODE … FAN_SPEED=` |
 
-Three levels: **Evening**, **Night** and **Silent**. Geometry, extrusion, temperatures and the start routine are never touched. Every changed line is marked `; hush` with its sliced value, so `hush undo` gives back the original byte for byte.
+Three levels: **Evening**, **Night** and **Silent**, or your own limits for speed, acceleration and fans. Geometry, extrusion, temperatures and the start routine are never touched. Every changed line is marked `; hush` with its sliced value, so `hush undo` gives back the original byte for byte.
 
-**Quiet hours.** Tell Hush when the print starts and when you need quiet (for example 22:00 to 07:00). Only the layers in that window are slowed; the rest print exactly as sliced. Add a "must finish by" time and Hush picks the quietest level that still makes it, or says that none does.
+**Quiet hours.** Tell Hush when the print starts and when you need quiet (for example 22:00 to 07:00). Only the layers in that window are slowed; the rest print exactly as sliced. Each window can have its own level, for example Evening from 19:00 and Silent from 22:00. In a bedroom, the chamber light can go off for the quiet part too.
+
+**A time to keep to.** Say when the print must be done, or how much longer it may take, and Hush loosens the level just enough to make it. It does not jump to a louder level: it searches between them and simulates each try.
 
 **The answer moves with you.** Open a file and all three levels are on one clock, each with the time it would be done. Drag the start, the quiet hours or the finish-by time and the plan follows within a frame of the screen; nothing has to be run again.
 

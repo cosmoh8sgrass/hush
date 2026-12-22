@@ -15,14 +15,19 @@ Usage
 
 Options for hush <file>
   --level evening|night|silent   how far to slow down (default night)
-  --quiet-hours 22:00-07:00      only these hours; several: 22:00-07:00,13:00-14:00
+  --travel, --print-speed <mm/s>, --accel <mm/s²>, --aux-fan, --part-fan, --cover-fan <%>
+                                 your own number in place of the level's; "sliced" leaves it alone
+  --quiet-hours 22:00-07:00      only these hours; several, with a level for each if you like:
+                                 20:00-22:00=evening,22:00-07:00=silent
   --start <time>                 when the print starts: HH:MM or 2026-12-22T22:30 (default now)
-  --finish-by <time>             latest finish; Hush picks the quietest level that makes it
+  --finish-by <time>             latest finish; limits are loosened just enough to make it
+  --add-at-most 45m              the same for the time a print may gain: 45m, 1h30m
   --protect-surface              leave outer walls as sliced
   --no-protect-surface           slow outer walls too
                                  (default: protected only when some layers stay as sliced)
   --keep-aux-fan                 do not limit the auxiliary fan
   --keep-cover-fan               do not quiet the fan of the top cover
+  --light-off                    chamber light off in the quiet layers (the camera then sees nothing)
   --ab                           A/B test print: normal and quiet blocks, with a link for the phone meter
   --plate N                      work on one plate of a .gcode.3mf (default: all)
   -o, --output <path>            where to write the quiet file

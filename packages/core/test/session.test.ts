@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { indexGcode, mergeStats, simulate } from '@u1-hush/sim';
 import { describe, expect, it } from 'vitest';
 import { HushSession, hush } from '../src/hush.js';
-import { QUIET_ORDER } from '../src/levels.js';
+import { QUIET_ORDER, ownLimits } from '../src/levels.js';
 import { previewPlan } from '../src/preview.js';
 import type { PrintTimes } from '../src/preview.js';
 import type { HushDeps, HushOptions } from '../src/types.js';
@@ -26,6 +26,10 @@ const QUESTIONS: HushOptions[] = [
   { ...base, level: 'night' },
   { ...base, level: 'silent', finishBy: NOON + 75 * 60_000 },
   { ...base, level: 'silent', finishBy: NOON + 20 * 60_000, quietHours: [{ start: '12:05', end: '13:00' }] },
+  { ...base, level: 'night', lightOff: true },
+  { ...base, level: 'silent', addAtMost: 240 },
+  { ...base, level: 'night', marginMinutes: 2, quietHours: [{ start: '12:05', end: '12:12', level: 'silent' }, { start: '12:12', end: '13:00' }] },
+  { ...base, level: ownLimits('silent', { travelSpeed: 220, accel: 1800 }), quietHours: [{ start: '12:10', end: '13:00' }], lightOff: true },
   { ...base, level: 'evening', protectSurface: true },
   { ...base, level: 'night', limitAuxFan: false },
   { ...base, level: 'night', abTest: true },
@@ -95,15 +99,23 @@ describe.each(['box-1t-pla.gcode', 'quad-4t-pla.gcode'])('a session on %s', (nam
       const protectSurface = question.protectSurface ?? question.quietHours !== undefined;
       const quiet: PrintTimes['quiet'] = {};
       for (const level of QUIET_ORDER) quiet[level] = session.quietTimes(level, { ...question, protectSurface });
+      if (typeof question.level !== 'string') quiet[question.level.id] = session.quietTimes(question.level, { ...question, protectSurface });
       const { report } = session.run({ ...question, protectSurface });
-      const seen = previewPlan({ ...session.slicedTimes(), quiet }, { marginMinutes: 10, ...question, ...base, level: question.level as 'night' });
+      const seen = previewPlan({ ...session.slicedTimes(), quiet }, { marginMinutes: 10, ...question, ...base })!;
       expect(seen).not.toBeNull();
-      const flags = (seen?.stretches ?? []).flatMap((s) => new Array<boolean>(s.lastLayer - s.firstLayer + 1).fill(s.quiet));
-      expect(flags).toEqual(report.layers.map((layer) => layer.level !== 'normal'));
-      if (flags.includes(true)) expect(seen?.level).toBe(report.policy.id);
-      expect(seen?.before).toBeCloseTo(report.before.time, 6);
-      expect(Math.abs((seen?.after ?? 0) - report.after.time)).toBeLessThan(3);
-      if (report.finishBy) expect(seen?.deadlineMet).toBe(report.finishBy.met);
+      const levels = seen.stretches.flatMap((s) => new Array<string>(s.lastLayer - s.firstLayer + 1).fill(s.level));
+      expect(seen.stretches.every((s) => s.quiet === (s.level !== 'normal'))).toBe(true);
+      expect(levels).toEqual(report.layers.map((layer) => layer.level));
+      expect(seen.loosened).toBe((report.finishBy ?? report.budget)?.loosened ?? false);
+      if (seen.loosened) {
+        // The engine goes on from here by simulating; it starts close.
+        expect(Math.abs(seen.after - report.after.time)).toBeLessThan(180);
+        expect(seen.deadlineMet).toBe(report.finishBy?.met ?? null);
+        continue;
+      }
+      expect(seen.before).toBeCloseTo(report.before.time, 6);
+      expect(Math.abs(seen.after - report.after.time)).toBeLessThan(3);
+      if (report.finishBy) expect(seen.deadlineMet).toBe(report.finishBy.met);
     }
   });
 });

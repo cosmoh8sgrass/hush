@@ -1,4 +1,4 @@
-import type { Preview } from '@u1-hush/core';
+import { ownLimits, type Preview } from '@u1-hush/core';
 import { describe, expect, it } from 'vitest';
 import type { EngineOptions } from '../../engine';
 import { answerOf, fileKey, fullSpeedStart, learn, previewOf, shownDelay, type KnownTimes } from './answer';
@@ -44,6 +44,18 @@ describe('previewOf', () => {
   });
 });
 
+describe('own limits', () => {
+  const own = ownLimits('night', { accel: 3000 });
+
+  it('are planned with their own times, not those of other own limits', () => {
+    const times = learn(known(), { plate: 'plate', level: own, protectSurface: false, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: new Array<number>(12).fill(4200), quietTail: 0 } });
+    const preview = previewOf(times, 'plate', options({ level: own }));
+    expect(preview?.after).toBe(12 * 4200);
+    expect(answerOf(preview as Preview, options({ level: own })).lead).toBe('Your own limits all the way,');
+    expect(previewOf(times, 'plate', options({ level: ownLimits('night', { accel: 3500 }) }))).toBeNull();
+  });
+});
+
 describe('answerOf', () => {
   it('says when a fully quiet print is done and how much later that is', () => {
     expect(say()).toBe('Night mode all the way, done at 11:00. 3 hours later than as sliced.');
@@ -67,9 +79,22 @@ describe('answerOf', () => {
   });
 
   it('keeps to the finish-by time, or says that nothing can', () => {
-    expect(say({ level: 'silent', finishBy: at(35, 30) })).toContain('Silent would miss 11:30 on Wed 23 Dec, so this uses Night.');
-    expect(say({ level: 'silent', finishBy: at(32, 30) })).toContain('No quiet level finishes by 08:30 on Wed 23 Dec. Evening comes closest.');
+    expect(say({ level: 'silent', finishBy: at(35, 30) })).toContain('Silent would miss 11:30 on Wed 23 Dec, so it is loosened, just enough.');
+    expect(say({ level: 'silent', finishBy: at(31, 30) })).toContain('Too long to be done by 07:30 on Wed 23 Dec, even as sliced.');
     expect(say({ level: 'night', finishBy: at(36) })).toContain('In time for 12:00 on Wed 23 Dec.');
+  });
+
+  it('keeps to the time an owner allows, and mentions it only when that changes something', () => {
+    const tight = plan({ level: 'silent', addAtMost: 2 * HOUR });
+    expect(tight.loosened).toBe(true);
+    expect(tight.after - tight.before).toBeLessThanOrEqual(2 * HOUR);
+    expect(say({ level: 'silent', addAtMost: 2 * HOUR })).toContain('Silent would add more than 2 hours, so it is loosened, just enough.');
+    expect(say({ level: 'evening', addAtMost: 2 * HOUR })).not.toContain('loosened');
+  });
+
+  it('says when one level hands over to the next', () => {
+    const quietHours = [{ start: '20:30', end: '23:30', level: 'evening' as const }, { start: '23:30', end: '12:00' }];
+    expect(say({ level: 'silent', quietHours })).toMatch(/^Quiet all the way, done at 1\d:\d\d\. .* later than as sliced\. Evening, then Silent from 23:\d\d\.$/);
   });
 
   it('counts the delay between the times it shows', () => {
@@ -100,8 +125,14 @@ describe('fileKey', () => {
     expect(key({ quietHours, startAt: at(20, 10) }, false)).not.toBe(key({ quietHours, startAt: at(20, 15) }, false));
   });
 
+  it('is made again as the start moves on when limits are loosened to be in time', () => {
+    const tight = { level: 'silent' as const, finishBy: at(35, 30) };
+    expect(key({ ...tight, startAt: at(20, 11) })).toBe(key({ ...tight, startAt: at(20, 14) }));
+    expect(key({ ...tight, startAt: at(20, 11) })).not.toBe(key({ ...tight, startAt: at(20, 16) }));
+  });
+
   it('changes with every other option', () => {
-    const keys = [{}, { level: 'silent' as const }, { protectSurface: true }, { abTest: true }, { quietHours: [NIGHT] }, { finishBy: at(40) }, { force: true }].map((more) => key(more));
+    const keys = [{}, { level: 'silent' as const }, { protectSurface: true }, { abTest: true }, { quietHours: [NIGHT] }, { finishBy: at(40) }, { addAtMost: HOUR }, { lightOff: true }, { force: true }].map((more) => key(more));
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

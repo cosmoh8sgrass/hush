@@ -41,7 +41,7 @@ Night for the whole print
   Limits     travel 200 mm/s, printing 140 mm/s, acceleration 2,500 mm/s², Z acceleration 200 mm/s², dock moves 200 mm/s, auxiliary fan 50 %, top cover fan 30 % until the chamber is warm
   Peaks      speed 200 mm/s (was 500), acceleration 2,500 mm/s² (was 10,000), Z acceleration 200 mm/s² (was 500): quiet layers, moves Hush controls
   Walls      outer walls are slowed too
-  Still above the Night limits in quiet layers:
+  Still above these limits in quiet layers:
     - The printer swaps toolheads at a fixed acceleration of its own that a print file cannot change; Hush slows these moves but cannot soften their starts and stops. 1,687 moves, 9 min in all, up to 200 mm/s and 5,000 mm/s².
     - The first time each toolhead is used, the printer runs its own purge and nozzle wipe at its own speed and acceleration, which a print file cannot change. 81 moves, 8 s in all, up to 200 mm/s and 10,000 mm/s².
   Note: Fans are limited in the quiet layers and this print uses PLA, which relies on cooling. Check overhangs and small layers on the first print; a level without a fan cap avoids this.
@@ -52,12 +52,15 @@ To get the sliced file back: hush undo quad-4t-pla_hush.gcode.3mf
 | Option | What it does |
 |---|---|
 | `--level evening\|night\|silent` | How far to slow down. Default `night`. |
-| `--quiet-hours 22:00-07:00` | Only layers that fall in these hours (on this computer's clock) are changed; the rest print as sliced. Several windows: `22:00-07:00,13:00-14:00`. |
+| `--travel`, `--print-speed <mm/s>`, `--accel <mm/s²>`, `--aux-fan`, `--part-fan`, `--cover-fan <%>` | Your own number in place of the level's. `sliced` leaves that one as sliced. |
+| `--quiet-hours 22:00-07:00` | Only layers that fall in these hours (on this computer's clock) are changed; the rest print as sliced. Several windows, each with a level if you like: `"19:00-22:00=evening,22:00-07:00=silent"`. PowerShell needs the quotes. |
 | `--start <time>` | When the print will start: `22:30` (the next 22:30) or `2026-12-22T22:30`. Default now. Quiet hours are placed from this time. |
-| `--finish-by <time>` | Latest finish. Hush picks the quietest level that still makes it, and says so when none does. |
+| `--finish-by <time>` | Latest finish. When the level would be late, its limits are loosened just enough to finish 10 minutes before this time. |
+| `--add-at-most 45m` | The same for the time a print may gain: `45m`, `1h30m`. Not together with `--finish-by`. |
 | `--protect-surface`, `--no-protect-surface` | Keep outer walls at their sliced speed and acceleration, or slow them too. Default: protected only when some layers stay as sliced, because a change part-way up is what can show on the surface. |
 | `--keep-aux-fan` | Leave the auxiliary fan (`M106 P2`) as sliced. |
 | `--keep-cover-fan` | Leave the fan of the top cover as sliced. Without this, its lowest speed goes from 60 % to 30 % at Night and to off at Silent; the printer still turns it up when the chamber gets warm. |
+| `--light-off` | Chamber light off in the quiet layers, and on again after them if the file had switched it on. The camera then sees nothing: no timelapse, and the printer cannot notice a failed print. |
 | `--ab` | A/B test print: blocks alternate between as sliced and quiet. Cannot be combined with `--quiet-hours` or `--finish-by`. Prints a link (and, in a terminal, a QR code) that opens the phone noise meter with this print's plan. |
 | `--plate N` | Work on plate N of a `.gcode.3mf` only. Default: every plate. |
 | `-o <path>` | Write here instead. |
@@ -82,15 +85,28 @@ Silent during quiet hours 23:00-06:00
 
 The switch is at 22:49, not 23:00: Hush adds 10 minutes on both sides of a window, because neither the real start nor the prediction is exact.
 
-A finish-by time that cannot be met:
+A finish-by time that Silent alone would miss:
 
 ```
-$ hush box-1t-pla.gcode --level silent --start 22:30 --finish-by 22:55 -o box-deadline.gcode
+$ hush box-1t-pla.gcode --level silent --start 22:30 --finish-by 23:10 -o box-deadline.gcode
 Wrote box-deadline.gcode
-Evening for the whole print
-  Time       28 min with Hush, 25 min as sliced: 2 min longer (+8.4 %)
+Silent, loosened for the whole print
+  Time       30 min with Hush, 25 min as sliced: 4 min longer (+17 %)
+  Finish     22:59 if it starts at 22:30; as sliced 22:55
   ...
-  Note: No quiet level finishes in time. Evening, the fastest, was used and finishes at 22:57 on Monday, 3 minutes after the finish-by time. The print as sliced would already finish 1 minute after it.
+  Note: Silent would finish 1 minute after the finish-by time, so the limits are loosened just enough: up to 239 mm/s travel, 163 mm/s printing and 3,390 mm/s² acceleration. The print finishes at 22:59 on Monday, 10 minutes before it.
+```
+
+A softer evening before a silent night:
+
+```
+$ hush box-1t-pla.gcode --start 20:30 --quiet-hours "20:00-21:00=evening,21:00-07:00=silent"
+Wrote box-1t-pla_hush.gcode
+Quiet hours 20:00-21:00 at Evening, 21:00-07:00 at Silent
+  Time       30 min with Hush, 25 min as sliced: 5 min longer (+20 %)
+  Finish     21:00 if it starts at 20:30; as sliced 20:55
+  Switches   20:49, layer 52 at 10.45 mm: Evening to Silent
+  ...
 ```
 
 An A/B test print for the noise meter:

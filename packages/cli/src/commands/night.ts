@@ -8,6 +8,7 @@ import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { MACRO_PACK } from '../macro-pack.js';
 import { stepLine } from '../progress.js';
 import { parseQuietHours } from '../time.js';
+import type { QuietWindow } from '@u1-hush/core';
 
 const SPEC = { flags: ['json', 'quiet', 'force'], values: ['printer', 'level', 'output'], short: { o: 'output' } } as const;
 
@@ -29,9 +30,9 @@ function jobOf(words: readonly string[], level: string | undefined): Job {
   }
   const windows = parseQuietHours(word, 'hush night');
   if (windows.length !== 1) throw new UsageError('The printer keeps one pair of night hours. Give one, like 22:00-07:00.');
-  const { start, end } = windows[0] as { start: string; end: string };
+  const { start, end, level: own } = windows[0] as QuietWindow;
   // "24:00" is how a day ends here; the printer's clock calls it 00:00.
-  return { do: 'set', start, end: clockOf(minuteOf(end) ?? 0), level: levelOf(level) };
+  return { do: 'set', start, end: clockOf(minuteOf(end) ?? 0), level: levelOf(level ?? own) };
 }
 
 const VIBRATION: Record<Vibration, string> = {

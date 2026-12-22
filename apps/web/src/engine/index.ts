@@ -10,6 +10,7 @@ export type {
   FileInfo,
   HushErrorCode,
   HushRun,
+  Level,
   Measured,
   MeasureRequest,
   PlateInfo,
@@ -18,5 +19,5 @@ export type {
   RunRequest,
   TimingOptions,
 } from './types';
-export { CancelledError, EngineError, isCancelled, timingKey } from './types';
+export { CancelledError, EngineError, isCancelled, levelsOf, limitsKey, timingKey } from './types';
 export { openDesk, runHush, warmUp } from './client';

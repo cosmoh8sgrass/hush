@@ -4,28 +4,30 @@
  */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { hush, HushSession } from '@u1-hush/core';
+import { hush, HushSession, ownLimits } from '@u1-hush/core';
 import { traceLayer } from '@u1-hush/sim';
 import { describe, expect, it } from 'vitest';
 import type { Helper } from './crew';
 import { DeskWork } from './desk';
 import type { DeskEvent, DeskRequest } from './protocol';
-import type { EngineOptions, HushRun, MeasureRequest } from './types';
+import type { EngineOptions, HushRun, Level, MeasureRequest } from './types';
 
 const read = (name: string): Uint8Array<ArrayBuffer> => new Uint8Array(readFileSync(fileURLToPath(new URL(`../../../../fixtures/corpus/${name}`, import.meta.url))));
 const NAME = 'box-1t-pla.gcode';
 const BOX = read(NAME);
 const NOON = Date.UTC(2026, 11, 22, 12, 0);
 
-const measure: MeasureRequest = { plates: [NAME], level: 'night', protectSurface: false, limitAuxFan: true, limitCoverFan: true, force: false };
+const measure: MeasureRequest = { plates: [NAME], levels: ['night'], protectSurface: false, limitAuxFan: true, limitCoverFan: true, force: false };
 const whole: EngineOptions = { level: 'night', startAt: NOON, utcOffsetMinutes: 0, protectSurface: false };
 const hours: EngineOptions = { ...whole, protectSurface: true, marginMinutes: 0, quietHours: [{ start: '12:10', end: '12:40' }] };
+
+const nameOf = (level: Level): string => (typeof level === 'string' ? level : level.id);
 
 function helper(log: string[]): Helper {
   let session: HushSession | null = null;
   return {
     run: async (job, gcode, onProgress) => {
-      log.push(`${job.level} ${job.protectSurface}`);
+      log.push(`${nameOf(job.level)} ${job.protectSurface}`);
       session ??= new HushSession(structuredClone(gcode()));
       await new Promise((resolve) => setTimeout(resolve, 1));
       return structuredClone(session.handOver(job.level, job, onProgress));
@@ -65,7 +67,7 @@ class Bench {
 
   /** What was measured, in order: `sliced`, or the level and whether outer walls are protected. */
   get measured(): string[] {
-    return this.events.flatMap((e) => (e.type === 'measured' ? ['sliced' in e.measured ? 'sliced' : `${e.measured.level} ${e.measured.protectSurface}`] : []));
+    return this.events.flatMap((e) => (e.type === 'measured' ? ['sliced' in e.measured ? 'sliced' : `${nameOf(e.measured.level)} ${e.measured.protectSurface}`] : []));
   }
 
   made(id: number): HushRun {
@@ -122,6 +124,19 @@ describe('the desk', () => {
     }
     const worked = log.filter((entry) => entry !== 'dismissed');
     expect(new Set(worked).size).toBe(worked.length);
+  });
+
+  it.each([['alone', () => []], ['with helpers', (log: string[]) => [helper(log), helper(log)]]])('works with the levels a night names, own limits included, %s', async (_, crew) => {
+    const own = ownLimits('night', { accel: 3000, travelSpeed: 170 });
+    const options: EngineOptions = { ...hours, level: own, quietHours: [{ start: '12:10', end: '12:25', level: 'evening' }, { start: '12:25', end: '12:40' }] };
+    const bench = new Bench(crew([]));
+    await bench.open(BOX, NAME);
+    bench.take({ type: 'measure', ...measure, protectSurface: true, levels: ['evening', own] }, { type: 'make', id: 1, plates: [NAME], options });
+    await bench.until((events) => events.some((e) => e.type === 'made'));
+    expect(bench.measured.slice(0, 3).sort()).toEqual(['evening true', 'own true', 'sliced']);
+    const fresh = hush(BOX, options);
+    expect(fresh.report.policies.map(({ id }) => id)).toEqual(['own', 'evening']);
+    expect(Buffer.compare(await bytesOf(bench.made(1).output), fresh.output)).toBe(0);
   });
 
   it('makes the last file asked for and forgets the ones before', async () => {

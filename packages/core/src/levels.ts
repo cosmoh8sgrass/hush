@@ -1,4 +1,4 @@
-import type { LevelId, QuietPolicy } from './types.js';
+import type { LevelId, LimitChanges, QuietLevelId, QuietPolicy } from './types.js';
 
 /**
  * Limits the firmware starts a print with. Hush restores to these (or to whatever the
@@ -8,12 +8,16 @@ import type { LevelId, QuietPolicy } from './types.js';
 export const STOCK = {
   /** `lava/printer.cfg` `[printer] max_velocity: 500`, mm/s. */
   maxVelocity: 500,
+  /** `lava/printer.cfg` `[printer] max_accel: 20000`, mm/s^2. */
+  maxAccel: 20000,
   /** `lava/printer.cfg` `[printer] square_corner_velocity: 8`, mm/s. */
   squareCornerVelocity: 8,
   /** `lava/printer.cfg` `[printer] max_z_velocity: 30`, mm/s. */
   maxZVelocity: 30,
   /** `lava/printer.cfg` `[printer] max_z_accel: 500`, mm/s^2. */
   maxZAccel: 500,
+  /** `lava/printer.cfg` `[extruder…]` `fast_move_speed: 400`: how fast a toolhead is fetched and parked, mm/s. */
+  dockSpeed: 400,
   /** `lava/fluidd.cfg` `INNER_PREEXTRUDE_FILAMENT` runs `M204 S10000`, mm/s^2. */
   preExtrudeAccel: 10000,
 } as const;
@@ -131,8 +135,8 @@ export const LEVELS: Record<LevelId, QuietPolicy> = {
   },
 };
 
-/** Quiet levels from quietest to loudest; the finish-by search walks this towards the end. */
-export const QUIET_ORDER: ReadonlyArray<Exclude<LevelId, 'normal'>> = ['silent', 'night', 'evening'];
+/** Quiet levels from quietest to loudest. */
+export const QUIET_ORDER: ReadonlyArray<QuietLevelId> = ['silent', 'night', 'evening'];
 
 /** True when a policy changes nothing, like `LEVELS.normal`. */
 export function isIdentityPolicy(policy: QuietPolicy): boolean {
@@ -148,6 +152,21 @@ export function isIdentityPolicy(policy: QuietPolicy): boolean {
     policy.partFanMax === null &&
     policy.coverFanMax === null
   );
+}
+
+export const OWN_LIMITS = 'own';
+
+/** An owner's own limits: a built-in level with some of its numbers changed. */
+export function ownLimits(level: QuietLevelId, changes: LimitChanges): QuietPolicy {
+  const base = LEVELS[level];
+  const { description: _, ...caps } = base;
+  const own: QuietPolicy = { ...caps, ...changes, id: OWN_LIMITS, label: 'Own limits' };
+  // The dock moves are travel too, down to the speed the firmware's own nozzle wipe needs.
+  if (changes.travelSpeed !== undefined) {
+    own.dockSpeed = changes.travelSpeed === null ? null : Math.max(MIN_DOCK_SPEED, Math.min(changes.travelSpeed, STOCK.dockSpeed));
+  }
+  validatePolicy(own);
+  return own;
 }
 
 function check(name: string, value: number | null, min: number, max: number, inclusiveMin: boolean): void {
