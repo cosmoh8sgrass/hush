@@ -1,7 +1,9 @@
 /** Chrome and a small server for the scripts that photograph the site and the cards. */
 import { spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -46,7 +48,9 @@ export async function openStage(work: string, microphone?: string) {
     if (!existsSync(file) || statSync(file).isDirectory()) return void res.writeHead(404).end();
     res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
     createReadStream(file).pipe(res);
-  }).listen(5183, '127.0.0.1');
+  }).listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
   const chrome = argument('--chrome') ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const sound = microphone ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${join(work, microphone)}`] : [];
@@ -123,7 +127,7 @@ export async function openStage(work: string, microphone?: string) {
     /** By way of an empty page, so that an address that differs only in its hash starts afresh. */
     open: async (path: string, wait: number): Promise<void> => {
       await send('Page.navigate', { url: 'about:blank' });
-      await send('Page.navigate', { url: `http://127.0.0.1:5183${path}` });
+      await send('Page.navigate', { url: `${origin}${path}` });
       await sleep(wait);
       await run('document.fonts.ready.then(() => 0)');
     },
