@@ -56,6 +56,8 @@ export interface QuietWindow {
   end: string;
   /** Level for these hours only. Default: `HushOptions.level`. Where windows overlap the quieter level holds. */
   level?: QuietLevelId;
+  /** The days these hours start on, 0 for Monday. Default: every day. */
+  days?: readonly number[];
 }
 
 export interface HushOptions {

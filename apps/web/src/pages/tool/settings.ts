@@ -1,9 +1,9 @@
-import { OWN_LIMITS, type LimitChanges, type QuietWindow } from '@u1-hush/core';
+import { daysIn, OWN_LIMITS, readQuietHours, writeDayHours, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
 import type { QuietLevelId } from '../../engine';
 import { fromDateTimeInputValue, parseClock, toDateTimeInputValue } from '../../lib/format';
 import { QUIET_LEVELS } from '../../lib/levels';
 import { buildHash, PATHS } from '../../lib/route';
-import { defaultForm, type FormState } from './form';
+import { dayHours, defaultForm, type FormState } from './form';
 
 /**
  * An owner's settings as text: what the page remembers between visits and what a link carries.
@@ -27,7 +27,7 @@ const isLevel = (text: string | undefined): text is QuietLevelId => QUIET_LEVELS
 
 export function saveSettings(form: FormState): SavedSettings {
   const saved: SavedSettings = {};
-  const { level, own, windows } = form;
+  const { level, own } = form;
   if (level !== OWN_LIMITS) saved['level'] = level;
   if (level === OWN_LIMITS || Object.keys(own.changes).length > 0) {
     saved['own'] = own.base;
@@ -36,8 +36,10 @@ export function saveSettings(form: FormState): SavedSettings {
       if (value !== undefined) saved[word] = value === null ? SLICED : String(fan ? Math.round(value * 100) : value);
     }
   }
-  const hours = windows.filter(({ start, end }) => parseClock(start) !== null && parseClock(end) !== null);
-  if (form.when === 'hours' && hours.length > 0) saved['quiet-hours'] = hours.map(({ start, end, level: at }) => `${start}-${end}${at ? `=${at}` : ''}`).join(',');
+  const hours = dayHours(form)
+    .map((entry) => ({ ...entry, spans: entry.spans.filter(({ start, end }) => parseClock(start) !== null && parseClock(end) !== null) }))
+    .filter((entry) => entry.days?.length !== 0);
+  if (form.when === 'hours' && hours.some((entry) => entry.spans.length > 0)) saved['quiet-hours'] = writeDayHours(hours);
   if (form.timeLimit === 'addAtMost') saved['add-at-most'] = String(form.addAtMost);
   const by = form.timeLimit === 'finishBy' ? form.finishByValue.slice(11, 16) : '';
   if (parseClock(by) !== null) saved['finish-by'] = by;
@@ -79,15 +81,29 @@ function nextTime(clock: string, now: number): string {
   return toDateTimeInputValue(today > now ? today : today + 86_400_000);
 }
 
-function readWindows(text: string): QuietWindow[] | null {
-  const windows: QuietWindow[] = [];
-  for (const part of text.split(',').slice(0, 4)) {
-    const [, start, end, level] = /^(\d\d:\d\d)-(\d\d:\d\d)(?:=(\w+))?$/.exec(part) ?? [];
-    if (start === undefined || end === undefined || parseClock(start) === null || parseClock(end) === null || start === end) return null;
-    if (level !== undefined && !isLevel(level)) return null;
-    windows.push({ start, end, ...(level ? { level: level as QuietLevelId } : {}) });
+const MOST_SPANS = 4;
+
+/** Null for hours the form has no place for. */
+function readWindows(text: string): Pick<FormState, 'windows' | 'otherDays'> | null {
+  let entries: DayHours[];
+  try {
+    entries = readQuietHours(text);
+  } catch {
+    return null;
   }
-  return windows;
+  // The form names days once, so days that stand alone become the others, and the rest of the week has no hours.
+  const [first] = entries;
+  if (entries.length === 1 && first && first.days !== null) {
+    const rest = daysIn([first], { days: null });
+    entries = [{ days: null, spans: first.spans }, ...(rest.length > 0 ? [{ days: rest, spans: [] }] : [])];
+  }
+  const [usual, other, ...more] = entries;
+  if (!usual || usual.days !== null || usual.spans.length === 0 || more.length > 0) return null;
+  // A time field has no 24:00, and a window from midnight to midnight is the whole print.
+  const windows = (spans: DayHours['spans']): QuietWindow[] =>
+    spans.slice(0, MOST_SPANS).map(({ start, end, level }) => ({ start, end: end === '24:00' ? '00:00' : end, ...(level ? { level } : {}) }));
+  const read = { windows: windows(usual.spans), otherDays: other ? { days: [...(other.days ?? [])], windows: windows(other.spans) } : null };
+  return [...read.windows, ...(read.otherDays?.windows ?? [])].some(({ start, end }) => start === end) ? null : read;
 }
 
 function readLimits(saved: SavedSettings): LimitChanges {
@@ -111,8 +127,8 @@ export function readSettings(saved: SavedSettings, now: number): FormState | nul
     form.own = { base: own, changes: readLimits(saved) };
     if (!isLevel(level)) form.level = OWN_LIMITS;
   }
-  const windows = saved['quiet-hours'] ? readWindows(saved['quiet-hours']) : null;
-  if (windows) Object.assign(form, { when: 'hours', windows });
+  const hours = saved['quiet-hours'] ? readWindows(saved['quiet-hours']) : null;
+  if (hours) Object.assign(form, { when: 'hours', ...hours });
   const minutes = Number(saved['add-at-most']);
   if (Number.isInteger(minutes) && minutes > 0 && minutes <= 1440) Object.assign(form, { timeLimit: 'addAtMost', addAtMost: minutes });
   const by = saved['finish-by'];
@@ -121,7 +137,8 @@ export function readSettings(saved: SavedSettings, now: number): FormState | nul
   if (saved['limit-aux-fan'] === 'off') form.limitAuxFan = false;
   if (saved['limit-cover-fan'] === 'off') form.limitCoverFan = false;
   if (saved['light'] === 'off') form.lightOff = true;
-  return Object.entries(saveSettings(form)).some(([key, value]) => saved[key] === value) ? form : null;
+  // The same hours can be written in more than one way.
+  return hours !== null || Object.entries(saveSettings(form)).some(([key, value]) => saved[key] === value) ? form : null;
 }
 
 const STORAGE_KEY = 'hush-settings';

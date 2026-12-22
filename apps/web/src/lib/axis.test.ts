@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitAxis, moveEdge, moveJoinedEdge, nextOccurrence, shareAt, snap, stepOf, timeAt } from './axis';
+import { fitAxis, keepDay, moveEdge, moveJoinedEdge, nearOccurrences, nextOccurrence, shareAt, snap, stepOf, timeAt } from './axis';
 
 const at = (day: number, hour: number, minute = 0): number => Date.UTC(2026, 11, day, hour, minute);
 const HOUR = 3600_000;
@@ -33,6 +33,31 @@ describe('nextOccurrence', () => {
     const next = nextOccurrence(NIGHT, at(22, 2), 330);
     expect(next?.start).toBe(at(22, 16, 30));
     expect((next?.end ?? 0) - (next?.start ?? 0)).toBe(9 * HOUR);
+  });
+});
+
+describe('hours of some days', () => {
+  // 22 December 2026 is a Tuesday.
+  const week = [{ ...NIGHT, days: [0, 1, 2, 3, 6] }, { start: '23:00', end: '09:00', days: [4, 5] }];
+
+  it('wait for their day', () => {
+    expect(nextOccurrence(week[1]!, at(22, 12), 0)).toMatchObject({ start: at(25, 23), end: at(26, 9) });
+    expect(nextOccurrence(week[0]!, at(25, 12), 0)).toMatchObject({ start: at(27, 22) });
+  });
+
+  it('are on the clock only once the print or the night before reaches them', () => {
+    const starts = (from: number, end: number) => nearOccurrences(week, from, [end], 0).map((one) => one?.start ?? null);
+    expect(starts(at(22, 12), at(22, 14))).toEqual([at(22, 22), null]);
+    expect(starts(at(24, 12), at(24, 14))).toEqual([at(24, 22), null]);
+    expect(starts(at(25, 12), at(25, 14))).toEqual([null, at(25, 23)]);
+    expect(starts(at(24, 12), at(26, 1))).toEqual([at(24, 22), at(25, 23)]);
+    expect(fitAxis({ ...base, startAt: at(22, 12), ends: [at(22, 14)], windows: week })).toEqual({ from: at(22, 12), to: at(23, 7) });
+  });
+
+  it('begin on the same day after they are dragged', () => {
+    expect(keepDay(at(23, 0, 30), at(22, 22), 15, 0)).toBe(at(22, 23, 45));
+    expect(keepDay(at(21, 23), at(22, 22), 15, 0)).toBe(at(22, 0));
+    expect(keepDay(at(22, 20), at(22, 22), 15, 0)).toBe(at(22, 20));
   });
 });
 

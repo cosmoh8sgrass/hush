@@ -1,4 +1,5 @@
 import type { QuietWindow } from '@u1-hush/core';
+import { localDayIndex, localDayStart } from './format';
 import { windowOccurrences, type WindowOccurrence } from './timeline';
 
 const MINUTE = 60_000;
@@ -25,15 +26,31 @@ interface FitOptions {
 
 /** The time that `windows` cover first, at or after `startAt`. A window that is on right now counts from its beginning. */
 export function nextOccurrence(window: QuietWindow, startAt: number, utcOffsetMinutes: number): WindowOccurrence | null {
-  return windowOccurrences([window], startAt, startAt + 2 * DAY, utcOffsetMinutes)[0] ?? null;
+  return windowOccurrences([window], startAt, startAt + (window.days ? 8 : 2) * DAY, utcOffsetMinutes)[0] ?? null;
+}
+
+/**
+ * The next time each window covers, for the axis and its handles. Hours of some days only are left
+ * out while they are still further off than the print and the hours before them.
+ */
+export function nearOccurrences(windows: readonly QuietWindow[], startAt: number, ends: readonly number[], utcOffsetMinutes: number): Array<WindowOccurrence | null> {
+  const next = windows.map((window) => nextOccurrence(window, startAt, utcOffsetMinutes));
+  const first = Math.min(...next.map((one) => one?.end ?? Infinity));
+  const until = Math.max(startAt, first, ...ends);
+  return next.map((one) => (one?.window.days && one.start > until ? null : one));
+}
+
+/** A time kept on the day another one is on, a step away from the midnight after it. */
+export function keepDay(at: number, day: number, step: number, utcOffsetMinutes: number): number {
+  const midnight = localDayStart(localDayIndex(day, utcOffsetMinutes), utcOffsetMinutes);
+  return Math.min(midnight + DAY - step * MINUTE, Math.max(midnight, at));
 }
 
 /** An axis with the whole print on it, and the next occurrence of every quiet window, so that both ends of each can be dragged. */
 export function fitAxis({ startAt, ends, windows, utcOffsetMinutes, left, right }: FitOptions): Axis {
   let from = startAt;
   let to = Math.max(startAt, ...ends);
-  for (const window of windows) {
-    const next = nextOccurrence(window, startAt, utcOffsetMinutes);
+  for (const next of nearOccurrences(windows, startAt, ends, utcOffsetMinutes)) {
     if (!next) continue;
     from = Math.min(from, next.start);
     to = Math.max(to, next.end);

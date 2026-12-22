@@ -3,7 +3,7 @@ import { useId, useMemo, useRef, type CSSProperties, type ReactNode } from 'reac
 import { Handle } from '../../components/Handle';
 import { OWN_LIMITS } from '@u1-hush/core';
 import type { EngineOptions } from '../../engine';
-import { fitAxis, moveJoinedEdge, nextOccurrence, shareAt, snap, stepOf, timeAt, type Axis } from '../../lib/axis';
+import { fitAxis, keepDay, moveJoinedEdge, nearOccurrences, shareAt, snap, stepOf, timeAt, type Axis } from '../../lib/axis';
 import { clockMinutes, clockValue, formatClock, formatClockTick, formatClockWithDay, formatDay, formatDuration, usesTwelveHours } from '../../lib/format';
 import { useWidth } from '../../lib/hooks';
 import { levelKey, levelName, QUIET_LEVELS } from '../../lib/levels';
@@ -72,7 +72,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
     const room = Math.max(width, 320);
     return {
       axis: fitAxis({ startAt, ends, windows, utcOffsetMinutes: offset, left: LEFT / room, right: RIGHT / room }),
-      spans: windows.map((window) => nextOccurrence(window, startAt, offset)),
+      spans: nearOccurrences(windows, startAt, ends, offset),
     };
   }, [previews, sliced, startAt, offset, finishBy, windows, width]);
   const frozen = useRef(fitted);
@@ -94,7 +94,12 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
     onStart(to <= now ? null : to);
   };
   const edge = (index: number, which: 'start' | 'end', at: number): void => {
-    const moved = moveJoinedEdge(spans, index, which, snap(at, step, offset), step);
+    const from = spans[index]?.[which];
+    if (from === undefined) return;
+    const to = snap(at, step, offset);
+    // Hours that belong to days of the week stay with the day they start on.
+    const starts = spans.some((span, i) => span?.start === from && windows[i]?.days);
+    const moved = moveJoinedEdge(spans, index, which, starts ? keepDay(to, from, step, offset) : to, step);
     // Kept with the frozen axis, so the handles stay on the night they were on.
     frozen.current = { axis, spans: moved };
     onWindows(moved.map((span) => span && { start: clockValue(span.start, offset), end: clockValue(span.end, offset) }));

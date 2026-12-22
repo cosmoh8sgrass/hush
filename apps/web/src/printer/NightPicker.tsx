@@ -1,5 +1,6 @@
 import { useId } from 'react';
-import { DAY_NAMES, clockOf, dayWords, daysIn, minuteOf, type NightDays, type NightSchedule, type NightSpan } from '@u1-hush/printer';
+import { clockOf, dayWords, daysIn, minuteOf, type NightDays, type NightSchedule, type NightSpan } from '@u1-hush/printer';
+import { DayPicker } from '../components/DayPicker';
 import { NIGHT_LEVELS, nightLevelName } from './nightLevels';
 import { NightStrip } from './NightStrip';
 
@@ -18,7 +19,7 @@ const whole = (span: NightSpan): NightSpan => {
 export function toPick(schedule: NightSchedule): NightSchedule {
   const plain = schedule.map((entry) => ({ ...entry, spans: entry.spans.map(whole) }));
   if (plain[0]?.days === null) return plain;
-  return daysIn([{ days: null, spans: [] }, ...plain], { days: null, spans: [] }).length > 0 ? [{ days: null, spans: [] }, ...plain] : plain;
+  return daysIn([{ days: null, spans: [] }, ...plain], { days: null }).length > 0 ? [{ days: null, spans: [] }, ...plain] : plain;
 }
 
 function SpanRow({ span, onChange, onRemove }: { span: NightSpan; onChange: (span: NightSpan) => void; onRemove: (() => void) | null }) {
@@ -51,25 +52,6 @@ function SpanRow({ span, onChange, onRemove }: { span: NightSpan; onChange: (spa
   );
 }
 
-function DayPicker({ days, onChange }: { days: readonly number[]; onChange: (days: number[]) => void }) {
-  return (
-    <fieldset className="night-days">
-      <legend>On nights that start on</legend>
-      {DAY_NAMES.map((name, day) => (
-        <label key={name}>
-          <input
-            className="sr-only"
-            type="checkbox"
-            checked={days.includes(day)}
-            onChange={(e) => onChange(e.target.checked ? [...days, day].sort((a, b) => a - b) : days.filter((other) => other !== day))}
-          />
-          <span>{name}</span>
-        </label>
-      ))}
-    </fieldset>
-  );
-}
-
 interface EntryProps {
   entry: NightDays;
   /** The days it stands for. */
@@ -92,7 +74,7 @@ function Entry({ entry, days, only, onChange, onRemove }: EntryProps) {
     <div className="night-hours__panel on-night">
       {only ? null : (
         <div className="night-hours__days">
-          {entry.days === null ? <p>{dayWords(days).replace(/^e/, 'E')}</p> : <DayPicker days={entry.days} onChange={(next) => onChange({ ...entry, days: next })} />}
+          {entry.days === null ? <p>{dayWords(days).replace(/^e/, 'E')}</p> : <DayPicker label="On nights that start on" days={entry.days} onChange={(next) => onChange({ ...entry, days: next })} />}
           {entry.days === null ? null : (
             <button type="button" className="button button--small" onClick={onRemove}>
               Same as the other days
@@ -121,7 +103,7 @@ function Entry({ entry, days, only, onChange, onRemove }: EntryProps) {
 
 /** Set the hours. The same panel on the hosted page and in local mode. */
 export function NightPicker({ schedule, onChange }: { schedule: NightSchedule; onChange: (schedule: NightSchedule) => void }) {
-  const free = daysIn([...schedule, { days: null, spans: [] }], { days: null, spans: [] });
+  const free = daysIn([...schedule, { days: null }], { days: null });
   const addDays = (): void => {
     const weekend = [4, 5].filter((day) => free.includes(day));
     const usual = schedule.find((entry) => entry.days === null)?.spans ?? [];

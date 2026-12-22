@@ -1,4 +1,4 @@
-import { OWN_LIMITS, ownLimits, type LimitChanges, type QuietWindow } from '@u1-hush/core';
+import { OWN_LIMITS, ownLimits, windowsOf, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
 import type { EngineOptions, Level, QuietLevelId } from '../../engine';
 import { fromDateTimeInputValue, parseClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 
@@ -11,6 +11,8 @@ export interface FormState {
   own: { base: QuietLevelId; changes: LimitChanges };
   when: 'whole' | 'hours';
   windows: QuietWindow[];
+  /** Hours of their own for some days, 0 for Monday. No window: not quiet on those days. `windows` is then for the others. */
+  otherDays: { days: number[]; windows: QuietWindow[] } | null;
   startMode: 'now' | 'at';
   /** `datetime-local` value, used when `startMode` is "at". */
   startValue: string;
@@ -34,6 +36,7 @@ export function defaultForm(): FormState {
     own: { base: 'night', changes: {} },
     when: 'whole',
     windows: [{ ...DEFAULT_WINDOW }],
+    otherDays: null,
     startMode: 'now',
     startValue: '',
     timeLimit: 'none',
@@ -74,6 +77,12 @@ export type BuildResult =
 
 export const MARGIN_MINUTES = 10;
 
+/** The quiet hours as entries by day. */
+export function dayHours({ windows, otherDays }: Pick<FormState, 'windows' | 'otherDays'>): DayHours[] {
+  const spans = (list: readonly QuietWindow[]): DayHours['spans'] => list.map(({ start, end, level }) => ({ start, end, level }));
+  return [{ days: null, spans: spans(windows) }, ...(otherDays ? [{ days: otherDays.days, spans: spans(otherDays.windows) }] : [])];
+}
+
 /** Turn the form into engine options, or say what is missing. */
 export function buildOptions(form: FormState, now: number): BuildResult {
   const errors: string[] = [];
@@ -88,18 +97,18 @@ export function buildOptions(form: FormState, now: number): BuildResult {
   // The engine ignores quiet hours and finish-by in A/B test mode, so neither is sent or checked.
   let quietHours: QuietWindow[] | null = null;
   if (form.when === 'hours' && !form.abTest) {
-    quietHours = [];
-    form.windows.forEach((window, i) => {
-      const label = form.windows.length > 1 ? `Quiet window ${i + 1}` : 'The quiet window';
+    const all = [...form.windows, ...(form.otherDays?.windows ?? [])];
+    all.forEach((window, i) => {
+      const label = all.length > 1 ? `Quiet window ${i + 1}` : 'The quiet window';
       if (parseClock(window.start) === null || parseClock(window.end) === null) {
         errors.push(`${label} needs a start and an end time.`);
       } else if (window.start === window.end) {
         errors.push(`${label} starts and ends at the same time. To quiet everything, choose "The whole print".`);
-      } else {
-        quietHours?.push({ start: window.start, end: window.end, ...(window.level ? { level: window.level } : {}) });
       }
     });
     if (form.windows.length === 0) errors.push('Add at least one quiet window.');
+    if (form.otherDays?.days.length === 0) errors.push('Pick at least one day for the other hours, or remove them.');
+    quietHours = windowsOf(dayHours(form));
   }
 
   let finishBy: number | undefined;

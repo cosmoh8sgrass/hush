@@ -63,6 +63,14 @@ describe('buildOptions', () => {
     expect(expectOk(buildOptions(form({ when: 'hours', windows }), NOW)).options.quietHours).toEqual(windows);
   });
 
+  it('gives days with hours of their own those, and the usual hours to the rest of the week', () => {
+    const otherDays = { days: [4, 5], windows: [{ start: '23:00', end: '09:00', level: 'silent' as const }] };
+    const usual = { start: '22:00', end: '07:00', days: [0, 1, 2, 3, 6] };
+    expect(expectOk(buildOptions(form({ when: 'hours', otherDays }), NOW)).options.quietHours).toEqual([usual, { ...otherDays.windows[0], days: [4, 5] }]);
+    expect(expectOk(buildOptions(form({ when: 'hours', otherDays: { days: [4, 5], windows: [] } }), NOW)).options.quietHours).toEqual([usual]);
+    expect(buildOptions(form({ when: 'hours', otherDays: { days: [], windows: [] } }), NOW).ok).toBe(false);
+  });
+
   it("turns the owner's own numbers into limits, fans included", () => {
     const own = { base: 'silent' as const, changes: { accel: 3000, auxFanMax: null } };
     const { options } = expectOk(buildOptions(form({ level: 'own', own, limitAuxFan: false }), NOW));

@@ -10,6 +10,8 @@ const form = (more: Partial<FormState>): FormState => ({ ...defaultForm(), ...mo
 const NIGHTS: Array<[string, FormState]> = [
   ['a level', form({ level: 'silent' })],
   ['quiet hours with a level each', form({ when: 'hours', windows: [{ start: '19:00', end: '22:00', level: 'evening' }, { start: '22:00', end: '07:00' }], lightOff: true })],
+  ['other hours at the weekend', form({ when: 'hours', windows: [{ start: '22:00', end: '07:00' }], otherDays: { days: [4, 5], windows: [{ start: '23:00', end: '09:00', level: 'silent' }] } })],
+  ['no quiet hours on some days', form({ when: 'hours', windows: [{ start: '22:00', end: '07:00' }], otherDays: { days: [1, 6], windows: [] } })],
   ['own limits', form({ level: 'own', own: { base: 'evening', changes: { travelSpeed: 180, accel: null, auxFanMax: 0.35, coverFanMax: 0 } } })],
   ['own limits kept for later', form({ level: 'night', own: { base: 'silent', changes: { printSpeed: 90 } } })],
   ['a time budget and every switch', form({ timeLimit: 'addAtMost', addAtMost: 45, protectSurface: true, limitAuxFan: false, limitCoverFan: false })],
@@ -41,8 +43,12 @@ describe('settings', () => {
     expect(readSettings(saveSettings(night), noon)?.finishByValue).toBe(toDateTimeInputValue(new Date(2026, 11, 22, 7, 0).getTime()));
   });
 
+  it('read hours that only some days have as no hours on the others', () => {
+    expect(readSettings({ 'quiet-hours': 'fri-sat 23:00-09:00' }, NOW)).toEqual(form({ when: 'hours', windows: [{ start: '23:00', end: '09:00' }], otherDays: { days: [0, 1, 2, 3, 6], windows: [] } }));
+  });
+
   it('take no harm from a broken link', () => {
-    for (const saved of [{}, { level: 'loud' }, { 'quiet-hours': '25:00-07:00' }, { 'quiet-hours': 'x' }, { 'add-at-most': '-3' }, { 'finish-by': '7' }, { plan: 'abc' }] as Array<Record<string, string>>) {
+    for (const saved of [{}, { level: 'loud' }, { 'quiet-hours': '25:00-07:00' }, { 'quiet-hours': 'x' }, { 'quiet-hours': '00:00-24:00' }, { 'quiet-hours': '22:00-07:00 fri 23:00-08:00 sat 23:00-09:00' }, { 'add-at-most': '-3' }, { 'finish-by': '7' }, { plan: 'abc' }] as Array<Record<string, string>>) {
       expect(readSettings(saved, NOW)).toBeNull();
     }
     const half = readSettings({ level: 'silent', 'quiet-hours': '22:00-22:00', own: 'night', travel: '1e99', accel: '', 'aux-fan': '400' }, NOW);
@@ -50,7 +56,8 @@ describe('settings', () => {
   });
 
   it('are a command too', () => {
-    const [, hours, own] = NIGHTS.map(([, night]) => night) as [FormState, FormState, FormState];
+    const [, hours, weekend, , own] = NIGHTS.map(([, night]) => night) as [FormState, FormState, FormState, FormState, FormState];
+    expect(commandFor(weekend, 'a.gcode')).toBe('hush a.gcode --level night --quiet-hours "22:00-07:00 fri-sat 23:00-09:00=silent"');
     expect(commandFor(defaultForm(), 'benchy.gcode')).toBe('hush benchy.gcode --level night');
     expect(commandFor(hours, 'Dragon v2.gcode.3mf')).toBe('hush "Dragon v2.gcode.3mf" --level night --quiet-hours "19:00-22:00=evening,22:00-07:00" --light-off');
     expect(commandFor(own, 'a.gcode')).toBe('hush a.gcode --level evening --travel 180 --accel sliced --aux-fan 35 --cover-fan 0');

@@ -11,6 +11,7 @@ import {
   planAllQuiet,
   planQuietHours,
 } from '../src/schedule.js';
+import { readQuietHours, windowsOf } from '../src/hours.js';
 import type { LayerTimes, QuietPlan } from '../src/schedule.js';
 
 const IST = 330;
@@ -58,6 +59,18 @@ describe('parseWindows', () => {
 
 describe('levelDuring', () => {
   const night = parseWindows([{ start: '22:00', end: '07:00' }]);
+
+  it('keeps the hours of a day to the nights that start on it', () => {
+    // 21 December 2026 is a Monday, so the 25th is a Friday and the 27th a Sunday.
+    const hours = parseWindows(windowsOf(readQuietHours('22:00-07:00 fri-sat 23:00-09:00 sun off')));
+    const at = (day: number, hour: number, minute = 0): boolean => levelDuring(ist(hour, minute, day), ist(hour, minute, day), hours, IST, 0) !== AS_SLICED;
+    expect([at(24, 22, 30), at(25, 6, 30), at(25, 8)]).toEqual([true, true, false]);
+    expect([at(25, 22, 30), at(25, 23, 30), at(26, 8), at(27, 8)]).toEqual([false, true, true, true]);
+    expect([at(27, 22, 30), at(28, 6, 30), at(28, 22, 30)]).toEqual([false, false, true]);
+    // The day is the one on the owner's clock: 23:30 in India is still 18:00 of the day before in UTC, 00:30 is not.
+    expect(at(26, 0, 30)).toBe(true);
+    expect(at(28, 0, 30)).toBe(false);
+  });
 
   it('is as sliced before the window and quiet once any part of the span is inside', () => {
     expect(levelDuring(ist(21, 0), ist(21, 30), night, IST, 0)).toBe(AS_SLICED);

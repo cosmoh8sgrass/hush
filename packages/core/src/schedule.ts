@@ -13,6 +13,8 @@ export interface WindowSpan {
   length: number;
   /** Which of the plan's levels these hours use, counted from the quietest. */
   level: number;
+  /** The days of the week it starts on, 0 for Monday. Absent: every day. */
+  days?: readonly number[];
 }
 
 function parseClock(text: string, what: string): number {
@@ -34,8 +36,14 @@ export function parseWindows(windows: ReadonlyArray<QuietWindow>, levelOf: (wind
   return windows.map((w) => {
     const start = parseClock(w.start, 'start');
     const end = parseClock(w.end, 'end');
-    return { start, length: end > start ? end - start : end + 1440 - start, level: levelOf(w) };
+    if (w.days?.some((day) => !Number.isInteger(day) || day < 0 || day > 6)) throw new RangeError('Quiet hours: days are numbers from 0 for Monday to 6 for Sunday.');
+    return { start, length: end > start ? end - start : end + 1440 - start, level: levelOf(w), ...(w.days ? { days: w.days } : {}) };
   });
+}
+
+/** Day of the week, 0 for Monday, of a day counted from 1 January 1970, a Thursday. */
+export function weekday(day: number): number {
+  return (((day + 3) % 7) + 7) % 7;
 }
 
 /** In a plan: this layer prints as sliced. */
@@ -43,9 +51,9 @@ export const AS_SLICED = -1;
 
 /**
  * The quietest level of the windows that any part of [fromMs, toMs] (epoch milliseconds) falls
- * inside, each widened by the margin on both sides, or `AS_SLICED`. Windows repeat every day on the wall clock that is
- * `utcOffsetMinutes` ahead of UTC; a change of offset during the print (daylight saving)
- * is not modelled.
+ * inside, each widened by the margin on both sides, or `AS_SLICED`. Windows repeat every day, or on
+ * their days of the week, on the wall clock that is `utcOffsetMinutes` ahead of UTC; a change of
+ * offset during the print (daylight saving) is not modelled.
  */
 export function levelDuring(
   fromMs: number,
@@ -64,6 +72,7 @@ export function levelDuring(
   for (const w of windows) {
     if (level !== AS_SLICED && w.level >= level) continue;
     for (let day = firstDay; day <= lastDay; day++) {
+      if (w.days && !w.days.includes(weekday(day))) continue;
       const start = day * DAY + w.start * MINUTE - margin;
       const end = start + w.length * MINUTE + 2 * margin;
       if (a <= end && b >= start) {

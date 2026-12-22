@@ -25,48 +25,6 @@
   font-weight: 550;
 }
 
-.night-days {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.night-days legend {
-  float: left;
-  margin-right: 8px;
-  padding: 0;
-  color: var(--text-2);
-  font-size: 0.875rem;
-}
-
-.night-days span {
-  display: grid;
-  place-items: center;
-  min-width: 48px;
-  min-height: 40px;
-  border: 1px solid var(--control-border);
-  border-radius: 10px;
-  color: var(--text-2);
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-
-.night-days input:checked + span {
-  border-color: transparent;
-  background: var(--button-bg);
-  color: var(--button-ink);
-  font-weight: 550;
-}
-
-.night-days input:focus-visible + span {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
 .night-hours__none {
   margin: 0;
   padding: 16px 22px 0;
@@ -129,20 +87,6 @@
 }
 
 @media (max-width: 640px) {
-  .night-days legend {
-    float: none;
-    margin-bottom: 8px;
-  }
-
-  .night-days {
-    display: grid;
-    grid-template-columns: repeat(7, 1fr);
-  }
-
-  .night-days span {
-    min-width: 0;
-  }
-
   .night-hours__remove {
     flex: 1 1 100%;
   }
@@ -164,7 +108,7 @@
 }
 
 @media (max-width: 640px) {
-  .night-days span {
+  .day-picker span {
     font-size: 0.8125rem;
   }
 }

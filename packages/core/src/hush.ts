@@ -7,6 +7,7 @@ import type { GcodeIndex, MotionStats, PlannedMove, Simulation } from '@u1-hush/
 import { DeadlineSearch, chooseLevels, isQuiet, nearEnough, planPrint, secondsAllowed } from './choice.js';
 import type { PlanSettings, PrintPlan, SlicedTimes } from './choice.js';
 import { HushError } from './errors.js';
+import { daysText } from './hours.js';
 import { MoveSorter, aboveCaps as movesAboveCaps } from './exposure.js';
 import type { SortedMoves } from './exposure.js';
 import { LEVELS, QUIET_ORDER, isIdentityPolicy, validatePolicy } from './levels.js';
@@ -521,7 +522,7 @@ export class HushSession {
     if (ab) {
       headerNotes.push('mode=ab_test');
     } else if (windows.length > 0) {
-      const text = (options.quietHours ?? []).map((w) => `${w.start.trim()}-${w.end.trim()}${w.level ? `:${w.level}` : ''}`).join(',');
+      const text = (options.quietHours ?? []).map((w) => `${w.start.trim()}-${w.end.trim()}${w.level ? `:${w.level}` : ''}${w.days ? `@${daysText(w.days)}` : ''}`).join(',');
       headerNotes.push(`mode=quiet_hours windows=${text} margin_min=${marginMinutes}`);
     } else {
       headerNotes.push('mode=whole_print');

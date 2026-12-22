@@ -98,7 +98,11 @@ importers:
         specifier: workspace:*
         version: link:../acoustics
 
-  packages/printer: {}
+  packages/printer:
+    dependencies:
+      '@u1-hush/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/sim: {}
 

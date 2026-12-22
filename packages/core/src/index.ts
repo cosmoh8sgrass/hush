@@ -13,6 +13,7 @@ export {
   AS_SLICED,
   parseWindows,
   levelDuring,
+  weekday,
   planQuietHours,
   planAllQuiet,
   planAbTest,
@@ -21,6 +22,7 @@ export {
   AB_MAX_BLOCK_SECONDS,
   AB_SHORTEST_BLOCK_SECONDS,
 } from './schedule.js';
+export * from './hours.js';
 export type { WindowSpan, LayerTimes, LevelTimes, QuietPlan, AbPlan } from './schedule.js';
 export type { SlicedTimes } from './choice.js';
 export { planTimeline } from './plan.js';

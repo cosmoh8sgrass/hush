@@ -1,12 +1,13 @@
-import type { Preview } from '@u1-hush/core';
+import { clockOf, daysIn, dayWords, minuteOf, type Preview, type QuietWindow } from '@u1-hush/core';
 import { useId, useMemo, useState, type ReactNode } from 'react';
+import { DayPicker } from '../../components/DayPicker';
 import { CloseIcon, PlusIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
 import type { QuietLevelId } from '../../engine';
 import { formatClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 import { levelKey, levelName, QUIET_LEVELS } from '../../lib/levels';
 import type { LevelPreviews } from './answer';
-import { MARGIN_MINUTES, type FormState, type LevelPick } from './form';
+import { DEFAULT_WINDOW, MARGIN_MINUTES, type FormState, type LevelPick } from './form';
 import type { Patch } from './Options';
 import { START_STEP, startChoices } from './starts';
 import { StartStrip } from './StartStrip';
@@ -43,8 +44,7 @@ interface TimingFieldsProps extends Pick<TimingProps, 'form' | 'patch' | 'option
 export function TimingFields({ form, patch, options, now, clock, children }: TimingFieldsProps) {
   const name = useId();
   const startAt = (at: number | null): void => patch(startPatch(at));
-  const setWindow = (index: number, change: Partial<FormState['windows'][number]>): void =>
-    patch({ windows: form.windows.map((window, i) => (i === index ? { ...window, ...change } : window)) });
+  const { windows, otherDays } = form;
   const hours = form.when === 'hours' && !form.abTest;
 
   return (
@@ -80,40 +80,95 @@ export function TimingFields({ form, patch, options, now, clock, children }: Tim
       {clock}
       {form.abTest ? <p className="timing__note">A/B test mode is on: normal and quiet take turns for the whole print, so quiet hours are not used.</p> : null}
       {hours ? (
-        <div className="timing__windows">
-          {form.windows.map((window, i) => (
-            <div className="timing__window" key={i} role="group" aria-label={form.windows.length > 1 ? `Quiet hours ${i + 1}` : 'Quiet hours'}>
-              <span>Quiet from</span>
-              <input type="time" aria-label="From" value={window.start} onChange={(event) => setWindow(i, { start: event.target.value })} />
-              <span>to</span>
-              <input type="time" aria-label="To" value={window.end} onChange={(event) => setWindow(i, { end: event.target.value })} />
-              {form.windows.length > 1 ? (
-                <select aria-label="Level for these hours" value={window.level ?? ''} onChange={(event) => setWindow(i, { level: (event.target.value || undefined) as QuietLevelId | undefined })}>
-                  <option value="">{levelName(form.level)}, as picked</option>
-                  {QUIET_LEVELS.map((id) => (
-                    <option key={id} value={id}>
-                      {levelName(id)}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              {form.windows.length > 1 ? (
-                <button type="button" className="icon-button" aria-label={`Remove quiet hours ${i + 1}`} onClick={() => patch({ windows: form.windows.filter((_, j) => j !== i) })}>
-                  <CloseIcon size={18} />
-                </button>
-              ) : null}
-            </div>
-          ))}
-          {form.windows.length < MOST_WINDOWS ? (
-            <button type="button" className="button button--quiet button--small" onClick={() => patch({ windows: withNextWindow(form) })}>
-              <PlusIcon size={16} /> Add quiet hours
-            </button>
+        <>
+          <Windows
+            windows={windows}
+            onChange={(next) => patch({ windows: next })}
+            level={form.level}
+            name={otherDays ? dayWords(daysIn([otherDays], { days: null })) : null}
+            least={1}
+          >
+            {otherDays ? null : (
+              <button type="button" className="button button--quiet button--small" onClick={() => patch({ otherDays: { days: WEEKEND, windows: withLateEnd(windows) } })}>
+                Other hours on some days
+              </button>
+            )}
+          </Windows>
+          {otherDays ? (
+            <Windows windows={otherDays.windows} onChange={(next) => patch({ otherDays: { ...otherDays, windows: next } })} level={form.level} name={dayWords(otherDays.days)} least={0}>
+              <button type="button" className="button button--quiet button--small" onClick={() => patch({ otherDays: null })}>
+                Same as the other days
+              </button>
+              <DayPicker label="When they start on" days={otherDays.days} onChange={(days) => patch({ otherDays: { ...otherDays, days } })} />
+            </Windows>
           ) : null}
-        </div>
+        </>
       ) : null}
       {children}
     </section>
   );
+}
+
+interface WindowsProps {
+  windows: readonly QuietWindow[];
+  onChange: (windows: QuietWindow[]) => void;
+  level: LevelPick;
+  /** The days these hours are for. Null when all days have the same. */
+  name: string | null;
+  /** How many hours have to stay. */
+  least: number;
+  children: ReactNode;
+}
+
+function Windows({ windows, onChange, level, name, least, children }: WindowsProps) {
+  const set = (index: number, change: Partial<QuietWindow>): void => onChange(windows.map((window, i) => (i === index ? { ...window, ...change } : window)));
+  const which = (i: number): string => `${name ? `, ${name}` : ''}${windows.length > 1 ? ` ${i + 1}` : ''}`;
+  return (
+    <div className="timing__windows">
+      {name === null ? null : <p className="timing__days">{name === '' ? 'No day' : name}</p>}
+      {windows.map((window, i) => (
+        <div className="timing__window" key={i} role="group" aria-label={`Quiet hours${which(i)}`}>
+          <span>Quiet from</span>
+          <input type="time" aria-label="From" value={window.start} onChange={(event) => set(i, { start: event.target.value })} />
+          <span>to</span>
+          <input type="time" aria-label="To" value={window.end} onChange={(event) => set(i, { end: event.target.value })} />
+          {windows.length > 1 || name !== null ? (
+            <select aria-label="Level for these hours" value={window.level ?? ''} onChange={(event) => set(i, { level: (event.target.value || undefined) as QuietLevelId | undefined })}>
+              <option value="">{levelName(level)}, as picked</option>
+              {QUIET_LEVELS.map((id) => (
+                <option key={id} value={id}>
+                  {levelName(id)}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          {windows.length > least ? (
+            <button type="button" className="icon-button" aria-label={`Remove quiet hours${which(i)}`} onClick={() => onChange(windows.filter((_, j) => j !== i))}>
+              <CloseIcon size={18} />
+            </button>
+          ) : null}
+        </div>
+      ))}
+      {windows.length === 0 ? <span className="timing__window">No quiet hours</span> : null}
+      {windows.length < MOST_WINDOWS ? (
+        <button type="button" className="button button--quiet button--small" onClick={() => onChange(withNextWindow(windows, level))}>
+          <PlusIcon size={16} /> Add quiet hours
+        </button>
+      ) : null}
+      {children}
+    </div>
+  );
+}
+
+/** Nights that start on Friday and Saturday. */
+const WEEKEND = [4, 5];
+
+/** The same hours with a morning two hours longer, which is what most people want at a weekend. */
+function withLateEnd(windows: readonly QuietWindow[]): QuietWindow[] {
+  return windows.map((window, i) => {
+    const end = minuteOf(window.end);
+    return i === windows.length - 1 && end !== null ? { ...window, end: clockOf(end + 120) } : { ...window };
+  });
 }
 
 /** The fields, and a clock with the print on it to drag. */
@@ -134,7 +189,15 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
       onHold={onHold}
       onLevel={(level: LevelPick) => patch({ level })}
       onStart={startAt}
-      onWindows={(hours) => patch({ windows: form.windows.map((window, i) => ({ ...window, ...hours[i] })) })}
+      onWindows={(moved) => {
+        const { windows, otherDays } = form;
+        // Hours that no day is left for are not on the clock.
+        const usual = otherDays?.days.length === 7 ? 0 : windows.length;
+        patch({
+          windows: windows.map((window, i) => ({ ...window, ...(i < usual ? moved[i] : {}) })),
+          otherDays: otherDays && { ...otherDays, windows: otherDays.windows.map((window, i) => ({ ...window, ...moved[usual + i] })) },
+        });
+      }}
       onFinishBy={(at) => patch({ finishByValue: toDateTimeInputValue(at) })}
     />
   );
@@ -174,9 +237,10 @@ function WhenToStart({ options, now, level, planAt, onStart }: WhenToStartProps)
 }
 
 /** The next hours an owner is likely to want: a softer evening before the night, then an afternoon nap. */
-function withNextWindow({ windows, level }: FormState): FormState['windows'] {
+function withNextWindow(windows: readonly QuietWindow[], level: LevelPick): QuietWindow[] {
   const night = windows[0];
-  if (windows.length === 1 && night && night.start >= '20:00' && level !== 'evening') return [{ start: '19:00', end: night.start, level: 'evening' }, night];
+  if (!night) return [{ ...DEFAULT_WINDOW }];
+  if (windows.length === 1 && night.start >= '20:00' && level !== 'evening') return [{ start: '19:00', end: night.start, level: 'evening' }, night];
   return [...windows, { start: '13:00', end: '15:00' }];
 }
 

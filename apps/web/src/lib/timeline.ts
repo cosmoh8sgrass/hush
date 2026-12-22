@@ -1,4 +1,4 @@
-import type { LayerPlan, QuietWindow } from '@u1-hush/core';
+import { weekday, type LayerPlan, type QuietWindow } from '@u1-hush/core';
 import { localDayIndex, localDayStart, parseClock } from './format';
 
 const MINUTE_MS = 60_000;
@@ -41,7 +41,7 @@ export interface WindowOccurrence {
 }
 
 /**
- * Every occurrence of the daily quiet windows that overlaps a span of real time.
+ * Every occurrence of the quiet windows that overlaps a span of real time.
  * A window whose end is not after its start wraps past midnight.
  */
 export function windowOccurrences(
@@ -61,6 +61,7 @@ export function windowOccurrences(
     if (startMinutes === null || endMinutes === null) continue;
     const length = endMinutes > startMinutes ? endMinutes - startMinutes : endMinutes + 1440 - startMinutes;
     for (let day = firstDay; day <= lastDay; day += 1) {
+      if (window.days && !window.days.includes(weekday(day))) continue;
       const start = localDayStart(day, utcOffsetMinutes) + startMinutes * MINUTE_MS;
       const end = start + length * MINUTE_MS;
       if (end > fromMs && start < toMs) found.push({ start, end, window });

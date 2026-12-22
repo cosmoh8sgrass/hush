@@ -265,6 +265,37 @@
   color: #dfe3ff;
 }
 
+.timing__days {
+  flex: 1 1 100%;
+  margin: 0;
+  color: #ffffff;
+  font-weight: 550;
+}
+
+.timing__days::first-letter {
+  text-transform: uppercase;
+}
+
+.timing__windows + .timing__windows {
+  padding-top: 16px;
+  border-top: 1px solid rgb(255 255 255 / 0.14);
+}
+
+.timing .day-picker legend,
+.timing .day-picker span {
+  color: #dfe3ff;
+}
+
+.timing .day-picker span {
+  border-color: rgb(255 255 255 / 0.28);
+}
+
+.timing .day-picker input:checked + span {
+  border-color: transparent;
+  background: #ffffff;
+  color: #0b1030;
+}
+
 .timing__note {
   color: #dfe3ff;
   font-size: 0.9375rem;
@@ -737,12 +768,26 @@ label.timeline__name:hover {
   }
 
   .timing__window input {
-    flex: 1 1 0;
+    flex: 1 1 84px;
     min-width: 0;
     padding: 0 8px;
   }
 
   .timing__window {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .timing__window > span:first-child {
+    white-space: nowrap;
+  }
+
+  /* The level stands under the times, which need the whole width. */
+  .timing__window select {
+    flex: 1 1 60%;
+  }
+
+  .timing .day-picker {
     width: 100%;
   }
 
