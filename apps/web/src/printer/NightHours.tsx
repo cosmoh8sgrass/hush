@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  LIMIT_RANGES,
+  NO_SETTINGS,
   dayWords,
   daysIn,
   endOf,
+  formatOwn,
   formatSchedule,
   minuteOf,
   nightStatus,
@@ -10,18 +13,23 @@ import {
   removeNight,
   scheduleProblem,
   setNight,
+  usesOwn,
   withSettings,
   type NightSchedule,
   type NightStatus,
+  type NightWish,
+  type OwnLimits,
 } from '@u1-hush/printer';
 import { REPO_URL } from '../components/Chrome';
 import { CodeBlock } from '../components/CodeBlock';
 import { Notice } from '../components/Notice';
+import { Switch } from '../components/Switch';
 import { DownloadIcon } from '../components/icons';
 import { saveBlob } from '../lib/download';
-import { LEVEL_LOOK } from '../lib/levels';
 import { LOCAL_MODE } from './local';
+import { nightLevelName, nightLevelWords } from './nightLevels';
 import { FIRST_HOURS, NightPicker, toPick } from './NightPicker';
+import { FIRST_OWN, OwnNumbers } from './OwnNumbers';
 import { PrinterAddress } from './PrinterAddress';
 import { usePrinter } from './usePrinter';
 
@@ -32,12 +40,23 @@ async function macroPack(): Promise<string> {
   return (await import('../../../../firmware/hush.cfg?raw')).default;
 }
 
+/** What the card is set to. `own` is left out while no hours use it, so that a printer keeps what it has. */
+type Wish = Required<Pick<NightWish, 'lightOff'>> & { hours: string; own?: OwnLimits };
+
+/** The command that does the same as this card. */
+function commandOf({ hours, own, lightOff }: Wish): string {
+  const { velocity, accel, cover_fan: cover, base = 'night' } = own ?? {};
+  const limit = (option: string, value: number | undefined, most: number): string => (value === undefined ? '' : ` --${option} ${value >= most ? 'sliced' : value}`);
+  const limits = `${limit('travel', velocity, LIMIT_RANGES.velocity.max)}${limit('accel', accel, LIMIT_RANGES.accel.max)}${limit('cover-fan', cover, LIMIT_RANGES.cover_fan.max)}`;
+  return `hush night "${hours || '22:00-07:00=night'}"${limits}${base === 'night' ? '' : ` --level ${base}`}${lightOff ? ' --light-off' : ''} --printer 192.168.1.42`;
+}
+
 /** The hosted page may not talk to a printer, so it gives the file and the steps, or one command that does them. */
-function ByHand({ hours, problem }: { hours: string; problem: string | null }) {
+function ByHand({ wish, problem }: { wish: Wish; problem: string | null }) {
   const [failed, setFailed] = useState(false);
   const save = async (): Promise<void> => {
     try {
-      const text = withSettings(await macroPack(), { hours, clockOffset: 0 });
+      const text = withSettings(await macroPack(), { ...NO_SETTINGS, ...wish, own: wish.own ?? null });
       saveBlob(new Blob([text], { type: 'text/plain' }), 'hush.cfg');
       setFailed(false);
     } catch {
@@ -48,10 +67,10 @@ function ByHand({ hours, problem }: { hours: string; problem: string | null }) {
     <>
       <div className="night-hours__do">
         <button type="button" className="button button--primary" disabled={problem !== null} onClick={() => void save()}>
-          <DownloadIcon size={18} /> Download hush.cfg with these hours
+          <DownloadIcon size={18} /> Download hush.cfg with these settings
         </button>
         <p className="muted small" role="status">
-          {failed ? 'The file could not be loaded. Check your connection and try again.' : (problem ?? 'A text file for the printer. Your hours are already in it.')}
+          {failed ? 'The file could not be loaded. Check your connection and try again.' : (problem ?? 'A text file for the printer. Everything you set here is already in it.')}
         </p>
       </div>
       <h3>Put it on the printer, once</h3>
@@ -80,7 +99,7 @@ function ByHand({ hours, problem }: { hours: string; problem: string | null }) {
         removes the line; add it again afterwards.
       </p>
       <h3>Or let one command do it</h3>
-      <CodeBlock lines={[`hush night "${hours || '22:00-07:00=night'}" --printer 192.168.1.42`]} label="Command that sets the night hours on the printer" />
+      <CodeBlock lines={[commandOf(wish)]} label="Command that sets the night hours on the printer" />
       <p>
         <a href={CLI_URL} rel="noreferrer">
           The hush command
@@ -105,7 +124,7 @@ function sayApart(minutes: number): string {
 }
 
 /** Local mode: the page does the whole installation, and can take it off again. */
-function OnThePrinter({ hours, problem, onLoaded }: { hours: string; problem: string | null; onLoaded: (hours: string) => void }) {
+function OnThePrinter({ wish, problem, onLoaded }: { wish: Wish; problem: string | null; onLoaded: (status: NightStatus) => void }) {
   const { connection, address, check } = usePrinter();
   const [status, setStatus] = useState<NightStatus | null>(null);
   const [job, setJob] = useState<Job>({ state: 'idle' });
@@ -130,7 +149,7 @@ function OnThePrinter({ hours, problem, onLoaded }: { hours: string; problem: st
       (next) => {
         if (!live) return;
         setStatus(next);
-        if (next.hours !== null) loaded.current(next.hours);
+        if (next.installed) loaded.current(next);
       },
       () => undefined,
     );
@@ -154,14 +173,14 @@ function OnThePrinter({ hours, problem, onLoaded }: { hours: string; problem: st
     setStatus(await nightStatus(base).catch(() => null));
   };
 
-  const set = (wanted: string | null) =>
+  const set = (wanted: NightWish) =>
     run(async (to, onStep) => {
       const change = await setNight(to, await macroPack(), wanted, { onStep });
       const files = `Changed on the printer: ${change.written.join(', ')}.${change.backup ? ` The file as it was is kept there as ${change.backup}.` : ''}`;
-      return wanted !== null
+      return wanted.hours !== null
         ? {
             state: 'done',
-            title: 'Your night hours are on the printer.',
+            title: 'Your settings are on the printer.',
             text: `Start your prints as always. ${change.clockCorrected ? `${sayApart(change.clockCorrected)} ` : ''}${files}`,
           }
         : { state: 'done', title: 'Night hours are off.', text: `The macros stay on the printer for switching by hand. ${files}` };
@@ -174,16 +193,21 @@ function OnThePrinter({ hours, problem, onLoaded }: { hours: string; problem: st
     });
 
   const busy = job.state === 'busy';
-  const same = status !== null && !status.outdated && status.hours !== null && status.hours === hours;
+  const same =
+    status !== null &&
+    !status.outdated &&
+    status.hours === wish.hours &&
+    status.lightOff === wish.lightOff &&
+    (wish.own === undefined || formatOwn(status.own) === formatOwn(wish.own));
   return (
     <>
       <PrinterAddress />
       <div className="night-hours__do">
-        <button type="button" className="button button--primary" disabled={!ready || busy || problem !== null || same} onClick={() => void set(hours)}>
-          {status?.hours != null ? (same ? 'These hours are set' : 'Change the night hours') : 'Set the night hours on my printer'}
+        <button type="button" className="button button--primary" disabled={!ready || busy || problem !== null || same} onClick={() => void set(wish)}>
+          {status?.hours != null ? (same ? 'This is set on the printer' : 'Change it on the printer') : 'Set the night hours on my printer'}
         </button>
         {status?.hours != null ? (
-          <button type="button" className="button" disabled={busy} onClick={() => void set(null)}>
+          <button type="button" className="button" disabled={busy} onClick={() => void set({ hours: null })}>
             Turn night hours off
           </button>
         ) : null}
@@ -241,7 +265,7 @@ function Says({ schedule }: { schedule: NightSchedule }) {
     const long = `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''}`;
     return (
       <p>
-        From {span.start} to {span.end}, <strong>{long} every night</strong>, every print runs at {LEVEL_LOOK[span.level].name}. Outside those hours it runs as sliced.
+        From {span.start} to {span.end}, <strong>{long} every night</strong>, every print runs at {nightLevelWords(span.level)}. Outside those hours it runs as sliced.
       </p>
     );
   }
@@ -251,7 +275,7 @@ function Says({ schedule }: { schedule: NightSchedule }) {
         {schedule.map((entry, i) => (
           <li key={i}>
             <strong>{dayWords(daysIn(schedule, entry)).replace(/^e/, 'E')}</strong>:{' '}
-            {entry.spans.map((s) => `${s.start} to ${s.end} ${LEVEL_LOOK[s.level].name}`).join(', ') || 'no night hours'}
+            {entry.spans.map((s) => `${s.start} to ${s.end} ${nightLevelName(s.level)}`).join(', ') || 'no night hours'}
           </li>
         ))}
       </ul>
@@ -263,15 +287,29 @@ function Says({ schedule }: { schedule: NightSchedule }) {
 /** Night hours that live on the printer: every print in them runs quiet, whatever file it is. */
 export function NightHoursCard() {
   const [schedule, setSchedule] = useState<NightSchedule>(FIRST_HOURS);
+  const [own, setOwn] = useState<OwnLimits>(FIRST_OWN);
+  const [lightOff, setLightOff] = useState(false);
   const problem = scheduleProblem(schedule);
-  const hours = problem === null ? formatSchedule(schedule) : '';
+  const wish: Wish = { hours: problem === null ? formatSchedule(schedule) : '', own: usesOwn(schedule) ? own : undefined, lightOff };
+  const show = (status: NightStatus): void => {
+    if (status.hours !== null) setSchedule(toPick(parseSchedule(status.hours)));
+    if (status.own !== null) setOwn(status.own);
+    setLightOff(status.lightOff);
+  };
   return (
     <div className="night-hours">
       <NightPicker schedule={schedule} onChange={setSchedule} />
+      {usesOwn(schedule) ? <OwnNumbers own={own} onChange={setOwn} /> : null}
+      <Switch
+        checked={lightOff}
+        onChange={setLightOff}
+        label="Chamber light off while a print runs quiet"
+        description="It comes back on when the night hours end. The camera sees nothing in the dark: leave the light on if you make timelapses or want the printer to notice a failed print."
+      />
       <div className="night-hours__says" role="status">
         {problem === null ? <Says schedule={schedule} /> : <p>{problem}</p>}
       </div>
-      {LOCAL_MODE ? <OnThePrinter hours={hours} problem={problem} onLoaded={(text) => setSchedule(toPick(parseSchedule(text)))} /> : <ByHand hours={hours} problem={problem} />}
+      {LOCAL_MODE ? <OnThePrinter wish={wish} problem={problem} onLoaded={show} /> : <ByHand wish={wish} problem={problem} />}
     </div>
   );
 }

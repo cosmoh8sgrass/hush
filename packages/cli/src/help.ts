@@ -42,6 +42,8 @@ Forms of hush night (the printer needs Advanced Mode on; prints need no processi
                                set the hours; the first time this restarts the printer's firmware
   hush night "19:00-22:00=evening,22:00-07:00=silent fri-sat 23:00-09:00" --printer <address>
                                a level for each part of the night, other hours on some days
+  hush night 22:00-07:00 --travel 250 --accel 3000 --printer <address>
+                               your own limits; --light-off also puts the chamber light out
   hush night --printer <address>          say what is set
   hush night off --printer <address>      no more night hours; the macros stay
   hush night remove --printer <address>   take Hush off the printer

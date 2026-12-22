@@ -35,13 +35,30 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
     does: (
       <>
         Quiet mode on, for the running print or for the next one if nothing is printing. It uses Night unless you add{' '}
-        <code>LEVEL=evening</code> or <code>LEVEL=silent</code>.
+        <code>LEVEL=evening</code> or <code>LEVEL=silent</code>. <code>HUSH UNTIL=07:00</code> keeps it on until seven, print after print.
+      </>
+    ),
+  },
+  {
+    command: 'HUSH ACCEL=3000 VELOCITY=250',
+    does: (
+      <>
+        Limits of your own, to try out while you listen. The answer says how to keep them. After that they are <code>LEVEL=own</code>.
       </>
     ),
   },
   {
     command: 'HUSH_OFF',
-    does: 'Quiet mode off. Limits go back to what the print last asked for. During night hours it means not tonight.',
+    does: (
+      <>
+        Quiet mode off. Limits go back to what the print last asked for. During night hours it means not tonight. <code>HUSH_OFF UNTIL=22:00</code> means loud until ten,
+        and quiet after that.
+      </>
+    ),
+  },
+  {
+    command: 'HUSH_TOGGLE',
+    does: 'Off if quiet mode is on, on if it is off. One button for Fluidd or a smart-home switch.',
   },
   {
     command: 'HUSH_IN MINUTES=90 FOR=480',

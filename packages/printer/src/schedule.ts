@@ -5,8 +5,13 @@
  * `firmware/test/night_hours.json`.
  */
 
-export type NightLevel = 'evening' | 'night' | 'silent';
-export const NIGHT_LEVELS: readonly NightLevel[] = ['evening', 'night', 'silent'];
+import { BUILT_IN_LEVELS, type BuiltInLevel } from './own.js';
+
+/** `own` is the owner's own limits. The printer takes it once there are any: see own.ts. */
+export type NightLevel = BuiltInLevel | 'own';
+export const NIGHT_LEVELS: readonly NightLevel[] = [...BUILT_IN_LEVELS, 'own'];
+
+export const usesOwn = (schedule: NightSchedule): boolean => schedule.some((entry) => entry.spans.some((span) => span.level === 'own'));
 
 export interface NightSpan {
   /** "22:00" on the printer owner's clock. */

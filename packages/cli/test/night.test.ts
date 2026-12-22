@@ -39,3 +39,28 @@ it('says what is wrong with hours it cannot read, and writes nothing', () => {
   expect(run.stderr).toMatch(/The last days have no hours\. Say which, or off\./);
   expect(readdirSync(dir)).toEqual([]);
 });
+
+it('puts limits of your own and the chamber light into the file', () => {
+  const dir = workDir();
+  const run = hush(['night', '19:00-22:00=evening', '22:00-07:00', '--travel', '250', '--cover-fan', '0%', '--level', 'silent', '--light-off', '-o', 'hush.cfg'], dir);
+  expect(run).toMatchObject({ code: 0, stderr: '' });
+  expect(run.stdout).toMatch(/Your own limits: 250 mm\/s top speed, top cover fan at 0 %, the rest as silent\./);
+  expect(run.stdout).toMatch(/The camera then sees nothing/);
+  const written = readFileSync(join(dir, 'hush.cfg'), 'utf8');
+  expect(written).toContain("\nvariable_night_hours: '19:00-22:00=evening,22:00-07:00=own'\n");
+  expect(written).toContain("\nvariable_own: {'base': 'silent', 'velocity': 250, 'cover_fan': 0}\n");
+  expect(written).toContain('\nvariable_light_off: True\n');
+});
+
+it.each([
+  [['22:00-07:00=night', '--travel', '250'], /None of these hours use your own limits/],
+  [['22:00-07:00=own'], /Say what your own limits are/],
+  [['22:00-07:00', '--travel', '120'], /--travel "120": The top speed goes from 170 to 500/],
+  [['22:00-07:00', '--print-speed', '60'], /works on files only/],
+])('refuses limits a printer cannot hold: %j', (args, message) => {
+  const dir = workDir();
+  const run = hush(['night', ...args, '-o', 'hush.cfg'], dir);
+  expect(run.code).toBe(2);
+  expect(run.stderr).toMatch(message);
+  expect(readdirSync(dir)).toEqual([]);
+});

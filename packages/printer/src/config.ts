@@ -3,6 +3,7 @@
  * printer's main config, which gets one include line. Nothing in this file talks to a printer.
  */
 
+import { formatOwn, parseOwn, type OwnLimits } from './own.js';
 import { formatSchedule, parseSchedule, spanProblem } from './schedule.js';
 
 export interface HushSettings {
@@ -10,7 +11,14 @@ export interface HushSettings {
   hours: string | null;
   /** Minutes to add to the printer's own clock. */
   clockOffset: number;
+  /** The numbers of the level called own. Null: there is no such level on this printer. */
+  own: OwnLimits | null;
+  /** The chamber light goes off while a print runs quiet. */
+  lightOff: boolean;
 }
+
+/** How `hush.cfg` ships. */
+export const NO_SETTINGS: HushSettings = { hours: null, clockOffset: 0, own: null, lightOff: false };
 
 export const HUSH_CFG = 'hush.cfg';
 /** The optional fan file. It calls macros of hush.cfg, so it cannot stay when hush.cfg goes. */
@@ -19,6 +27,9 @@ export const HUSH_FAN_CFG = 'hush_aux_fan.cfg';
 const SETTING = {
   hours: /^variable_night_hours:.*$/m,
   offset: /^variable_clock_offset:.*$/m,
+  // Written by hand it may go over several lines, like the level table above it.
+  own: /^variable_own:[^\r\n]*(?:\r?\n[ \t]+\S[^\r\n]*)*/m,
+  light: /^variable_light_off:.*$/m,
 } as const;
 
 /** What the settings were called while a printer had one pair of times for every day. */
@@ -29,15 +40,17 @@ const OLD_SETTING = {
 } as const;
 
 /** `hush.cfg` with these settings in it. */
-export function withSettings(cfg: string, { hours, clockOffset }: HushSettings): string {
+export function withSettings(cfg: string, { hours, clockOffset, own, lightOff }: HushSettings): string {
   const put = (text: string, line: RegExp, value: string): string => {
     const found = line.exec(text);
-    if (!found) throw new Error('This hush.cfg has no night hours to set. It is from an older version of Hush.');
+    if (!found) throw new Error('This hush.cfg does not have every setting. It is from an older version of Hush.');
     return text.slice(0, found.index) + value + text.slice(found.index + found[0].length);
   };
   const kept = hours === null ? '' : formatSchedule(parseSchedule(hours));
-  const text = put(cfg, SETTING.hours, `variable_night_hours: '${kept}'`);
-  return put(text, SETTING.offset, `variable_clock_offset: ${Math.round(clockOffset)}`);
+  let text = put(cfg, SETTING.hours, `variable_night_hours: '${kept}'`);
+  text = put(text, SETTING.offset, `variable_clock_offset: ${Math.round(clockOffset)}`);
+  text = put(text, SETTING.own, `variable_own: ${formatOwn(own)}`);
+  return put(text, SETTING.light, `variable_light_off: ${lightOff ? 'True' : 'False'}`);
 }
 
 /** Night hours in the text of the macros, or null when there are none or they cannot be read. */
@@ -63,17 +76,17 @@ export function settingsIn(cfg: string): HushSettings | null {
   const offset = value(SETTING.offset);
   if (offset === null) return null;
   const clockOffset = Number.isFinite(Number(offset)) ? Number(offset) : 0;
+  const rest = { clockOffset, own: parseOwn(SETTING.own.exec(cfg)?.[0] ?? ''), lightOff: value(SETTING.light) === 'True' };
   const hours = value(SETTING.hours);
-  if (hours !== null) return { hours: readHours(hours), clockOffset };
+  if (hours !== null) return { hours: readHours(hours), ...rest };
   const [start, end, level] = [value(OLD_SETTING.start), value(OLD_SETTING.end), value(OLD_SETTING.level)];
-  return start === null || end === null || level === null ? null : { hours: oldHours(start, end, level), clockOffset };
+  return start === null || end === null || level === null ? null : { hours: oldHours(start, end, level), ...rest };
 }
 
 /** Two copies of `hush.cfg` that differ in nothing but the settings above. */
 export function samePack(a: string, b: string): boolean {
-  const plain: HushSettings = { hours: null, clockOffset: 0 };
-  if (!SETTING.hours.test(a) || !SETTING.hours.test(b)) return false;
-  return withSettings(a, plain).replaceAll('\r\n', '\n') === withSettings(b, plain).replaceAll('\r\n', '\n');
+  if (![a, b].every((cfg) => Object.values(SETTING).every((line) => line.test(cfg)))) return false;
+  return withSettings(a, NO_SETTINGS).replaceAll('\r\n', '\n') === withSettings(b, NO_SETTINGS).replaceAll('\r\n', '\n');
 }
 
 function includeOf(file: string): RegExp {

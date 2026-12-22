@@ -103,6 +103,27 @@
   --strip-level: var(--level-silent);
 }
 
+.night-strip__hours--own {
+  --strip-level: var(--level-own);
+}
+
+.own-numbers {
+  min-width: 0;
+  margin: 0;
+  padding: 18px 22px;
+  border: 1px solid var(--control-border);
+  border-radius: 28px;
+}
+
+.own-numbers legend {
+  padding: 0 8px;
+  font-weight: 550;
+}
+
+.own-numbers p {
+  margin: 14px 0 0;
+}
+
 .night-hours__says ul {
   margin: 0 0 8px;
 }

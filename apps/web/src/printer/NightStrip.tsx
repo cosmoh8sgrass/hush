@@ -1,6 +1,6 @@
 import { clockOf, endOf, minuteOf, type NightSpan } from '@u1-hush/printer';
 import { Handle } from '../components/Handle';
-import { LEVEL_LOOK } from '../lib/levels';
+import { nightLevelName } from './nightLevels';
 
 /** The strip runs from noon to noon, so that a night is one piece. */
 const LEFT = 12 * 60;
@@ -43,7 +43,7 @@ export function NightStrip({ spans, onChange }: NightStripProps) {
         const pieces: [number, number][] = from < to ? [[from, to]] : [[from, 1], [0, to]];
         return pieces.map(([a, b]) => (
           <span key={`${index}-${a}`} className={`night-strip__hours night-strip__hours--${span.level}`} style={{ left: `${a * 100}%`, width: `${(b - a) * 100}%` }}>
-            <span>{LEVEL_LOOK[span.level].name}</span>
+            <span>{nightLevelName(span.level)}</span>
           </span>
         ));
       })}
@@ -51,7 +51,7 @@ export function NightStrip({ spans, onChange }: NightStripProps) {
         <Handle
           key={`${index}-start`}
           at={shareOf(span.start)}
-          label={`${LEVEL_LOOK[span.level].name} starts`}
+          label={`${nightLevelName(span.level)} starts`}
           text={span.start}
           onDrag={(share) => move(index, 'start', at(share))}
           onStep={(steps) => move(index, 'start', moved(span.start, steps * SNAP))}
@@ -59,7 +59,7 @@ export function NightStrip({ spans, onChange }: NightStripProps) {
         <Handle
           key={`${index}-end`}
           at={shareOf(span.end) || 1}
-          label={`${LEVEL_LOOK[span.level].name} ends`}
+          label={`${nightLevelName(span.level)} ends`}
           text={span.end}
           onDrag={(share) => move(index, 'end', at(share))}
           onStep={(steps) => move(index, 'end', moved(span.end, steps * SNAP))}

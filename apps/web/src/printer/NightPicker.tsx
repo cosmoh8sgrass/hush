@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { DAY_NAMES, clockOf, dayWords, daysIn, minuteOf, type NightDays, type NightSchedule, type NightSpan } from '@u1-hush/printer';
-import { LEVEL_LOOK, QUIET_LEVELS } from '../lib/levels';
+import { NIGHT_LEVELS, nightLevelName } from './nightLevels';
 import { NightStrip } from './NightStrip';
 
 const FIRST: NightSpan = { start: '22:00', end: '07:00', level: 'night' };
@@ -35,10 +35,10 @@ function SpanRow({ span, onChange, onRemove }: { span: NightSpan; onChange: (spa
       </label>
       <fieldset className="segments">
         <legend className="sr-only">How quiet</legend>
-        {QUIET_LEVELS.map((id) => (
+        {NIGHT_LEVELS.map((id) => (
           <label key={id}>
             <input className="sr-only" type="radio" name={name} checked={span.level === id} onChange={() => onChange({ ...span, level: id })} />
-            <span>{LEVEL_LOOK[id].name}</span>
+            <span>{nightLevelName(id)}</span>
           </label>
         ))}
       </fieldset>

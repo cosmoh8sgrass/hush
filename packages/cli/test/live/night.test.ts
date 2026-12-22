@@ -32,6 +32,11 @@ describe('hush night', () => {
     const week = hush(['night', '19:00-22:00=evening,22:00-07:00=silent', 'fri-sat', '23:00-09:00', '--printer', STOCK]);
     expect(week.stdout).toMatch(/Night hours: Sun to Thu 19:00 to 22:00 evening, 22:00 to 07:00 silent\. Fri and Sat 23:00 to 09:00 evening\./);
 
+    // Limits of your own for one part of the night, then the light alone: the hours stay.
+    expect(hush(['night', '19:00-22:00=own', '22:00-07:00=silent', '--travel', '250', '--accel', '3000', '--printer', STOCK]).stdout).toMatch(/Your own limits: 250 mm\/s top speed, 3000 mm\/s² acceleration, the rest as night\./);
+    const dark = JSON.parse(hush(['night', '--light-off', '--printer', STOCK, '--json']).stdout) as Record<string, unknown>;
+    expect(dark).toMatchObject({ status: { hours: '19:00-22:00=own,22:00-07:00=silent', own: { base: 'night', velocity: 250, accel: 3000 }, lightOff: true } });
+
     expect(hush(['night', 'off', '--printer', STOCK]).stdout).toMatch(/Night hours: none/);
     expect(hush(['night', 'remove', '--printer', STOCK]).stdout).toMatch(/Taken off the printer: the include line in printer\.cfg, hush\.cfg\./);
     const gone = hush(['night', 'off', '--printer', STOCK]);
