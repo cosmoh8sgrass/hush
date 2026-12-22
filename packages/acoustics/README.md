@@ -20,6 +20,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [The night log](#the-night-log)
 - [What kind of sound](#what-kind-of-sound)
 - [The picture to share](#the-picture-to-share)
+- [Two measurements side by side](#two-measurements-side-by-side)
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
 - [Privacy](#privacy)
@@ -265,6 +266,15 @@ The page draws a result, or a night, as a PNG of 1080 px width, on the device (`
 
 "Cannot tell" has no number and no axis. A simulated recording says so across the top.
 
+## Two measurements side by side
+
+Finished measurements stay in the browser of that device, with what the owner said about them. Two of them can be compared, Night against Silent for example. The page then answers two questions, which are not equally firm:
+
+- **Did one take away more than the other?** `contrastFigures` compares the two figures. Each is a difference inside one recording, so phone, spot and room have cancelled out. The two intervals are combined (their distances to the figures add up as squares), because two intervals that overlap do not prove "no difference". Two simulated prints of the same setting were called different in fewer than 6 of 100 cases, from 4 pairs to 20.
+- **Was one louder?** `contrastLevels` compares the levels of the normal blocks, and of the quiet blocks. This is what shows the effect of a top cover, which is in neither figure. It contains everything that changed between the recordings. The page gives no answer when the phone, the browser or its microphone settings differ, or when the owner named two different spots, and otherwise says that it holds only for the same spot.
+
+When more than one thing changed between the two, the page names them and says that it cannot tell which one made the change.
+
 ## Measured accuracy
 
 This section is about finding the plan by sound alone, without a tap. From `bun scripts/accuracy.ts`: synthetic traces built from a plan with a known difference, random offset (−60 to 240 s) and stretch (0.92 to 1.12). Plans have 22 blocks of 90 to 240 s (about an hour) unless stated. "Realistic" noise is 2 dB of frame noise correlated over 5 s, plus a 1 dB random level offset per block, plus 3 dB per hour of drift.
@@ -410,6 +420,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 | `none` | The same plan with no difference: "no clear difference" |
 | `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
 | `night` | A night of three minutes: the page is thrown away after its first save and opened again, the log is taken up where it was, the loud burst is named with its layer, the hole shows as missing, and a finished log is not offered again |
+| `earlier` | Two measurements kept from before, 4 and 7 dB: compared to 3 dB within 0.5 dB, one shown again, described, drawn as a picture, and deleted from the disk. No sound, half a minute |
 | `sample` | The labelled sample in dark and light, and two short recordings compared: "cannot tell" |
 
 Screenshots stay in `<folder>/shots`.
@@ -430,7 +441,7 @@ bun scripts/quick-study.ts      # the quick test's table, about a minute
 bun scripts/kinds-study.ts      # how well the kinds of sound are told apart, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); two measurements held against each other (no difference made up between equal ones, a cover found in the levels); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -481,6 +492,8 @@ class KnockCounter { constructor(frameSeconds); push(levelDb): void; count(): nu
 kindsOfConditions(trace, result: ABResult): { normal: KindSplit; quiet: KindSplit } | null
 speedsOfTone(fromHz, toHz): [number, number]    // mm/s at which the U1's motors step at this rate
 compareTwoRecordings(normal: LevelTrace, quiet: LevelTrace, options?: CompareOptions): ComparisonResult
+contrastFigures(first: Figure, second: Figure): { db; ci95; apart }              // second minus first
+contrastLevels(first: ABResult, second: ABResult, quiet: boolean): { db; ci95; apart } | null
 summarise(result: ABResult | ComparisonResult): { headline: string; lines: string[]; notes: string[]; cautions: string[]; verdictLevel: 'good' | 'weak' | 'invalid' }
 
 // Plans

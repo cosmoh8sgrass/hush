@@ -20,8 +20,9 @@
  *
  *  7. runs the quick test on a sound that changes over every 42 s, tapping when it does.
  *  8. logs a night of four minutes, dropping the page in the middle.
+ *  9. compares, describes, draws and deletes measurements kept from before.
  *
- * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night.
+ * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night, earlier.
  * Screenshots of every step stay in <folder>/shots. Everything else is deleted.
  * Exit code 0 only if every check passed.
  *
@@ -32,9 +33,9 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodeResult, encodePlan, exportRecording, importRecording, makeTestPlan, planAmbiguity, planProgress, QUICK_STRETCHES, recordingFromCsv, type PlanTimeline } from '../src/index.js';
+import { decodeResult, encodePlan, exportRecording, importRecording, makeTestPlan, planAmbiguity, planProgress, QUICK_STRETCHES, recordingFromCsv, syntheticRecording, type PlanTimeline } from '../src/index.js';
 import { arg, closeBrowser, evaluate, findChrome, hasText, launch, out, PORT, repo, scrollTo, serve, shot, shots, sleep, tap, waitFor, writeWav, type Report } from './meter-browser.js';
 
 const TRUE_DIFFERENCE_DB = -5;
@@ -343,6 +344,94 @@ async function runNight(chrome: string, wav: string, url: string): Promise<Repor
   return res;
 }
 
+/** What the meter keeps from before. The recordings are made up here and put where the page keeps its own, so this needs no sound and takes seconds. */
+async function runEarlier(chrome: string): Promise<Report> {
+  const b = await launch(chrome, 'none.wav', 'earlier');
+  const { page } = b;
+  const res: Report = { name: 'earlier', checks: [], failures: [], shown: [] };
+  const check = (ok: boolean, text: string) => (ok ? res.checks : res.failures).push(text);
+  const reopen = async (): Promise<void> => {
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await page.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/#/meter` });
+    await waitFor(page, hasText('Other things you can do'), 'the meter page', 20_000);
+    await sleep(500);
+  };
+  const plan = makeTestPlan({ blocks: 14, seed: 5 });
+  const kept = (id: string, day: number, level: string, cutDb: number, cover: string) => {
+    const own = { ...plan, segments: plan.segments.map((s) => (s.quiet ? { ...s, level } : s)) };
+    const made = syntheticRecording({ plan: own, offsetSeconds: 20, stretch: 1, normalDb: -30, quietDb: -30 - cutDb, noiseDb: 0.8, blockSigmaDb: 0.4, seed: day });
+    const startedAt = new Date(2026, 11, day, 21, 40).toISOString();
+    const recording = { ...made, startedAt, processor: 'worklet', agcActive: false, noiseSuppressionActive: false, plan: own, sync: [{ planSeconds: 0, recordingSeconds: 20 }] };
+    const conditions = { placement: 'on the shelf, 1 m', cover, firmware: '2.2.0', compensation: '', phone: '', notes: '' };
+    return { measurement: { id, kind: 'ab', startedAt: Date.parse(startedAt), headline: `made up, ${level}`, conditions, roomDb: null }, files: { id, files: [exportRecording(recording)] } };
+  };
+  try {
+    await reopen();
+    check(!(await evaluate<boolean>(page, hasText('Earlier measurements'))), 'nothing kept, nothing listed');
+    await evaluate(
+      page,
+      `new Promise((ok, fail) => {
+        const open = indexedDB.open('hush-meter');
+        open.onsuccess = () => {
+          const tx = open.result.transaction(['measurements', 'files'], 'readwrite');
+          for (const { measurement, files } of ${JSON.stringify([kept('a', 18, 'night', 4, 'off'), kept('b', 19, 'silent', 7, 'off')])}) {
+            tx.objectStore('measurements').put(measurement);
+            tx.objectStore('files').put(files);
+          }
+          tx.oncomplete = () => { open.result.close(); ok(); };
+          tx.onerror = () => fail(tx.error);
+        };
+      })`,
+    );
+    await reopen();
+    await scrollTo(page, '.hm-earlier');
+    await shot(page, 'earlier-1-list');
+    const picks = `document.querySelectorAll('.hm-earlier input')`;
+    await evaluate(page, `${picks}[0].click(), ${picks}[1].click()`);
+    await tap(page, 'Compare these two');
+    await waitFor(page, `document.querySelector('[data-compared]')`, 'the comparison', 10_000);
+    await shot(page, 'earlier-2-compared');
+    const compared = await evaluate<string>(page, `document.querySelector('[data-compared]').innerText`);
+    res.shown.push(compared.split('\n')[0]!);
+    const more = Number(/took away ([\d.]+) dB more in the second/.exec(compared)?.[1]);
+    check(Math.abs(more - 3) <= 0.5, `Silent took away ${more} dB more than Night, 3 dB in truth, the earlier one named first`);
+    await tap(page, 'Close');
+
+    await tap(page, 'Show');
+    await waitFor(page, `document.querySelector('[data-trust]')`, 'the earlier result', 10_000);
+    check(await evaluate<boolean>(page, `document.querySelector('.hm-conditions input[placeholder^="1 m"]').value === 'on the shelf, 1 m'`), 'an earlier result comes with what was said about it');
+    await evaluate(page, `document.querySelector('.hm-conditions input[placeholder^="Benchy"]').focus()`);
+    await page.send('Input.insertText', { text: 'Benchy, window open' });
+    await tap(page, 'Make a picture to share');
+    await waitFor(page, `document.querySelector('[data-picture=ready]')`, 'the picture', 10_000);
+    await sleep(500);
+    await shot(page, 'earlier-3-shown');
+    const png = await evaluate<string>(page, `document.querySelector('[data-picture]').toDataURL('image/png').split(',')[1]`);
+    writeFileSync(join(shots, 'earlier-4-picture.png'), Buffer.from(png, 'base64'));
+    check(await evaluate<boolean>(page, `document.querySelector('[data-picture]').width === 1080`), 'the result is drawn as a picture');
+
+    await reopen();
+    check(await evaluate<boolean>(page, hasText('Notes: Benchy, window open')), 'what was typed about it is kept');
+    await tap(page, 'Delete');
+    await tap(page, 'Keep it');
+    await tap(page, 'Delete');
+    await tap(page, 'Delete for good');
+    await waitFor(page, `document.querySelectorAll('.hm-earlier > li').length === 1`, 'the measurement to go', 5_000);
+    await reopen();
+    const left = await evaluate<string>(page, `document.querySelector('.hm-earlier').innerText`);
+    check(left.includes('made up, night') && !left.includes('Silent'), 'a deleted measurement stays deleted, and the other one stays');
+    const files = await evaluate<number>(page, `new Promise((ok) => { const open = indexedDB.open('hush-meter'); open.onsuccess = () => { const all = open.result.transaction('files').objectStore('files').count(); all.onsuccess = () => { open.result.close(); ok(all.result); }; }; })`);
+    check(files === 1, 'its recording is gone from the disk too');
+    check(b.errors.length === 0, `no errors in the page console${b.errors.length ? `: ${b.errors.join(' / ')}` : ''}`);
+  } catch (error) {
+    res.failures.push(error instanceof Error ? error.message : String(error));
+    await shot(page, 'earlier-failed').catch(() => undefined);
+  } finally {
+    await closeBrowser(b);
+  }
+  return res;
+}
+
 /** On Windows a helper of the Chrome that has just quit can hold on to its profile for some seconds. */
 async function remove(path: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
@@ -385,6 +474,7 @@ async function main(): Promise<number> {
     none: () => runCase(chrome, 'none', sound('none', plan, 0.1, tailSeconds), url, plan, stopAfter, false),
     quick: () => runQuick(chrome, sound('quick', byHand, quietRms, 60, 1)),
     sample: () => runSample(chrome, sound('sample', plan, 0.1, tailSeconds)),
+    earlier: () => runEarlier(chrome),
   };
   const nights = 8;
   const bursts: PlanTimeline = {

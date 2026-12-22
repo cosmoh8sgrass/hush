@@ -156,6 +156,18 @@ export function meanInterval(values: ArrayLike<number>, independentCount: number
   return { n, mean: m, standardDeviation: sd, standardError: se, ci95: [m - t * se, m + t * se] };
 }
 
+/**
+ * How well the difference between the means of two samples is known, when their variances need not
+ * be equal: Welch's t with the Welch–Satterthwaite degrees of freedom. Half the width of the 95 % interval.
+ */
+export function welchInterval(a: ArrayLike<number>, b: ArrayLike<number>): { standardError: number; halfWidth: number } {
+  const va = Math.pow(standardDeviation(a), 2) / a.length;
+  const vb = Math.pow(standardDeviation(b), 2) / b.length;
+  const standardError = Math.sqrt(va + vb);
+  const df = standardError > 0 ? Math.pow(va + vb, 2) / (Math.pow(va, 2) / (a.length - 1) + Math.pow(vb, 2) / (b.length - 1)) : a.length + b.length - 2;
+  return { standardError, halfWidth: studentTQuantile(0.975, Math.max(1, df)) * standardError };
+}
+
 /** Deterministic pseudo-random numbers (mulberry32), for synthetic signals and test plans. */
 export function seededRandom(seed: number): () => number {
   let a = seed >>> 0;

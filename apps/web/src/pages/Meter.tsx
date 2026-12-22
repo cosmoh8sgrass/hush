@@ -10,7 +10,9 @@ import { MicInput, microphoneAvailable } from '../meter/audio';
 import { CompareMeter } from '../meter/CompareMeter';
 import { PlanStrip, ResultView, blockLabel } from '../meter/components';
 import { Drafts, type OpenDraft } from '../meter/Drafts';
+import { Earlier } from '../meter/Earlier';
 import { readRecordingFile, RECORDING_FILES } from '../meter/files';
+import { KIND_TITLE, outcomeOf, sideBySide, whenText, type Past, type SideBySide } from '../meter/history';
 import type { KeepAs } from '../meter/Keep';
 import { ModeCards } from '../meter/ModeCards';
 import { modeFromRoute, modeLink } from '../meter/modes';
@@ -20,7 +22,8 @@ import { abOutcome, type Outcome } from '../meter/outcome';
 import { PlanMeter } from '../meter/PlanMeter';
 import { QuickMeter } from '../meter/QuickMeter';
 import { sampleOutcome } from '../meter/sample';
-import { deleteDraft } from '../meter/store';
+import { SideBySideView } from '../meter/SideBySide';
+import { deleteDraft, readRecordings, type Measurement } from '../meter/store';
 import '../styles/meter.css';
 
 type PlanState = { status: 'none' } | { status: 'ready'; plan: PlanTimeline } | { status: 'unreadable'; message: string };
@@ -34,8 +37,10 @@ function readPlan(encoded: string | null): PlanState {
   }
 }
 
-/** A result that did not come from a measurement on this page just now: the sample, a saved file, an unfinished recording. */
-type Shown = { title: string; keep: KeepAs | null; onKept?: () => void } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night'; recording: Recording });
+/** A result that did not come from a measurement on this page just now: the sample, a saved file, an unfinished recording, an earlier one. */
+type Shown =
+  | ({ title: string; keep: KeepAs | null; onKept?: () => void } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night'; recording: Recording }))
+  | { title: string; kind: 'sides'; sides: SideBySide };
 
 /** A plan of alternating blocks is an A/B test; any other print is not one, and its link is for the night. */
 const isTest = (plan: PlanTimeline): boolean => !plan.progress && planBlocks(plan).length >= 4;
@@ -83,7 +88,7 @@ export function MeterPage({ route }: { route: Route }) {
       const filePlan = recording.plan ?? (plan.status === 'ready' ? plan.plan : null);
       setShown({ title: `Saved recording: ${file.name}`, keep: null, ...resultOf(recording, filePlan) });
     } catch (error) {
-      setFileError(error instanceof Error ? error.message : String(error));
+      fail(error);
     }
   };
 
@@ -96,6 +101,30 @@ export function MeterPage({ route }: { route: Route }) {
       ...(draft.kind === 'night' ? { kind: 'night' as const, recording } : resultOf(recording, recording.plan ?? null)),
     });
   };
+  const fail = (error: unknown): void => setFileError(error instanceof Error ? error.message : String(error));
+
+  const showEarlier = async (measurement: Measurement): Promise<void> => {
+    setFileError(null);
+    try {
+      const recordings = await readRecordings(measurement.id);
+      const { id, kind, roomDb, conditions } = measurement;
+      const head = { title: `${KIND_TITLE[kind]}, ${whenText(measurement.startedAt)}`, keep: { id, kind, roomDb, conditions } };
+      setShown(kind === 'night' ? { ...head, kind: 'night', recording: recordings[0]! } : { ...head, kind: 'outcome', outcome: outcomeOf(measurement, recordings), sample: false });
+    } catch (error) {
+      fail(error);
+    }
+  };
+
+  const compareEarlier = async (first: Measurement, second: Measurement): Promise<void> => {
+    setFileError(null);
+    try {
+      const [a, b] = await Promise.all([first, second].map(async (measurement): Promise<Past> => ({ measurement, outcome: outcomeOf(measurement, await readRecordings(measurement.id)) })));
+      setShown({ kind: 'sides', title: 'Two measurements side by side', sides: sideBySide(a!, b!) });
+    } catch (error) {
+      fail(error);
+    }
+  };
+
   const goOn = (open: OpenDraft): void => {
     setResume(open);
     location.hash = modeLink('night', open.draft.plan);
@@ -123,7 +152,9 @@ export function MeterPage({ route }: { route: Route }) {
                 Close
               </button>
             </div>
-            {shown.kind === 'night' ? (
+            {shown.kind === 'sides' ? (
+              <SideBySideView sides={shown.sides} />
+            ) : shown.kind === 'night' ? (
               <NightView key={shown.keep?.id ?? shown.title} recording={shown.recording} keep={shown.keep} onKept={shown.onKept} onChange={(recording) => setShown({ ...shown, recording })} />
             ) : (
               <ResultView key={shown.keep?.id ?? shown.title} outcome={shown.outcome} keep={shown.keep} onKept={shown.onKept} fileLabels={shown.outcome.recordings.length > 1 ? ['normal', 'quiet'] : [shown.keep?.kind ?? 'ab']} sample={shown.sample} />
@@ -187,6 +218,9 @@ export function MeterPage({ route }: { route: Route }) {
         {mode === 'compare' ? <CompareMeter mic={mic.current} onBusy={onBusy} /> : null}
 
         {mode === null && plan.status !== 'ready' ? <ModeCards /> : null}
+
+        {/* Read again once a result is closed: it may just have been added, or described. */}
+        {mode === null && !busy ? <Earlier key={shown ? 'behind' : 'list'} onShow={(m) => void showEarlier(m)} onCompare={(a, b) => void compareEarlier(a, b)} /> : null}
 
         {mode === null && !busy ? (
           <section className="panel hm-panel">

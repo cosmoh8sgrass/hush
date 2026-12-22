@@ -90,6 +90,7 @@ export {
   standardDeviation,
   studentTCdf,
   studentTQuantile,
+  welchInterval,
   type MeanInterval,
 } from './stats.js';
 
@@ -164,6 +165,8 @@ export {
 } from './ab.js';
 
 export { compareTwoRecordings, type CompareOptions, type CompareReason, type ComparisonResult } from './compare.js';
+
+export { contrastFigures, contrastLevels, type MeasuredContrast } from './contrast.js';
 
 export { base64ToBytes, bytesToBase64 } from './base64.js';
 
