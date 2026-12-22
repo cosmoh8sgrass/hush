@@ -24,6 +24,8 @@ Usage
                                the quiet presets to it, "hush slicer remove" takes them out
   hush doctor [<file> …]       look for what usually goes wrong, and say what to do; changes nothing
   hush config [<name> <value>] your defaults: level, quiet hours, printer, light, own limits
+  hush explorer install        "Make quiet with Hush" in Explorer's right-click menu; "remove" ends it
+  hush version [--check]       which Hush this is; --check asks GitHub whether there is a newer one
   hush completions <shell>     finish commands with the Tab key: powershell, bash, zsh or fish
   hush help <command>          more about one command
 
@@ -54,6 +56,7 @@ Options for hush <file>
   --report plan.html             write the plan as a page to keep, send or print
   --json                         print the report as JSON
   --quiet                        print nothing unless something is wrong
+  --wait                         keep the window open until you press Enter
 
 Forms of hush night (the printer needs Advanced Mode on; prints need no processing)
   hush night 22:00-07:00 --printer <address> [--level evening|night|silent]

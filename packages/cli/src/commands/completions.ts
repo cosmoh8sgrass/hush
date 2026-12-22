@@ -8,6 +8,7 @@ import { SETTINGS } from '../settings.js';
 import { SPEC as COMPARE } from './compare.js';
 import { SPEC as CONFIG } from './config.js';
 import { SPEC as DOCTOR } from './doctor.js';
+import { SPEC as EXPLORER } from './explorer.js';
 import { SPEC as INFO } from './info.js';
 import { SPEC as PLAN } from './plan.js';
 import { SPEC as QUIET } from './quiet.js';
@@ -16,6 +17,7 @@ import { SPEC as SEND } from './send.js';
 import { SPEC as SLICER } from './slicer.js';
 import { SPEC as UI } from './ui.js';
 import { SPEC as UNDO } from './undo.js';
+import { SPEC as VERSION } from './version.js';
 import { SPEC as WATCH } from './watch.js';
 
 const SPEC = { flags: [], values: [] } as const;
@@ -38,12 +40,14 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   },
   ui: { about: 'open the Hush page from this computer', options: UI },
   slicer: { about: 'the script line and the presets for your slicer', options: SLICER, words: { install: [], remove: [] } },
+  explorer: { about: 'the menu of a right click, on Windows', options: EXPLORER, words: { install: [], remove: [] } },
   doctor: { about: 'look for what usually goes wrong', options: DOCTOR, files: true },
   config: {
     about: 'your defaults',
     options: CONFIG,
     words: { ...Object.fromEntries(Object.entries(SETTINGS).map(([name, { choices }]) => [name, [...(choices ?? []), 'default']])), clear: [] },
   },
+  version: { about: 'which Hush this is', options: VERSION },
   completions: { about: 'complete commands with the Tab key', options: SPEC, words: Object.fromEntries(SHELLS.map((shell) => [shell, []])) },
 };
 

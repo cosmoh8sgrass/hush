@@ -3,6 +3,7 @@ import { compareCommand } from './commands/compare.js';
 import { completionsCommand } from './commands/completions.js';
 import { configCommand } from './commands/config.js';
 import { doctorCommand } from './commands/doctor.js';
+import { explorerCommand } from './commands/explorer.js';
 import { infoCommand } from './commands/info.js';
 import { nightCommand } from './commands/night.js';
 import { planCommand } from './commands/plan.js';
@@ -12,12 +13,14 @@ import { sendCommand } from './commands/send.js';
 import { slicerCommand } from './commands/slicer.js';
 import { uiCommand } from './commands/ui.js';
 import { undoCommand } from './commands/undo.js';
+import { versionCommand } from './commands/version.js';
 import { watchCommand } from './commands/watch.js';
 import { EXIT, ISSUES_URL, RefusedError, UsageError, reasonFor } from './errors.js';
 import { HELP } from './help.js';
 import { calledBySlicer, keepProblem } from './last-problem.js';
 import { withPrinter } from './settings.js';
 import { TOPICS } from './topics.js';
+import { keepWindow } from './window.js';
 
 /**
  * A command word counts only as the very first argument. The slicer puts the G-code path
@@ -34,7 +37,7 @@ async function run(argv: readonly string[]): Promise<number> {
     process.stdout.write((topic === undefined ? undefined : TOPICS[topic]) ?? HELP);
     return EXIT.ok;
   }
-  if (first === '--version' || first === '-V' || first === 'version') {
+  if (first === '--version' || first === '-V') {
     process.stdout.write(`hush ${HUSH_VERSION}\n`);
     return EXIT.ok;
   }
@@ -57,6 +60,10 @@ async function run(argv: readonly string[]): Promise<number> {
       return completionsCommand(rest);
     case 'compare':
       return compareCommand(rest);
+    case 'version':
+      return versionCommand(rest);
+    case 'explorer':
+      return explorerCommand(rest);
     case 'doctor':
       return doctorCommand(rest);
     case 'slicer':
@@ -72,8 +79,9 @@ async function run(argv: readonly string[]): Promise<number> {
   }
 }
 
-export function main(argv: readonly string[]): void {
-  run(argv).then(
+export function main(all: readonly string[]): void {
+  const argv = all.filter((arg) => arg !== '--wait');
+  const settled = run(argv).then(
     (code) => {
       process.exitCode = code;
       if (calledBySlicer()) keepProblem(null);
@@ -93,4 +101,5 @@ export function main(argv: readonly string[]): void {
       }
     },
   );
+  void settled.then(() => keepWindow(argv.length !== all.length, argv));
 }

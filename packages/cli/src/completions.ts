@@ -65,7 +65,9 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   'no-open': 'do not open the browser',
   all: 'files already in the folder too',
   yes: 'do not ask first',
+  check: 'ask GitHub whether there is a newer one',
   help: 'how to use it',
+  wait: 'keep the window open until you press Enter',
   version: 'which Hush this is',
 };
 
@@ -82,7 +84,7 @@ interface Option {
 
 export function optionsOf({ options }: Command, extra: readonly string[] = []): Option[] {
   const shorts = Object.entries(options.short ?? {});
-  return [...options.values, ...options.flags, ...extra, 'help'].map((name) => {
+  return [...options.values, ...options.flags, ...extra, 'help', 'wait'].map((name) => {
     const about = OPTION_ABOUT[name];
     if (about === undefined) throw new Error(`The option --${name} has no text for the completions.`);
     return { long: `--${name}`, short: shorts.find(([, long]) => long === name)?.[0], about, value: options.values.includes(name) };

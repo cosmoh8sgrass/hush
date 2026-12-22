@@ -90,6 +90,8 @@ const bundle = await Bun.build({
   entrypoints: [join(packageDir, 'src', 'main.ts')],
   target: 'node',
   format: 'esm',
+  // Only there when Bun runs it; window.ts asks before it looks.
+  external: ['bun:ffi'],
   plugins: [
     {
       name: 'embed-files',

@@ -19,6 +19,8 @@ Nobody has measured a Hush print on a real U1 yet, so nothing here claims a nois
 
 Check the download against `SHA256SUMS` from the same release: `sha256sum -c SHA256SUMS --ignore-missing` (on a Mac: `shasum -a 256 -c SHA256SUMS --ignore-missing`). On Linux and macOS, make it runnable with `chmod +x hush-*`. The programs are not signed by a developer account, so Windows SmartScreen may ask before the first run, and macOS may refuse a downloaded file until you run `xattr -d com.apple.quarantine hush-darwin-arm64`.
 
+On Windows you can also use it without a command line: drop a print file on the program, or let [`hush explorer install`](#hush-explorer-install-a-right-click-on-windows) add it to the right-click menu. The quiet copy appears next to the file, and the window stays open until you press Enter.
+
 The programs are about 60 to 115 MB because each carries the Bun runtime. `hush.mjs` is 2 MB.
 
 **From the source.** With [Bun](https://bun.sh) and pnpm: `pnpm install` in the repository, then `bun packages/cli/src/main.ts <arguments>`.
@@ -413,6 +415,16 @@ travel           the level's own                      Hush
 - The report ends with what came from the settings, and `--json` has it as `settings`.
 - With a printer set, `hush send` and `hush night` need no `--printer`, and `hush <file> --to-printer` uploads the result there.
 - The file is plain text on this computer (Windows `%APPDATA%\hush\settings.json`, macOS `~/Library/Application Support/hush/`, Linux `~/.config/hush/`; `HUSH_CONFIG` names another). Hush refuses to keep an address with a login in it. A settings file with a mistake in it stops the run, because a default that is skipped without a word would print loud at night.
+
+### `hush explorer install`: a right-click on Windows
+
+Adds "Make quiet with Hush" to the right-click menu of `.gcode` and `.gcode.3mf` files. On Windows 11 it is under "Show more options". A `.3mf` that is only a project does not get it. The entry does what `hush <file>` does, with your settings from `hush config`, and keeps its window open until you press Enter. It is added for your Windows account only, needs no administrator, and `hush explorer remove` takes it out. It starts the program from where it is now, so run it again after moving that.
+
+`--wait` is what keeps the window open, for a shortcut or a script of your own. A file dropped on the program, or a double click on it, waits by itself. A program that starts Hush with options, or without a window, is never kept waiting, and neither is the slicer.
+
+### `hush version --check`: is there a newer one
+
+Hush never looks for a new version by itself. `hush version --check` asks `api.github.com` for the name of the newest release and says whether it is newer than yours. Nothing about you, your prints or your printer is sent; like every web server, GitHub sees your internet address.
 
 ### `hush completions <shell>`: finish commands with the Tab key
 

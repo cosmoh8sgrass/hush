@@ -124,6 +124,29 @@ Close the slicer and open it again to see the change.
 Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works too, when it has
 the U1 presets of the same names.
 `,
+  explorer: `hush explorer: Hush in the right-click menu of Windows
+
+  hush explorer install                     add "Make quiet with Hush" for .gcode and .gcode.3mf
+  hush explorer remove                      take it out again
+
+The entry does what hush <file> does, with your settings: the quiet copy (_hush) appears next to the
+file, and the window stays open until you press Enter. On Windows 11 it is under "Show more options".
+Several marked files each get a window; for many files, use hush <folder>.
+
+It is added for your Windows account only and needs no administrator. It starts the Hush you typed
+this with, from where it is now, so run install again when you move that file.
+
+Without any entry, you can also drop print files on the program itself: hush-windows-x64.exe.
+`,
+  version: `hush version: which Hush this is
+
+  hush version
+  hush version --check                      ask GitHub whether there is a newer one
+
+Hush never looks for a new version by itself. --check is the only thing in it that asks the internet
+something: api.github.com, for the name of the newest release. Nothing about you, your prints or your
+printer is sent; like every web server, GitHub sees your internet address.
+`,
   relay: `hush relay: a print host on this computer that makes every print quiet on its way to the printer
 
   hush relay --printer 192.168.1.50     or set the printer once: hush config printer 192.168.1.50
