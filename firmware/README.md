@@ -152,6 +152,20 @@ Two floors apply, set at the top of `hush.cfg`:
 - **Bed speed is never set below 10 mm/s.** The firmware homes the bed at 10 mm/s by motor
   stall detection.
 
+### The chamber light
+
+Off unless you want it. With `variable_light_off: True` in the settings, the light in the chamber
+goes off with the first layer that runs quiet.
+
+**The camera then sees nothing.** A timelapse stays dark, the app shows a black picture, and the
+printer's own check for failed prints cannot see one. That check runs in closed software, so we do
+not know what it makes of a dark picture. Leave the light on if you rely on it at night.
+
+- The light comes back as bright as it was when the night hours or a timer end, or with `HUSH_OFF`.
+- It does not come back with the end of a print, because that may be at three in the morning.
+- Switch it on yourself and it stays on for the rest of that print. One that was off already, or
+  that you have touched since, is left as it is.
+
 ### Your own limits
 
 `HUSH ACCEL=3000 VELOCITY=250` tries numbers out during a print. Type it again with others until it
@@ -617,6 +631,7 @@ byte as it was.
 | T1 to T4 | Timers. | T1 and T3 let the real timers fire, with delays of 1.2 s and 2.4 s. T2 refuses 9 bad inputs. **T4 calls the timers' bodies by hand: it shows what a timer does when it fires, not that it fires.** No test waited for a timer of minutes. |
 | T5, T6 | `UNTIL=` and `HUSH_TOGGLE`. | Each `UNTIL=` sets the timer to the minutes that are left, lasts from print to print, and hands over to the night hours without a gap. Like T4 these call the timers' bodies by hand. |
 | H1 to H11 | Night hours. | With 22:00 to 07:00 in the file and nothing typed, a print is stock to the bit until 22:00, under the ceilings until 07:00, and stock again. Two prints in one night each start at stock limits and go quiet at layer 1. A level typed by hand is left alone, and `HUSH_OFF` lasts for the night. A clock that is not set, wrong or out of reach starts nothing. H8 hands a print from evening to silent at 21:45 with every move on one side or the other of it. H9 goes through a week with overlapping spans, days of their own and a day off, 98 looks at the clock, each compared with a model that is not Hush's code. H6 uses the computer's real clock and Klipper's real 20 s timer; the others set the clock. |
+| G1, G2 | The chamber light. | Off at the first quiet layer, dark through a change of level and past the end of the print, back at its old brightness in the morning. A light that a person touched, that was off already, or that the printer is set to switch off after a print is left alone. Without the setting Hush sends no light command. |
 | P1 to P3 | Pause and resume. | Both routines complete. 75 strokes behind the bed identical to stock. `HUSH` typed during a pause waits for the resume. |
 | U1 to U3 | The top cover, with Snapmaker's own code for it running and a cover said to be plugged in. | At night its fan goes from 60 % to 30 %, both temperatures unchanged. With the chamber at 45 °C the firmware runs it at 39 % by itself (stock: 66 %), at 49 °C at 100 % in both. `HUSH_OFF` gives the 60 % back. A chamber that is already warm, a cover that heats for ABS and a printer without a cover are left alone. |
 | X1 to X4 | The fan file. | Auxiliary fan held at 50 % where stock has 70 %. Part cooling fan equal at every check. `M107 P2` from the print is respected. The only fan command Hush issued itself was `M106.9 P2 S127.5`. |

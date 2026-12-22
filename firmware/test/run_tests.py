@@ -71,7 +71,7 @@ HUSH_SECTIONS = {
     "gcode_macro _hush_night", "gcode_macro hush_night", "gcode_macro hush_clock",
     "gcode_macro _hush_night_read", "gcode_macro _hush_night_report",
     "gcode_macro _hush_night_decide", "gcode_macro _hush_night_ahead", "gcode_macro _hush_night_boot",
-    "gcode_macro _hush_cover",
+    "gcode_macro _hush_cover", "gcode_macro _hush_light",
     "delayed_gcode _hush_night_start", "delayed_gcode _hush_night_clock",
 }
 HUSH_COMMANDS = {
@@ -79,7 +79,7 @@ HUSH_COMMANDS = {
     "_HUSH_ARM", "_HUSH_DISARM", "HUSH_TOGGLE", "_HUSH_ALARM", "_HUSH_TIMER", "_HUSH_TICK", "_HUSH_ENTER", "_HUSH_LEAVE", "_HUSH_STEP_OUT", "_HUSH_STEP_IN",
     "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204.9",
     "_HUSH_NIGHT", "HUSH_NIGHT", "HUSH_CLOCK", "_HUSH_NIGHT_READ", "_HUSH_NIGHT_REPORT",
-    "_HUSH_NIGHT_DECIDE", "_HUSH_NIGHT_AHEAD", "_HUSH_NIGHT_BOOT", "_HUSH_COVER",
+    "_HUSH_NIGHT_DECIDE", "_HUSH_NIGHT_AHEAD", "_HUSH_NIGHT_BOOT", "_HUSH_COVER", "_HUSH_LIGHT",
 }
 HUSH_WRAPPED = {"SET_VELOCITY_LIMIT": "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204": "M204.9"}
 FAN_SECTIONS = {"gcode_macro _hush_aux_fan", "gcode_macro m106", "gcode_macro m107"}
@@ -491,6 +491,8 @@ OWN_BAD = [
 ]
 UNTIL_BAD = ["HUSH UNTIL=25:00", "HUSH UNTIL=soon", "HUSH UNTIL=", "HUSH UNTIL=7", "HUSH LEVEL=silent UNTIL=24:00",
              "HUSH LEVEL=loud UNTIL=07:00", "HUSH_OFF UNTIL=22", "HUSH_OFF UNTIL=nan:00"]
+LIGHT = "[gcode_macro _HUSH_SETTINGS]\nvariable_light_off: True\n"
+LAMP = "SET_LED LED=cavity_led WHITE=%s"
 KEEP = "[gcode_macro _HUSH_SETTINGS]\nvariable_keep: True\n"
 NIGHT = "[gcode_macro _HUSH_SETTINGS]\nvariable_night_hours: '22:00-07:00=silent'\n"
 # What the settings were called while there could only be one span.
@@ -763,6 +765,26 @@ def fixture_runs(derived):
             before=["@cover 43", COOL, "@mark typed"])),
         "cover_abs": dict(variant="hush", script=play(
             {"A": night, "D": ["HUSH_OFF"]}, before=["@cover 35", HOT, "@mark typed"])),
+        # -- the chamber light. The firmware switches it on itself when it starts a timelapse.
+        "light_night": dict(variant="hush", extra=LIGHT, env={"HUSH_CLOCK": "23:00"}, script=(
+            [LAMP % 0.8, "HUSH_NIGHT HOURS=22:00-02:00=night,02:00-07:00=silent", "@mark typed"]
+            + one_print("", {"B": look_at("02:00") + ["_HUSH_TICK"]}, {"LAYER_1": POLL}) + WATCHDOG_WAIT + ["@mark after_print"]
+            + one_print(":2", {"START": [LAMP % 1], "C": [LAMP % 0.5, "_HUSH_TICK", "HUSH LEVEL=evening"]}, {"LAYER_1": POLL})
+            + WATCHDOG_WAIT + look_at("07:00") + ["HUSH_OFF", "@mark morning"])),
+        "light_back": dict(variant="hush", extra=LIGHT, env={"HUSH_CLOCK": "23:00"}, script=(
+            [LAMP % 0.8, "HUSH_NIGHT HOURS=22:00-07:00=night"] + one_print("", hold={"LAYER_1": POLL}) + WATCHDOG_WAIT
+            + ["@mark after_print"] + look_at("06:59") + ["@mark still"] + look_at("07:00") + ["@mark morning"])),
+        "light_hand": dict(variant="hush", extra=LIGHT, script=play(
+            {"A": night, "B": ["HUSH_STATUS", "HUSH_OFF"], "C": night, "D": ["HUSH_IN MINUTES=0"], "D2": ["HUSH_IN MINUTES=0 FOR=1", "_HUSH_TIMER FIRED=STOP"]},
+            before=[LAMP % 0.8], after=["HUSH_OFF", "@mark typed_off"])),
+        "light_over": dict(variant="hush", extra=LIGHT, script=play(
+            {"A": night}, before=[LAMP % 0.8], after=["HUSH_OFF", "@mark typed_off"])),
+        "light_touched": dict(variant="hush", extra=LIGHT, script=play(
+            {"A": night, "B": [LAMP % 1, "_HUSH_TICK"], "B2": [LAMP % 0], "C": ["HUSH_OFF"]}, before=[LAMP % 0.8])),
+        "light_dark": dict(variant="hush", extra=LIGHT, script=play({"A": night, "D": ["HUSH_OFF"]})),
+        "light_printer": dict(variant="hush", extra=LIGHT, script=play(
+            {"A": night}, before=[LAMP % 0.8, "SET_PRINT_PREFERENCES END_LED_TURN_OFF=1"], after=["HUSH_OFF", "@mark typed_off"])),
+        "light_default": dict(variant="hush", script=play({"A": night, "D": ["HUSH_OFF"]}, before=[LAMP % 0.8])),
         # -- the optional auxiliary fan file
         "fan_night": dict(variant="hush+fan", script=play({"A": night})),
         "fan_evening": dict(variant="hush+fan", script=play({"A": ["HUSH LEVEL=evening"]})),
@@ -2403,6 +2425,53 @@ def t_cover_alone(t, R):
     for tag in ("typed", "A", "C", "D"):
         cover_is(t, abs_, tag, mode=3, inner=0.6, speed=0.0, desired=45.0)
     t.need(cover_lines(R("night")) == cover_lines(R("stock")), "cover commands without a cover: %s" % cover_lines(R("night")))
+
+
+def light_is(t, run, **want):
+    for tag, value in want.items():
+        tag = tag.replace("_2", ":2")
+        t.same(run.mark(tag)["light"], value, "%s: the chamber light at %s" % (run.name, tag))
+
+
+def lamp_lines(run):
+    return [r["text"] for r in run.of("cmd") if r["name"] == "SET_LED"]
+
+
+@test("G1", "The chamber light through a night",
+      "With light_off set the light goes off when quiet mode comes on at the first layer, stays off "
+      "through a change of level and after the print, and is back at its old brightness when the "
+      "night hours end. A second print whose start switched it on goes dark at its first layer too, "
+      "and a light somebody then switches on stays on to the morning.", "light_night light_back")
+def t_light_night(t, R):
+    h = R("light_night")
+    t.clean(h)
+    light_is(t, h, typed=0.8, START=0.8, BEFORE_LAYER_1=0.8, A=0, B=0, B2=0, print_end=0, after_print=0)
+    light_is(t, h, START_2=1, BEFORE_LAYER_1_2=1, A_2=0, B_2=0, C_2=0.5, D_2=0.5, print_end_2=0.5, morning=0.5)
+    t.need(hush_of(h.mark("C"))["level"] == "silent" and hush_of(h.mark("D:2"))["level"] == "evening", "the levels did not change")
+    h = R("light_back")
+    t.clean(h)
+    light_is(t, h, A=0, after_print=0, still=0, morning=0.8)
+
+
+@test("G2", "The chamber light and a person",
+      "HUSH_OFF and the end of a timer put the light back. The end of a print alone does not, and "
+      "says so. A light that was touched, one that was off already, and one the printer itself "
+      "switches off after a print are left as they are. Without the setting Hush never sends a "
+      "light command.", "light_hand light_over light_touched light_dark light_printer light_default")
+def t_light_hand(t, R):
+    h, over_, touched, dark, printers, default = [R("light_" + name) for name in ("hand", "over", "touched", "dark", "printer", "default")]
+    t.clean(h, over_, touched, dark, printers, default)
+    light_is(t, h, START=0.8, A=0, AFTER_TOOL_CHANGE=0, B=0.8, C=0, D=0, D2=0.8, after_print=0.8)
+    t.need("The camera sees nothing now" in h.said() and "The chamber light is off, so the camera sees nothing." in typed_output(h, "HUSH_STATUS"),
+           "nothing says that the camera is blind")
+    light_is(t, over_, A=0, print_end=0, after_print=0, typed_off=0.8)
+    t.need("the chamber light stays off" in over_.said(), "nothing says that the light stays off")
+    light_is(t, touched, A=0, B=1, B2=0, C=0, after_print=0)
+    light_is(t, dark, A=0, D=0, after_print=0)
+    light_is(t, printers, START=0.8, A=0, after_print=0, typed_off=0)
+    light_is(t, default, A=0.8, D=0.8, after_print=0.8)
+    for run, count in ((dark, 0), (default, 1)):
+        t.need(len(lamp_lines(run)) == count, "%s: light commands: %s" % (run.name, lamp_lines(run)))
 
 
 @test("X1", "hush_aux_fan.cfg: the auxiliary fan is held under the level's ceiling",

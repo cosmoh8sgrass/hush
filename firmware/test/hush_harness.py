@@ -43,7 +43,7 @@ SKIPPED_COMMANDS = (
 WATCHED_COMMANDS = (
     "SET_VELOCITY_LIMIT", "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204", "M204.9",
     "SET_MAX_Z_ACCEL", "SET_MAX_Z_VELOCITY", "M106", "M106.9", "M107", "M107.9",
-    "SET_PURIFIER_MODE",
+    "SET_PURIFIER_MODE", "SET_LED",
 )
 
 GATE_TIMEOUT = float(os.environ.get("HUSH_GATE_TIMEOUT", "600"))
@@ -357,10 +357,13 @@ class HushHarness:
         if fans is not None:
             record["fans"] = fans.get_all_fan_speed()
         for section in ("gcode_macro _HUSH", "gcode_macro _HUSH_NIGHT", "gcode_macro _HUSH_AUX_FAN",
-                        "gcode_macro _HUSH_COVER"):
+                        "gcode_macro _HUSH_COVER", "gcode_macro _HUSH_LIGHT"):
             macro = self.printer.lookup_object(section, None)
             if macro is not None:
                 record[section.split()[1]] = dict(macro.variables)
+        lamp = self.printer.lookup_object("led cavity_led", None)
+        if lamp is not None:
+            record["light"] = lamp.get_status()["color_data"][0][3]
         if self.cover_at is not None:
             status = self.printer.lookup_object("purifier").get_status(self.reactor.monotonic())
             record["cover"] = {
