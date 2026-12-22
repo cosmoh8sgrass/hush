@@ -105,14 +105,14 @@ export function FileCard({ file, info, samplePrint, onReplace }: FileCardProps) 
   return (
     <div className="file-card">
       <FileIcon size={22} className="file-card__icon" />
-      <p className="file-card__name">{file.name}</p>
+      <p className="file-card__name" title={file.name}>{file.name}</p>
       <p className="file-card__meta">
         {samplePrint ? 'Sample print, ' : ''}
         {formatBytes(file.size)}
         {plates > 1 ? `, ${plates} plates` : ''}
       </p>
       <button type="button" className="button button--glass button--small" onClick={onReplace}>
-        Choose another file
+        Another file
       </button>
     </div>
   );

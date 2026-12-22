@@ -704,13 +704,55 @@ input[type='range']::-moz-range-thumb {
   fill: var(--level, var(--text-2));
 }
 
+/* Lying down, so that a phone shows all three at once. The table below the cards has the caps. */
 @media (max-width: 720px) {
   .level-cards {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .level-card__body {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 0 16px 0 0;
+  }
+
+  .level-card__body > * {
+    grid-column: 2;
+  }
+
   .level-card__scene {
-    height: 84px;
+    grid-column: 1;
+    grid-row: 1 / span 5;
+    height: 100%;
+    margin: 0;
+  }
+
+  .level-card .scene__orb {
+    left: 50%;
+  }
+
+  .level-card__head {
+    padding-top: 12px;
+  }
+
+  .level-card__cost strong {
+    display: inline;
+    margin-right: 4px;
+    font-size: 1.25rem;
+  }
+
+  .level-card__waiting {
+    min-height: 0;
+  }
+
+  .level-card__summary {
+    padding-bottom: 14px;
+    font-size: 0.875rem;
+  }
+
+  .level-card__caps {
+    display: none;
   }
 }
 

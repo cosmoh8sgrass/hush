@@ -8,6 +8,7 @@
  * offsets are updated. `fflate` is used for the DEFLATE streams themselves.
  */
 import { deflateSync, inflateSync } from 'fflate';
+import { HushError } from './errors.js';
 
 const SIG_LOCAL = 0x04034b50;
 const SIG_CENTRAL = 0x02014b50;
@@ -45,6 +46,10 @@ export interface ZipArchive {
   eocdOffset: number;
   /** Offsets of the ZIP64 end-of-directory record and its locator, when the archive has them. */
   zip64: { recordOffset: number; locatorOffset: number } | null;
+}
+
+function damaged(how: string): HushError {
+  return new HushError('damaged', `This 3MF file is damaged or only partly copied: ${how}. Export it from your slicer again.`);
 }
 
 let crcTable: Int32Array | null = null;
@@ -87,7 +92,7 @@ export function readZip(bytes: Uint8Array): ZipArchive {
       break;
     }
   }
-  if (eocd < 0) throw new Error('This is not a ZIP archive: no end-of-directory record was found.');
+  if (eocd < 0) throw damaged('its end is missing');
   if (view.getUint16(eocd + 4, true) !== 0 || view.getUint16(eocd + 6, true) !== 0) {
     throw new Error('Multi-disk ZIP archives are not supported.');
   }
@@ -100,20 +105,20 @@ export function readZip(bytes: Uint8Array): ZipArchive {
   if (locator >= 0 && view.getUint32(locator, true) === SIG_ZIP64_LOCATOR) {
     const recordOffset = u64(view, locator + 8);
     if (recordOffset + 56 > n || view.getUint32(recordOffset, true) !== SIG_ZIP64_EOCD) {
-      throw new Error('The ZIP64 end-of-directory record of this archive is damaged.');
+      throw damaged('its directory cannot be read');
     }
     count = u64(view, recordOffset + 32);
     centralSize = u64(view, recordOffset + 40);
     centralOffset = u64(view, recordOffset + 48);
     zip64 = { recordOffset, locatorOffset: locator };
   }
-  if (centralOffset + centralSize > n) throw new Error('The directory of this ZIP archive is damaged.');
+  if (centralOffset + centralSize > n) throw damaged('its directory cannot be read');
 
   const decoder = new TextDecoder('utf-8');
   const entries: ZipEntry[] = [];
   let p = centralOffset;
   for (let i = 0; i < count; i++) {
-    if (p + 46 > n || view.getUint32(p, true) !== SIG_CENTRAL) throw new Error('The directory of this ZIP archive is damaged.');
+    if (p + 46 > n || view.getUint32(p, true) !== SIG_CENTRAL) throw damaged('its directory cannot be read');
     const flags = view.getUint16(p + 8, true);
     const method = view.getUint16(p + 10, true);
     const crc = view.getUint32(p + 16, true);
@@ -145,7 +150,7 @@ export function readZip(bytes: Uint8Array): ZipArchive {
       x += 4 + len;
     }
     if (localOffset + 30 > n || view.getUint32(localOffset, true) !== SIG_LOCAL) {
-      throw new Error(`Member "${name}" of this ZIP archive is damaged.`);
+      throw damaged(`"${name}" cannot be read`);
     }
     const dataStart = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
     const centralEnd = extraEnd + commentLen;
@@ -157,7 +162,7 @@ export function readZip(bytes: Uint8Array): ZipArchive {
   for (let i = 0; i < byOffset.length; i++) {
     const entry = byOffset[i] as ZipEntry;
     entry.rawEnd = i + 1 < byOffset.length ? (byOffset[i + 1] as ZipEntry).localOffset : centralOffset;
-    if (entry.dataStart + entry.compressedSize > entry.rawEnd) throw new Error(`Member "${entry.name}" of this ZIP archive is damaged.`);
+    if (entry.dataStart + entry.compressedSize > entry.rawEnd) throw damaged(`"${entry.name}" cannot be read`);
   }
   return { bytes, entries, centralOffset, centralSize, eocdOffset: eocd, zip64 };
 }
@@ -168,12 +173,21 @@ export function readEntry(archive: ZipArchive, entry: ZipEntry): Uint8Array {
   const packed = archive.bytes.subarray(entry.dataStart, entry.dataStart + entry.compressedSize);
   let data: Uint8Array;
   if (entry.method === 0) data = packed;
-  else if (entry.method === 8) data = entry.size === 0 ? new Uint8Array(0) : inflateSync(packed, { out: new Uint8Array(entry.size) });
+  else if (entry.method === 8) data = inflate(packed, entry);
   else throw new Error(`Member "${entry.name}" uses compression method ${entry.method}, which is not supported.`);
   if (data.length !== entry.size || crc32(data) !== entry.crc) {
-    throw new Error(`Member "${entry.name}" of this ZIP archive is damaged (checksum mismatch).`);
+    throw damaged(`"${entry.name}" does not match its checksum`);
   }
   return data;
+}
+
+function inflate(packed: Uint8Array, entry: ZipEntry): Uint8Array {
+  if (entry.size === 0) return new Uint8Array(0);
+  try {
+    return inflateSync(packed, { out: new Uint8Array(entry.size) });
+  } catch {
+    throw damaged(`"${entry.name}" cannot be unpacked`);
+  }
 }
 
 /** A member's extra field without its ZIP64 block; the rewritten headers carry real sizes. */

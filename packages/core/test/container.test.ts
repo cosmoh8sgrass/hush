@@ -97,7 +97,9 @@ describe('openPrintFile', () => {
     const at = (plate?.dataStart ?? 0) + 40;
     damaged[at] = (damaged[at] as number) ^ 0xff;
     expect(() => openPrintFile(damaged, 'three.gcode.3mf')).toThrow(/damaged/);
-    expect(() => openPrintFile(archive.subarray(0, archive.length - 30), 'cut.gcode.3mf')).toThrow(/not a ZIP archive/);
+    const unreadable = archive.slice().fill(0xff, plate?.dataStart, (plate?.dataStart ?? 0) + 40);
+    expect(() => openPrintFile(unreadable, 'three.gcode.3mf')).toThrow(expect.objectContaining({ code: 'damaged' }));
+    expect(() => openPrintFile(archive.subarray(0, archive.length - 30), 'cut.gcode.3mf')).toThrow(expect.objectContaining({ code: 'damaged', message: expect.stringMatching(/only partly copied.*Export it from your slicer again/) }));
   });
 });
 

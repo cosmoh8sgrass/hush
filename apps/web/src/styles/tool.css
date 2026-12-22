@@ -629,6 +629,27 @@ label.timeline__name:hover {
 }
 
 @media (max-width: 640px) {
+  .file-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 12px;
+  }
+
+  .file-card__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-card__meta {
+    grid-area: 2 / 2;
+  }
+
+  .file-card__icon,
+  .file-card .button {
+    grid-row: 1 / span 2;
+  }
+
   .timing {
     margin: 0 -12px;
     padding: 12px;
@@ -643,19 +664,6 @@ label.timeline__name:hover {
     gap: 7px;
     padding: 0 6px;
     font-size: 0.875rem;
-  }
-
-  .timeline__moon,
-  .timeline__sun {
-    display: none;
-  }
-
-  .level-card__scene {
-    height: 64px;
-  }
-
-  .level-card .scene__orb {
-    top: 42%;
   }
 
   .tonight .lede {

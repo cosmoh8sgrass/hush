@@ -18,6 +18,9 @@ const RIGHT = 74;
 const MOON_AT = 30;
 const SUN_AT = 12 * 60;
 const LABEL_WIDTH = 68;
+/** Half a moon with its glow. The narrow clock of a phone shows neither moon nor sun. */
+const MOON_ROOM = 18;
+const ORBS_FROM = 420;
 
 interface Span {
   start: number;
@@ -104,7 +107,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
     const half = midnight ? 38 : 20;
     return x >= half && x <= width - half;
   });
-  const orbs = orbsOn(axis, offset);
+  const orbs = width < ORBS_FROM ? [] : orbsOn(axis, offset);
 
   const used = preview?.level ?? level;
   const bars = preview ? barsOf(preview) : [];
@@ -134,10 +137,17 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
       <div ref={ref} className="timeline__track" role="group" aria-label="The print on a clock">
       <div className="timeline__sky" style={{ background: sky }} aria-hidden="true" />
       {nights.map((night) => {
-        const room = pixels(Math.max(night.start, axis.from), Math.min(night.end, axis.to));
+        const from = Math.max(night.start, axis.from);
+        const to = Math.min(night.end, axis.to);
+        const moon = orbs.find((orb) => orb.moon && orb.at > from && orb.at < to);
+        // The words go beside the moon, on its wider side, and shrink to what fits there.
+        const before = moon ? pixels(from, moon.at) : 0;
+        const after = pixels(moon ? moon.at : from, to);
+        const room = Math.max(before, after) - (moon ? MOON_ROOM : 0);
+        const place = !moon ? undefined : after >= before ? { paddingLeft: pixels(night.start, moon.at) + MOON_ROOM, paddingRight: 0 } : { paddingLeft: 0, paddingRight: pixels(moon.at, night.end) + MOON_ROOM };
         return (
           <div key={night.start} className="timeline__night" style={{ left: left(night.start), width: wide(night.start, night.end) }} aria-hidden="true">
-            <span>{room > 210 ? `Quiet hours ${night.window.start} to ${night.window.end}` : room > 120 ? 'Quiet hours' : room > 64 ? 'Quiet' : ''}</span>
+            <span style={place}>{room > 210 ? `Quiet hours ${night.window.start} to ${night.window.end}` : room > 120 ? 'Quiet hours' : room > 64 ? 'Quiet' : ''}</span>
           </div>
         );
       })}

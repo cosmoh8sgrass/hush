@@ -12,8 +12,9 @@ export type LevelId = 'normal' | 'evening' | 'night' | 'silent';
  *  - 'not-sliced': a 3MF project with no sliced G-code in it, or a file that is not a slicer's output
  *  - 'edited-after-hush': a file Hush wrote was edited since, so it cannot be restored exactly
  *  - 'already-hushed': `rewrite` was given a file that still carries Hush marks
+ *  - 'damaged': a 3MF file that is cut short or whose content does not match its checksums
  */
-export type HushErrorCode = 'not-u1' | 'not-sliced' | 'edited-after-hush' | 'already-hushed';
+export type HushErrorCode = 'not-u1' | 'not-sliced' | 'edited-after-hush' | 'already-hushed' | 'damaged';
 
 /** A set of caps. `null` means "leave as sliced". */
 export interface QuietPolicy {
