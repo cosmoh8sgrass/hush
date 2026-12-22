@@ -30,7 +30,6 @@ import { LOCAL_MODE } from './local';
 import { nightLevelName, nightLevelWords } from './nightLevels';
 import { FIRST_HOURS, NightPicker, toPick } from './NightPicker';
 import { FIRST_OWN, OwnNumbers } from './OwnNumbers';
-import { PrinterAddress } from './PrinterAddress';
 import { usePrinter } from './usePrinter';
 
 const CLI_URL = `${REPO_URL}/tree/main/packages/cli`;
@@ -125,19 +124,13 @@ function sayApart(minutes: number): string {
 
 /** Local mode: the page does the whole installation, and can take it off again. */
 function OnThePrinter({ wish, problem, onLoaded }: { wish: Wish; problem: string | null; onLoaded: (status: NightStatus) => void }) {
-  const { connection, address, check } = usePrinter();
+  const { connection, check } = usePrinter();
   const [status, setStatus] = useState<NightStatus | null>(null);
   const [job, setJob] = useState<Job>({ state: 'idle' });
   const base = connection.status === 'ok' ? connection.base : null;
   const ready = connection.status === 'ok' && connection.info.state === 'ready';
   const loaded = useRef(onLoaded);
   loaded.current = onLoaded;
-
-  // A stored address is tested once on arrival, so the button is ready without a click.
-  useEffect(() => {
-    if (address.trim() !== '' && connection.status === 'idle') void check();
-    // Only on arrival: later address edits wait for the owner to press the button.
-  }, []);
 
   useEffect(() => {
     if (base === null || !ready) {
@@ -168,7 +161,7 @@ function OnThePrinter({ wish, problem, onLoaded }: { wish: Wish; problem: string
       next = { state: 'failed', message: error instanceof Error ? error.message : String(error) };
     }
     setJob(next);
-    // The buttons for the macros are on the same page and depend on what is installed now.
+    // The panel at the top of the page depends on what is installed now.
     void check();
     setStatus(await nightStatus(base).catch(() => null));
   };
@@ -201,7 +194,6 @@ function OnThePrinter({ wish, problem, onLoaded }: { wish: Wish; problem: string
     (wish.own === undefined || formatOwn(status.own) === formatOwn(wish.own));
   return (
     <>
-      <PrinterAddress />
       <div className="night-hours__do">
         <button type="button" className="button button--primary" disabled={!ready || busy || problem !== null || same} onClick={() => void set(wish)}>
           {status?.hours != null ? (same ? 'This is set on the printer' : 'Change it on the printer') : 'Set the night hours on my printer'}
@@ -221,7 +213,7 @@ function OnThePrinter({ wish, problem, onLoaded }: { wish: Wish; problem: string
             ? `${job.step}…`
             : (problem ??
               (!ready
-                ? 'Test the connection first.'
+                ? 'Test the connection at the top of this page first.'
                 : status?.installed
                   ? status.outdated
                     ? 'The macros on the printer are from an older Hush. The button updates them, which restarts its firmware.'

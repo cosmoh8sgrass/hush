@@ -168,3 +168,160 @@
     font-size: 0.8125rem;
   }
 }
+
+/* ---------- Right now, in local mode ---------- */
+
+.now-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.now {
+  --level: var(--text-3);
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 26px 28px;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.now--evening {
+  --level: var(--level-evening);
+}
+
+.now--night {
+  --level: var(--level-night);
+}
+
+.now--silent {
+  --level: var(--level-silent);
+}
+
+.now--own {
+  --level: var(--level-own);
+}
+
+.now p {
+  margin: 0;
+}
+
+.now__head {
+  display: flex;
+  gap: 16px;
+}
+
+.now__mark {
+  flex: none;
+}
+
+.now__title {
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.now__head p + p {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.now__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.now__buttons .button {
+  flex: 1 1 96px;
+  justify-content: center;
+}
+
+.now__buttons .button[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--button-bg);
+  color: var(--button-ink);
+}
+
+.now__failed {
+  color: var(--danger);
+}
+
+.now__print strong {
+  overflow-wrap: anywhere;
+}
+
+.now__print progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  margin: 10px 0 8px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--border);
+  appearance: none;
+}
+
+.now__print progress::-webkit-progress-bar {
+  background: var(--border);
+}
+
+.now__print progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.now__print progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.now__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 18px 24px;
+  margin: 0;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.now__facts dt {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.now__facts dd {
+  display: flex;
+  flex-direction: column;
+  margin: 2px 0 0;
+}
+
+.now__facts strong {
+  font-weight: 500;
+}
+
+.now__fresh {
+  color: var(--text-3);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 640px) {
+  .now {
+    padding: 22px 18px;
+  }
+
+  .now__buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* With limits of your own there are five: Off gets a row to itself. */
+  .now__buttons .button:first-child:nth-last-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .now__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

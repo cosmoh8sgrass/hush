@@ -6,8 +6,8 @@ import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { PATHS } from '../lib/route';
 import { LOCAL_MODE } from '../printer/local';
-import { MacroControls } from '../printer/MacroControls';
 import { NightHoursCard } from '../printer/NightHours';
+import { NowSection } from '../printer/NowPanel';
 import { UntestedTag } from '../printer/PrinterAddress';
 import '../styles/printer.css';
 
@@ -88,7 +88,8 @@ function HostedLocalModeNote() {
   return (
     <>
       <p>
-        When Hush runs on your own computer, this page can type these commands for you, set the night hours with one button, and put a quiet file on the printer. Run{' '}
+        When Hush runs on your own computer, this page shows what the printer is doing and why it is quiet or not, switches quiet mode with one press, sets the night hours, and
+        puts a quiet file on the printer. Run{' '}
         <code>hush ui</code> from{' '}
         <a href={CLI_URL} rel="noreferrer">
           the command-line tool
@@ -103,16 +104,6 @@ function HostedLocalModeNote() {
   );
 }
 
-/** Local mode: buttons for the macros, with the printer the night hours card is connected to. */
-function LocalControls() {
-  return (
-    <>
-      <p>The buttons type the commands above for you and show the printer's answer. They never start a print.</p>
-      <MacroControls />
-    </>
-  );
-}
-
 export function PrinterPage() {
   return (
     <>
@@ -123,6 +114,15 @@ export function PrinterPage() {
       <article className="page prose">
         <Contents />
         <div className="prose__text">
+          {LOCAL_MODE ? (
+            <section aria-labelledby="now-title">
+              <h2 id="now-title">
+                Right now <UntestedTag />
+              </h2>
+              <p>What the printer is doing, and a switch for quiet mode. It never starts or stops a print.</p>
+              <NowSection />
+            </section>
+          ) : null}
 
           <section aria-labelledby="night-title">
             <h2 id="night-title">
@@ -223,13 +223,12 @@ export function PrinterPage() {
             </p>
           </section>
 
-          <section aria-labelledby="local-title">
-            <h2 id="local-title">
-              Send commands from this page
-            </h2>
-            {LOCAL_MODE ? <LocalControls /> : <HostedLocalModeNote />}
-          </section>
-
+          {LOCAL_MODE ? null : (
+            <section>
+              <h2>Watch and switch it from this page</h2>
+              <HostedLocalModeNote />
+            </section>
+          )}
 
           <section>
             <h2>Three lines that need nothing installed</h2>
