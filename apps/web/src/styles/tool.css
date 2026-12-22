@@ -891,3 +891,39 @@ label.timeline__name:hover {
     margin-left: auto;
   }
 }
+
+.timing__starts {
+  border-color: rgb(255 255 255 / 0.14);
+  background: none;
+}
+
+.starts {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.starts__plot {
+  position: relative;
+  min-height: 88px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.starts__plot svg {
+  display: block;
+}
+
+.starts__bar {
+  opacity: 0.55;
+}
+
+.starts__bar.is-here {
+  opacity: 1;
+}
+
+.starts__hit {
+  cursor: pointer;
+}

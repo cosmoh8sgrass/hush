@@ -1,13 +1,15 @@
 import type { Preview } from '@u1-hush/core';
-import { useId, type ReactNode } from 'react';
+import { useId, useMemo, useState, type ReactNode } from 'react';
 import { CloseIcon, PlusIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
 import type { QuietLevelId } from '../../engine';
 import { formatClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
-import { levelName, QUIET_LEVELS } from '../../lib/levels';
+import { levelKey, levelName, QUIET_LEVELS } from '../../lib/levels';
 import type { LevelPreviews } from './answer';
 import { MARGIN_MINUTES, type FormState, type LevelPick } from './form';
 import type { Patch } from './Options';
+import { START_STEP, startChoices } from './starts';
+import { StartStrip } from './StartStrip';
 import { Timeline } from './Timeline';
 
 const MOST_WINDOWS = 4;
@@ -24,6 +26,8 @@ interface TimingProps {
   onHold: (held: boolean) => void;
   /** Latest start with which nothing is slowed, when there still is one. */
   fullSpeedAt: number | null;
+  /** What the plan would be with another start. */
+  planAt: (startAt: number) => Preview | null;
 }
 
 const startPatch = (at: number | null): Partial<FormState> => (at === null ? { startMode: 'now' } : { startMode: 'at', startValue: toDateTimeInputValue(at) });
@@ -113,7 +117,7 @@ export function TimingFields({ form, patch, options, now, clock, children }: Tim
 }
 
 /** The fields, and a clock with the print on it to drag. */
-export function Timing({ form, patch, options, previews, preview, sliced, now, held, onHold, fullSpeedAt }: TimingProps) {
+export function Timing({ form, patch, options, previews, preview, sliced, now, held, onHold, fullSpeedAt, planAt }: TimingProps) {
   const startAt = (at: number | null): void => patch(startPatch(at));
   const hours = form.when === 'hours' && !form.abTest;
   const clock = (
@@ -145,7 +149,27 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
           </button>
         </p>
       ) : null}
+      {hours ? <WhenToStart options={options} now={now} level={form.level} planAt={planAt} onStart={startAt} /> : null}
     </TimingFields>
+  );
+}
+
+interface WhenToStartProps extends Pick<TimingProps, 'options' | 'now' | 'planAt'> {
+  level: LevelPick;
+  onStart: (at: number) => void;
+}
+
+function WhenToStart({ options, now, level, planAt, onStart }: WhenToStartProps) {
+  const [open, setOpen] = useState(false);
+  const offset = options.utcOffsetMinutes ?? 0;
+  // A quarter of an hour is the step, so nothing changes in between.
+  const quarter = Math.floor(now / (START_STEP * 60_000));
+  const choices = useMemo(() => (open ? startChoices(planAt, now, offset) : null), [open, planAt, quarter, offset]);
+  return (
+    <details className="disclosure timing__starts" onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>When is a good time to start?</summary>
+      {choices ? <StartStrip choices={choices} startAt={options.startAt ?? now} utcOffsetMinutes={offset} swatch={levelKey(level)} onStart={onStart} /> : null}
+    </details>
   );
 }
 
