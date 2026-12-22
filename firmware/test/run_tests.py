@@ -67,11 +67,17 @@ HUSH_SECTIONS = {
     "gcode_macro set_velocity_limit", "gcode_macro m204",
     "delayed_gcode _hush_timer_start", "delayed_gcode _hush_timer_stop",
     "delayed_gcode _hush_watchdog",
+    "gcode_macro _hush_night", "gcode_macro hush_night", "gcode_macro hush_clock",
+    "gcode_macro _hush_night_read", "gcode_macro _hush_night_report",
+    "gcode_macro _hush_night_decide", "gcode_macro _hush_night_boot",
+    "delayed_gcode _hush_night_start", "delayed_gcode _hush_night_clock",
 }
 HUSH_COMMANDS = {
     "HUSH", "HUSH_OFF", "HUSH_STATUS", "HUSH_IN", "HUSH_CANCEL_TIMERS", "_HUSH", "_HUSH_SETTINGS",
     "_HUSH_TIMER", "_HUSH_TICK", "_HUSH_ENTER", "_HUSH_LEAVE", "_HUSH_STEP_OUT", "_HUSH_STEP_IN",
     "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204.9",
+    "_HUSH_NIGHT", "HUSH_NIGHT", "HUSH_CLOCK", "_HUSH_NIGHT_READ", "_HUSH_NIGHT_REPORT",
+    "_HUSH_NIGHT_DECIDE", "_HUSH_NIGHT_BOOT",
 }
 HUSH_WRAPPED = {"SET_VELOCITY_LIMIT": "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204": "M204.9"}
 FAN_SECTIONS = {"gcode_macro _hush_aux_fan", "gcode_macro m106", "gcode_macro m107"}
@@ -446,6 +452,28 @@ BAD_TABLE = ("[gcode_macro _HUSH_SETTINGS]\nvariable_levels: {'night': {'velocit
              "'corner': 6, 'z_velocity': 15, 'z_accel': 200}, 'evening': {'velocity': 'fast', "
              "'accel': 5000, 'corner': 8, 'z_velocity': 20, 'z_accel': 300}, 'silent': {}}\n")
 KEEP = "[gcode_macro _HUSH_SETTINGS]\nvariable_keep: True\n"
+NIGHT = ("[gcode_macro _HUSH_SETTINGS]\nvariable_night_start: '22:00'\nvariable_night_end: '07:00'\n"
+         "variable_night_level: 'silent'\n")
+N_BAD = [
+    "HUSH_NIGHT START=22:00", "HUSH_NIGHT END=07:00", "HUSH_NIGHT START=22 END=7",
+    "HUSH_NIGHT START=24:00 END=07:00", "HUSH_NIGHT START=22:60 END=07:00",
+    "HUSH_NIGHT START=-1:30 END=07:00", "HUSH_NIGHT START=nan:00 END=07:00",
+    "HUSH_NIGHT START=22:00 END=22:00", "HUSH_NIGHT START=22:00 END=07:00 LEVEL=loud",
+    "HUSH_NIGHT START= END=", "HUSH_CLOCK NOW=25:00", "HUSH_CLOCK NOW=soon", "HUSH_CLOCK NOW=",
+]
+# What the clock timer runs every 20 s (H1 checks that these are its lines, H6 that it fires).
+LOOK = ["_HUSH_NIGHT_READ", "_HUSH_NIGHT_DECIDE"]
+
+
+def look_at(clock):
+    return ["@clock " + clock] + LOOK
+
+
+def around_now(before, after):
+    """Night hours that began and end this many minutes from the computer's own time."""
+    t = time.localtime()
+    minute = t.tm_hour * 60 + t.tm_min
+    return tuple("%02d:%02d" % divmod((minute + d) % 1440, 60) for d in (-before, after))
 
 
 def numbered(lines, prefix):
@@ -568,6 +596,35 @@ def fixture_runs(derived):
             "A": ["HUSH_IN MINUTES=30 FOR=45 LEVEL=evening", "@mark scheduled",
                   "_HUSH_TIMER FIRED=START"],
             "B": ["_HUSH_TIMER FIRED=STOP", "@mark stopped", "HUSH_CANCEL_TIMERS"]})),
+        # -- night hours. The clock is set by the test, except in night_real.
+        "night_start": dict(variant="hush", extra=NIGHT, env={"HUSH_CLOCK": "21:30"}, script=play(
+            {"A": ["@clock 21:59"] + LOOK + ["@mark before22", "@clock 22:00"] + LOOK,
+             "C": ["@clock 06:59"] + LOOK + ["@mark before7", "@clock 07:00"] + LOOK},
+            before=["@wait 1.3", "HUSH_TEST_NOP", "@mark loaded", "HUSH_STATUS"])),
+        "night_twice": dict(variant="hush", extra=NIGHT, env={"HUSH_CLOCK": "23:10"}, script=(
+            ["@wait 1.3", "HUSH_TEST_NOP", "@mark boot"]
+            + one_print("", hold={"START": POLL, "LAYER_1": POLL}) + WATCHDOG_WAIT + LOOK
+            + ["@mark between"] + one_print(":2", hold={"START": POLL, "LAYER_1": POLL})
+            + WATCHDOG_WAIT + ["@mark after_print"] + look_at("07:00") + ["@mark end"])),
+        "night_hand": dict(variant="hush", script=play(
+            {"A": ["HUSH LEVEL=evening"], "B": look_at("22:00"), "C": look_at("07:00")},
+            before=["@clock 21:00", "HUSH_NIGHT START=22:00 END=07:00", "@mark typed"],
+            after=look_at("23:00") + ["@mark night2", "HUSH_OFF"] + LOOK + ["@mark not_tonight"]
+            + look_at("07:00") + look_at("22:00") + ["@mark next_night", "HUSH_IN MINUTES=0", "@mark by_timer",
+               "_HUSH_TIMER FIRED=STOP", "@mark timer_over"] + LOOK + ["@mark back", "HUSH_NIGHT OFF=1", "@mark off"])),
+        "night_off": dict(variant="hush", script=play({"A": look_at("23:00"), "B": ["HUSH_OFF"], "C": look_at("23:30")},
+            before=["@clock 21:00", "HUSH_NIGHT START=22:00 END=07:00 LEVEL=night"])),
+        "night_clock": dict(variant="hush", env={"HUSH_CLOCK": "1970 00:05"}, script=(
+            ["HUSH_NIGHT START=22:00 END=07:00", "@mark unset", "HUSH_STATUS", "HUSH_CLOCK NOW=21:55", "@mark told"]
+            + look_at("1970 00:10") + ["@mark ten", "HUSH_OFF"] + look_at("22:20") + ["@mark set", "HUSH_CLOCK NOW=21:20", "@mark zone"]
+            + look_at("23:00") + ["@mark zone_night", "HUSH_NIGHT START=13:00 END=14:00 LEVEL=evening"] + look_at("14:30") + ["@mark noon"]
+            + look_at("15:00") + ["@mark noon_over"] + numbered(N_BAD, "bad") + ["@clock none", "HUSH_NIGHT"] + LOOK + ["@mark none"])),
+        "night_real": dict(variant="hush", script=play(
+            {}, before=["HUSH_NIGHT START=%s END=%s" % around_now(5, 90), "@mark typed", "HUSH_OFF",
+                        "HUSH_NIGHT START=%s END=%s" % around_now(-120, 240), "@mark later",
+                        "HUSH_NIGHT START=%s END=%s" % around_now(5, 90), "SET_GCODE_VARIABLE MACRO=_HUSH_NIGHT VARIABLE=minute VALUE=-1",
+                        "_HUSH_LEAVE NEXT=off", "@mark cleared", "@wait 20.6", "HUSH_TEST_NOP", "@mark fired"],
+            hold={"START": POLL, "LAYER_1": POLL})),
         # -- the ways a print ends or stops
         "pause_stock": dict(variant="stock", script=play({"B": pause})),
         "pause_on": dict(variant="hush", script=play({"A": night, "B": pause})),
@@ -1607,13 +1664,16 @@ def t_timer_idle(t, R):
     t.clean(h)
     def state(tag):
         m = h.mark(tag)
-        return hush_of(m), m["timers"]
+        # The one-off that loads the night hours a second after the start may still be waiting.
+        return hush_of(m), {k: v for k, v in m["timers"].items() if k != "_HUSH_NIGHT_START"}
     st, timers = state("t_set")
     t.need(st["mode"] == "off" and near(st["timer_start"], 0.02) and timers == {
-        "_HUSH_TIMER_START": True, "_HUSH_TIMER_STOP": False, "_HUSH_WATCHDOG": False}, "after HUSH_IN: %s %s" % (st, timers))
+        "_HUSH_TIMER_START": True, "_HUSH_TIMER_STOP": False, "_HUSH_WATCHDOG": False,
+        "_HUSH_NIGHT_CLOCK": False}, "after HUSH_IN: %s %s" % (st, timers))
     st, timers = state("t_started")
     t.need(st["mode"] == "armed" and st["timer_start"] == -1 and near(st["timer_stop"], 0.04) and timers == {
-        "_HUSH_TIMER_START": False, "_HUSH_TIMER_STOP": True, "_HUSH_WATCHDOG": True}, "after the start timer: %s %s" % (st, timers))
+        "_HUSH_TIMER_START": False, "_HUSH_TIMER_STOP": True, "_HUSH_WATCHDOG": True,
+        "_HUSH_NIGHT_CLOCK": False}, "after the start timer: %s %s" % (st, timers))
     t.same(lim(h.mark("t_started")), lim(h.mark("boot")), "limits while waiting with no print")
     st, timers = state("t_stopped")
     t.need(st["mode"] == "off" and st["timer_stop"] == -1 and not any(timers.values()), "after the stop timer: %s %s" % (st, timers))
@@ -1689,6 +1749,151 @@ def t_timer_direct(t, R):
     t.need(hush_of(stopped)["mode"] == "off" and not stopped["timers"]["_HUSH_TIMER_STOP"], "the stop body left quiet mode on")
     is_stock(t, h, s, "B", "off")
     identical_moves(t, h.moves("B"), s.moves("B"), "after the stop body")
+
+
+def night_of(mark):
+    return mark.get("_HUSH_NIGHT") or {}
+
+
+@test("H1", "Night hours in hush.cfg: a print that runs into the night and out of it",
+      "With night_start 22:00 and night_end 07:00 in the settings and nothing typed, the print is "
+      "stock to the bit until 22:00, held at the chosen level from the first look at the clock at "
+      "or after 22:00 until the first at or after 07:00, and stock again from there.", "stock night_start")
+def t_night(t, R):
+    h, s = R("night_start"), R("stock")
+    t.clean(h, s)
+    settings = h.of("registry")[0]["settings"]
+    lines = [line.strip() for line in settings["delayed_gcode _hush_night_clock"]["gcode"].strip().split("\n")]
+    t.need(lines == ["UPDATE_DELAYED_GCODE ID=_HUSH_NIGHT_CLOCK DURATION=20"] + LOOK,
+           "the clock timer's body is not the lines this test types: %s" % lines)
+    loaded = night_of(h.mark("loaded"))
+    t.need((loaded["start"], loaded["end"], loaded["level"], loaded["minute"], loaded["inside"])
+           == (22 * 60, 7 * 60, "silent", 21 * 60 + 30, False), "loaded from the settings: %s" % loaded)
+    t.need(h.mark("loaded")["timers"]["_HUSH_NIGHT_CLOCK"] is True, "the clock timer is not running")
+    t.need("Night hours: 22:00 to 07:00, silent. It is about 21:30 now." in h.said(), "HUSH_STATUS does not name the night hours")
+    is_stock(t, h, s, "before22", "off", stag="A")
+    n = identical_moves(t, h.moves(None, "before22"), s.moves(None, "A"), "before 22:00")
+    is_on(t, h, s, "A", "silent")
+    capped(t, h, s, "silent", "A", "C", FIXTURE, what="between 22:00 and 07:00")
+    t.need(hush_of(h.mark("before7"))["mode"] == "on", "quiet mode ended before 07:00")
+    is_stock(t, h, s, "C", "off")
+    m = identical_moves(t, h.moves("C"), s.moves("C"), "after 07:00")
+    t.need(n >= 5 and m >= 5, "only %d and %d moves outside the night" % (n, m))
+    t.need("the night hours are over" in h.said(), "the end of the night was not announced")
+    over(t, h, s)
+
+
+@test("H2", "Night hours: several prints in one night",
+      "Two prints that start during the night each run their start sequence at stock limits and go "
+      "quiet at their first layer with nothing typed; between them the limits are restored. At "
+      "07:00 with no print running quiet mode is off and its timers are stopped.", "twice_stock night_twice")
+def t_night_twice(t, R):
+    h, s = R("night_twice"), R("twice_stock")
+    t.clean(h, s)
+    is_stock(t, h, s, "boot", "armed")
+    for tag in ("", ":2"):
+        is_stock(t, h, s, "START" + tag, "armed")
+        is_on(t, h, s, "LAYER_1" + tag, "silent")
+        capped(t, h, s, "silent", "LAYER_1" + tag, "print_end" + tag, FIXTURE, what="print" + tag)
+    identical_moves(t, h.moves("between", "LAYER_1:2"), s.moves("between", "LAYER_1:2"), "second print before its first layer")
+    is_stock(t, h, s, "between", "armed")
+    is_stock(t, h, s, "after_print", "armed")
+    is_stock(t, h, s, "end", "off", stag="after_print")
+    timers = h.mark("end")["timers"]
+    t.need(timers["_HUSH_WATCHDOG"] is False and timers["_HUSH_NIGHT_CLOCK"] is True, "timers after 07:00: %s" % timers)
+
+
+@test("H3", "Night hours give way to a person",
+      "A level typed by hand is not replaced at 22:00 and not ended at 07:00. HUSH_OFF during the "
+      "night means not tonight, and the next night starts by itself. The end of a HUSH_IN timer "
+      "hands back to the night hours. HUSH_NIGHT OFF=1 ends both.", "stock night_hand night_off")
+def t_night_hand(t, R):
+    h, s = R("night_hand"), R("stock")
+    t.clean(h, s)
+    def state(tag):
+        return hush_of(h.mark(tag))["mode"], hush_of(h.mark(tag))["level"], hush_of(h.mark(tag))["own_night"]
+    is_on(t, h, s, "A", "evening")
+    is_on(t, h, s, "B", "evening")
+    is_on(t, h, s, "C", "evening")
+    capped(t, h, s, "evening", "A", "print_end", FIXTURE, what="typed by hand, through 22:00 and 07:00")
+    t.need(state("after_print")[0] == "off", "the hand-typed level outlived its print")
+    t.need(state("night2") == ("armed", "night", True), "the next night did not start: %s" % (state("night2"),))
+    t.need(state("not_tonight")[0] == "off" and night_of(h.mark("not_tonight"))["skip"] is True, "HUSH_OFF did not hold for the night")
+    t.need("the rest of tonight's night hours is skipped" in h.said(), "HUSH_OFF did not say what it means at night")
+    t.need(state("next_night") == ("armed", "night", True), "the night after a skipped one did not start")
+    t.need(state("by_timer") == ("armed", "night", False) and state("timer_over")[0] == "off"
+           and night_of(h.mark("timer_over"))["skip"] is False, "the end of a timer counted as HUSH_OFF")
+    t.need(state("back") == ("armed", "night", True), "the night hours did not take over after the timer")
+    end = h.mark("off")
+    t.need(state("off")[0] == "off" and night_of(end)["start"] == -1 and not any(end["timers"].values()),
+           "HUSH_NIGHT OFF=1 left something: %s %s" % (night_of(end), end["timers"]))
+    h = R("night_off")
+    t.clean(h)
+    is_on(t, h, s, "A", "night")
+    is_stock(t, h, s, "B", "off")
+    is_stock(t, h, s, "C", "off")
+    identical_moves(t, h.moves("B"), s.moves("B"), "after HUSH_OFF at night")
+
+
+@test("H4", "Night hours and a clock that is not set, wrong or out of reach",
+      "With the year 1970 night hours wait and say why; HUSH_CLOCK NOW= gives the time and is "
+      "dropped when the real clock arrives; on a set clock it is an offset that the message names. "
+      "When a macro cannot reach the clock, nothing starts and nothing raises an error.", "night_clock")
+def t_night_clock(t, R):
+    h = R("night_clock")
+    t.clean(h)
+    def at(tag):
+        n = night_of(h.mark(tag))
+        return n["minute"], n["inside"], hush_of(h.mark(tag))["mode"]
+    t.need(at("unset") == (-1, False, "off"), "an unset clock was used: %s" % (at("unset"),))
+    t.need("The printer's clock is not set, so night hours cannot start." in typed_output(h, "HUSH_NIGHT START=22:00 END=07:00"), "no warning about the clock")
+    t.need("They cannot start: the printer's clock is not known." in typed_output(h, "HUSH_STATUS"), "HUSH_STATUS is silent about it")
+    t.need(at("told") == (21 * 60 + 55, False, "off"), "HUSH_CLOCK on an unset clock: %s" % (at("told"),))
+    t.need(at("ten") == (22 * 60, True, "armed"), "five minutes later: %s" % (at("ten"),))
+    t.need(at("set")[0] == 22 * 60 + 20 and night_of(h.mark("set"))["offset"] == 0, "the correction outlived the unset clock: %s" % night_of(h.mark("set")))
+    t.need(at("zone") == (21 * 60 + 20, False, "off") and night_of(h.mark("zone"))["offset"] == -60, "one hour back: %s" % night_of(h.mark("zone")))
+    t.need("set variable_clock_offset: -60 in hush.cfg" in typed_output(h, "HUSH_CLOCK NOW=21:20"), "the offset is not named")
+    t.need(at("zone_night") == (22 * 60, True, "armed"), "22:00 with the offset: %s" % (at("zone_night"),))
+    t.need(at("noon") == (13 * 60 + 30, True, "armed") and hush_of(h.mark("noon"))["level"] == "evening", "hours within one day: %s" % (at("noon"),))
+    t.need(at("noon_over") == (14 * 60, False, "off"), "the end of hours within one day: %s" % (at("noon_over"),))
+    t.need(at("none") == (-1, False, "off"), "without a clock: %s" % (at("none"),))
+    t.need("This firmware does not let a macro read the clock" in typed_output(h, "HUSH_NIGHT"), "a missing clock is not reported")
+
+
+@test("H5", "Input that HUSH_NIGHT and HUSH_CLOCK must refuse",
+      "A missing time, times out of range or not a time, equal times and an unknown level change "
+      "nothing and raise no error.", "night_clock")
+def t_night_bad(t, R):
+    h = R("night_clock")
+    t.clean(h)
+    before = night_of(h.mark("noon_over"))
+    for i, line in enumerate(N_BAD):
+        after = night_of(h.mark("bad%d" % i))
+        single = line in N_BAD[:2]  # one time is enough once hours are set: only that one changes
+        keys = ("offset", "level") if single else ("start", "end", "level", "offset")
+        t.need(all(after[k] == before[k] for k in keys), "'%s' changed %s" % (line, after))
+        if single:
+            before = after
+        else:
+            t.need("not changed" in typed_output(h, line) or "Nothing was changed" in typed_output(h, line), "'%s' was not refused" % line)
+    t.note("%d lines" % len(N_BAD))
+
+
+@test("H6", "Night hours on the computer's real clock and Klipper's real timer",
+      "Nothing is replaced here: the macro reads the time of day of the computer the test runs on. "
+      "Hours that cover now start at once, hours two hours away do not, and with quiet mode taken "
+      "off behind its back the 20 s timer puts it back. The print that follows is quiet from its "
+      "first layer.", "stock night_real")
+def t_night_real(t, R):
+    h, s = R("night_real"), R("stock")
+    t.clean(h, s)
+    t.need(hush_of(h.mark("typed"))["mode"] == "armed" and night_of(h.mark("typed"))["minute"] >= 0, "hours that cover now did not start: %s" % night_of(h.mark("typed")))
+    t.need(hush_of(h.mark("later"))["mode"] == "off" and night_of(h.mark("later"))["inside"] is False, "hours two hours away started: %s" % night_of(h.mark("later")))
+    t.need(hush_of(h.mark("cleared"))["mode"] == "off", "the test did not clear quiet mode")
+    t.need(hush_of(h.mark("fired"))["mode"] == "armed", "the 20 s timer did not act: %s" % night_of(h.mark("fired")))
+    is_stock(t, h, s, "START", "armed")
+    is_on(t, h, s, "LAYER_1", "night")
+    capped(t, h, s, "night", "LAYER_1", "print_end", FIXTURE, what="the whole print")
 
 
 def pause_lines():

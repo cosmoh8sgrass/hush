@@ -23,8 +23,10 @@
 # stall detection, filament cutting or fan noise happens here. It shows what the firmware's own
 # planner decides, given the firmware's own macros and Python code.
 import json
+import logging
 import os
 import sys
+import time
 
 # Commands that wait on hardware or on-printer services absent in batch mode. They become no-ops
 # and each one met is written to the trace, so a reader sees what was not exercised.
@@ -68,6 +70,29 @@ def describe(func, gcode):
     return label
 
 
+class TestClock:
+    """Stands in for the time module where hush.cfg reads the time of day (logging.time).
+
+    Only localtime() without an argument is answered differently, and only after "@clock". The
+    rest goes to the real module, because Python's logging uses it for its own time stamps."""
+
+    def __init__(self):
+        self.now = None
+
+    def __getattr__(self, name):
+        if name == "localtime":
+            if self.now == "none":
+                raise AttributeError(name)
+            return self._localtime
+        return getattr(time, name)
+
+    def _localtime(self, *args):
+        if args or self.now is None:
+            return time.localtime(*args)
+        year, hour, minute = self.now
+        return time.struct_time((year, 1, 5, hour, minute, 0, 0, 5, 0))
+
+
 class HushHarness:
     def __init__(self, config):
         self.printer = config.get_printer()
@@ -84,6 +109,8 @@ class HushHarness:
         self.active = 0        # index of the tool on the carriage; T0 at boot like the printer
         self.prev_xy = (0.0, 0.0)
         self.skipped = set()
+        self.clock = None
+        self._set_clock(os.environ.get("HUSH_CLOCK", ""))
         self.printer.register_event_handler("klippy:connect", self._connect)
         self.printer.register_event_handler("klippy:ready", self._ready)
         self.printer.register_event_handler("klippy:disconnect", self._finish)
@@ -253,6 +280,22 @@ class HushHarness:
             self.reactor.pause(self.reactor.monotonic() + 0.002)
         self.at_gate = None
 
+    # ---- the time of day ----------------------------------------------------------------------
+
+    def _set_clock(self, text):
+        """"22:00", "1970 22:00" for a clock that was never set, "none" for a firmware whose
+        macros cannot reach the clock, "" for the computer's own clock."""
+        if self.clock is None:
+            if not text:
+                return
+            self.clock = logging.time = TestClock()
+        if text == "none":
+            self.clock.now = "none"
+            return
+        year, _, clock = text.rpartition(" ")
+        hour, minute = clock.split(":")
+        self.clock.now = (int(year or 2026), int(hour), int(minute))
+
     # ---- the person at the console ----------------------------------------------------------
 
     def _snapshot(self, tag):
@@ -273,7 +316,7 @@ class HushHarness:
         fans = self.printer.lookup_object("fan", None)
         if fans is not None:
             record["fans"] = fans.get_all_fan_speed()
-        for section in ("gcode_macro _HUSH", "gcode_macro _HUSH_AUX_FAN"):
+        for section in ("gcode_macro _HUSH", "gcode_macro _HUSH_NIGHT", "gcode_macro _HUSH_AUX_FAN"):
             macro = self.printer.lookup_object(section, None)
             if macro is not None:
                 record[section.split()[1]] = dict(macro.variables)
@@ -340,6 +383,8 @@ class HushHarness:
                     self._wait_print()
                 elif word == "@wait":     # real seconds on the reactor clock
                     self.reactor.pause(self.reactor.monotonic() + float(rest))
+                elif word == "@clock":    # the time of day hush.cfg will read from now on
+                    self._set_clock(rest)
                 elif word == "@mark":
                     self._snapshot(rest)
                 elif word == "@errors_ok":
