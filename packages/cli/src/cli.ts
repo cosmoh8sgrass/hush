@@ -6,12 +6,10 @@ import { quietCommand } from './commands/quiet.js';
 import { sendCommand } from './commands/send.js';
 import { uiCommand } from './commands/ui.js';
 import { undoCommand } from './commands/undo.js';
-import { EXIT, RefusedError, UsageError } from './errors.js';
+import { EXIT, ISSUES_URL, RefusedError, UsageError } from './errors.js';
 import { HELP } from './help.js';
 import { withPrinter } from './settings.js';
 import { TOPICS } from './topics.js';
-
-const ISSUES_URL = 'https://github.com/cosmoh8sgrass/u1-hush/issues';
 
 /**
  * A command word counts only as the very first argument. The slicer puts the G-code path

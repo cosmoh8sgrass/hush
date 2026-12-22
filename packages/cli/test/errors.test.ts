@@ -34,12 +34,12 @@ describe('exit codes and messages', () => {
     ['--ab with quiet hours', ['print.gcode', '--ab', '--quiet-hours', '22:00-07:00']],
     ['--in-place with -o', ['print.gcode', '--in-place', '-o', 'x.gcode']],
     ['-o naming the input', ['print.gcode', '-o', 'print.gcode']],
-    ['two files', ['print.gcode', 'print.gcode']],
+    ['--plate for several files', ['print.gcode', '*.gcode', '--plate', '1']],
     ['an option without its value', ['print.gcode', '--level']],
     ['--plate on plain G-code', ['print.gcode', '--plate', '1']],
     ['send without a printer', ['send', 'print.gcode']],
     ['send to an address that is not one', ['send', 'print.gcode', '--printer', 'ftp://printer']],
-    ['undo with two files', ['undo', 'print.gcode', 'print.gcode']],
+    ['undo of several files into one', ['undo', '*.gcode', '-o', 'x.gcode']],
     ['night without a printer', ['night', '22:00-07:00']],
     ['night hours that are not times', ['night', '22-7', '--printer', '192.168.1.50']],
     ['a level without night hours', ['night', 'off', '--level', 'silent', '--printer', '192.168.1.50']],
@@ -74,13 +74,14 @@ describe('exit codes and messages', () => {
   const REFUSED: Array<[string, (dir: string) => string[], RegExp]> = [
     ['a missing file', () => ['missing.gcode'], /^hush: There is no file at missing\.gcode\. Check the path and try again\.\n$/],
     [
-      'a folder',
+      'a folder with no print in it',
       (dir) => {
         mkdirSync(join(dir, 'folder'));
         return ['folder'];
       },
-      /^hush: folder is a folder\. Give Hush a \.gcode or \.gcode\.3mf file\.\n$/,
+      /^hush: There is no \.gcode or \.gcode\.3mf file in folder\.\n$/,
     ],
+    ['a wildcard that matches nothing', () => ['nothing*.gcode'], /^hush: No \.gcode or \.gcode\.3mf file matches nothing\*\.gcode\.\n$/],
     [
       'a file for another printer',
       (dir) => [otherPrinterFile(dir)],

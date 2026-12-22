@@ -1,11 +1,13 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 import { HUSH_VERSION, isHushed, savePrintFile, unhush } from '@u1-hush/core';
+import type { PrintFile } from '@u1-hush/core';
 import { indexGcode } from '@u1-hush/sim';
 import { parseArgs } from '../args.js';
-import { EXIT, RefusedError, UsageError } from '../errors.js';
+import { EXIT, RefusedError, UsageError, reasonFor } from '../errors.js';
 import { openInput, restoredPath, writeOutput } from '../files.js';
 import { bytes as bytesText } from '../format.js';
+import { expandInputs } from '../inputs.js';
 
 const SPEC = { flags: ['in-place', 'json', 'quiet'], values: ['output'], short: { o: 'output' } } as const;
 
@@ -13,14 +15,19 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && Buffer.compare(a, b) === 0;
 }
 
-export function undoCommand(argv: readonly string[]): number {
-  const args = parseArgs(argv, SPEC);
-  if (args.positionals.length !== 1) throw new UsageError('hush undo takes one file: hush undo <file>');
-  const inPlace = args.flags.has('in-place');
-  const explicit = args.values.get('output');
-  if (inPlace && explicit !== undefined) throw new UsageError('Use either --in-place or -o, not both.');
+/** One file put back. `written` is false when the sliced file was already there. */
+interface Undone {
+  input: string;
+  kind: PrintFile['kind'];
+  output: string;
+  written: boolean;
+  plates: string[];
+  bytes: number;
+}
 
-  const input = openInput(args.positionals[0] as string);
+/** Null when the file has no Hush marks. */
+function undoOne(path: string, inPlace: boolean, explicit: string | undefined): Undone | null {
+  const input = openInput(path);
   const restored = new Map<string, Uint8Array>();
   // A package shows the slicer's own estimate on the printer's screen; undo puts that back too.
   const slicerSeconds = new Map<string, number>();
@@ -36,9 +43,7 @@ export function undoCommand(argv: readonly string[]): number {
     const estimate = indexGcode(sliced).meta.slicerEstimateSec;
     if (estimate !== null) slicerSeconds.set(plate.name, estimate);
   }
-  if (restored.size === 0) {
-    throw new RefusedError(`${basename(input.path)} has no Hush marks, so there is nothing to undo: it is already as the slicer wrote it.`);
-  }
+  if (restored.size === 0) return null;
 
   const output = savePrintFile(input.bytes, input.file, restored, { predictedSeconds: slicerSeconds });
   const target = inPlace ? input.path : (explicit ?? restoredPath(input.path, input.file.kind));
@@ -55,19 +60,62 @@ export function undoCommand(argv: readonly string[]): number {
     written = false;
   }
   if (written) writeOutput(target, output);
+  return { input: input.path, kind: input.file.kind, output: target, written, plates: [...restored.keys()], bytes: output.byteLength };
+}
 
-  const packageNote =
-    input.file.kind === 'gcode3mf'
-      ? 'Every part of the package has its sliced content again. The ZIP wrapper is packed anew, so the .gcode.3mf itself is not byte-identical to the slicer\'s.'
-      : 'It is byte for byte the file the slicer wrote.';
-  if (args.flags.has('json')) {
-    const result = { hush: HUSH_VERSION, command: 'undo', input: input.path, kind: input.file.kind, output: target, written, plates: [...restored.keys()], bytes: output.byteLength };
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-  } else if (!args.flags.has('quiet')) {
-    const head = written
-      ? `Restored the sliced file: ${target} (${bytesText(output.byteLength)}).`
-      : `${target} is already the sliced file, identical to what undo gives. Nothing was written.`;
-    process.stdout.write(`${head}\n${packageNote}\n`);
+function undoGroup(paths: readonly string[], inPlace: boolean, say: (lines: string[], data: object) => void): number {
+  const undone: Undone[] = [];
+  const refused: Array<{ input: string; error: string }> = [];
+  let untouched = 0;
+  for (const path of paths) {
+    try {
+      const one = undoOne(path, inPlace, undefined);
+      if (one === null) untouched++;
+      else undone.push(one);
+    } catch (error) {
+      refused.push({ input: path, error: reasonFor(error) });
+    }
   }
+  if (undone.length === 0 && refused.length === 0) throw new RefusedError('None of these files has Hush marks, so there is nothing to undo.');
+  say(
+    [
+      ...undone.map((one) => (one.written ? `Restored ${one.output}` : `${one.output} is already the sliced file`)),
+      ...refused.map(({ input, error }) => `Refused ${basename(input)}: ${error}`),
+      ...(untouched > 0 ? [`${untouched === 1 ? '1 file has' : `${untouched} files have`} no Hush marks and ${untouched === 1 ? 'was' : 'were'} left alone.`] : []),
+    ],
+    { files: [...undone, ...refused], refused: refused.length },
+  );
+  return refused.length > 0 ? EXIT.refused : EXIT.ok;
+}
+
+export function undoCommand(argv: readonly string[]): number {
+  const args = parseArgs(argv, SPEC);
+  if (args.positionals.length === 0) throw new UsageError('hush undo takes a file, a folder or a wildcard: hush undo <file>');
+  const inPlace = args.flags.has('in-place');
+  const explicit = args.values.get('output');
+  if (inPlace && explicit !== undefined) throw new UsageError('Use either --in-place or -o, not both.');
+  const say = (lines: string[], data: object): void => {
+    if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'undo', ...data }, null, 2)}\n`);
+    else if (!args.flags.has('quiet')) process.stdout.write(`${lines.join('\n')}\n`);
+  };
+
+  const { paths, group } = expandInputs(args.positionals, true);
+  if (group) {
+    if (explicit !== undefined) throw new UsageError('-o names the file for one undo. For several files leave it out, or use --in-place.');
+    return undoGroup(paths, inPlace, say);
+  }
+  const path = paths[0] as string;
+  const done = undoOne(path, inPlace, explicit);
+  if (done === null) {
+    throw new RefusedError(`${basename(path)} has no Hush marks, so there is nothing to undo: it is already as the slicer wrote it.`);
+  }
+  const head = done.written
+    ? `Restored the sliced file: ${done.output} (${bytesText(done.bytes)}).`
+    : `${done.output} is already the sliced file, identical to what undo gives. Nothing was written.`;
+  const packageNote =
+    done.kind === 'gcode3mf'
+      ? "Every part of the package has its sliced content again. The ZIP wrapper is packed anew, so the .gcode.3mf itself is not byte-identical to the slicer's."
+      : 'It is byte for byte the file the slicer wrote.';
+  say([head, packageNote], done);
   return EXIT.ok;
 }

@@ -14,11 +14,16 @@ function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Asked with `statSync`: Bun's `existsSync` (1.3.4, Windows) says "." is not there. */
+export function isFolder(path: string): boolean {
+  return statSync(path, { throwIfNoEntry: false })?.isDirectory() === true;
+}
+
 /** Read a `.gcode` or `.gcode.3mf` from disk. Every failure is reported as one plain sentence. */
 export function openInput(path: string): Opened {
   let bytes: Uint8Array;
   try {
-    if (statSync(path).isDirectory()) throw new RefusedError(`${path} is a folder. Give Hush a .gcode or .gcode.3mf file.`);
+    if (isFolder(path)) throw new RefusedError(`${path} is a folder. Give Hush a .gcode or .gcode.3mf file.`);
     bytes = new Uint8Array(readFileSync(path));
   } catch (error) {
     if (error instanceof RefusedError) throw error;

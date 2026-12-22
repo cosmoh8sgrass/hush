@@ -1,9 +1,13 @@
-import { basename, resolve } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
 import { HUSH_VERSION } from '@u1-hush/core';
 import type { PrintFile } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
-import { EXIT, UsageError } from '../errors.js';
-import { openInput, quietPath, writeOutput } from '../files.js';
+import { EXIT, RefusedError, UsageError, reasonFor } from '../errors.js';
+import { isFolder, openInput, quietPath, writeOutput } from '../files.js';
+import { clock, duration, percent, table } from '../format.js';
+import { expandInputs } from '../inputs.js';
+import type { Inputs } from '../inputs.js';
 import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
 import type { Job, PlateOutcome } from '../job.js';
 import { printerUrl } from '../moonraker.js';
@@ -103,17 +107,121 @@ function reportOf(done: Done, how: How): string[] {
   return lines;
 }
 
+/** What went wrong with one file of a group. */
+interface Failed {
+  input: string;
+  error: string;
+}
+
+/** Where the quiet copies of a group go. Two files that would end up as one are found before any work is done. */
+function targetsIn(folder: string, paths: readonly string[]): Map<string, string> {
+  if (existsSync(folder) && !isFolder(folder)) throw new UsageError(`With several files -o is a folder, and ${folder} is a file.`);
+  const targets = new Map<string, string>();
+  const taken = new Map<string, string>();
+  for (const path of paths) {
+    const target = join(folder, basename(quietPath(path, 'gcode')));
+    const other = taken.get(target.toLowerCase());
+    if (other !== undefined) throw new UsageError(`${other} and ${path} would both be written to ${target}. Process them in two runs.`);
+    taken.set(target.toLowerCase(), path);
+    targets.set(path, target);
+  }
+  return targets;
+}
+
+/** One line per file, or per plate of a package with several, and one for each file that was refused. */
+export function groupTable(results: ReadonlyArray<Done | Failed>): string[] {
+  const rows: string[][] = [['File', 'As sliced', 'With Hush', 'Added', 'Finish']];
+  const refused: string[] = [];
+  for (const result of results) {
+    const name = basename(result.input);
+    if ('error' in result) {
+      rows.push([name, '', '', 'refused', '']);
+      refused.push(`  ${result.error.startsWith(name) ? '' : `${name}: `}${result.error}`);
+      continue;
+    }
+    for (const { name: plate, report, changed } of result.outcomes) {
+      const offset = report.utcOffsetMinutes;
+      rows.push([
+        result.outcomes.length > 1 ? `${name}, ${plate}` : name,
+        duration(report.before.time),
+        duration(report.after.time),
+        changed ? `${duration(report.timeAddedSeconds)} (${report.timeAddedSeconds < 0 ? '-' : '+'}${percent(report.timeAddedPercent)})` : 'not changed',
+        clock(report.after.finishAt, report.startAt, offset),
+      ]);
+    }
+  }
+  return [...table(rows, [1, 2, 3]), ...(refused.length === 0 ? [] : ['', refused.length === 1 ? 'Refused:' : `Refused, ${refused.length} files:`, ...refused])];
+}
+
+async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, silent: boolean): Promise<number> {
+  if (how.plate !== undefined) throw new UsageError('--plate picks a plate of one package. Give one file with it.');
+  if (how.job.options.abTest === true) throw new UsageError('--ab makes one test print to measure with a phone. Give one file with it.');
+  const targets = how.explicit === undefined ? null : targetsIn(how.explicit, paths);
+  if (how.explicit !== undefined) {
+    try {
+      mkdirSync(how.explicit, { recursive: true });
+    } catch (error) {
+      throw new RefusedError(`The folder ${how.explicit} cannot be made: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+  const results: Array<Done | Failed> = [];
+  for (const [i, path] of paths.entries()) {
+    if (how.showProgress && process.stderr.isTTY === true) process.stderr.write(`${i + 1} of ${paths.length}: ${basename(path)}\n`);
+    try {
+      results.push(await quietOne(path, { ...how, explicit: targets?.get(path) }));
+    } catch (error) {
+      results.push({ input: path, error: reasonFor(error) });
+    }
+  }
+
+  const refused = results.filter((result) => 'error' in result).length;
+  const code = refused > 0 ? EXIT.refused : EXIT.ok;
+  if (json) {
+    const files = results.map((result) => ('error' in result ? result : resultOf(result, how.inPlace)));
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, files, refused, skipped }, null, 2)}\n`);
+    return code;
+  }
+  if (silent) {
+    for (const result of results) if ('error' in result) process.stderr.write(`hush: ${basename(result.input)}: ${result.error}\n`);
+    return code;
+  }
+  const written = results.filter((result) => !('error' in result) && result.output !== null).length;
+  const unchanged = results.length - refused - written;
+  const counts = [
+    how.inPlace ? `${written} changed in place` : `${written} written${how.explicit === undefined ? ' next to the sliced files' : ` to ${how.explicit}`}`,
+    ...(unchanged > 0 ? [`${unchanged} needed no change`] : []),
+    ...(refused > 0 ? [`${refused} refused`] : []),
+  ];
+  const start = how.job.options.startAt as number;
+  const offset = -new Date(start).getTimezoneOffset();
+  const lines = [
+    ...groupTable(results),
+    '',
+    `${results.length === 1 ? '1 file' : `${results.length} files`}: ${counts.join(', ')}. Finish is for each print starting at ${clock(start, start, offset)}${how.job.startIsNow ? ' (now)' : ''}.`,
+  ];
+  if (how.sendTo !== undefined) {
+    const sent = results.filter((result) => !('error' in result) && result.sent !== null).length;
+    lines.push(`Uploaded ${sent} to the printer. Start each on its touchscreen.`);
+  }
+  if (skipped.length > 0) lines.push(`Left out, because Hush made ${skipped.length === 1 ? 'it' : 'them'}: ${skipped.map((path) => basename(path)).join(', ')}.`);
+  lines.push(...usedText(how.job.fromSettings));
+  process.stdout.write(`${lines.join('\n')}\n`);
+  return code;
+}
+
+/** `-o` naming a folder puts the quiet copy into it. */
+function outputPath(explicit: string | undefined, input: string): string | undefined {
+  if (explicit === undefined || !isFolder(explicit)) return explicit;
+  return join(explicit, basename(quietPath(input, 'gcode')));
+}
+
 export async function quietCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
-  if (args.positionals.length === 0) throw new UsageError('Give Hush a file: hush <file.gcode or file.gcode.3mf>');
-  if (args.positionals.length > 1) {
-    throw new UsageError(`Hush takes one file at a time, and got ${args.positionals.length}: ${args.positionals.join(', ')}`);
-  }
+  if (args.positionals.length === 0) throw new UsageError('Give Hush a file, a folder or a wildcard: hush <file.gcode or file.gcode.3mf>');
   const inPlace = args.flags.has('in-place');
   const explicit = args.values.get('output');
   if (inPlace && explicit !== undefined) throw new UsageError('Use either --in-place or -o, not both.');
-  const inputPath = args.positionals[0] as string;
-  if (explicit !== undefined && resolve(explicit) === resolve(inputPath)) {
+  if (explicit !== undefined && args.positionals.some((path) => resolve(explicit) === resolve(path))) {
     throw new UsageError('The output path is the input file. Use --in-place to replace it.');
   }
   const json = args.flags.has('json');
@@ -121,7 +229,10 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   const sendTo = sendAddress(args.values.get('send'), args.flags.has('to-printer'));
   const how: How = { job: jobFrom(args, Date.now()), inPlace, explicit, plate: args.values.get('plate'), sendTo, showProgress: !json && !silent };
 
-  const done = await quietOne(inputPath, how);
+  const inputs = expandInputs(args.positionals);
+  if (inputs.group) return quietGroup(inputs, how, json, silent);
+  const path = inputs.paths[0] as string;
+  const done = await quietOne(path, { ...how, explicit: outputPath(explicit, path) });
   if (json) {
     process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, ...resultOf(done, inPlace) }, null, 2)}\n`);
   } else if (!silent) {

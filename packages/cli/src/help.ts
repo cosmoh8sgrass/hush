@@ -5,7 +5,8 @@ Z acceleration, dock speed and fan speeds in the layers you choose.
 
 Usage
   hush <file> [options]        write <name>_hush.gcode (or .gcode.3mf) next to the file
-  hush undo <file>             give back the sliced file from a Hush file
+  hush *.gcode <folder> …      several at once: names, folders, wildcards, and a table at the end
+  hush undo <file>             give back the sliced file from a Hush file; folders and wildcards too
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>
                                upload a file to the printer; you start it on the touchscreen
@@ -32,7 +33,7 @@ Options for hush <file>
   --light-off                    chamber light off in the quiet layers (the camera then sees nothing)
   --ab                           A/B test print: normal and quiet blocks, with a link for the phone meter
   --plate N                      work on one plate of a .gcode.3mf (default: all)
-  -o, --output <path>            where to write the quiet file
+  -o, --output <path>            where to write the quiet file, or the folder for it
   --in-place                     change the file itself (for a slicer post-processing script)
   --force                        process a file that was not sliced for a Snapmaker U1
   --send <address>               upload the result to the printer afterwards
