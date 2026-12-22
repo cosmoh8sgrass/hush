@@ -727,15 +727,17 @@ def audit(pairs):
 
     Acceleration must never be higher. Corner speed can be: Klipper allows a corner speed of
     square_corner_velocity * sqrt(move's acceleration / max_accel), so a move whose own
-    acceleration limit is lower than max_accel (a bed move, limited by max_z_accel) gets a
-    higher corner speed whenever max_accel is lowered by more than its own limit is. A short
-    bed move that starts from a faster corner can then also peak a little higher.
-    'bound' is the largest factor that formula allows for the limits these moves were created
-    under; a speed beyond it would be something else, and is counted in 'beyond'."""
+    acceleration limit is lower than max_accel (a bed move, limited by max_z_accel, or a wipe
+    that pulls filament back, limited by the extruder) gets a higher corner speed whenever
+    max_accel is lowered by more than its own limit is. A short bed move that starts from a
+    faster corner can then also peak a little higher.
+    'bound' is the largest factor that formula gives for any of these moves, from the
+    acceleration each one was planned with; a speed beyond it would be something else, and is
+    counted in 'beyond'."""
     ratio = 1.0
     for m, o in pairs:
-        if m["kin"] and m["lim"][1] > 0 and o["lim"][4] > 0 and o["lim"][2] > 0:
-            ratio = max(ratio, (m["lim"][4] / o["lim"][4]) * (o["lim"][1] / m["lim"][1])
+        if m["kin"] and m["lim"][1] > 0 and o["accel"] > 0 and o["lim"][2] > 0:
+            ratio = max(ratio, (m["accel"] / o["accel"]) * (o["lim"][1] / m["lim"][1])
                         * (m["lim"][2] / o["lim"][2]) ** 2)
     out = dict(accel=0, top=0, top_excess=0.0, corner=0, excess=0.0, example=None, beyond=0,
                slower=0, bound=math.sqrt(ratio), first=None)

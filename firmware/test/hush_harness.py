@@ -128,6 +128,13 @@ class HushHarness:
         self.toolhead = toolhead = self.printer.lookup_object("toolhead")
         self.kin = toolhead.get_kinematics()
         self.hush = self.printer.lookup_object("gcode_macro _HUSH", None)
+        # The auto-feed startup check calls the RFID reader, which batch mode cannot load. Its timer
+        # is armed as Klipper becomes ready and can fire at once on a busy computer, so it is
+        # exchanged here, before that, for one that does nothing.
+        if self.printer.lookup_object("filament_detect", None) is None:
+            for _, feed in self.printer.lookup_objects("filament_feed"):
+                feed._check_init_state_timer = self.reactor.register_timer(
+                    lambda eventtime: self.reactor.NEVER)
         add_move = toolhead.lookahead.add_move
         process_moves = toolhead._process_moves
 
@@ -353,17 +360,11 @@ class HushHarness:
         gcode = self.gcode
         while self.printer.get_state_message()[1] != "ready":
             self.reactor.pause(self.reactor.monotonic() + 0.05)
-        # Done here and not in _ready: this module is the first section of the config, so its
-        # ready handler runs before filament_feed's, which arms the timer switched off below.
         # Loaded heads: batch mode has no pins, so each filament switch is told "present"
         # through the firmware's own pin-event entry point. No runout timer runs.
         now = self.reactor.monotonic()
         for _, sensor in self.printer.lookup_objects("filament_motion_sensor"):
             sensor.encoder_event(now, True)
-        # The auto-feed startup check calls the RFID reader, which batch mode cannot load.
-        for _, feed in self.printer.lookup_objects("filament_feed"):
-            if feed.filament_detect is None:
-                self.reactor.update_timer(feed._check_init_state_timer, self.reactor.NEVER)
         try:
             for line in self.script:
                 word, _, rest = line.partition(" ")

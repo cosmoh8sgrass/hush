@@ -306,12 +306,13 @@ Conclusions:
 
 One finding goes against "Hush only ever lowers". No limit is ever higher than stock, and no
 move ever has a higher acceleration than stock. But at a corner between an XY move and a move
-that also moves the bed, the planned corner speed can be slightly **higher** than stock.
+that also moves the bed, or a wipe that pulls filament back, the planned corner speed can be
+slightly **higher** than stock.
 
 Why: Klipper works out the corner speed from the corner speed setting and from the ratio of the
 move's own acceleration to the XY acceleration limit. A bed move's own acceleration comes from
-the bed limit. Lower the XY limit by more than the bed limit and that ratio goes up. The factor
-is
+the bed limit, and that of a wipe with retraction from the extruder limit (5000 mm/s²). Lower
+the XY limit by more than that limit and the ratio goes up. For a bed move the factor is
 
 ```
 sqrt( (bed accel with Hush / stock bed accel)
@@ -319,7 +320,7 @@ sqrt( (bed accel with Hush / stock bed accel)
     * (corner speed with Hush / stock corner speed)^2 )
 ```
 
-| Case, for a file that asks for 10000 mm/s² | Factor | Seen in simulation |
+| Case, for a file that asks for 10000 mm/s² (a bed move unless it says wipe) | Factor | Seen in simulation |
 |---|---|---|
 | night, its own corner speed in force | 0.95 | never faster |
 | silent, its own corner speed in force | 0.99 | never faster |
@@ -329,10 +330,12 @@ sqrt( (bed accel with Hush / stock bed accel)
 | `HUSH_OFF` typed during a pause, until the file's next limit line | 2.00 | fixture: 2 moves, 3.58 against 1.79 mm/s |
 
 "After a firmware routine": Hush hands the corner speed back to the routine so that its
+| evening, a wipe that pulls filament back | 1.41 | not seen in the files here; 8.00 against 5.66 mm/s by the formula |
+| night, a wipe that pulls filament back | 1.06 | bed file: 2 moves, 6.00 against 5.66 mm/s |
 strokes are exactly stock, and gets it back at the next check (2 s at most) or at the file's
 next `SET_VELOCITY_LIMIT` line, whichever comes first.
 
-The largest difference seen is 7.03 mm/s, at corners with bed moves only, and the acceleration
+The largest difference seen is 7.03 mm/s, at a corner with a bed move, and the acceleration
 in those moves is never above stock. They are reported because they are faster than stock, not
 because they are thought to be a risk. Nobody has checked what they do on a real bed.
 
