@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Start three live printers in Docker and run test/live against them.
+#   bash test/live-rig/run.sh          (or: pnpm test:live)
+set -euo pipefail
+
+here="$(cd "$(dirname "$0")" && pwd)"
+package="$(cd "$here/../.." && pwd)"
+
+docker image inspect u1-hush-moonraker >/dev/null 2>&1 \
+  || docker build -q -t u1-hush-moonraker "$package/../cli/test/moonraker-rig" >/dev/null
+docker build -q -t u1-hush-live "$here" >/dev/null
+
+names=()
+start() { # name, port, extra docker options
+  names+=("$1-$$")
+  docker run -d --rm --name "$1-$$" -p "127.0.0.1:$2:7125" "${@:3}" u1-hush-live >/dev/null
+}
+trap 'docker rm -f "${names[@]}" >/dev/null 2>&1 || true' EXIT
+start hush-stock 17225 & start hush-locked 17226 -e HUSH_RIG_WRITABLE=0 & start hush-extended 17227 -e HUSH_RIG_EXTENDED=1 &
+names=("hush-stock-$$" "hush-locked-$$" "hush-extended-$$")
+wait
+
+for port in 17225 17226 17227; do
+  for _ in $(seq 60); do
+    curl -fsS "http://127.0.0.1:$port/printer/info" 2>/dev/null | grep -q '"state": "ready"' && break
+    sleep 0.5
+  done
+done
+
+cd "$package"
+npx vitest run --config vitest.live.config.ts

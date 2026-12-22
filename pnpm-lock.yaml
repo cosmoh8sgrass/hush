@@ -29,6 +29,9 @@ importers:
       '@u1-hush/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@u1-hush/printer':
+        specifier: workspace:*
+        version: link:../../packages/printer
       '@u1-hush/sim':
         specifier: workspace:*
         version: link:../../packages/sim
@@ -65,6 +68,9 @@ importers:
       '@u1-hush/core':
         specifier: workspace:*
         version: link:../core
+      '@u1-hush/printer':
+        specifier: workspace:*
+        version: link:../printer
       '@u1-hush/sim':
         specifier: workspace:*
         version: link:../sim
@@ -88,6 +94,8 @@ importers:
       '@u1-hush/acoustics':
         specifier: workspace:*
         version: link:../acoustics
+
+  packages/printer: {}
 
   packages/sim: {}
 

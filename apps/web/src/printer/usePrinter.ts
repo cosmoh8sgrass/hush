@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { PrinterError, printerBase, printerInfo, type PrinterInfo } from './moonraker';
+import { PrinterError, printerBase, printerInfo, type PrinterInfo } from '@u1-hush/printer';
 
 const STORAGE_KEY = 'hush-printer-address';
 

@@ -1,13 +1,17 @@
 /**
- * The few calls Hush makes to the printer in local mode. Every endpoint here was read in
+ * The few calls Hush makes to the printer. Every endpoint here was read in
  * Snapmaker's Moonraker fork (github.com/Snapmaker/u1-moonraker, firmware 2.2.0):
  *
  *   GET  /printer/info, /printer/objects/list   klippy_apis.py, served by Klipper's webhooks.py
  *   POST /printer/gcode/script?script=…         the same
  *   GET  /server/gcode_store?count=…            components/data_store.py
- *   POST /server/files/upload                   components/application.py, multipart `file`, `root`, `print`
+ *   POST /server/files/upload                   components/application.py, multipart `file`, `root`, `path`, `print`
+ *   GET  /server/files/roots, /directory        components/file_manager/file_manager.py
+ *   GET, DELETE /server/files/config/…          the same
+ *   POST /printer/restart                       klippy_apis.py, Klipper's RESTART
  *
- * None of it has been run against a real printer yet; the UI says so wherever it is used.
+ * test/live runs all of it against Snapmaker's Klipper and Moonraker, live, in Docker. None of it
+ * has been run against a real printer yet; the UI says so wherever it is used.
  */
 
 /** Moonraker's own port. The LAN probe in the project notes found it open on a stock U1. */
@@ -16,10 +20,20 @@ const REQUEST_TIMEOUT_MS = 8000;
 
 /** A failure the owner can act on. The message is shown as it is. */
 export class PrinterError extends Error {
-  constructor(message: string) {
+  /** The HTTP status when the printer answered with an error, null when it did not answer at all. */
+  readonly status: number | null;
+  constructor(message: string, status: number | null = null) {
     super(message);
     this.name = 'PrinterError';
+    this.status = status;
   }
+}
+
+function noAnswer(base: string): PrinterError {
+  // A browser hides the reason (refused, timed out, blocked by the printer's origin list), so all three are named.
+  return new PrinterError(
+    `No answer from ${base}. Check the address, that the printer is on, and that this computer is on the same network.`,
+  );
 }
 
 export type AddressResult = { ok: true; base: string } | { ok: false; error: string };
@@ -54,10 +68,7 @@ async function request(base: string, path: string, init: RequestInit, timeoutMs:
   try {
     response = await fetch(`${base}${path}`, { ...init, signal: controller.signal });
   } catch {
-    // The browser hides the reason (refused, timed out, blocked by the printer's origin list), so all three are named.
-    throw new PrinterError(
-      `No answer from ${base}. Check the address, that the printer is on, and that this computer is on the same network.`,
-    );
+    throw noAnswer(base);
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
@@ -72,8 +83,9 @@ async function request(base: string, path: string, init: RequestInit, timeoutMs:
     const message = (body as ErrorBody | null)?.error?.message;
     throw new PrinterError(
       typeof message === 'string' && message !== ''
-        ? `The printer refused: ${message}`
+        ? `The printer refused: ${plainMessage(message)}`
         : `The printer answered with error ${response.status}.`,
+      response.status,
     );
   }
   return body;
@@ -93,8 +105,25 @@ export interface PrinterInfo {
   state: string;
   stateMessage: string;
   softwareVersion: string;
+  /** Full path on the printer of the config file Klipper loaded. */
+  configFile: string;
   /** True when the Hush macro pack (`firmware/hush.cfg`) is loaded. */
   macros: boolean;
+}
+
+/**
+ * Snapmaker's Klipper puts its errors in JSON (`{"coded": "0003-…", "msg": "…"}`) and adds advice
+ * for somebody at a console. Only the message itself is of use here.
+ */
+export function plainMessage(text: string): string {
+  const first = text.split('\n')[0] as string;
+  try {
+    const message = (JSON.parse(first) as { msg?: unknown }).msg;
+    if (typeof message === 'string') return message;
+  } catch {
+    // Plain text, as from Klipper itself.
+  }
+  return first;
 }
 
 /** One round trip that says whether this is a printer, whether Klipper is up, and whether the macros are there. */
@@ -111,8 +140,9 @@ export async function printerInfo(base: string): Promise<PrinterInfo> {
   }
   return {
     state,
-    stateMessage: typeof info['state_message'] === 'string' ? info['state_message'] : '',
+    stateMessage: typeof info['state_message'] === 'string' ? plainMessage(info['state_message']) : '',
     softwareVersion: typeof info['software_version'] === 'string' ? info['software_version'] : '',
+    configFile: typeof info['config_file'] === 'string' ? info['config_file'] : '',
     macros,
   };
 }
@@ -160,6 +190,72 @@ export async function runCommand(base: string, script: string): Promise<string[]
   const since = before[before.length - 1]?.time ?? 0;
   await request(base, `/printer/gcode/script?script=${encodeURIComponent(script)}`, { method: 'POST' }, REQUEST_TIMEOUT_MS);
   return answersSince(await gcodeStore(base, ANSWER_WINDOW), since);
+}
+
+/** Klipper status objects, by name. An object the printer does not have is left out of the answer. */
+export async function queryObjects(base: string, names: readonly string[]): Promise<Record<string, Record<string, unknown>>> {
+  const query = names.map((name) => encodeURIComponent(name)).join('&');
+  const result = resultOf(await request(base, `/printer/objects/query?${query}`, { method: 'GET' }, REQUEST_TIMEOUT_MS), base);
+  return (result['status'] ?? {}) as Record<string, Record<string, unknown>>;
+}
+
+export interface ConfigFolder {
+  /** Where the folder is on the printer. */
+  path: string;
+  writable: boolean;
+}
+
+export async function configFolder(base: string): Promise<ConfigFolder> {
+  const body = (await request(base, '/server/files/roots', { method: 'GET' }, REQUEST_TIMEOUT_MS)) as { result?: unknown } | null;
+  const roots = Array.isArray(body?.result) ? (body.result as Array<Record<string, unknown>>) : [];
+  const config = roots.find((root) => root['name'] === 'config');
+  if (!config || typeof config['path'] !== 'string') throw new PrinterError(`${base} does not show a configuration folder.`);
+  return { path: config['path'], writable: String(config['permissions']).includes('w') };
+}
+
+/** Whether a folder below the configuration folder exists. */
+export async function hasConfigFolder(base: string, path: string): Promise<boolean> {
+  try {
+    await request(base, `/server/files/directory?path=${encodeURIComponent(`config/${path}`)}`, { method: 'GET' }, REQUEST_TIMEOUT_MS);
+    return true;
+  } catch (error) {
+    if (error instanceof PrinterError && error.status !== null) return false;
+    throw error;
+  }
+}
+
+const filePath = (path: string): string => `/server/files/config/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+/** The text of a config file, or null when there is no such file. */
+export async function readConfig(base: string, path: string): Promise<string | null> {
+  let response: Response;
+  try {
+    // Without this a browser may answer from its cache, and Hush would edit an old copy.
+    response = await fetch(`${base}${filePath(path)}`, { cache: 'no-store', signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
+  } catch {
+    throw noAnswer(base);
+  }
+  if (response.status === 404) return null;
+  if (!response.ok) throw new PrinterError(`The printer did not hand out ${path} (error ${response.status}).`, response.status);
+  return response.text();
+}
+
+export async function writeConfig(base: string, path: string, text: string): Promise<void> {
+  const cut = path.lastIndexOf('/');
+  const form = new FormData();
+  form.append('root', 'config');
+  if (cut > 0) form.append('path', path.slice(0, cut));
+  form.append('file', new Blob([text], { type: 'text/plain' }), path.slice(cut + 1));
+  await request(base, '/server/files/upload', { method: 'POST', body: form }, 30_000);
+}
+
+export async function deleteConfig(base: string, path: string): Promise<void> {
+  await request(base, filePath(path), { method: 'DELETE' }, REQUEST_TIMEOUT_MS);
+}
+
+/** Ask Klipper to read its configuration again. The call returns once the old instance is gone. */
+export async function restartKlipper(base: string): Promise<void> {
+  await request(base, '/printer/restart', { method: 'POST' }, 30_000);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PrinterError, runCommand } from './moonraker';
+import { PrinterError, runCommand } from '@u1-hush/printer';
 import { PrinterAddress } from './PrinterAddress';
 import { usePrinter } from './usePrinter';
 

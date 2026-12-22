@@ -14,6 +14,7 @@
   "dependencies": {
     "@u1-hush/acoustics": "workspace:*",
     "@u1-hush/core": "workspace:*",
+    "@u1-hush/printer": "workspace:*",
     "@u1-hush/sim": "workspace:*",
     "qrcode-generator": "^1.4.4",
     "react": "^19.0.0",

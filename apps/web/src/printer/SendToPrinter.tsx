@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { plateGcode, type HushRun, type PlateOutcome } from '../engine';
 import { plateFileName } from '../lib/format';
-import { PrinterError, printerBase, uploadGcode } from './moonraker';
+import { PrinterError, printerBase, uploadGcode } from '@u1-hush/printer';
 import { PrinterAddress, UntestedTag } from './PrinterAddress';
 import { usePrinter } from './usePrinter';
 

@@ -1,0 +1,15 @@
+{
+  "name": "@u1-hush/printer",
+  "version": "0.2.0",
+  "description": "What Hush does on the printer over its network interface: upload, console commands, night hours",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --exclude test/live/**",
+    "test:live": "bash test/live-rig/run.sh",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

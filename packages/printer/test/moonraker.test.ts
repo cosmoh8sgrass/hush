@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { answersSince, printerBase } from './moonraker';
+import { answersSince, plainMessage, printerBase } from '../src/moonraker.js';
 
 describe('printerBase', () => {
   it("adds Moonraker's port to a bare address", () => {
@@ -27,5 +27,13 @@ describe('answersSince', () => {
       { message: '// Hush: night is ON.\n// 200 mm/s top speed.', time: 21, type: 'response' },
     ];
     expect(answersSince(entries, 15)).toEqual(['Hush: night is ON.', '200 mm/s top speed.']);
+  });
+});
+
+describe('plainMessage', () => {
+  it("unpacks Snapmaker's coded errors and leaves plain text alone", () => {
+    const coded = '{"coded": "0003-0522-0000-0003", "oneshot": 0, "msg": "Option \'x\' must be specified"}\n\nOnce the underlying issue';
+    expect(plainMessage(coded)).toBe("Option 'x' must be specified");
+    expect(plainMessage('Printer is ready')).toBe('Printer is ready');
   });
 });
