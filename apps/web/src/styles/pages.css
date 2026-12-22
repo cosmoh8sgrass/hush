@@ -388,18 +388,12 @@
   font-size: 0.875rem;
 }
 
-.send,
-.macro-controls {
+.send {
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
-}
-
-.macro-controls {
-  padding-top: 0;
-  border-top: 0;
 }
 
 .send h4 {
@@ -437,38 +431,6 @@
   flex-basis: 100%;
   color: var(--text-2);
   font-size: 0.875rem;
-  overflow-wrap: anywhere;
-}
-
-.macro-controls__group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.macro-controls__group .field__label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.macro-controls__buttons {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.console-answer {
-  margin: 4px 0 0;
-  padding: 12px 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-small);
-  background: var(--surface);
-  font-family: var(--font-mono);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 

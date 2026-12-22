@@ -6,13 +6,15 @@ import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { PATHS } from '../lib/route';
 import { LOCAL_MODE } from '../printer/local';
-import { MacroControls } from '../printer/MacroControls';
 import { NightHoursCard } from '../printer/NightHours';
+import { NowSection } from '../printer/NowPanel';
 import { UntestedTag } from '../printer/PrinterAddress';
+import '../styles/printer.css';
 
 const MACRO_NOTES_URL = `${REPO_URL}/blob/main/firmware/README.md`;
 const RELEASE_NOTES_URL = 'https://wiki.snapmaker.com/en/snapmaker_u1/firmware/release_notes/v220';
 const RANGE_URL = `${REPO_URL}/blob/main/docs/WHY-QUIETER.md#snapmakers-own-compensation-and-the-speeds-it-is-tuned-at`;
+const SMART_HOME_URL = `${REPO_URL}/blob/main/docs/SMART-HOME.md`;
 const CLI_URL = `${REPO_URL}/tree/main/packages/cli`;
 
 const CONSOLE_LINES = ['SET_VELOCITY_LIMIT VELOCITY=200', 'SET_MAX_Z_ACCEL A=200', 'SET_MAX_Z_VELOCITY V=15'];
@@ -24,8 +26,8 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
     command: 'HUSH_NIGHT START=22:00 END=07:00',
     does: (
       <>
-        Night hours, by the printer's own clock. Add <code>LEVEL=</code> for another level. <code>HUSH_NIGHT OFF=1</code> ends them. Typed by hand they last until the
-        firmware restarts; the ones in the file stay.
+        Night hours, by the printer's own clock. Add <code>LEVEL=</code> for another level. <code>HUSH_NIGHT HOURS="19:00-22:00=evening,22:00-07:00=silent"</code> sets
+        several. <code>HUSH_NIGHT OFF=1</code> ends them. Typed by hand they last until the firmware restarts; the ones in the file stay.
       </>
     ),
   },
@@ -34,13 +36,30 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
     does: (
       <>
         Quiet mode on, for the running print or for the next one if nothing is printing. It uses Night unless you add{' '}
-        <code>LEVEL=evening</code> or <code>LEVEL=silent</code>.
+        <code>LEVEL=evening</code> or <code>LEVEL=silent</code>. <code>HUSH UNTIL=07:00</code> keeps it on until seven, print after print.
+      </>
+    ),
+  },
+  {
+    command: 'HUSH ACCEL=3000 VELOCITY=250',
+    does: (
+      <>
+        Limits of your own, to try out while you listen. The answer says how to keep them. After that they are <code>LEVEL=own</code>.
       </>
     ),
   },
   {
     command: 'HUSH_OFF',
-    does: 'Quiet mode off. Limits go back to what the print last asked for. During night hours it means not tonight.',
+    does: (
+      <>
+        Quiet mode off. Limits go back to what the print last asked for. During night hours it means not tonight. <code>HUSH_OFF UNTIL=22:00</code> means loud until ten,
+        and quiet after that.
+      </>
+    ),
+  },
+  {
+    command: 'HUSH_TOGGLE',
+    does: 'Off if quiet mode is on, on if it is off. One button for Fluidd or a smart-home switch.',
   },
   {
     command: 'HUSH_IN MINUTES=90 FOR=480',
@@ -70,7 +89,8 @@ function HostedLocalModeNote() {
   return (
     <>
       <p>
-        When Hush runs on your own computer, this page can type these commands for you, set the night hours with one button, and put a quiet file on the printer. Run{' '}
+        When Hush runs on your own computer, this page shows what the printer is doing and why it is quiet or not, switches quiet mode with one press, sets the night hours, and
+        puts a quiet file on the printer. Run{' '}
         <code>hush ui</code> from{' '}
         <a href={CLI_URL} rel="noreferrer">
           the command-line tool
@@ -85,16 +105,6 @@ function HostedLocalModeNote() {
   );
 }
 
-/** Local mode: buttons for the macros, with the printer the night hours card is connected to. */
-function LocalControls() {
-  return (
-    <>
-      <p>The buttons type the commands above for you and show the printer's answer. They never start a print.</p>
-      <MacroControls />
-    </>
-  );
-}
-
 export function PrinterPage() {
   return (
     <>
@@ -105,6 +115,15 @@ export function PrinterPage() {
       <article className="page prose">
         <Contents />
         <div className="prose__text">
+          {LOCAL_MODE ? (
+            <section aria-labelledby="now-title">
+              <h2 id="now-title">
+                Right now <UntestedTag />
+              </h2>
+              <p>What the printer is doing, and a switch for quiet mode. It never starts or stops a print.</p>
+              <NowSection />
+            </section>
+          ) : null}
 
           <section aria-labelledby="night-title">
             <h2 id="night-title">
@@ -176,6 +195,13 @@ export function PrinterPage() {
                 </div>
               ))}
             </dl>
+            <p>
+              Your phone or your smart home can send them too:{' '}
+              <a href={SMART_HOME_URL} rel="noreferrer">
+                a home screen button, and Home Assistant
+              </a>
+              .
+            </p>
             <h3>How live levels differ from a quiet file</h3>
             <ul>
               <li>
@@ -205,13 +231,12 @@ export function PrinterPage() {
             </p>
           </section>
 
-          <section aria-labelledby="local-title">
-            <h2 id="local-title">
-              Send commands from this page
-            </h2>
-            {LOCAL_MODE ? <LocalControls /> : <HostedLocalModeNote />}
-          </section>
-
+          {LOCAL_MODE ? null : (
+            <section>
+              <h2>Watch and switch it from this page</h2>
+              <HostedLocalModeNote />
+            </section>
+          )}
 
           <section>
             <h2>Three lines that need nothing installed</h2>

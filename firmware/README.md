@@ -44,6 +44,10 @@ and needs nothing installed on the printer.
 - It cannot lower the acceleration of the tool change itself. An optional separate file can:
   see [Softer tool changes](#softer-tool-changes-optional).
 - It cannot slow print moves and travel moves separately. The G-code rewriter can.
+- It leaves the unload at the end of a print alone. If the printer is set to unload the filament
+  then (`end_unload_filament`), it takes each tool the print used, heats it, blows for 5 s with the
+  part fan at full speed and wipes at 10,000 mm/s². That choice can only be changed between prints,
+  so `hush status` and the page of `hush ui` tell you during the print that it is coming.
 
 ## Commands
 
@@ -52,11 +56,16 @@ and needs nothing installed on the printer.
 | `HUSH` | Quiet mode at the default level (`night`). |
 | `HUSH LEVEL=evening` | Also `night` or `silent`. Typing it again with another level changes level. |
 | `HUSH NOW=1` | Do not wait for the first layer. Only for files with no layer counter. Only accepted while a print is running. |
+| `HUSH UNTIL=07:00` | Quiet mode until seven, by the printer's clock, for every print until then. Takes `LEVEL=` too. While quiet mode is already on it only sets the end. |
+| `HUSH ACCEL=3000 VELOCITY=250` | Limits of your own, for the ones you name. The rest come from the default level, or from `LEVEL=`. See [Your own limits](#your-own-limits). |
 | `HUSH_OFF` | Quiet mode off. Limits go back to what the print last asked for. |
+| `HUSH_OFF UNTIL=22:00` | Loud until ten. Then the night hours decide again. Without night hours the level you had, or else the default level, comes on. |
+| `HUSH_TOGGLE` | One button: off if quiet mode is on or waiting, on if it is off. Takes the same as `HUSH`. |
 | `HUSH_STATUS` | What is in force, what the print asked for, and why quiet mode is waiting if it is. On firmware 2.2.0 also whether Snapmaker's Motor Vibration Compensation is calibrated. |
 | `HUSH_NIGHT START=22:00 END=07:00` | Night hours, until Klipper restarts. Add `LEVEL=` for another level than `night`. To keep them, put them in the file: see [Night hours](#night-hours). |
+| `HUSH_NIGHT HOURS="19:00-22:00=evening,22:00-07:00=silent"` | The same with several spans, and with days of the week if you like. |
 | `HUSH_NIGHT` | Says which night hours are set. `HUSH_NIGHT OFF=1` ends them. |
-| `HUSH_CLOCK` | The time night hours go by. `HUSH_CLOCK NOW=21:45` corrects it. |
+| `HUSH_CLOCK` | The time night hours go by. `HUSH_CLOCK NOW=21:45` corrects it, `HUSH_CLOCK NOW=21:45 DAY=fri` the day as well. |
 | `HUSH_IN MINUTES=30` | Quiet mode in 30 minutes. `MINUTES=0` means now. 0 to 10080. |
 | `HUSH_IN MINUTES=30 FOR=480 LEVEL=silent` | The same, then off again 480 minutes after it came on. |
 | `HUSH_CANCEL_TIMERS` | Remove pending timers. Quiet mode itself stays as it is. |
@@ -68,9 +77,14 @@ Good to know:
   `HUSH_STATUS` says which.
 - **Do not type `HUSH NOW=1` before the first layer has begun.** It skips the wait for the
   layer counter, so the ceilings would apply to whatever is left of the start sequence.
-- Timers count minutes from the moment you type them. For a time of day, use night hours.
+- `HUSH_IN` counts minutes from the moment you type it. For a time of day use `UNTIL=`, once, or
+  night hours, for every day.
+- Fluidd and Mainsail show a button for each macro whose name does not start with an underscore, so
+  `HUSH_TOGGLE` is there as soon as the file is loaded. For a button on your phone or in Home
+  Assistant see [SMART-HOME.md](../docs/SMART-HOME.md).
 - A pending timer outlives the print. If the print ends first, the timer still fires and arms
-  quiet mode for the next print. `HUSH_CANCEL_TIMERS` removes it. So does a restart.
+  quiet mode for the next print. `HUSH_CANCEL_TIMERS` removes it, and a time given with `UNTIL=`.
+  So does a restart.
 - Quiet mode switched on by hand, and timers, are kept in memory only. After a Klipper restart or
   a power-loss recovery the printer is on stock limits. Night hours in the file start again by
   themselves.
@@ -78,31 +92,47 @@ Good to know:
 
 ## Night hours
 
-Three lines near the top of `hush.cfg` hold them:
+One line near the top of `hush.cfg` holds them. `hush night` and the web page fill it in for you:
 
 ```
-variable_night_start: '22:00'
-variable_night_end: '07:00'
-variable_night_level: 'night'
+variable_night_hours: '22:00-07:00=night'
 ```
 
-Empty times mean no night hours, which is how the file ships. `hush night` and the web page fill
-them in for you.
+| Write | To get |
+|---|---|
+| `''` | No night hours. This is how the file ships. |
+| `'22:00-07:00=night'` | The same every day. Without `=level` it is the default level. |
+| `'19:00-22:00=evening,22:00-07:00=silent'` | One level after the other. |
+| `'22:00-07:00=night fri-sat 23:00-09:00=night'` | Other hours for the nights that start on Friday and Saturday, so it stays quiet until 09:00 on Saturday and Sunday. |
+| `'22:00-07:00=night sat+sun off'` | None that start on a Saturday or a Sunday. |
+
+- Hours belong to the day they start on. Hours without a day are for the days that have none of
+  their own.
+- Where two spans overlap, the level with the lower acceleration holds.
+- When one span hands over to the next during a print, the limits go straight from one level to the
+  other, between two lines of the file. If the print is paused or a firmware routine runs at that
+  moment, the change waits until it is done.
+- A `hush.cfg` from before this had `variable_night_start`, `variable_night_end` and
+  `variable_night_level`. They still work where you set them yourself, and `hush night` turns them
+  into the new line when it updates the file.
 
 - When the hours begin during a print, quiet mode comes on at once, or at the first layer if the
   print is still in its start sequence. When they end, the print goes back to what it asked for.
-- `HUSH_OFF` during the night means "not tonight". The next night is quiet again.
+- `HUSH_OFF` during the night means "not tonight", to the end of the last span. The next night is
+  quiet again. Hours that go round the clock have no end, so there it means until you type `HUSH`.
 - `HUSH` typed by hand wins over the schedule until you type `HUSH_OFF` or the print ends.
 - With no hours set, no timer runs at all.
 
 **The clock.** Klipper gives macros no clock. Snapmaker's Klipper does not sandbox its macro
 templates, though, so a macro can reach the clock of the computer inside the printer, which is
 what `hush.cfg` does every 20 seconds while hours are set. If the printer has never been online,
-its clock starts in 1970; Hush sees that and waits instead of guessing. If a later firmware closes
+its clock starts in 1970; Hush sees that and waits instead of guessing. If you give it the time but
+not the day, the hours of every day count. If a later firmware closes
 this door, `HUSH_CLOCK` says there is no clock and nothing else changes.
 
 If the printer is on another time zone, type `HUSH_CLOCK NOW=21:45` with your own time. It says
-which number to put in `variable_clock_offset`. `hush night` compares the clocks and does this for
+the day it now goes by, and which number to put in `variable_clock_offset`. If the day is wrong,
+add it: `HUSH_CLOCK NOW=21:45 DAY=fri`. `hush night` compares the clocks and does this for
 you. An offset does not follow daylight saving time if the printer's zone does not.
 
 ## Levels
@@ -126,6 +156,41 @@ Two floors apply, set at the top of `hush.cfg`:
   top-speed limit cannot tell them from a travel move. So live silent tops out at 170.
 - **Bed speed is never set below 10 mm/s.** The firmware homes the bed at 10 mm/s by motor
   stall detection.
+
+### The chamber light
+
+Off unless you want it. With `variable_light_off: True` in the settings, the light in the chamber
+goes off with the first layer that runs quiet.
+
+**The camera then sees nothing.** A timelapse stays dark, the app shows a black picture, and the
+printer's own check for failed prints cannot see one. That check runs in closed software, so we do
+not know what it makes of a dark picture. Leave the light on if you rely on it at night.
+
+- The light comes back as bright as it was when the night hours or a timer end, or with `HUSH_OFF`.
+- It does not come back with the end of a print, because that may be at three in the morning.
+- Switch it on yourself and it stays on for the rest of that print. One that was off already, or
+  that you have touched since, is left as it is.
+
+### Your own limits
+
+`HUSH ACCEL=3000 VELOCITY=250` tries numbers out during a print. Type it again with others until it
+sounds right to you. The names are those of the table above: `VELOCITY`, `ACCEL`, `CORNER`,
+`Z_VELOCITY`, `Z_ACCEL`, `AUX_FAN` and `COVER_FAN`. What you leave out comes from the default level.
+
+To keep them, put them in the settings at the top of `hush.cfg`. Hush types the line out for you:
+
+```
+variable_own: {'base': 'night', 'velocity': 250, 'accel': 3000}
+```
+
+From then on `HUSH LEVEL=own` uses them, and so do `HUSH_IN` and night hours, as in
+`'22:00-07:00=own'`. `base` is the level that gives the rest.
+
+They keep to the rules of the other levels. The two floors apply. Nothing goes above what the print
+asks for, so a high number does nothing. If the bed acceleration is high for the XY acceleration,
+the corner speed is lowered until no corner is faster than stock allows. A value under 500 mm/s²
+(100 for the bed) is raised to that, because it is more likely a slip than a wish: a print at
+`ACCEL=30` would take days.
 
 ## Install
 
@@ -512,8 +577,8 @@ What a pure-macro pack cannot do on this firmware:
    `HUSH NOW=1`, typed after the start sequence.
 6. **The end of a print is noticed by looking every 2 s**, so the end or cancel routine runs
    under the ceilings.
-7. **What you type is not saved.** Quiet mode, timers and `HUSH_NIGHT` typed by hand are forgotten
-   on a restart. Night hours written in `hush.cfg` are kept.
+7. **What you type is not saved.** Quiet mode, timers, `HUSH_NIGHT` and limits typed by hand are
+   forgotten on a restart. Night hours and limits written in `hush.cfg` are kept.
 8. **Changes apply to moves planned after the command.** Moves already queued, a second or two
    of printing, keep their old limits. `HUSH` and `HUSH_OFF` are not instant.
 9. **`M204` is followed downwards only**, because firmware routines leave `M204 S10000` behind.
@@ -546,16 +611,18 @@ planner plans and the limits in force. Each scenario is run with and without Hus
 are compared. Each scenario runs under Jinja2 2.11.3, which the firmware's requirements file
 pins, and under Jinja2 3.1.4.
 
-Last full run before night hours were added: **59 tests passed, 0 failed**, 94 firmware runs for
-the tests on a short two-tool fixture file and 30 runs of five real sliced files. With night
-hours: every fixture test and H1 to H6 pass on both Jinja2 versions; the five real files were not
-run again.
+Last full run, before night hours were added: **59 tests passed, 0 failed**, 94 firmware runs for
+the tests on a short two-tool fixture file and 30 runs of five real sliced files. **The full suite
+has not been run since.** After each later change the tests it could touch were run on both Jinja2
+versions, and passed: L1 to L4, S1 to S7, H1 to H11, T1, T3 to T6, G1, G2, N1, N6, R1, K1, C1, U1
+and U3. T2 and P2 were run on 3.1.4 only.
 
 The installer has tests of its own, against Snapmaker's Klipper and Moonraker running live
 ([`packages/printer/test/live`](../packages/printer/test/live)): the include line, the backup,
 putting everything back when Klipper refuses, a quiet print with nothing typed, new hours during a
-print, a restart, a printer on another time zone, and a removal that leaves `printer.cfg` byte for
-byte as it was.
+print, a restart, the settings of an older `hush.cfg`, a printer on another time zone and day, and a
+removal that leaves `printer.cfg` byte for byte as it was. The same setup tests what `hush on`,
+`hush off`, `hush status` and the page of `hush ui` read and send while a print runs.
 
 | Tests | What was checked | Result |
 |---|---|---|
@@ -567,8 +634,11 @@ byte as it was.
 | K1, C1 | `variable_keep`, changing level while on. | As described above. |
 | W1 to W3, E1 | 18 odd console lines and 5 rejected ones through the wrappers. | The limit in force is always the lower of stock's and the ceiling. The stock command gets the text exactly as typed. Rejected lines give the stock message and the print carries on. |
 | A1, B1 | A firmware routine that announces itself. A broken level table. | Hush steps aside. A level with a missing or bad value is refused, nothing is half applied. |
+| N6 | Limits of an owner's own, typed and from the settings. | At or under them everywhere, with the floors kept, and no corner faster than stock allows. Unusable numbers change nothing. |
 | T1 to T4 | Timers. | T1 and T3 let the real timers fire, with delays of 1.2 s and 2.4 s. T2 refuses 9 bad inputs. **T4 calls the timers' bodies by hand: it shows what a timer does when it fires, not that it fires.** No test waited for a timer of minutes. |
-| H1 to H6 | Night hours. | With 22:00 to 07:00 in the file and nothing typed, a print is stock to the bit until 22:00, under the ceilings until 07:00, and stock again. Two prints in one night each start at stock limits and go quiet at layer 1. A level typed by hand is left alone, and `HUSH_OFF` lasts for the night. A clock that is not set, wrong or out of reach starts nothing. H1 to H5 set the clock; H6 uses the computer's real clock and Klipper's real 20 s timer. |
+| T5, T6 | `UNTIL=` and `HUSH_TOGGLE`. | Each `UNTIL=` sets the timer to the minutes that are left, lasts from print to print, and hands over to the night hours without a gap. Like T4 these call the timers' bodies by hand. |
+| H1 to H11 | Night hours. | With 22:00 to 07:00 in the file and nothing typed, a print is stock to the bit until 22:00, under the ceilings until 07:00, and stock again. Two prints in one night each start at stock limits and go quiet at layer 1. A level typed by hand is left alone, and `HUSH_OFF` lasts for the night. A clock that is not set, wrong or out of reach starts nothing. H8 hands a print from evening to silent at 21:45 with every move on one side or the other of it. H9 goes through a week with overlapping spans, days of their own and a day off, 98 looks at the clock, each compared with a model that is not Hush's code. H6 uses the computer's real clock and Klipper's real 20 s timer; the others set the clock. |
+| G1, G2 | The chamber light. | Off at the first quiet layer, dark through a change of level and past the end of the print, back at its old brightness in the morning. A light that a person touched, that was off already, or that the printer is set to switch off after a print is left alone. Without the setting Hush sends no light command. |
 | P1 to P3 | Pause and resume. | Both routines complete. 75 strokes behind the bed identical to stock. `HUSH` typed during a pause waits for the resume. |
 | U1 to U3 | The top cover, with Snapmaker's own code for it running and a cover said to be plugged in. | At night its fan goes from 60 % to 30 %, both temperatures unchanged. With the chamber at 45 °C the firmware runs it at 39 % by itself (stock: 66 %), at 49 °C at 100 % in both. `HUSH_OFF` gives the 60 % back. A chamber that is already warm, a cover that heats for ABS and a printer without a cover are left alone. |
 | X1 to X4 | The fan file. | Auxiliary fan held at 50 % where stock has 70 %. Part cooling fan equal at every check. `M107 P2` from the print is respected. The only fan command Hush issued itself was `M106.9 P2 S127.5`. |
@@ -662,7 +732,7 @@ docker build -t u1-hush-fwtest firmware/test
 docker run --rm -v "$PWD/firmware:/fw:ro" u1-hush-fwtest
 ```
 
-That runs the 44 fixture tests and reports the real-file tests as skipped. Those need a folder
+That runs the 64 fixture tests and reports the real-file tests as skipped. Those need a folder
 of U1 G-code sliced with Snapmaker Orca, which this repository does not ship:
 
 ```

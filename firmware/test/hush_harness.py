@@ -43,7 +43,7 @@ SKIPPED_COMMANDS = (
 WATCHED_COMMANDS = (
     "SET_VELOCITY_LIMIT", "_HUSH_BASE_SET_VELOCITY_LIMIT", "M204", "M204.9",
     "SET_MAX_Z_ACCEL", "SET_MAX_Z_VELOCITY", "M106", "M106.9", "M107", "M107.9",
-    "SET_PURIFIER_MODE",
+    "SET_PURIFIER_MODE", "SET_LED",
 )
 
 GATE_TIMEOUT = float(os.environ.get("HUSH_GATE_TIMEOUT", "600"))
@@ -90,8 +90,8 @@ class TestClock:
     def _localtime(self, *args):
         if args or self.now is None:
             return time.localtime(*args)
-        year, hour, minute = self.now
-        return time.struct_time((year, 1, 5, hour, minute, 0, 0, 5, 0))
+        year, day, hour, minute = self.now
+        return time.struct_time((year, 1, 5, hour, minute, 0, day, 5, 0))
 
 
 class HushHarness:
@@ -320,8 +320,8 @@ class HushHarness:
     # ---- the time of day ----------------------------------------------------------------------
 
     def _set_clock(self, text):
-        """"22:00", "1970 22:00" for a clock that was never set, "none" for a firmware whose
-        macros cannot reach the clock, "" for the computer's own clock."""
+        """"22:00" on a Saturday, "fri 22:00", "1970 22:00" for a clock that was never set, "none"
+        for a firmware whose macros cannot reach the clock, "" for the computer's own clock."""
         if self.clock is None:
             if not text:
                 return
@@ -329,9 +329,12 @@ class HushHarness:
         if text == "none":
             self.clock.now = "none"
             return
-        year, _, clock = text.rpartition(" ")
+        *front, clock = text.split()
         hour, minute = clock.split(":")
-        self.clock.now = (int(year or 2026), int(hour), int(minute))
+        days = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+        day = next((days.index(word) for word in front if word in days), 5)
+        year = next((int(word) for word in front if word.isdigit()), 2026)
+        self.clock.now = (year, day, int(hour), int(minute))
 
     # ---- the person at the console ----------------------------------------------------------
 
@@ -348,16 +351,19 @@ class HushHarness:
             "position": list(toolhead.commanded_pos),
             "print_state": self.print_stats.state,
             "layer": self.print_stats.info_current_layer,
-            "timers": {},
+            "timers": {}, "due": {},
         }
         fans = self.printer.lookup_object("fan", None)
         if fans is not None:
             record["fans"] = fans.get_all_fan_speed()
         for section in ("gcode_macro _HUSH", "gcode_macro _HUSH_NIGHT", "gcode_macro _HUSH_AUX_FAN",
-                        "gcode_macro _HUSH_COVER"):
+                        "gcode_macro _HUSH_COVER", "gcode_macro _HUSH_LIGHT"):
             macro = self.printer.lookup_object(section, None)
             if macro is not None:
                 record[section.split()[1]] = dict(macro.variables)
+        lamp = self.printer.lookup_object("led cavity_led", None)
+        if lamp is not None:
+            record["light"] = lamp.get_status()["color_data"][0][3]
         if self.cover_at is not None:
             status = self.printer.lookup_object("purifier").get_status(self.reactor.monotonic())
             record["cover"] = {
@@ -373,7 +379,10 @@ class HushHarness:
         # Whether each Hush timer is scheduled, read from the reactor and not from Hush's notes.
         for name, timer in self.printer.lookup_objects("delayed_gcode"):
             if "_HUSH" in name and timer.timer_handler is not None:
-                record["timers"][name.split()[1]] = timer.timer_handler.waketime < self.reactor.NEVER
+                due = timer.timer_handler.waketime
+                record["timers"][name.split()[1]] = due < self.reactor.NEVER
+                if due < self.reactor.NEVER:
+                    record["due"][name.split()[1]] = due - self.reactor.monotonic()
         self._write(record)
 
     def _wait_gate(self, name):

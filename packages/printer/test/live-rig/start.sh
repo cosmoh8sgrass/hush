@@ -10,6 +10,7 @@ if [ "${HUSH_RIG_EXTENDED:-0}" = 1 ]; then
   printf '\n[include extended/klipper/*.cfg]\n' >> "$data/config/printer.cfg"
 fi
 [ "${HUSH_RIG_WRITABLE:-1}" = 1 ] && touch "$data/.fluidd"
+echo 31000 > /tmp/cavity
 mosquitto -d -p 1883 > /dev/null 2>&1
 (while true; do klipper_mcu -I /tmp/klipper_host_mcu > /tmp/mcu.log 2>&1 || true; sleep 0.2; done) &
 sleep 0.5

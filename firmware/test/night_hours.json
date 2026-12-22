@@ -1,0 +1,33 @@
+{
+  "about": "How night hours are written. Read by run_tests.py (H5, H10) for the macros and by packages/printer/test/schedule.test.ts for the page and the command, so that both take the same text.",
+  "good": [
+    { "typed": "22:00-07:00", "hours": "22:00-07:00=night", "words": "every day 22:00 to 07:00 night" },
+    { "typed": "19:00-22:00=evening,22:00-07:00=silent", "hours": "19:00-22:00=evening,22:00-07:00=silent", "words": "every day 19:00 to 22:00 evening, 22:00 to 07:00 silent" },
+    { "typed": "9:00-24:00=Evening Fri+SATURDAY 00:00-24:00", "hours": "09:00-24:00=evening fri-sat 00:00-24:00=night", "words": "Sun to Thu 09:00 to 24:00 evening. Fri and Sat 00:00 to 24:00 night" },
+    { "typed": "22:00-07:00, sat+sun off", "hours": "22:00-07:00=night sat-sun off", "words": "Mon to Fri 22:00 to 07:00 night. Sat and Sun none" },
+    { "typed": "sun-thu 22:00-06:00 mon+wed+fri 13:00-14:00=silent", "hours": "sun-thu 22:00-06:00=night mon+wed+fri 13:00-14:00=silent", "words": "Sun to Thu 22:00 to 06:00 night. Mon, Wed and Fri 13:00 to 14:00 silent" },
+    { "typed": "fri 23:00-09:00 mon-sun 13:00-14:00", "hours": "fri 23:00-09:00=night mon-sun 13:00-14:00=night", "words": "Fri 23:00 to 09:00 night. every day 13:00 to 14:00 night" }
+  ],
+  "bad": [
+    "",
+    "22:00",
+    "22-7",
+    "22:00-07:00-08:00",
+    "22:60-07:00",
+    "24:00-07:00",
+    "nan:00-07:00",
+    "22:00-22:00",
+    "22:00-07:00=night=silent",
+    "22:00-07:00=loud",
+    "22:00-07:00=",
+    "22:00-07:00 sat",
+    "22:00-07:00 sat sun off",
+    "off",
+    "off 22:00-07:00",
+    "22:00-07:00 satan off",
+    "22:00-07:00 sa off",
+    "22:00-07:00 mon-wed-fri off",
+    "mon-sun off",
+    "22:00-07:00,{1}"
+  ]
+}

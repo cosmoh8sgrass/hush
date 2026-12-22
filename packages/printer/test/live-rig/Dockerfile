@@ -6,8 +6,9 @@
 # folder Moonraker serves, restarts when Moonraker tells it to, and reads the computer's clock.
 #
 # What is not the printer's: printer.cfg is a short one (rig.cfg), because the shipped one names
-# four toolhead boards that are not here, and the kinematics (rig.py) moves no motors. fluidd.cfg
-# and moonraker.conf are the shipped files.
+# four toolhead boards that are not here, the kinematics (rig.py) moves no motors, and the light and
+# the top cover hang on pins that lead nowhere (rig_pins.py). fluidd.cfg and moonraker.conf are the
+# shipped files.
 
 FROM debian:bookworm-slim AS firmware
 RUN apt-get update -qq \
@@ -34,7 +35,7 @@ COPY --from=firmware --chown=lava:lava /opt/klipper/klippy /home/lava/klipper/kl
 COPY --from=firmware --chown=lava:lava /opt/klipper/lava /home/lava/klipper/lava
 COPY --from=firmware /opt/klipper/out/klipper.elf /usr/local/bin/klipper_mcu
 COPY rig.py /home/lava/klipper/klippy/kinematics/rig.py
-COPY rig_commands.py /home/lava/klipper/klippy/extras/rig_commands.py
+COPY rig_commands.py rig_pins.py /home/lava/klipper/klippy/extras/
 COPY rig.cfg start.sh /rig/
 RUN chmod +x /rig/start.sh && mkdir -p /home/lava/printer_data/klippy && chown -R lava:lava /home/lava
 USER lava
