@@ -221,6 +221,17 @@
   color: var(--text);
 }
 
+.hm-callout--set svg {
+  display: inline;
+  vertical-align: -2px;
+  color: var(--good);
+}
+
+.hm-callout--set .button--quiet {
+  display: flex;
+  margin: 4px 0 0 -14px;
+}
+
 .hm-strip {
   position: relative;
   height: 18px;

@@ -195,14 +195,17 @@
   flex-wrap: wrap;
   align-items: flex-start;
   gap: 12px;
-  padding: 16px 18px;
+  position: relative;
+  padding: 16px 18px 16px 50px;
   border-radius: 14px;
   background: var(--info-surface);
 }
 
 .notice__icon {
-  flex: none;
-  margin-top: 2px;
+  /* Out of the row, so that a narrow phone cannot wrap the text under it. */
+  position: absolute;
+  left: 18px;
+  top: 18px;
   color: var(--accent);
 }
 
@@ -222,8 +225,6 @@
 
 .notice__action {
   flex: none;
-  /* Lines up with the text when it wraps under the icon. */
-  margin-left: 32px;
 }
 
 .notice__text {
