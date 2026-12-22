@@ -9,12 +9,14 @@ const pages = {
   tool: () => import('./pages/Tool'),
   test: () => import('./pages/Test'),
   meter: () => import('./pages/Meter'),
+  follow: () => import('./pages/Follow'),
   printer: () => import('./pages/Printer'),
   how: () => import('./pages/How'),
 };
 const ToolPage = lazy(() => pages.tool().then((m) => ({ default: m.ToolPage })));
 const TestPage = lazy(() => pages.test().then((m) => ({ default: m.TestPage })));
 const MeterPage = lazy(() => pages.meter().then((m) => ({ default: m.MeterPage })));
+const FollowPage = lazy(() => pages.follow().then((m) => ({ default: m.FollowPage })));
 const PrinterPage = lazy(() => pages.printer().then((m) => ({ default: m.PrinterPage })));
 const HowPage = lazy(() => pages.how().then((m) => ({ default: m.HowPage })));
 
@@ -28,6 +30,7 @@ const TITLES: Record<string, string> = {
   [PATHS.quiet]: 'Quiet a file · Hush',
   [PATHS.test]: 'Test print · Hush',
   [PATHS.meter]: 'Noise meter · Hush',
+  [PATHS.follow]: 'Your print · Hush',
   [PATHS.printer]: 'On the printer · Hush',
   [PATHS.how]: 'How it works · Hush',
 };
@@ -75,6 +78,7 @@ export function App() {
           ) : null}
           {route.path === PATHS.test ? <TestPage /> : null}
           {route.path === PATHS.meter ? <MeterPage route={route} /> : null}
+          {route.path === PATHS.follow ? <FollowPage route={route} /> : null}
           {route.path === PATHS.printer ? <PrinterPage /> : null}
           {route.path === PATHS.how ? <HowPage /> : null}
         </Suspense>

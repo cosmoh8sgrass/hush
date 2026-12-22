@@ -46,6 +46,13 @@
   display: none;
 }
 
+/* Clear of the moon. */
+@media (min-width: 761px) {
+  .top:not(.top--split) h1 {
+    max-width: 78%;
+  }
+}
+
 @media (max-width: 900px) {
   .top--split .top__inner {
     grid-template-columns: minmax(0, 1fr);

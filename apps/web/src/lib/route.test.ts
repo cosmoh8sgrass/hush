@@ -1,6 +1,6 @@
 import { decodePlan, encodePlan, type PlanTimeline } from '@u1-hush/acoustics';
 import { describe, expect, it } from 'vitest';
-import { buildHash, meterLink, parseHash, planFromRoute } from './route';
+import { buildHash, followedFromRoute, followLink, meterLink, parseHash, planFromRoute } from './route';
 
 describe('parseHash', () => {
   it('reads an empty hash as the home page', () => {
@@ -44,6 +44,21 @@ describe('planFromRoute', () => {
     expect(planFromRoute(parseHash('#/meter'))).toBeNull();
     expect(planFromRoute(parseHash('#/meter?plan='))).toBeNull();
     expect(planFromRoute(parseHash('#/quiet?plan=H1-0-0K0'))).toBeNull();
+  });
+});
+
+describe('followLink', () => {
+  const startAt = Date.UTC(2026, 11, 22, 21, 7);
+
+  it('carries the print to another screen', () => {
+    const print = { name: 'Zahnräder & co.gcode', plan: 'hp2~8wo~3a~normal,night~a.n0-b.q1', startAt };
+    const link = followLink('https://example.test/app/?a=1#/quiet', print);
+    expect(link).toMatch(/^https:\/\/example\.test\/app\/#\/follow\?/);
+    expect(followedFromRoute(parseHash(link.slice(link.indexOf('#'))))).toEqual(print);
+  });
+
+  it('is nothing without a plan or a start', () => {
+    for (const hash of ['#/follow', '#/follow?plan=hp2~1~~~', '#/follow?at=abc', '#/follow?plan=x&at=-1']) expect(followedFromRoute(parseHash(hash)), hash).toBeNull();
   });
 });
 

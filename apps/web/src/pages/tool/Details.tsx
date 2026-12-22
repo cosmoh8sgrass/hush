@@ -1,8 +1,8 @@
 import { LEVELS, type HushReport } from '@u1-hush/core';
-import { memo, useMemo, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { BandChart, type CapLine } from '../../charts/BandChart';
 import { QrCode } from '../../components/QrCode';
-import { BellIcon, CheckIcon, CopyIcon, DownloadIcon, WarningIcon } from '../../components/icons';
+import { BellIcon, CheckIcon, CopyIcon, DownloadIcon, PhoneIcon, WarningIcon } from '../../components/icons';
 import type { Desk, HushRun, PlateOutcome, PrintShape } from '../../engine';
 import { calendarEntry } from '../../lib/calendar';
 import { saveBlob, shareOrSave } from '../../lib/download';
@@ -10,7 +10,7 @@ import { formatClockWithDay, formatDuration, formatElapsed, formatNumber, plateF
 import { useCopy } from '../../lib/hooks';
 import { levelKey, levelName } from '../../lib/levels';
 import { aboveCapLines, comparisonOf, controlledPeaks, editLines, limitLines, quietLevelLabel, reportText, SCOPE_NOTE, type PeakChange } from '../../lib/report';
-import { meterLink } from '../../lib/route';
+import { followLink, meterLink } from '../../lib/route';
 import { levelRuns } from '../../lib/timeline';
 import { LOCAL_MODE } from '../../printer/local';
 import { LayerReplay } from '../../player/LayerReplay';
@@ -34,6 +34,7 @@ interface DetailsProps {
 /** Everything about the quiet file that is worked out move by move. */
 export const Details = memo(function Details({ run, outcome, trace, shape, answer, sourceName, stale }: DetailsProps) {
   const [copyState, copy] = useCopy();
+  const [following, setFollowing] = useState(false);
   const { report } = outcome;
   const level = quietLevelLabel(report);
   const swatch = levelKey(report.policies.length === 1 ? report.policy.id : 'own');
@@ -92,6 +93,11 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
           <button type="button" className="button" onClick={remind}>
             <BellIcon size={18} /> Put it in the calendar
           </button>
+          {PHONE_CAN_OPEN ? (
+            <button type="button" className="button" aria-expanded={following} onClick={() => setFollowing(!following)}>
+              <PhoneIcon size={18} /> Follow it on your phone
+            </button>
+          ) : null}
           <button type="button" className="button" onClick={() => copy(text())}>
             <CopyIcon size={18} /> Copy the report as text
           </button>
@@ -99,6 +105,7 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
         <span role="status" className="muted small">
           {copyState === 'copied' ? 'Copied.' : copyState === 'failed' ? 'Copying is blocked in this browser.' : ''}
         </span>
+        {following ? <FollowHandOff link={followLink(location.href, { name, plan: outcome.meterPlan, startAt: report.startAt })} /> : null}
         <p className="muted small">
           Simulated with the motion planner from firmware {outcome.firmware}. Heating and settling waits are estimates. Hush does not predict sound levels.
           {outcome.slicerEstimateSec !== null
@@ -408,6 +415,36 @@ function Switches({ report }: { report: HushReport }) {
       </div>
       <p className="muted small">The level only changes between layers. A layer that touches the quiet hours, with a {MARGIN_MINUTES} minute margin on each side, is printed quiet.</p>
     </details>
+  );
+}
+
+/** A page this computer serves to itself is not there for a phone. */
+const PHONE_CAN_OPEN = !['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || import.meta.env.DEV;
+
+function FollowHandOff({ link }: { link: string }) {
+  const [copyState, copy] = useCopy();
+  return (
+    <section className="panel handoff" aria-labelledby="follow-title">
+      <div className="handoff__text">
+        <h3 id="follow-title">Follow this print on your phone</h3>
+        <p>Scan the code when you start the print. The page then says how long it stays quiet and when it is done, on your bedside table too. It needs no connection to the printer.</p>
+        <p className="handoff__link">
+          <a href={link}>{link}</a>
+        </p>
+        <div className="result__actions">
+          <button type="button" className="button button--small" onClick={() => copy(link)}>
+            <CopyIcon size={16} /> Copy link
+          </button>
+          <span role="status" className="muted small">
+            {copyState === 'copied' ? 'Link copied.' : copyState === 'failed' ? 'Copying is blocked in this browser.' : ''}
+          </span>
+        </div>
+        <p className="muted small">The plan is in the part of the link after the # sign, which browsers do not send to the server.</p>
+      </div>
+      <div className="handoff__code">
+        <QrCode text={link} label="QR code that opens a page to follow this print" />
+      </div>
+    </section>
   );
 }
 

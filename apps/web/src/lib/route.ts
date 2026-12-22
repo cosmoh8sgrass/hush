@@ -14,6 +14,7 @@ export const PATHS = {
   quiet: '/quiet',
   test: '/test',
   meter: '/meter',
+  follow: '/follow',
   printer: '/printer',
   how: '/how',
 } as const;
@@ -56,6 +57,26 @@ export function planFromRoute(route: Route): string | null {
   if (route.path !== PATHS.meter) return null;
   const plan = route.query['plan'];
   return plan !== undefined && plan !== '' ? plan : null;
+}
+
+/** A print to follow on another screen. */
+export interface Followed {
+  name: string;
+  /** The plan as text, as in a meter link. */
+  plan: string;
+  /** Epoch milliseconds. */
+  startAt: number;
+}
+
+/** Absolute link that follows a print. The start is in whole minutes, to keep the QR code small. */
+export function followLink(pageUrl: string, { name, plan, startAt }: Followed): string {
+  return `${pageUrl.split('#')[0]?.split('?')[0] ?? ''}${buildHash(PATHS.follow, { name, at: Math.round(startAt / 60_000).toString(36), plan })}`;
+}
+
+export function followedFromRoute({ query }: Route): Followed | null {
+  const { name = '', at = '', plan = '' } = query;
+  const minutes = /^[0-9a-z]{1,7}$/.test(at) ? parseInt(at, 36) : NaN;
+  return plan !== '' && Number.isFinite(minutes) ? { name, plan, startAt: minutes * 60_000 } : null;
 }
 
 /**

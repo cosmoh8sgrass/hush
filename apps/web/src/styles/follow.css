@@ -1,0 +1,85 @@
+/* A print followed on another screen. */
+
+.follow > section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.night-bar__sky {
+  position: relative;
+  height: 72px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.night-bar__sky > span {
+  position: absolute;
+  bottom: 0;
+  height: 14px;
+}
+
+.night-bar__sky > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  margin-left: -1.5px;
+  background: #ffffff;
+  box-shadow: 0 0 12px rgb(255 255 255 / 0.9);
+}
+
+.night-bar__times {
+  position: relative;
+  height: 1.6em;
+  margin-top: 8px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.night-bar__times > span {
+  position: absolute;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.night-bar__times > span:first-child {
+  transform: none;
+}
+
+.night-bar__times > span:last-child {
+  transform: translateX(-100%);
+}
+
+.follow__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 20px 32px;
+}
+
+.follow__facts dt {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.follow__facts dd {
+  margin: 4px 0 0;
+  font-size: 1.25rem;
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.follow__fix {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+}
+
+.follow__start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
