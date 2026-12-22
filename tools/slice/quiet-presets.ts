@@ -11,15 +11,9 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { LEVELS } from '../../packages/core/src/levels';
+import { ACCELERATION_SETTINGS, PRINT_SPEED_SETTINGS } from '../../packages/core/src/preset';
 
 type Preset = Record<string, string | string[]>;
-
-const PRINT_SPEEDS = [
-  'outer_wall_speed', 'inner_wall_speed', 'sparse_infill_speed', 'internal_solid_infill_speed', 'top_surface_speed', 'gap_infill_speed',
-  'support_speed', 'support_interface_speed', 'bridge_speed', 'ironing_speed', 'initial_layer_speed', 'initial_layer_infill_speed',
-  'overhang_1_4_speed', 'overhang_2_4_speed', 'overhang_3_4_speed', 'overhang_4_4_speed', 'overhang_totally_speed', 'skirt_speed', 'wipe_tower_max_purge_speed',
-];
-const ACCELERATIONS = ['default_acceleration', 'outer_wall_acceleration', 'inner_wall_acceleration', 'top_surface_acceleration', 'initial_layer_acceleration', 'travel_acceleration'];
 
 const [profiles] = process.argv.slice(2);
 if (!profiles) throw new Error('Where are the profiles? bun tools/slice/quiet-presets.ts <resources/profiles>');
@@ -55,7 +49,7 @@ for (const id of ['evening', 'night', 'silent'] as const) {
     const name = `Hush ${level.label} ${parent}`;
     // 0 is "as fast as the travel speed", which is over any cap.
     const preset: Preset = { type: 'process', name, inherits: parent, from: 'User', version: vendor.version, print_settings_id: name, travel_speed_z: String(level.zVelocity) };
-    for (const [keys, cap] of [[['travel_speed'], level.travelSpeed], [PRINT_SPEEDS, level.printSpeed], [ACCELERATIONS, level.accel]] as const) {
+    for (const [keys, cap] of [[['travel_speed'], level.travelSpeed], [PRINT_SPEED_SETTINGS, level.printSpeed], [ACCELERATION_SETTINGS, level.accel]] as const) {
       for (const key of keys) {
         const lower = capped(base[key]!, cap!);
         if (lower !== null) preset[key] = lower;

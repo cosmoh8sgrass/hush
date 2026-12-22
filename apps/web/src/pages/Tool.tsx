@@ -6,7 +6,7 @@ import { DownloadIcon } from '../components/icons';
 import { EngineError, isCancelled, levelsOf, warmUp, type EngineOptions, type HushErrorCode, type MeasureRequest } from '../engine';
 import { saveBlob } from '../lib/download';
 import { formatBytes, formatClock, formatDuration } from '../lib/format';
-import { pickFolder } from '../lib/folder';
+import { keepFolder, lastFolder, pickFolder, reopenFolder } from '../lib/folder';
 import { useNow, useOnScreen } from '../lib/hooks';
 import { onOpenedWith, takeShared } from '../lib/incoming';
 import { QUIET_LEVELS } from '../lib/levels';
@@ -98,11 +98,17 @@ export function ToolPage({ active, query }: ToolPageProps) {
     },
     [selectFile],
   );
-  const selectFolder = useCallback(() => {
-    pickFolder().then(
-      (folder) => folder && setMany({ folder }),
-      (error: unknown) => setProblem(messageOf(error)),
-    );
+  const [last, setLast] = useState<FileSystemDirectoryHandle | null>(null);
+  useEffect(() => void lastFolder().then((folder) => folder && setLast(folder), () => {}), []);
+  const selectFolder = useCallback((known?: FileSystemDirectoryHandle) => {
+    const open = async (): Promise<void> => {
+      const folder = !known ? await pickFolder() : (await reopenFolder(known)) ? known : null;
+      if (!folder) return;
+      setMany({ folder });
+      setLast(folder);
+      await keepFolder(folder);
+    };
+    open().catch((error: unknown) => setProblem(messageOf(error)));
   }, []);
 
   useEffect(() => onOpenedWith(selectFiles), [selectFiles]);
@@ -167,7 +173,7 @@ export function ToolPage({ active, query }: ToolPageProps) {
     <section className="tool">
       <PageTop title="Quiet a file" lede="Drop a sliced file and see at once what a quiet print costs in time. Your file never leaves this browser.">
         <section aria-label="Your file" className="tool__file">
-          <DropZone onFiles={selectFiles} onFolder={selectFolder} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
+          <DropZone onFiles={selectFiles} onFolder={selectFolder} lastFolder={last} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
           {problem ? <Notice tone="error">{problem}</Notice> : null}
         </section>
       </PageTop>
@@ -392,7 +398,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
           <section className="step" aria-labelledby="step-extras">
             <h2 id="step-extras">Fine-tune</h2>
             <Extras form={form} patch={patch} now={now} />
-            <Reuse form={form} patch={patch} fileName={info?.fileName ?? file.name} />
+            <Reuse form={form} patch={patch} fileName={info?.fileName ?? file.name} preset={fresh && outcome ? outcome.presets.quiet : null} />
           </section>
 
           {made && outcome && answer ? (

@@ -1,4 +1,4 @@
-import type { HardStarts, HushErrorCode, HushOptions, HushReport, LevelTimes, QuietLevelId, SliceAdvice, SlicedTimes } from '@u1-hush/core';
+import type { HardStarts, HushErrorCode, HushOptions, HushReport, LevelTimes, QuietLevelId, SliceAdvice, SlicedTimes, SlicerPreset } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
 import type { TracePair } from '../player/clip';
 import type { PrintShape } from './shape';
@@ -44,6 +44,8 @@ export interface PlateOutcome {
   slicerEstimateSec: number | null;
   /** Settings to change the next time the model is sliced. */
   advice: SliceAdvice[];
+  /** The slicer preset of this file with that advice taken, and with the level's limits on top. Null where there is nothing to change. */
+  presets: { advised: SlicerPreset | null; quiet: SlicerPreset | null };
   simWarnings: SimWarning[];
   /** The plan as text for a meter link (`#/meter?plan=…`), in the noise meter's own format. */
   meterPlan: string;

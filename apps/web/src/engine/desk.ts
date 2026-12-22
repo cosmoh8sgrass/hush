@@ -1,6 +1,6 @@
 import { encodePlan } from '@u1-hush/acoustics';
-import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, restorePrintFile, savePrintFile, sliceAdvice } from '@u1-hush/core';
-import type { HushResult, PrintFile, WholeRun } from '@u1-hush/core';
+import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, restorePrintFile, savePrintFile, sliceAdvice, slicerPreset } from '@u1-hush/core';
+import type { HushResult, PrintFile, SliceAdvice, WholeRun } from '@u1-hush/core';
 import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-hush/sim';
 import { quietFileName, slicedFileName } from '../lib/format';
 import { crewFor, type Helper, type QuietJob } from './crew';
@@ -306,7 +306,19 @@ class Replay {
   }
 }
 
+function presetsOf({ report, before }: HushResult, advice: SliceAdvice[]): PlateOutcome['presets'] {
+  const { config } = before.index.meta;
+  const own = config['print_settings_id']?.split(' @')[0];
+  // Limits loosened for this print's finish time are no use to the next one.
+  const loosened = report.finishBy?.loosened || report.budget?.loosened;
+  return {
+    advised: advice.length > 0 ? slicerPreset(config, { name: `${own}, fewer jolts`, advice }) : null,
+    quiet: report.quietSeconds > 0 && !loosened ? slicerPreset(config, { name: `Hush ${report.policy.label} for ${own}`, limits: report.policy, advice }) : null,
+  };
+}
+
 function summarise(run: number, name: string, result: HushResult): PlateOutcome {
+  const advice = sliceAdvice(result.before.index.meta, result.before.total);
   return {
     run,
     name,
@@ -315,7 +327,8 @@ function summarise(run: number, name: string, result: HushResult): PlateOutcome 
     bins: result.before.bins,
     firmware: result.before.machine.firmware,
     slicerEstimateSec: result.before.index.meta.slicerEstimateSec,
-    advice: sliceAdvice(result.before.index.meta, result.before.total),
+    advice,
+    presets: presetsOf(result, advice),
     simWarnings: result.after.warnings.slice(0, 50),
     meterPlan: encodePlan(planTimeline(result.report)),
   };

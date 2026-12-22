@@ -1,11 +1,21 @@
-import { CopyIcon } from '../../components/icons';
+import type { SlicerPreset } from '@u1-hush/core';
+import { CopyIcon, DownloadIcon } from '../../components/icons';
 import { useCopy } from '../../lib/hooks';
 import { defaultForm, type FormState } from './form';
 import type { Patch } from './Options';
+import { PRESET_NOTE, savePreset } from './presets';
 import { commandFor, isDefault, settingsLink } from './settings';
 
 /** The settings on the page, for the next print, another device or a friend. */
-export function Reuse({ form, patch, fileName }: { form: FormState; patch: Patch; fileName: string }) {
+interface ReuseProps {
+  form: FormState;
+  patch: Patch;
+  fileName: string;
+  /** The level as a preset for the slicer, once the file has been planned. */
+  preset: SlicerPreset | null;
+}
+
+export function Reuse({ form, patch, fileName, preset }: ReuseProps) {
   const [linkState, copyLink] = useCopy();
   const [commandState, copyCommand] = useCopy();
   const command = commandFor(form, fileName);
@@ -33,6 +43,21 @@ export function Reuse({ form, patch, fileName }: { form: FormState; patch: Patch
           </button>
         </div>
       </details>
+      {preset ? (
+        <details className="disclosure reuse__command">
+          <summary>The same as a slicer preset</summary>
+          <p>
+            <strong>{preset.name}</strong>: the profile of this file with every speed and acceleration held to the level you chose. It slows the whole print, so for quiet
+            hours stay with a quiet file.
+          </p>
+          <div className="preset">
+            <button type="button" className="button button--small" onClick={() => savePreset(preset)}>
+              <DownloadIcon size={16} /> Save the preset
+            </button>
+            <span className="muted small">{PRESET_NOTE}</span>
+          </div>
+        </details>
+      ) : null}
       <span role="status" className="muted small reuse__problem">
         {linkState === 'failed' || commandState === 'failed' ? 'Copying is blocked in this browser.' : ''}
       </span>

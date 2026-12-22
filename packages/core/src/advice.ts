@@ -11,6 +11,8 @@ export interface SliceAdvice {
   setting: string;
   value: string;
   why: string;
+  /** The same for a preset file, by the slicer's own names. */
+  set: Record<string, string>;
 }
 
 /** What to change in the slicer, going by the settings the file was sliced with. Nothing for a file that does not say. */
@@ -24,6 +26,7 @@ export function sliceAdvice({ config, nozzleDiameter }: Pick<GcodeMeta, 'config'
       setting: 'Internal solid infill pattern',
       value: 'Concentric',
       why: 'Lines that follow the outline turn less often than lines that go back and forth.',
+      set: { internal_solid_infill_pattern: 'concentric' },
     });
   }
   // The slicer joins two layers only where the nozzle can lay a line that thick.
@@ -35,6 +38,7 @@ export function sliceAdvice({ config, nozzleDiameter }: Pick<GcodeMeta, 'config'
       setting: 'Infill combination',
       value: 'On',
       why: 'Sparse infill is printed on every second layer, twice as thick. The walls stay as they are.',
+      set: { infill_combination: '1' },
     });
   }
   if (config['sparse_infill_pattern'] === 'honeycomb' && jolts.infill) {
@@ -44,6 +48,7 @@ export function sliceAdvice({ config, nozzleDiameter }: Pick<GcodeMeta, 'config'
       setting: 'Sparse infill pattern',
       value: 'Adaptive Cubic',
       why: 'Of the patterns tried, Honeycomb had the most jolts: up to twice as many as Grid.',
+      set: { sparse_infill_pattern: 'adaptivecubic' },
     });
   }
   return advice;

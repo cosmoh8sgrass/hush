@@ -1,11 +1,13 @@
 import { REPO_URL } from '../../components/Chrome';
+import { DownloadIcon } from '../../components/icons';
 import type { PlateOutcome } from '../../engine';
 import { formatNumber } from '../../lib/format';
 import { joltSources } from '../../lib/jolts';
+import { PRESET_NOTE, savePreset } from './presets';
 
 /** What makes the print jolt, and what to change in the slicer so the next one does it less. */
 export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
-  const { report, advice } = outcome;
+  const { report, advice, presets } = outcome;
   const sources = joltSources(report.before.stats.hardStartsByFeature);
   const [most] = sources;
   if (!most) return null;
@@ -46,6 +48,14 @@ export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
                 </li>
               ))}
             </ul>
+            {presets.advised ? (
+              <div className="preset">
+                <button type="button" className="button button--small" onClick={() => savePreset(presets.advised)}>
+                  <DownloadIcon size={16} /> Save as a slicer preset
+                </button>
+                <span className="muted small">{PRESET_NOTE}</span>
+              </div>
+            ) : null}
             <p className="muted small">
               On our seven test prints, Concentric and combined infill together left 14 to 72 % fewer jolts before Hush did anything, and Night took 2 to 18 % less
               time.{' '}
