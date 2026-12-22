@@ -222,8 +222,7 @@ export function MeterPage({ route }: { route: Route }) {
 
         {mode === null && plan.status !== 'ready' && canListen ? <SpeakerTestPanel mic={mic.current} /> : null}
 
-        {/* Read again once a result is closed: it may just have been added, or described. */}
-        {mode === null && !busy ? <Earlier key={shown ? 'behind' : 'list'} onShow={(m) => void showEarlier(m)} onCompare={(a, b) => void compareEarlier(a, b)} /> : null}
+        {mode === null && !busy ? <Earlier resultOpen={shown !== null} onShow={(m) => void showEarlier(m)} onCompare={(a, b) => void compareEarlier(a, b)} /> : null}
 
         {mode === null && !busy ? (
           <section className="panel hm-panel">

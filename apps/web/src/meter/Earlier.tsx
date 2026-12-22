@@ -7,13 +7,15 @@ import { deleteMeasurement, listMeasurements, type Measurement } from './store';
 const SHOWN_AT_FIRST = 5;
 
 interface EarlierProps {
+  /** Whether a result is open above. Once it is closed it may have been added to the list, or described. */
+  resultOpen: boolean;
   onShow: (measurement: Measurement) => void;
   /** The earlier of the two first. */
   onCompare: (first: Measurement, second: Measurement) => void;
 }
 
 /** The measurements kept on this device: look at one again, hold two against each other, delete. */
-export function Earlier({ onShow, onCompare }: EarlierProps) {
+export function Earlier({ resultOpen, onShow, onCompare }: EarlierProps) {
   const [all, setAll] = useState<Measurement[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export function Earlier({ onShow, onCompare }: EarlierProps) {
   useEffect(() => {
     // No storage means nothing was kept, and nothing to list.
     listMeasurements().then(setAll, () => undefined);
-  }, []);
+  }, [resultOpen]);
   if (all.length === 0) return null;
 
   const remove = (id: string): void => {
