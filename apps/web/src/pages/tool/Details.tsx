@@ -3,7 +3,7 @@ import { memo, useMemo, type ReactNode } from 'react';
 import { BandChart, type CapLine } from '../../charts/BandChart';
 import { QrCode } from '../../components/QrCode';
 import { CheckIcon, CopyIcon, DownloadIcon, WarningIcon } from '../../components/icons';
-import type { Desk, HushRun, PlateOutcome } from '../../engine';
+import type { Desk, HushRun, PlateOutcome, PrintShape } from '../../engine';
 import { saveBlob } from '../../lib/download';
 import { formatClockWithDay, formatDuration, formatElapsed, formatNumber, plateFileName } from '../../lib/format';
 import { useCopy } from '../../lib/hooks';
@@ -17,6 +17,7 @@ interface DetailsProps {
   run: HushRun;
   outcome: PlateOutcome;
   trace: Desk['trace'];
+  shape: PrintShape | undefined;
   /** Name of the file as it was opened. */
   sourceName: string;
   /** True while a newer file is being made. */
@@ -24,7 +25,7 @@ interface DetailsProps {
 }
 
 /** Everything about the quiet file that is worked out move by move. */
-export const Details = memo(function Details({ run, outcome, trace, sourceName, stale }: DetailsProps) {
+export const Details = memo(function Details({ run, outcome, trace, shape, sourceName, stale }: DetailsProps) {
   const [copyState, copy] = useCopy();
   const { report } = outcome;
   const level = quietLevelLabel(report);
@@ -44,7 +45,7 @@ export const Details = memo(function Details({ run, outcome, trace, sourceName, 
     <div className={`result${stale ? ' result--stale' : ''}`} aria-busy={stale}>
       {report.abBlocks !== null && changed ? <MeterHandOff outcome={outcome} /> : null}
       <Tiles outcome={outcome} />
-      {changed ? <LayerReplay key={outcome.name} trace={trace} outcome={outcome} level={level} swatch={swatch} /> : null}
+      {changed ? <LayerReplay key={outcome.name} trace={trace} shape={shape} outcome={outcome} level={level} swatch={swatch} /> : null}
       {changed ? <NotChanged outcome={outcome} /> : null}
       {changed ? <BandCharts outcome={outcome} level={level} swatch={swatch} /> : null}
 

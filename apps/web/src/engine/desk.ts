@@ -5,6 +5,7 @@ import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-
 import { quietFileName, slicedFileName } from '../lib/format';
 import { crewFor, type Helper, type QuietJob } from './crew';
 import type { DeskEvent, DeskRequest } from './protocol';
+import { shapeOf } from './shape';
 import { levelsOf, limitsKey, timingKey, timingOptions, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
 
 const GCODE_TYPE = 'text/x.gcode';
@@ -35,6 +36,7 @@ export class DeskWork {
   /** Plates that passed the check, and plates and jobs whose times the page has. */
   private readonly checked = new Set<string>();
   private readonly told = new Set<string>();
+  private readonly shown = new Set<string>();
   private readonly away = new Map<Helper, string>();
   private measuring: MeasureRequest | null = null;
   private making: Making | null = null;
@@ -104,6 +106,8 @@ export class DeskWork {
       if (plate === undefined || !makeNeeds(plate, making.options).some((job) => away.has(keyOf(job)))) return () => this.guard(making.id, () => this.makeSome(making, plate));
     }
     if (tracing) return () => this.guard(tracing.id, () => this.traceOne(tracing));
+    const plate = measuring?.plates.find((name) => this.told.has(name) && !this.shown.has(name));
+    if (plate !== undefined) return () => this.guard(null, () => this.show(plate));
     if (this.crew.length === 0) {
       const [job] = this.wanted();
       if (job) return () => this.guard(null, () => this.planQuiet(job, false));
@@ -205,6 +209,13 @@ export class DeskWork {
       type: 'made',
       run: { id: making.id, output, fileName: quietFileName(file.fileName), kind: file.kind, plates: making.done.map(({ outcome }) => outcome) },
     });
+  }
+
+  private show(plate: string): void {
+    this.shown.add(plate);
+    const gcode = this.plate(plate);
+    const shape = shapeOf(gcode, indexGcode(gcode));
+    this.post({ type: 'shape', plate, shape }, [shape.lines.buffer, shape.tools.buffer, shape.starts.buffer, shape.tops.buffer]);
   }
 
   private async traceOne({ id, run, plate, quiet, layer }: Request<'trace'>): Promise<void> {

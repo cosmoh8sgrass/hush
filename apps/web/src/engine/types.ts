@@ -1,6 +1,7 @@
 import type { HardStarts, HushErrorCode, HushOptions, HushReport, LevelTimes, QuietLevelId, SlicedTimes } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
 import type { TracePair } from '../player/clip';
+import type { PrintShape } from './shape';
 
 export type { HushErrorCode, QuietLevelId, SlicedTimes };
 
@@ -109,6 +110,8 @@ export type Measured =
 export interface DeskListener {
   onOpen?: (info: FileInfo) => void;
   onMeasured?: (measured: Measured) => void;
+  /** What a plate looks like, once there is nothing more pressing to do. */
+  onShape?: (plate: string, shape: PrintShape) => void;
   /** Work the owner is waiting for. Says nothing about what is worked out ahead of time. */
   onProgress?: (fraction: number, stage: string) => void;
   /** The file cannot be opened or measured. */

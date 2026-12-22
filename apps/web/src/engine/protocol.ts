@@ -1,5 +1,6 @@
 import type { HushErrorCode } from '@u1-hush/core';
 import type { TracePair } from '../player/clip';
+import type { PrintShape } from './shape';
 import type { FileInfo, HushRun, Measured, MeasureRequest, RunRequest } from './types';
 
 /**
@@ -18,6 +19,7 @@ export type DeskRequest =
 export type DeskEvent =
   | { type: 'opened'; info: FileInfo }
   | { type: 'measured'; measured: Measured }
+  | { type: 'shape'; plate: string; shape: PrintShape }
   | { type: 'progress'; fraction: number; stage: string }
   | { type: 'made'; run: HushRun }
   | { type: 'traced'; id: number; pair: TracePair }

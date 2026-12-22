@@ -2,9 +2,10 @@ import { useRef, useState, type DragEvent } from 'react';
 import { FileIcon, UploadIcon } from '../../components/icons';
 import { useInstall } from '../../lib/install';
 import { canUseFolders } from '../../lib/folder';
-import type { FileInfo } from '../../engine';
+import type { FileInfo, PrintShape } from '../../engine';
 import { saveBlob } from '../../lib/download';
 import { formatBytes } from '../../lib/format';
+import { PrintPicture } from '../../player/PrintPicture';
 import { SAMPLE_PRINTS, sampleDetail, type SamplePrint } from './samples';
 
 interface DropZoneProps {
@@ -119,18 +120,19 @@ export function DropZone({ onFiles, onFolder, onSample, loadingSample, dragging 
 interface FileCardProps {
   file: File;
   info: FileInfo | null;
+  shape: PrintShape | undefined;
   /** True when the file is one of the bundled sample prints, not the visitor's own. */
   samplePrint: boolean;
   onReplace: () => void;
 }
 
-export function FileCard({ file, info, samplePrint, onReplace }: FileCardProps) {
+export function FileCard({ file, info, shape, samplePrint, onReplace }: FileCardProps) {
   const plates = info?.plates.length ?? 0;
   const name = info?.fileName ?? file.name;
   const sliced = info?.sliced;
   return (
     <div className="file-card">
-      <FileIcon size={22} className="file-card__icon" />
+      <span className="file-card__icon">{shape ? <PrintPicture shape={shape} size={48} /> : <FileIcon size={22} />}</span>
       <p className="file-card__name" title={name}>{name}</p>
       <p className="file-card__meta">
         {samplePrint ? 'Sample print, ' : ''}

@@ -298,7 +298,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
       <header className="tonight on-night">
         <Landscape level={level === OWN_LIMITS ? form.own.base : level} sky="deep" hills={7} lie={HILLS} />
         <div className="wrap tonight__inner">
-          <FileCard file={file} info={info} samplePrint={picked.samplePrint} onReplace={onReplace} />
+          <FileCard file={file} info={info} shape={desk.shapes[shown]} samplePrint={picked.samplePrint} onReplace={onReplace} />
 
           <div className="tonight__head">
             <div className={`tonight__answer${settling ? ' is-settling' : ''}`} aria-busy={settling}>
@@ -407,7 +407,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                   {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} /> : null}
                 </div>
               </details>
-              <Details run={made.run} outcome={outcome} trace={desk.trace} sourceName={info?.fileName ?? file.name} stale={!fresh} />
+              <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} sourceName={info?.fileName ?? file.name} stale={!fresh} />
             </section>
           ) : null}
         </div>

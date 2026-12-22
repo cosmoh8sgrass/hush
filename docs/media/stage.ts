@@ -58,7 +58,7 @@ export async function openStage(work: string, microphone?: string) {
   const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
   let ws: WebSocket | undefined;
-  for (let i = 0; i < 50 && !ws; i++) {
+  for (let i = 0; i < 200 && !ws; i++) {
     await sleep(200);
     try {
       const pages = (await (await fetch('http://127.0.0.1:9333/json')).json()) as Array<{ type: string; webSocketDebuggerUrl: string }>;

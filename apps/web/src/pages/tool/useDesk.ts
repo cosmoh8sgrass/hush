@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EngineError, isCancelled, openDesk, type Desk, type FileInfo, type HushRun, type MeasureRequest, type RunRequest } from '../../engine';
+import { EngineError, isCancelled, openDesk, type Desk, type FileInfo, type HushRun, type MeasureRequest, type PrintShape, type RunRequest } from '../../engine';
 import { learn, type KnownTimes } from './answer';
 
 export interface DeskState {
   info: FileInfo | null;
   times: KnownTimes;
+  /** What each plate looks like, by its name. */
+  shapes: Readonly<Record<string, PrintShape>>;
   /** Null when there is nothing to wait for. */
   progress: { fraction: number; stage: string } | null;
   error: Error | EngineError | null;
 }
 
-const EMPTY: DeskState = { info: null, times: {}, progress: null, error: null };
+const EMPTY: DeskState = { info: null, times: {}, shapes: {}, progress: null, error: null };
 
 export interface OpenDesk extends DeskState {
   measure: (request: MeasureRequest) => void;
@@ -34,6 +36,7 @@ export function useDesk(file: File): OpenDesk {
         progress = null;
         setState((s) => ({ ...s, times: learn(s.times, measured), progress: null }));
       },
+      onShape: (plate, shape) => setState((s) => ({ ...s, shapes: { ...s.shapes, [plate]: shape } })),
       onProgress: (fraction, stage) => {
         progress = { fraction, stage };
         frame ||= requestAnimationFrame(() => {

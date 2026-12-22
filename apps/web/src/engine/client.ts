@@ -68,6 +68,8 @@ export function openDesk(file: File, listener: DeskListener = {}): Desk {
         return listener.onOpen?.(data.info);
       case 'measured':
         return listener.onMeasured?.(data.measured);
+      case 'shape':
+        return listener.onShape?.(data.plate, data.shape);
       case 'progress':
         return listener.onProgress?.(data.fraction, data.stage);
       case 'made':
