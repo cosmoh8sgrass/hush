@@ -50,10 +50,30 @@ export function formatElapsed(seconds: number): string {
   return h > 0 ? `${h}:${pad2(m)}:${pad2(s)}` : `${m}:${pad2(s)}`;
 }
 
-/** 24-hour wall clock, "07:48". */
-export function formatClock(epochMs: number, utcOffsetMinutes: number): string {
+/** 24-hour wall clock, "07:48": the value of an `<input type="time">`. */
+export function clockValue(epochMs: number, utcOffsetMinutes: number): string {
   const d = shifted(epochMs, utcOffsetMinutes);
   return `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}`;
+}
+
+let twelveHours = false;
+
+/** Whether times read "7:48 AM". The time fields of a browser go by its language, so the text next to them does too. */
+export const usesTwelveHours = (): boolean => twelveHours;
+export function setTwelveHours(on = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 === true): void {
+  twelveHours = on;
+}
+
+/** Wall clock to read: "07:48", or "7:48 AM" where that is the custom. */
+export function formatClock(epochMs: number, utcOffsetMinutes: number): string {
+  if (!twelveHours) return clockValue(epochMs, utcOffsetMinutes);
+  const d = shifted(epochMs, utcOffsetMinutes);
+  return `${d.getUTCHours() % 12 || 12}:${pad2(d.getUTCMinutes())}\u00a0${d.getUTCHours() < 12 ? 'AM' : 'PM'}`;
+}
+
+/** For an axis, where every sign counts: "07:00", or "7 AM". */
+export function formatClockTick(epochMs: number, utcOffsetMinutes: number): string {
+  return twelveHours ? formatClock(epochMs, utcOffsetMinutes).replace(':00', '') : clockValue(epochMs, utcOffsetMinutes);
 }
 
 /** "Tue 22 Dec". */

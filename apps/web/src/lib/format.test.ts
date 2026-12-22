@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   clockMinutes,
   formatBytes,
+  clockValue,
   formatClock,
+  formatClockTick,
   formatClockWithDay,
   formatCompact,
   formatDay,
@@ -12,6 +14,7 @@ import {
   fromDateTimeInputValue,
   localDayIndex,
   localDayStart,
+  setTwelveHours,
   parseClock,
   plateFileName,
   quietFileName,
@@ -71,6 +74,19 @@ describe('clock formatting at a fixed offset', () => {
     expect(formatClock(START, IST)).toBe('22:15');
     expect(formatClock(START, 0)).toBe('16:45');
     expect(formatClock(START, -300)).toBe('11:45');
+  });
+
+  it('reads as AM and PM where that is the custom, while the value of a time field does not change', () => {
+    setTwelveHours(true);
+    expect(formatClock(START, IST)).toBe('10:15\u00a0PM');
+    expect(formatClock(Date.UTC(2026, 11, 21, 0, 5), 0)).toBe('12:05\u00a0AM');
+    expect(formatClock(Date.UTC(2026, 11, 21, 12, 0), 0)).toBe('12:00\u00a0PM');
+    expect(formatClockTick(Date.UTC(2026, 11, 21, 7, 0), 0)).toBe('7\u00a0AM');
+    expect(formatClockTick(Date.UTC(2026, 11, 21, 7, 30), 0)).toBe('7:30\u00a0AM');
+    expect(clockValue(START, IST)).toBe('22:15');
+    setTwelveHours(false);
+    expect(formatClock(START, IST)).toBe('22:15');
+    expect(formatClockTick(START, IST)).toBe('22:15');
   });
 
   it('names the day', () => {

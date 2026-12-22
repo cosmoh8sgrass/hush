@@ -1,10 +1,15 @@
 import type { ReactNode } from 'react';
 import { CheckIcon, FileIcon, MoonIcon } from '../../components/icons';
+import { useClock } from '../../lib/hooks';
 import { Landscape } from '../../scene/Landscape';
 import type { PaletteName } from '../../scene/draw';
 import type { RidgeLevel } from '../../scene/ridges';
 
 const LIE = { horizon: 0.6, front: 1.04, tall: [0.16, 0.34] } as const;
+
+function Clock({ hour }: { hour: number }) {
+  return useClock()(hour * 60);
+}
 
 interface Step {
   title: string;
@@ -45,11 +50,15 @@ const STEPS: readonly Step[] = [
         </span>
         <span className="card__row">
           <span>Quiet from</span>
-          <strong className="mono">22:00</strong>
+          <strong className="mono">
+            <Clock hour={22} />
+          </strong>
         </span>
         <span className="card__row">
           <span>until</span>
-          <strong className="mono">07:00</strong>
+          <strong className="mono">
+            <Clock hour={7} />
+          </strong>
         </span>
       </div>
     ),

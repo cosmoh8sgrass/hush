@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Tooltip } from '../../charts/ChartFrame';
-import { formatClock, formatClockWithDay, formatDuration } from '../../lib/format';
+import { formatClock, formatClockTick, formatClockWithDay, formatDuration } from '../../lib/format';
 import { useWidth } from '../../lib/hooks';
 import { clockTicks } from '../../lib/scale';
 import { freeStarts, START_STEP, type StartChoice } from './starts';
@@ -63,7 +63,7 @@ export function StartStrip({ choices, startAt, utcOffsetMinutes: offset, swatch,
               .filter(({ at }) => x(at) > 20 && x(at) < width - 20)
               .map(({ at }) => (
                 <text key={at} className="tick-label" x={x(at)} y={HEIGHT + 18} textAnchor="middle">
-                  {clock(at)}
+                  {formatClockTick(at, offset)}
                 </text>
               ))}
             {choices.map((choice, i) => (

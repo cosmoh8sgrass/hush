@@ -1,4 +1,5 @@
 import { startTransition, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { clockValue, formatClock, usesTwelveHours } from './format';
 import { parseHash, type Route } from './route';
 import { chooseTheme, currentTheme, onThemeChange, type Theme } from './theme';
 
@@ -49,6 +50,14 @@ export function useTheme(): [Theme, () => void] {
   const theme = useSyncExternalStore<Theme>(onThemeChange, currentTheme, () => 'dark');
   const toggle = useCallback(() => chooseTheme(currentTheme() === 'dark' ? 'light' : 'dark'), []);
   return [theme, toggle];
+}
+
+const never = (): (() => void) => () => {};
+
+/** For the start page, which the build writes with 24-hour times: it turns to the visitor's own once it runs. */
+export function useClock(): (minutes: number) => string {
+  const twelve = useSyncExternalStore(never, usesTwelveHours, () => false);
+  return (minutes) => (twelve ? formatClock : clockValue)(minutes * 60_000, 0);
 }
 
 /** A clock that ticks, for labels such as "Print starts: now (21:04)". */

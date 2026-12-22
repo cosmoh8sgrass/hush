@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App, loadOtherPages } from './App';
+import { setTwelveHours } from './lib/format';
 import { keepInstallOffer } from './lib/install';
 import { parseHash, PATHS } from './lib/route';
 import { LOCAL_MODE } from './printer/local';
@@ -10,6 +11,7 @@ import './styles/components.css';
 import './styles/pages.css';
 
 keepInstallOffer();
+setTwelveHours();
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 const app = (

@@ -4,7 +4,7 @@ import { Handle } from '../../components/Handle';
 import { OWN_LIMITS } from '@u1-hush/core';
 import type { EngineOptions } from '../../engine';
 import { fitAxis, moveJoinedEdge, nextOccurrence, shareAt, snap, stepOf, timeAt, type Axis } from '../../lib/axis';
-import { clockMinutes, formatClock, formatClockWithDay, formatDay, formatDuration } from '../../lib/format';
+import { clockMinutes, clockValue, formatClock, formatClockTick, formatClockWithDay, formatDay, formatDuration, usesTwelveHours } from '../../lib/format';
 import { useWidth } from '../../lib/hooks';
 import { levelKey, levelName, QUIET_LEVELS } from '../../lib/levels';
 import { clockTicks } from '../../lib/scale';
@@ -97,7 +97,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
     const moved = moveJoinedEdge(spans, index, which, snap(at, step, offset), step);
     // Kept with the frozen axis, so the handles stay on the night they were on.
     frozen.current = { axis, spans: moved };
-    onWindows(moved.map((span) => span && { start: clock(span.start), end: clock(span.end) }));
+    onWindows(moved.map((span) => span && { start: clockValue(span.start, offset), end: clockValue(span.end, offset) }));
   };
   const latest = (at: number): void => onFinishBy(Math.max(startAt + step * MINUTE, snap(at, step, offset)));
 
@@ -149,7 +149,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
         const name = windows.some((window) => window.level) ? levelName(night.window.level ?? level) : 'Quiet hours';
         return (
           <div key={night.start} className="timeline__night" style={{ left: left(night.start), width: wide(night.start, night.end) }} aria-hidden="true">
-            <span style={place}>{room > 210 ? `${name} ${night.window.start} to ${night.window.end}` : room > 120 ? name : room > 64 ? 'Quiet' : ''}</span>
+            <span style={place}>{room > (usesTwelveHours() ? 250 : 210) ? `${name} ${clock(night.start)} to ${clock(night.end)}` : room > 120 ? name : room > 64 ? 'Quiet' : ''}</span>
           </div>
         );
       })}
@@ -161,7 +161,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
       <div className="timeline__ticks" aria-hidden="true">
         {ticks.map(({ at, midnight }) => (
           <span key={at} style={{ left: left(at) }}>
-            {midnight ? formatDay(at, offset) : clock(at)}
+            {midnight ? formatDay(at, offset) : formatClockTick(at, offset)}
           </span>
         ))}
       </div>

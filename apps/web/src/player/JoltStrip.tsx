@@ -1,7 +1,7 @@
 import type { HushReport } from '@u1-hush/core';
 import { useMemo, useState } from 'react';
 import { Tooltip } from '../charts/ChartFrame';
-import { formatClock, formatNumber } from '../lib/format';
+import { formatClock, formatClockTick, formatNumber } from '../lib/format';
 import { useWidth } from '../lib/hooks';
 import { joltColumns, type JoltColumn } from '../lib/jolts';
 import { levelKey } from '../lib/levels';
@@ -94,7 +94,7 @@ export function JoltStrip({ report, layer, onPick }: JoltStripProps) {
           ) : null}
           {hours.map((tick) => (
             <text key={tick.at} className="tick-label" x={tick.x} y={baseline + 20} textAnchor="middle">
-              {formatClock(tick.at, offset)}
+              {formatClockTick(tick.at, offset)}
             </text>
           ))}
           {columns.map((column, i) => (

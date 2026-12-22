@@ -89,6 +89,8 @@ export async function openStage(work: string, microphone?: string) {
     return answer.result?.value;
   };
   await send('Page.enable');
+  // Pictures have 24-hour times, whatever this computer is set to.
+  await send('Emulation.setLocaleOverride', { locale: argument('--locale') ?? 'en-GB' });
 
   let width = 0;
   return {

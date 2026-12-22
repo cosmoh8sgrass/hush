@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { QuietLevelId } from '../../engine/types';
 import { formatDuration, formatPercent } from '../../lib/format';
+import { useClock } from '../../lib/hooks';
 import { LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
 import { planNight } from '../../lib/night';
 import data from '../../scene/ridges.json';
@@ -11,14 +12,12 @@ const SPAN = 21 * 60;
 const QUIET = { from: 4 * 60, to: 13 * 60 };
 const TICKS = [0, 4, 8, 13, 17, 21];
 
-const clock = (minutes: number): string => {
-  const m = Math.round(minutes) + FIRST_HOUR * 60;
-  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
-};
 const share = (minutes: number): string => `${(minutes / SPAN) * 100}%`;
 
 /** A sketch of one night that the reader can change. The arithmetic is `planNight`. */
 export function HoursDemo() {
+  const asClock = useClock();
+  const clock = (minutes: number): string => asClock(Math.round(minutes) + FIRST_HOUR * 60);
   const [start, setStart] = useState(150);
   const [hours, setHours] = useState(9);
   const [level, setLevel] = useState<QuietLevelId>('night');
