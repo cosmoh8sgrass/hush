@@ -1,14 +1,15 @@
 import type { Preview, QuietWindow } from '@u1-hush/core';
-import { useMemo, useRef } from 'react';
+import { useId, useMemo, useRef, type ReactNode } from 'react';
 import { Handle } from '../../components/Handle';
-import type { EngineOptions } from '../../engine';
+import type { EngineOptions, QuietLevelId } from '../../engine';
 import { fitAxis, moveEdge, nextOccurrence, shareAt, snap, stepOf, timeAt, type Axis } from '../../lib/axis';
 import { clockMinutes, formatClock, formatClockWithDay, formatDay, formatDuration } from '../../lib/format';
 import { useWidth } from '../../lib/hooks';
-import { LEVEL_LOOK } from '../../lib/levels';
+import { LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
 import { clockTicks } from '../../lib/scale';
 import { skyOver } from '../../lib/sky';
 import { placeLabels, windowOccurrences } from '../../lib/timeline';
+import type { LevelPreviews } from './answer';
 
 const MINUTE = 60_000;
 /** Pixels kept free for the start handle, and for a finish time after the longest bar. */
@@ -24,9 +25,13 @@ interface Span {
 }
 
 interface TimelineProps {
-  /** Null while the level is still being worked out. */
+  /** What each level would do. A level that is still being worked out has no entry. */
+  previews: LevelPreviews;
+  /** The level the owner asked for. */
+  level: QuietLevelId;
+  /** What the quiet file does. Its level differs from `level` when only a louder one is done in time. */
   preview: Preview | null;
-  /** Length of the print as sliced, in seconds. Known before the preview. */
+  /** Length of the print as sliced, in seconds. Known before the previews. */
   sliced: number | null;
   options: EngineOptions;
   now: number;
@@ -35,6 +40,7 @@ interface TimelineProps {
   windows: readonly QuietWindow[];
   held: boolean;
   onHold: (held: boolean) => void;
+  onLevel: (level: QuietLevelId) => void;
   /** Null for "now". */
   onStart: (at: number | null) => void;
   onWindow: (index: number, window: QuietWindow) => void;
@@ -42,25 +48,26 @@ interface TimelineProps {
 }
 
 /**
- * The print on a clock: as sliced above, with Hush below, under the sky of those hours. Its start,
- * the quiet hours and the finish-by time can be dragged. While something is dragged the axis stands
+ * The print on a clock, as sliced and at every level, under the sky of those hours. Its start, the
+ * quiet hours and the finish-by time can be dragged. While something is dragged the axis stands
  * still, so the handle stays under the finger; it fits itself to the print again after that.
  */
-export function Timeline({ preview, sliced, options, now, startsNow, windows, held, onHold, onStart, onWindow, onFinishBy }: TimelineProps) {
+export function Timeline({ previews, level, preview, sliced, options, now, startsNow, windows, held, onHold, onLevel, onStart, onWindow, onFinishBy }: TimelineProps) {
+  const name = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
   const { startAt = now, utcOffsetMinutes: offset = 0, finishBy, abTest } = options;
   const end = (seconds: number): number => startAt + seconds * 1000;
 
   const fitted = useMemo<{ axis: Axis; spans: Array<Span | null> }>(() => {
     const ends = [sliced === null ? startAt + 60 * MINUTE : end(sliced)];
-    if (preview) ends.push(end(preview.after));
+    for (const id of QUIET_LEVELS) ends.push(end(previews[id]?.after ?? 0));
     if (finishBy !== undefined) ends.push(finishBy);
     const room = Math.max(width, 320);
     return {
       axis: fitAxis({ startAt, ends, windows, utcOffsetMinutes: offset, left: LEFT / room, right: RIGHT / room }),
       spans: windows.map((window) => nextOccurrence(window, startAt, offset)),
     };
-  }, [preview, sliced, startAt, offset, finishBy, windows, width]);
+  }, [previews, sliced, startAt, offset, finishBy, windows, width]);
   const frozen = useRef(fitted);
   if (!held) frozen.current = fitted;
   const { axis, spans } = frozen.current;
@@ -91,10 +98,15 @@ export function Timeline({ preview, sliced, options, now, startsNow, windows, he
 
   const nights = useMemo(() => windowOccurrences(windows, axis.from, axis.to, offset), [windows, axis, offset]);
   const sky = useMemo(() => skyOver(axis, offset), [axis, offset]);
-  const ticks = clockTicks(axis.from, axis.to, offset, Math.max(2, Math.floor(width / 76)));
+  // A label needs half its width on either side of its place.
+  const ticks = clockTicks(axis.from, axis.to, offset, Math.max(2, Math.floor(width / 76))).filter(({ at, midnight }) => {
+    const x = shareAt(axis, at) * width;
+    const half = midnight ? 38 : 20;
+    return x >= half && x <= width - half;
+  });
   const orbs = orbsOn(axis, offset);
 
-  const level = preview ? LEVEL_LOOK[preview.level].name : '';
+  const used = preview?.level ?? level;
   const bars = preview ? barsOf(preview) : [];
   const labels = placeLabels(
     [
@@ -107,12 +119,20 @@ export function Timeline({ preview, sliced, options, now, startsNow, windows, he
   );
 
   return (
-    <div ref={ref} className={`timeline${held ? ' is-held' : ''}`} role="group" aria-label="The print on a clock">
-      <div className="timeline__sky" style={{ background: sky }} aria-hidden="true">
-        {orbs.map(({ at, moon }) => (
-          <span key={at} className={moon ? 'timeline__moon' : 'timeline__sun'} style={{ left: left(at) }} />
+    <div className={`timeline${held ? ' is-held' : ''}`}>
+      <fieldset className="timeline__names">
+        <legend className="sr-only">How quiet</legend>
+        <span className="timeline__name">As sliced</span>
+        {QUIET_LEVELS.map((id) => (
+          <label key={id} className={`timeline__name${id === used ? ' is-used' : ''}`}>
+            <input className="sr-only" type="radio" name={name} checked={id === level} onChange={() => onLevel(id)} />
+            <span className={`timeline__dot level-fill--${id}`} aria-hidden="true" />
+            {LEVEL_LOOK[id].name}
+          </label>
         ))}
-      </div>
+      </fieldset>
+      <div ref={ref} className="timeline__track" role="group" aria-label="The print on a clock">
+      <div className="timeline__sky" style={{ background: sky }} aria-hidden="true" />
       {nights.map((night) => {
         const room = pixels(Math.max(night.start, axis.from), Math.min(night.end, axis.to));
         return (
@@ -122,6 +142,10 @@ export function Timeline({ preview, sliced, options, now, startsNow, windows, he
         );
       })}
 
+      {orbs.map(({ at, moon }) => (
+        <span key={at} className={moon ? 'timeline__moon' : 'timeline__sun'} style={{ left: left(at) }} aria-hidden="true" />
+      ))}
+
       <div className="timeline__ticks" aria-hidden="true">
         {ticks.map(({ at, midnight }) => (
           <span key={at} style={{ left: left(at) }}>
@@ -130,45 +154,31 @@ export function Timeline({ preview, sliced, options, now, startsNow, windows, he
         ))}
       </div>
 
-      <div className="timeline__lane timeline__lane--sliced">
-        {sliced === null ? (
-          <span className="timeline__bar timeline__bar--waiting" style={{ left: left(startAt), right: RIGHT }} />
-        ) : (
-          <>
-            <span className="timeline__bar" style={{ left: left(startAt), width: wide(startAt, end(sliced)) }}>
-              {pixels(startAt, end(sliced)) > 100 ? <span>As sliced</span> : null}
-            </span>
-            <span className="timeline__end" style={{ left: left(end(sliced)) }}>
-              {clock(end(sliced))}
-            </span>
-          </>
-        )}
-      </div>
-      <div className="timeline__lane timeline__lane--hush">
-        {preview === null ? (
-          <span className="timeline__bar timeline__bar--waiting" style={{ left: left(startAt), right: RIGHT }} />
-        ) : (
-          <>
-            {bars.map((bar) => {
-              const text = `${level} · ${formatDuration(bar.end - bar.start)}`;
-              const room = pixels(end(bar.start), end(bar.end)) - 28;
-              return (
-                <span
-                  key={`${bar.quiet}-${bar.firstLayer}`}
-                  className={`timeline__bar${bar.quiet ? ` timeline__bar--quiet level-fill--${preview.level}` : ''}`}
-                  style={{ left: left(end(bar.start)), width: `max(2px, calc(${wide(end(bar.start), end(bar.end))} - 2px))` }}
-                  title={describe(bar, level, startAt, offset)}
-                >
-                  {bar.quiet && room > level.length * 9 ? <span>{room > text.length * 8.2 ? text : level}</span> : null}
-                </span>
-              );
-            })}
-            <span className="timeline__end timeline__end--hush" style={{ left: left(end(preview.after)) }}>
-              {clock(end(preview.after))}
-            </span>
-          </>
-        )}
-      </div>
+      <Lane finish={sliced === null ? null : clock(end(sliced))} at={sliced === null ? '' : left(end(sliced))} from={left(startAt)}>
+        {sliced === null ? null : <span className="timeline__bar" style={{ left: left(startAt), width: wide(startAt, end(sliced)) }} />}
+      </Lane>
+      {QUIET_LEVELS.map((id) => {
+        const lane = id === used && preview ? preview : previews[id];
+        return (
+          <Lane
+            key={id}
+            used={id === used}
+            finish={lane ? clock(end(lane.after)) : null}
+            at={lane ? left(end(lane.after)) : ''}
+            from={left(startAt)}
+            onPick={() => onLevel(id)}
+          >
+            {(lane ? barsOf(lane) : []).map((bar) => (
+              <span
+                key={`${bar.quiet}-${bar.firstLayer}`}
+                className={`timeline__bar${bar.quiet ? ` timeline__bar--quiet level-fill--${id}` : ''}`}
+                style={{ left: left(end(bar.start)), width: `max(2px, calc(${wide(end(bar.start), end(bar.end))} - 2px))` }}
+                title={describe(bar, LEVEL_LOOK[id].name, startAt, offset)}
+              />
+            ))}
+          </Lane>
+        );
+      })}
 
       <div className="timeline__marks" aria-hidden="true">
         {width > 0
@@ -220,6 +230,35 @@ export function Timeline({ preview, sliced, options, now, startsNow, windows, he
         onStep={(steps) => start(startAt + steps * step * MINUTE)}
         onDone={release}
       />
+      </div>
+    </div>
+  );
+}
+
+interface LaneProps {
+  used?: boolean;
+  /** Null while it is being worked out. */
+  finish: string | null;
+  /** Where the bars end. */
+  at: string;
+  from: string;
+  onPick?: () => void;
+  children: ReactNode;
+}
+
+function Lane({ used = false, finish, at, from, onPick, children }: LaneProps) {
+  return (
+    <div className={`timeline__lane${used ? ' is-used' : ''}${onPick ? ' timeline__lane--level' : ''}`} onClick={onPick}>
+      {finish === null ? (
+        <span className="timeline__bar timeline__bar--waiting" style={{ left: from, right: RIGHT }} />
+      ) : (
+        <>
+          {children}
+          <span className="timeline__end" style={{ left: at }}>
+            {finish}
+          </span>
+        </>
+      )}
     </div>
   );
 }

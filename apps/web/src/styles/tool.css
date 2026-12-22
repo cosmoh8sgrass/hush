@@ -51,11 +51,14 @@
 }
 
 .tonight__answer h1 {
-  max-width: 19em;
-  font-size: clamp(2.125rem, 1.35rem + 2.7vw, 3.5rem);
-  line-height: 1.02;
-  text-wrap: balance;
-  font-variant-numeric: tabular-nums;
+  font-size: clamp(1.5rem, 7.2vw, 3.5rem);
+  line-height: 1.04;
+  /* Two lines whatever they say, so that the clock below stands still while it is dragged. */
+  min-height: 2.08em;
+}
+
+.tonight__answer h1 > span {
+  display: block;
 }
 
 .tonight__answer h1:focus {
@@ -273,9 +276,65 @@
 .timeline {
   --sky: 58px;
   --ticks: 30px;
-  --lane: 42px;
+  --lane: 34px;
+  --gap: 6px;
+  --lanes: calc(4 * var(--lane) + 3 * var(--gap));
+  --names: 104px;
+  display: grid;
+  grid-template-columns: var(--names) minmax(0, 1fr);
+}
+
+.timeline__names {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  margin: 0;
+  padding: calc(var(--sky) + var(--ticks)) 0 0;
+  border: 0;
+  min-width: 0;
+}
+
+.timeline__name {
   position: relative;
-  height: calc(var(--sky) + var(--ticks) + 2 * var(--lane) + 62px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: var(--lane);
+  padding: 0 12px;
+  border-radius: 10px 0 0 10px;
+  color: #b9c1ee;
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+label.timeline__name {
+  cursor: pointer;
+}
+
+label.timeline__name:hover {
+  color: #ffffff;
+}
+
+.timeline__name.is-used {
+  background: rgb(255 255 255 / 0.13);
+  color: #ffffff;
+}
+
+.timeline__name:has(input:focus-visible) {
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
+}
+
+.timeline__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.timeline__track {
+  position: relative;
+  height: calc(var(--sky) + var(--ticks) + var(--lanes) + 52px);
   border-radius: 16px;
   overflow: hidden;
   user-select: none;
@@ -290,7 +349,8 @@
 .timeline__moon,
 .timeline__sun {
   position: absolute;
-  top: 16px;
+  z-index: 1;
+  top: 19px;
   width: 20px;
   margin-left: -10px;
   aspect-ratio: 1;
@@ -308,10 +368,17 @@
   position: absolute;
   top: 0;
   bottom: 42px;
+  overflow: hidden;
+}
+
+/* From under the clock times down, so that no line runs through them. */
+.timeline__night::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--sky) + var(--ticks) - 4px) 0 0;
   border: 1px solid rgb(190 200 255 / 0.4);
   border-width: 0 1px;
-  background: linear-gradient(180deg, rgb(8 12 52 / 0.62) var(--sky), rgb(120 140 255 / 0.13) 0);
-  overflow: hidden;
+  background: rgb(120 140 255 / 0.13);
 }
 
 .timeline__night > span {
@@ -319,6 +386,7 @@
   place-items: center;
   height: var(--sky);
   padding: 0 22px;
+  background: rgb(8 12 52 / 0.62);
   color: #ffffff;
   font-size: 0.9375rem;
   font-weight: 550;
@@ -337,42 +405,40 @@
 
 .timeline__lane {
   position: absolute;
+  top: calc(var(--sky) + var(--ticks));
   left: 0;
   right: 0;
   height: var(--lane);
 }
 
-.timeline__lane--sliced {
-  top: calc(var(--sky) + var(--ticks));
+.timeline__lane--level {
+  cursor: pointer;
 }
 
-.timeline__lane--hush {
-  top: calc(var(--sky) + var(--ticks) + var(--lane) + 10px);
+.timeline__lane.is-used {
+  background: rgb(255 255 255 / 0.13);
+  border-radius: 0 10px 10px 0;
+}
+
+.timeline__lane--level + .timeline__lane--level {
+  margin-top: calc(2 * (var(--lane) + var(--gap)));
+}
+
+.timeline__lane--level + .timeline__lane--level + .timeline__lane--level {
+  margin-top: calc(3 * (var(--lane) + var(--gap)));
+}
+
+.timeline__lane:not(.timeline__lane--level) + .timeline__lane--level {
+  margin-top: calc(var(--lane) + var(--gap));
 }
 
 .timeline__bar {
   position: absolute;
-  top: 0;
-  height: 100%;
-  display: flex;
-  align-items: center;
+  top: 5px;
+  bottom: 5px;
   min-width: 2px;
-  border-radius: 10px;
+  border-radius: 7px;
   background: #8b94c4;
-  color: #0b1030;
-  font-size: 0.9375rem;
-  font-weight: 550;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.timeline__bar > span {
-  padding: 0 14px;
-}
-
-.timeline__lane--sliced .timeline__bar {
-  background: rgb(255 255 255 / 0.17);
-  color: #ffffff;
 }
 
 .timeline__bar--quiet.level-fill--evening {
@@ -387,12 +453,16 @@
   background: var(--level-silent);
 }
 
-.timeline__bar--quiet {
-  color: var(--on-level);
+.timeline__lane--level:not(.is-used) .timeline__bar {
+  opacity: 0.45;
+}
+
+.timeline__lane--level:not(.is-used):hover .timeline__bar {
+  opacity: 0.75;
 }
 
 .timeline__lane .timeline__bar--waiting {
-  background: rgb(255 255 255 / 0.09);
+  background: rgb(255 255 255 / 0.12);
   animation: waiting 1.2s ease-in-out infinite alternate;
 }
 
@@ -412,7 +482,7 @@
   font-size: 0.9375rem;
 }
 
-.timeline__end--hush {
+.is-used .timeline__end {
   color: #ffffff;
   font-weight: 600;
 }
@@ -450,7 +520,7 @@
 .timeline .handle--start,
 .timeline .handle--deadline {
   top: calc(var(--sky) + var(--ticks) - 4px);
-  height: calc(2 * var(--lane) + 18px);
+  height: calc(var(--lanes) + 8px);
 }
 
 .timeline .handle--deadline .handle__grip {
@@ -563,6 +633,33 @@
     margin: 0 -12px;
     padding: 12px;
     border-radius: 22px;
+  }
+
+  .timeline {
+    --names: 78px;
+  }
+
+  .timeline__name {
+    gap: 7px;
+    padding: 0 6px;
+    font-size: 0.875rem;
+  }
+
+  .timeline__moon,
+  .timeline__sun {
+    display: none;
+  }
+
+  .level-card__scene {
+    height: 64px;
+  }
+
+  .level-card .scene__orb {
+    top: 42%;
+  }
+
+  .tonight .lede {
+    min-height: 3em;
   }
 
   .timing__head > .segments,

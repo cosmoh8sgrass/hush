@@ -3,6 +3,7 @@ import { useId } from 'react';
 import { CloseIcon, PlusIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
 import { formatClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
+import type { LevelPreviews } from './answer';
 import { DEFAULT_WINDOW, type FormState } from './form';
 import type { Patch } from './Options';
 import { Timeline } from './Timeline';
@@ -13,6 +14,7 @@ interface TimingProps {
   form: FormState;
   patch: Patch;
   options: EngineOptions;
+  previews: LevelPreviews;
   preview: Preview | null;
   sliced: number | null;
   now: number;
@@ -23,7 +25,7 @@ interface TimingProps {
 }
 
 /** When the print runs and when it must be quiet: on a clock to drag, and as fields for exact minutes. */
-export function Timing({ form, patch, options, preview, sliced, now, held, onHold, fullSpeedAt }: TimingProps) {
+export function Timing({ form, patch, options, previews, preview, sliced, now, held, onHold, fullSpeedAt }: TimingProps) {
   const name = useId();
   const startAt = (at: number | null): void => patch(at === null ? { startMode: 'now' } : { startMode: 'at', startValue: toDateTimeInputValue(at) });
   const setWindow = (index: number, change: Partial<FormState['windows'][number]>): void =>
@@ -61,6 +63,8 @@ export function Timing({ form, patch, options, preview, sliced, now, held, onHol
       </div>
 
       <Timeline
+        previews={previews}
+        level={form.level}
         preview={preview}
         sliced={sliced}
         options={options}
@@ -69,6 +73,7 @@ export function Timing({ form, patch, options, preview, sliced, now, held, onHol
         windows={options.quietHours ?? NONE}
         held={held}
         onHold={onHold}
+        onLevel={(level) => patch({ level })}
         onStart={startAt}
         onWindow={setWindow}
         onFinishBy={(at) => patch({ finishByValue: toDateTimeInputValue(at) })}
@@ -97,6 +102,7 @@ export function Timing({ form, patch, options, preview, sliced, now, held, onHol
           ) : null}
         </div>
       ) : null}
+      {hours && fullSpeedAt === null ? <p className="timing__note">Drag the white bars to try another start or other hours.</p> : null}
       {fullSpeedAt !== null ? (
         <p className="timing__note">
           Start by {formatClock(fullSpeedAt, runtimeUtcOffset(fullSpeedAt))} and it is done before your quiet hours, at full speed.{' '}

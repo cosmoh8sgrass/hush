@@ -1,0 +1,125 @@
+import type { Preview } from '@u1-hush/core';
+import { describe, expect, it } from 'vitest';
+import type { EngineOptions } from '../../engine';
+import { answerOf, fileKey, fullSpeedStart, learn, previewOf, shownDelay, type KnownTimes } from './answer';
+
+const at = (hour: number, minute = 0): number => Date.UTC(2026, 11, 22, hour, minute);
+const HOUR = 3600;
+/** Half past, so that no layer ends on the minute the quiet hours begin. */
+const NIGHT = { start: '22:30', end: '07:00' };
+const options = (more: Partial<EngineOptions> = {}): EngineOptions => ({ level: 'night', startAt: at(20), utcOffsetMinutes: 0, marginMinutes: 0, protectSurface: false, limitAuxFan: true, ...more });
+
+/** Twelve layers of an hour each, which take a quarter longer at Night and half as long again at Silent. */
+function known(plate = 'plate'): KnownTimes {
+  const layers = (seconds: number): number[] => new Array<number>(12).fill(seconds);
+  let times = learn({}, { plate, sliced: { lead: 0, normal: layers(HOUR), tail: 0 } });
+  for (const protectSurface of [false, true]) {
+    for (const [level, seconds] of [['silent', 5400], ['night', 4500], ['evening', 3900]] as const) {
+      times = learn(times, { plate, level, protectSurface, limitAuxFan: true, quiet: { quiet: layers(seconds), quietTail: 0 } });
+    }
+  }
+  return times;
+}
+
+const plan = (more: Partial<EngineOptions> = {}): Preview => {
+  const preview = previewOf(known(), 'plate', options(more));
+  if (!preview) throw new Error('nothing planned');
+  return preview;
+};
+const say = (more: Partial<EngineOptions> = {}): string => {
+  const { lead, done, follow } = answerOf(plan(more), options(more));
+  return `${lead} ${done} ${follow}`;
+};
+
+describe('previewOf', () => {
+  it('waits for the level it needs', () => {
+    const sliced = learn({}, { plate: 'plate', sliced: { lead: 0, normal: [60], tail: 0 } });
+    expect(previewOf(sliced, 'plate', options())).toBeNull();
+    const evening = learn(sliced, { plate: 'plate', level: 'evening', protectSurface: false, limitAuxFan: true, quiet: { quiet: [70], quietTail: 0 } });
+    expect(previewOf(evening, 'plate', options())).toBeNull();
+    expect(previewOf(evening, 'plate', options({ level: 'evening' }))?.after).toBe(70);
+    // The same level with other walls protected takes another time, which is not known yet.
+    expect(previewOf(evening, 'plate', options({ level: 'evening', protectSurface: true }))).toBeNull();
+    expect(previewOf(evening, 'other', options({ level: 'evening' }))).toBeNull();
+  });
+});
+
+describe('answerOf', () => {
+  it('says when a fully quiet print is done and how much later that is', () => {
+    expect(say()).toBe('Night mode all the way, done at 11:00. 3 hours later than as sliced.');
+  });
+
+  it('names the quiet stretch of a print that runs through the night', () => {
+    expect(say({ quietHours: [NIGHT] })).toBe('Quiet from 22:00 to 08:00, done at 10:00. 2 hours later than as sliced.');
+  });
+
+  it('says from when, or until when, if the print ends or begins in the quiet hours', () => {
+    expect(say({ quietHours: [{ start: '02:30', end: '12:00' }] })).toBe('Quiet from 02:00, done at 09:30. 1 hour 30 minutes later than as sliced.');
+    expect(say({ quietHours: [{ start: '19:00', end: '20:30' }] })).toBe('Quiet until 21:15, done at 08:15. 15 minutes later than as sliced.');
+  });
+
+  it('adds up several stretches', () => {
+    expect(say({ quietHours: [{ start: '21:30', end: '21:40' }, { start: '03:30', end: '03:40' }] })).toBe('Quiet for 2 h 30 min, done at 08:30. 30 minutes later than as sliced.');
+  });
+
+  it('says so when nothing is slowed', () => {
+    expect(say({ quietHours: [{ start: '12:00', end: '13:00' }] })).toBe('Full speed all the way, done at 08:00. It never runs into your quiet hours, so nothing is slowed.');
+  });
+
+  it('keeps to the finish-by time, or says that nothing can', () => {
+    expect(say({ level: 'silent', finishBy: at(35, 30) })).toContain('Silent would miss 11:30 on Wed 23 Dec, so this uses Night.');
+    expect(say({ level: 'silent', finishBy: at(32, 30) })).toContain('No quiet level finishes by 08:30 on Wed 23 Dec. Evening comes closest.');
+    expect(say({ level: 'night', finishBy: at(36) })).toContain('In time for 12:00 on Wed 23 Dec.');
+  });
+
+  it('counts the delay between the times it shows', () => {
+    const preview = { ...plan(), before: 60 * 60 + 5, after: 70 * 60 + 58 };
+    expect(shownDelay(preview, at(20))).toBe(600);
+    // 10 min 5 s more, but the clock goes from 21:00 to 21:11.
+    expect(shownDelay({ ...preview, before: 60 * 60 + 58, after: 71 * 60 + 3 }, at(20))).toBe(660);
+  });
+});
+
+describe('fileKey', () => {
+  const key = (more: Partial<EngineOptions>, startsNow = true): string | null => fileKey(options(more), [plan(more)], startsNow);
+
+  it('waits until every plate is planned', () => {
+    expect(fileKey(options(), [plan(), null], true)).toBeNull();
+    expect(fileKey(options(), [], true)).toBeNull();
+  });
+
+  it('stays the same while a print that starts now keeps its quiet layers', () => {
+    const quietHours = [NIGHT];
+    expect(key({ quietHours, startAt: at(20, 10) })).toBe(key({ quietHours, startAt: at(20, 15) }));
+    expect(key({ quietHours, startAt: at(20, 10) })).not.toBe(key({ quietHours, startAt: at(21, 40) }));
+    expect(key({ startAt: at(20) })).toBe(key({ startAt: at(21) }));
+  });
+
+  it('changes with a start the owner has set, because the file names it', () => {
+    const quietHours = [NIGHT];
+    expect(key({ quietHours, startAt: at(20, 10) }, false)).not.toBe(key({ quietHours, startAt: at(20, 15) }, false));
+  });
+
+  it('changes with every other option', () => {
+    const keys = [{}, { level: 'silent' as const }, { protectSurface: true }, { abTest: true }, { quietHours: [NIGHT] }, { finishBy: at(40) }, { force: true }].map((more) => key(more));
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+});
+
+describe('fullSpeedStart', () => {
+  const quietHours = [NIGHT];
+  const start = (more: Partial<EngineOptions>, now: number): number | null => {
+    const asked = options({ quietHours, ...more });
+    return fullSpeedStart(plan(asked), asked, now, (startAt) => previewOf(known(), 'plate', { ...asked, startAt }));
+  };
+
+  it('finds the last start that ends before the quiet hours, margin included', () => {
+    expect(start({}, at(6))).toBe(at(10, 25));
+    expect(start({ marginMinutes: 10 }, at(6))).toBe(at(10, 15));
+  });
+
+  it('says nothing when that time is past, or when nothing is slowed anyway', () => {
+    expect(start({}, at(12))).toBeNull();
+    expect(start({ startAt: at(8) }, at(6))).toBeNull();
+  });
+});

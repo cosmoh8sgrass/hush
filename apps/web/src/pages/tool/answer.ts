@@ -2,12 +2,14 @@ import { previewPlan } from '@u1-hush/core';
 import type { HushReport, Preview, PreviewOptions, PrintTimes, QuietLevel } from '@u1-hush/core';
 import type { EngineOptions, Measured, QuietLevelId, TimingOptions } from '../../engine';
 import { nextOccurrence, snap } from '../../lib/axis';
-import { formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
+import { formatClock, formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
 import { LEVEL_LOOK } from '../../lib/levels';
 import { levelRuns } from '../../lib/timeline';
 
 /** Layer times known so far, for every plate and every setting that changes them. */
 export type KnownTimes = Readonly<Record<string, Pick<PrintTimes, 'lead' | 'normal' | 'tail'> & { quiet: Readonly<Record<string, PrintTimes['quiet']>> }>>;
+
+export type LevelPreviews = Partial<Record<QuietLevelId, Preview>>;
 
 const settingKey = ({ protectSurface, limitAuxFan }: TimingOptions): string => `${protectSurface}|${limitAuxFan}`;
 
@@ -61,17 +63,30 @@ export function fileKey(options: EngineOptions, previews: ReadonlyArray<Preview 
 }
 
 export interface Answer {
+  /** The headline, in two lines of its own. */
   lead: string;
+  done: string;
   follow: string;
 }
 
 const levelText = (level: QuietLevelId): string => LEVEL_LOOK[level].name;
 
-/** What happens to this print, in two sentences. */
+/**
+ * Seconds between two finish times as the page shows them, to the minute. "18:00" and "18:11" are
+ * 11 minutes apart on the page, also when the print takes 10 minutes and 31 seconds longer.
+ */
+export function shownDelay({ before, after }: Preview, startAt: number): number {
+  const minute = (seconds: number): number => Math.floor((startAt + seconds * 1000) / 60_000);
+  return (minute(after) - minute(before)) * 60;
+}
+
+/** What happens to this print. */
 export function answerOf(preview: Preview, options: EngineOptions): Answer {
   const { startAt = 0, utcOffsetMinutes = 0, finishBy } = options;
-  const clock = (seconds: number): string => formatClockWithDay(startAt + seconds * 1000, startAt, utcOffsetMinutes);
-  const done = `done at ${clock(preview.after)}`;
+  // Within a day of the start a clock time says enough.
+  const clock = (seconds: number): string =>
+    seconds < 86_400 ? formatClock(startAt + seconds * 1000, utcOffsetMinutes) : formatClockWithDay(startAt + seconds * 1000, startAt, utcOffsetMinutes);
+  const done = `done at ${clock(preview.after)}.`;
   const level = levelText(preview.level);
   const quiet = preview.stretches.filter((stretch) => stretch.quiet);
   const last = preview.stretches[preview.stretches.length - 1];
@@ -79,28 +94,29 @@ export function answerOf(preview: Preview, options: EngineOptions): Answer {
 
   if (quiet.length === 0) {
     return {
-      lead: `D${done.slice(1)}, at full speed.`,
+      lead: 'Full speed all the way,',
+      done,
       follow: options.abTest ? 'This print is too short to compare two modes, so nothing is changed.' : 'It never runs into your quiet hours, so nothing is slowed.',
     };
   }
 
   let lead: string;
-  if (options.abTest) lead = `Normal and ${level} in turn, ${done}.`;
-  else if (only && preview.stretches.length === 1) lead = `${level} mode all the way, ${done}.`;
-  else if (only && only === last) lead = `Quiet from ${clock(only.start)}, ${done}.`;
-  else if (only?.firstLayer === 0) lead = `Quiet until ${clock(only.end)}, ${done}.`;
-  else if (only) lead = `Quiet from ${clock(only.start)} to ${clock(only.end)}, ${done}.`;
-  else lead = `Quiet for ${formatDuration(preview.quietSeconds)}, ${done}.`;
+  if (options.abTest) lead = `Normal and ${level} in turn,`;
+  else if (only && preview.stretches.length === 1) lead = `${level} mode all the way,`;
+  else if (only && only === last) lead = `Quiet from ${clock(only.start)},`;
+  else if (only?.firstLayer === 0) lead = `Quiet until ${clock(only.end)},`;
+  else if (only) lead = `Quiet from ${clock(only.start)} to ${clock(only.end)},`;
+  else lead = `Quiet for ${formatDuration(preview.quietSeconds)},`;
 
-  const added = preview.after - preview.before;
-  const parts = [Math.abs(added) < 30 ? 'About the same time as sliced.' : `${capital(formatDurationWords(added))} ${added > 0 ? 'later' : 'earlier'} than as sliced.`];
+  const added = shownDelay(preview, startAt);
+  const parts = [added === 0 ? 'At the same time as sliced.' : `${capital(formatDurationWords(added))} ${added > 0 ? 'later' : 'earlier'} than as sliced.`];
   if (finishBy !== undefined) {
     const by = formatClockWithDay(finishBy, startAt, utcOffsetMinutes);
     if (!preview.deadlineMet) parts.push(`No quiet level finishes by ${by}. ${level} comes closest.`);
     else if (preview.level !== options.level) parts.push(`${levelText(options.level as QuietLevelId)} would miss ${by}, so this uses ${level}.`);
     else parts.push(`In time for ${by}.`);
   }
-  return { lead, follow: parts.join(' ') };
+  return { lead, done, follow: parts.join(' ') };
 }
 
 function capital(text: string): string {
@@ -119,6 +135,7 @@ export function fullSpeedStart(preview: Preview, options: EngineOptions, now: nu
   const begins = quietHours.map((window) => nextOccurrence(window, startAt, utcOffsetMinutes)?.start ?? Infinity);
   const latest = Math.min(...begins) - (marginMinutes * 60 + preview.before) * 1000;
   let at = snap(latest, FULL_SPEED_STEP, utcOffsetMinutes);
-  if (at > latest) at -= FULL_SPEED_STEP * 60_000;
+  // A print that ends on the minute the margin begins still touches it.
+  if (at >= latest) at -= FULL_SPEED_STEP * 60_000;
   return Number.isFinite(at) && at > now && planAt(at)?.quietSeconds === 0 ? at : null;
 }

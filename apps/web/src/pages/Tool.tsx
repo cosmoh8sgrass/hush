@@ -11,7 +11,7 @@ import { QUIET_LEVELS } from '../lib/levels';
 import { LOCAL_MODE } from '../printer/local';
 import { SendToPrinter } from '../printer/SendToPrinter';
 import { Landscape } from '../scene/Landscape';
-import { answerOf, fileKey, fullSpeedStart, previewFrom, previewOf } from './tool/answer';
+import { answerOf, fileKey, fullSpeedStart, previewFrom, previewOf, shownDelay, type LevelPreviews } from './tool/answer';
 import { Details, PlainGcode } from './tool/Details';
 import { DropZone, FileCard } from './tool/DropZone';
 import { acceptsFileName, buildOptions, defaultForm, protectsSurface, type FormState } from './tool/form';
@@ -142,6 +142,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const [held, setHeld] = useState(false);
   const [wanted, setWanted] = useState(false);
   const [printOpen, setPrintOpen] = useState(false);
+  const printSteps = useRef<HTMLDetailsElement | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
   const [getRef, getVisible] = useOnScreen<HTMLDivElement>();
 
@@ -178,20 +179,25 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const sliced = useMemo(() => (at ? at.lead + at.normal.reduce((sum, seconds) => sum + seconds, 0) + at.tail : null), [at]);
   const { startAt = now, utcOffsetMinutes = 0 } = options;
 
-  const costs = useMemo(() => {
+  const previews = useMemo(() => {
     const { finishBy: _, ...free } = options;
-    const found: Partial<Record<FormState['level'], LevelCost>> = {};
+    const found: LevelPreviews = {};
     for (const id of QUIET_LEVELS) {
       const cost = previewOf(times, shown, free, { level: id });
-      if (!cost) continue;
-      const added = cost.after - cost.before;
-      found[id] = {
-        added: Math.abs(added) < 30 ? 'No time added' : `${added < 0 ? '−' : '+'}${formatDuration(added)}`,
-        finish: formatClock(startAt + cost.after * 1000, utcOffsetMinutes),
-      };
+      if (cost) found[id] = cost;
     }
     return found;
   }, [times, shown, options]);
+  const costs = useMemo(() => {
+    const found: Partial<Record<FormState['level'], LevelCost>> = {};
+    for (const id of QUIET_LEVELS) {
+      const cost = previews[id];
+      if (!cost) continue;
+      const added = shownDelay(cost, startAt);
+      found[id] = { added: added === 0 ? 'No time added' : `${added < 0 ? '−' : '+'}${formatDuration(added)}`, finish: formatClock(startAt + cost.after * 1000, utcOffsetMinutes) };
+    }
+    return found;
+  }, [previews, startAt, utcOffsetMinutes]);
 
   const fullSpeedAt = useMemo(
     () => (preview && !held ? fullSpeedStart(preview, options, now, (startAt) => previewOf(times, shown, { ...options, startAt })) : null),
@@ -232,7 +238,15 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
           <div className="tonight__head">
             <div className="tonight__answer">
               <h1 ref={heading} tabIndex={-1}>
-                {answer?.lead ?? (error ? 'Hush cannot quiet this file.' : 'Planning your print.')}
+                {answer ? (
+                  <>
+                    <span>{answer.lead}</span> <span>{answer.done}</span>
+                  </>
+                ) : error ? (
+                  'Hush cannot quiet this file.'
+                ) : (
+                  'Planning your print.'
+                )}
               </h1>
               {answer ? <p className="lede">{answer.follow}</p> : null}
               {!answer && !error ? <Waiting fraction={desk.progress?.fraction ?? 0} stage={desk.progress?.stage ?? 'Reading the file'} /> : null}
@@ -241,7 +255,22 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
               <div className="tonight__get" ref={getRef}>
                 {download}
                 <p className="tonight__file">
-                  {unchanged ? 'Nothing to change: print the file you have.' : fresh && made ? <><span className="mono">{made.run.fileName}</span>, {formatBytes(made.run.output.size)}</> : 'Making the file'}
+                  {unchanged ? (
+                    'Nothing to change: print the file you have.'
+                  ) : printOpen ? (
+                    <>
+                      Saved.{' '}
+                      <button type="button" className="link-button" onClick={() => printSteps.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>
+                        How to print it
+                      </button>
+                    </>
+                  ) : fresh && made ? (
+                    <>
+                      <span className="mono">{made.run.fileName}</span>, {formatBytes(made.run.output.size)}
+                    </>
+                  ) : (
+                    'Making the file'
+                  )}
                 </p>
               </div>
             )}
@@ -263,7 +292,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
               {code === NOT_U1 ? <p>If you know this file is for a U1, you can process it anyway.</p> : null}
             </Notice>
           ) : (
-            <Timing form={form} patch={patch} options={options} preview={preview} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} />
+            <Timing form={form} patch={patch} options={options} previews={previews} preview={preview} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} />
           )}
           {built.ok ? null : (
             <Notice tone="error" title="One thing is missing" live>
@@ -285,7 +314,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
             </div>
           ) : null}
           <p className="sr-only" role="status">
-            {fresh && answer ? `The quiet file is ready. ${answer.lead} ${answer.follow}` : ''}
+            {fresh && answer ? `The quiet file is ready. ${answer.lead} ${answer.done} ${answer.follow}` : ''}
           </p>
         </div>
       </header>
@@ -305,7 +334,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
           {made && outcome ? (
             <section className="step" aria-labelledby="step-details">
               <h2 id="step-details">Your quiet file, move by move</h2>
-              <details className="disclosure" open={printOpen} onToggle={(event) => setPrintOpen(event.currentTarget.open)}>
+              <details ref={printSteps} className="disclosure" open={printOpen} onToggle={(event) => setPrintOpen(event.currentTarget.open)}>
                 <summary>How to print the quiet file</summary>
                 <div className="print-panel">
                   <PrintSteps timed={options.quietHours !== undefined} plainFile={<PlainGcode run={made.run} outcome={outcome} />} />
@@ -322,7 +351,10 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
         <div className="tool-bar on-night">
           <div className="wrap tool-bar__inner">
             <p>
-              <strong>{answer.lead}</strong> <span>{answer.follow}</span>
+              <strong>
+                {answer.lead} {answer.done}
+              </strong>{' '}
+              <span>{answer.follow}</span>
             </p>
             {download}
           </div>
