@@ -4,7 +4,7 @@ import { DownloadIcon } from '../components/icons';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { QrCode } from '../components/QrCode';
-import { isCancelled, plateGcode, runHush, type PlateOutcome } from '../engine';
+import { isCancelled, runHush, type PlateOutcome } from '../engine';
 import { formatDuration, runtimeUtcOffset } from '../lib/format';
 import { MAPPING_TOPIC_URL } from '../components/PrintSteps';
 import { meterLink, PATHS } from '../lib/route';
@@ -34,15 +34,10 @@ interface Ready {
 async function prepare(test: TestPrint, signal: AbortSignal): Promise<Ready> {
   const file = await fetchSample(test.sample, signal);
   const startAt = Date.now();
-  const run = await runHush(
-    file,
-    { plates: 'all', options: { level: 'night', abTest: true, startAt, utcOffsetMinutes: runtimeUtcOffset(startAt) } },
-    { signal },
-  );
+  const run = await runHush(file, { level: 'night', abTest: true, startAt, utcOffsetMinutes: runtimeUtcOffset(startAt) }, signal);
   const outcome = run.plates[0]!;
   // The printer lists only plain G-code, not a .gcode.3mf.
-  const gcode = await plateGcode(run.output, run.fileName, outcome.name, signal);
-  return { url: URL.createObjectURL(gcode), fileName: `hush-test-${test.sample.toolChanges > 0 ? 'four-colour' : 'one-colour'}.gcode`, outcome };
+  return { url: URL.createObjectURL(outcome.gcode), fileName: `hush-test-${test.sample.toolChanges > 0 ? 'four-colour' : 'one-colour'}.gcode`, outcome };
 }
 
 export function TestPage() {
@@ -71,7 +66,7 @@ export function TestPage() {
   }, [test]);
 
   const ready = state && 'url' in state ? state : null;
-  const link = ready ? meterLink(location.href, ready.outcome.meterPlan, false) : null;
+  const link = ready ? meterLink(location.href, ready.outcome.meterPlan) : null;
   const seconds = ready?.outcome.report.after.time ?? null;
   const blocks = ready?.outcome.report.abBlocks?.length ?? null;
 

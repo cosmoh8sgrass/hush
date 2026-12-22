@@ -97,17 +97,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.chart svg .tick-label--day {
-  font-family: var(--font-sans);
-}
-
 .chart svg .axis-title {
   font-size: 12px;
-}
-
-.chart svg .lane-title {
-  font-size: 12px;
-  fill: var(--text);
 }
 
 .grid-line {
@@ -140,61 +131,6 @@
 .hit-area {
   fill: transparent;
   cursor: default;
-}
-
-.quiet-band {
-  fill: var(--quiet-band);
-}
-
-.quiet-column {
-  fill: var(--quiet-column);
-}
-
-.chart svg .quiet-band__label {
-  fill: var(--text);
-  font-size: 11.5px;
-  font-weight: 550;
-}
-
-.chart svg .segment-label {
-  fill: var(--on-level);
-  font-size: 12px;
-  font-weight: 550;
-  pointer-events: none;
-}
-
-.chart svg .segment-label--normal {
-  fill: var(--on-level-normal);
-}
-
-.chart svg rect.is-active {
-  stroke: var(--text);
-  stroke-width: 2;
-}
-
-.switch-mark {
-  stroke: var(--text);
-  stroke-width: 2;
-}
-
-.switch-leader {
-  stroke: var(--axis);
-  stroke-width: 1;
-}
-
-.chart svg .switch-label {
-  fill: var(--text);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 12px;
-  font-weight: 550;
-}
-
-.chart svg .switch-label--layer {
-  fill: var(--text-2);
-  font-family: var(--font-sans);
-  font-size: 11px;
-  font-weight: 400;
 }
 
 /* ---------- Tooltip ---------- */
@@ -253,14 +189,5 @@
   .reference-line,
   .switch-mark {
     stroke: CanvasText;
-  }
-
-  .quiet-band {
-    fill: Canvas;
-    stroke: CanvasText;
-  }
-
-  .chart svg .segment-label {
-    fill: HighlightText;
   }
 }

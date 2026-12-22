@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { plateGcode, type HushRun, type PlateOutcome } from '../engine';
+import type { HushRun, PlateOutcome } from '../engine';
 import { plateFileName } from '../lib/format';
 import { PrinterError, printerBase, uploadGcode } from '@u1-hush/printer';
 import { PrinterAddress, UntestedTag } from './PrinterAddress';
@@ -39,8 +39,7 @@ export function SendToPrinter({ run, outcome }: { run: HushRun; outcome: PlateOu
     setSending({ status: 'sending' });
     let next: Sending;
     try {
-      const body = packaged ? await plateGcode(run.output, run.fileName, outcome.name) : run.output;
-      next = { status: 'sent', path: await uploadGcode(parsed.base, body, name), base: parsed.base };
+      next = { status: 'sent', path: await uploadGcode(parsed.base, outcome.gcode, name), base: parsed.base };
     } catch (error) {
       next = {
         status: 'failed',

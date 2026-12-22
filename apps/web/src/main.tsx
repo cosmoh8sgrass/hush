@@ -7,6 +7,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/charts.css';
 import './styles/pages.css';
+import './styles/tool.css';
 
 // Before the first paint, so a stored theme choice does not flash the other theme.
 applyStoredTheme();

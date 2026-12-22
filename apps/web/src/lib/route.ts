@@ -60,9 +60,9 @@ export function planFromRoute(route: Route): string | null {
 
 /**
  * Absolute link that opens the noise meter with a plan. `pageUrl` is the address of the
- * app without its hash. Sample data keeps its marker so the meter page shows the banner too.
+ * app without its hash.
  */
-export function meterLink(pageUrl: string, encodedPlan: string, sample: boolean): string {
+export function meterLink(pageUrl: string, encodedPlan: string): string {
   const base = pageUrl.split('#')[0]?.split('?')[0] ?? '';
-  return `${base}${sample ? '?mock=1' : ''}${buildHash(PATHS.meter, { plan: encodedPlan })}`;
+  return `${base}${buildHash(PATHS.meter, { plan: encodedPlan })}`;
 }

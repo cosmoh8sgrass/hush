@@ -34,16 +34,6 @@ export function defaultForm(): FormState {
   };
 }
 
-/**
- * Starting point for sample data: a print that begins in the evening and runs into the
- * default quiet hours, so the sample shows a mode switch part-way through.
- */
-export function sampleForm(now: number): FormState {
-  const start = new Date(now);
-  start.setHours(19, 30, 0, 0);
-  return { ...defaultForm(), when: 'hours', startMode: 'at', startValue: toDateTimeInputValue(start.getTime()) };
-}
-
 /** How the print is timed, which is what decides the default for "Protect surface finish". */
 export type Timing = 'whole' | 'hours' | 'ab';
 
@@ -60,28 +50,11 @@ export function protectsSurface(form: FormState): boolean {
   return form.protectSurface ?? timingOf(form) === 'hours';
 }
 
-/**
- * What the result view needs to remember about the options a run was made with. The
- * start time, the clock offset and the switches are not here: the report states the ones
- * the engine used.
- */
-export interface Submitted {
-  /** Null when the whole print is quiet, and in A/B test mode. */
-  quietHours: QuietWindow[] | null;
-  marginMinutes: number;
-  /** Compared with the live form to tell when a result is out of date. */
-  signature: string;
-}
-
 export type BuildResult =
-  | { ok: true; options: EngineOptions; submitted: Submitted }
+  | { ok: true; options: EngineOptions }
   | { ok: false; errors: string[] };
 
 export const MARGIN_MINUTES = 10;
-
-export function formSignature(form: FormState): string {
-  return JSON.stringify(form);
-}
 
 /** Turn the form into engine options, or say what is missing. */
 export function buildOptions(form: FormState, now: number): BuildResult {
@@ -134,15 +107,7 @@ export function buildOptions(form: FormState, now: number): BuildResult {
   if (finishBy !== undefined) options.finishBy = finishBy;
   if (form.abTest) options.abTest = true;
 
-  return {
-    ok: true,
-    options,
-    submitted: {
-      quietHours,
-      marginMinutes: MARGIN_MINUTES,
-      signature: formSignature(form),
-    },
-  };
+  return { ok: true, options };
 }
 
 /** True when a file name looks like something the engine can open. */

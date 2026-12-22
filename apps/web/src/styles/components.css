@@ -166,12 +166,6 @@
   white-space: nowrap;
 }
 
-.tag--sample {
-  border-color: transparent;
-  background: var(--sample-bg);
-  color: var(--sample-ink);
-}
-
 .tag--untested {
   border-color: var(--warning);
   color: var(--warning);
@@ -279,73 +273,11 @@
   letter-spacing: -0.01em;
 }
 
-.choice-list {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: 10px;
-}
-
-.choice {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 14px 16px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  background: var(--surface);
-  font-weight: 550;
-  cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
-}
-
-.choice:hover {
-  border-color: var(--control-border);
-}
-
-.choice:has(input:checked) {
-  border-color: var(--accent);
-  background: var(--accent-wash);
-}
-
-.choice:has(input:focus-visible) {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.choice input {
-  flex: none;
-  width: 20px;
-  height: 20px;
-  margin: 2px 0 0;
-  accent-color: var(--accent);
-}
-
-.choice input:focus-visible {
-  outline: none;
-}
-
-.choice__hint {
-  display: block;
-  margin-top: 2px;
-  color: var(--text-2);
-  font-size: 0.875rem;
-  font-weight: 400;
-}
-
 .field {
   display: flex;
   flex-direction: column;
   gap: 6px;
   max-width: 320px;
-}
-
-.field--inline {
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  max-width: none;
 }
 
 .field__label {
@@ -416,28 +348,6 @@ input[type='range']::-moz-range-thumb {
   border: 4px solid var(--accent);
   border-radius: 50%;
   background: var(--surface);
-}
-
-.windows {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 18px;
-  border-radius: 14px;
-  background: var(--bg-tint);
-}
-
-.window-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-}
-
-.window-row__length {
-  color: var(--text-2);
-  font-size: 0.875rem;
 }
 
 /* A handle on a horizontal track: a wide target around a thin grip. */
@@ -530,20 +440,9 @@ input[type='range']::-moz-range-thumb {
   }
 }
 
-/* ---------- Switch ---------- */
-
-.switch-list {
-  display: flex;
-  flex-direction: column;
-}
-
 .switch {
   position: relative;
   padding: 18px 0;
-}
-
-.switch-list .switch:first-child {
-  padding-top: 0;
 }
 
 .switch + .switch {
@@ -645,12 +544,6 @@ input[type='range']::-moz-range-thumb {
   background-color: var(--level-silent);
 }
 
-.level-fill--window {
-  fill: var(--quiet-band);
-  background-color: var(--quiet-band);
-  box-shadow: inset 0 0 0 1px var(--control-border);
-}
-
 .legend {
   display: flex;
   flex-wrap: wrap;
@@ -731,7 +624,7 @@ input[type='range']::-moz-range-thumb {
 /* A piece of the start page's landscape at this level. */
 .level-card__scene {
   position: relative;
-  height: 112px;
+  height: 104px;
   margin: 0 -18px 6px;
 }
 
@@ -766,6 +659,25 @@ input[type='range']::-moz-range-thumb {
 .level-card input:checked + .level-card__body .level-card__check {
   border-color: var(--accent);
   background: radial-gradient(circle, var(--accent) 0 5px, transparent 6px);
+}
+
+.level-card__cost {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.level-card__cost strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.04em;
+}
+
+.level-card__waiting {
+  display: block;
+  min-height: 3.5rem;
 }
 
 .level-card__summary {

@@ -95,42 +95,25 @@ export function DropZone({ onFile, onSample, loadingSample, dragging }: DropZone
 interface FileCardProps {
   file: File;
   info: FileInfo | null;
-  status: 'reading' | 'ready' | 'failed';
-  /** With sample data there is no real file, so its size would be a meaningless number. */
-  sample: boolean;
   /** True when the file is one of the bundled sample prints, not the visitor's own. */
   samplePrint: boolean;
   onReplace: () => void;
-  onCancel: () => void;
 }
 
-export function FileCard({ file, info, status, sample, samplePrint, onReplace, onCancel }: FileCardProps) {
+export function FileCard({ file, info, samplePrint, onReplace }: FileCardProps) {
   const plates = info?.plates.length ?? 0;
   return (
     <div className="file-card">
-      <FileIcon size={24} className="file-card__icon" />
-      <div className="file-card__body">
-        <p className="file-card__name">
-          {file.name} {samplePrint ? <span className="tag">Sample print</span> : null}
-        </p>
-        <p className="file-card__meta" role="status">
-          {sample ? 'Sample data' : formatBytes(file.size)}
-          {status === 'reading' ? ' · Opening the file' : null}
-          {status === 'ready' && info
-            ? ` · ${info.kind === 'gcode3mf' ? 'Sliced 3MF' : 'G-code'} · ${plates} ${plates === 1 ? 'plate' : 'plates'}`
-            : null}
-          {status === 'failed' ? ' · Could not be opened' : null}
-        </p>
-      </div>
-      {status === 'reading' ? (
-        <button type="button" className="button button--quiet button--small" onClick={onCancel}>
-          Cancel
-        </button>
-      ) : (
-        <button type="button" className="button button--quiet button--small" onClick={onReplace}>
-          Choose another file
-        </button>
-      )}
+      <FileIcon size={22} className="file-card__icon" />
+      <p className="file-card__name">{file.name}</p>
+      <p className="file-card__meta">
+        {samplePrint ? 'Sample print, ' : ''}
+        {formatBytes(file.size)}
+        {plates > 1 ? `, ${plates} plates` : ''}
+      </p>
+      <button type="button" className="button button--glass button--small" onClick={onReplace}>
+        Choose another file
+      </button>
     </div>
   );
 }

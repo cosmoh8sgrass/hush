@@ -30,6 +30,19 @@ export function useWidth<T extends HTMLElement>(): [RefObject<T | null>, number]
   return [ref, width];
 }
 
+/** Whether an element is on the screen. True until it has been looked at. */
+export function useOnScreen<T extends HTMLElement>(): [(element: T | null) => void, boolean] {
+  const [visible, setVisible] = useState(true);
+  const observer = useRef<IntersectionObserver | null>(null);
+  const attach = useCallback((element: T | null) => {
+    observer.current?.disconnect();
+    if (!element) return;
+    observer.current = new IntersectionObserver(([entry]) => entry && setVisible(entry.isIntersecting));
+    observer.current.observe(element);
+  }, []);
+  return [attach, visible];
+}
+
 export function useTheme(): [Theme, () => void] {
   const [theme, setTheme] = useState<Theme>(currentTheme);
   useEffect(() => {

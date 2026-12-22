@@ -1,0 +1,112 @@
+import type { Preview } from '@u1-hush/core';
+import { useId } from 'react';
+import { CloseIcon, PlusIcon } from '../../components/icons';
+import type { EngineOptions } from '../../engine';
+import { formatClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
+import { DEFAULT_WINDOW, type FormState } from './form';
+import type { Patch } from './Options';
+import { Timeline } from './Timeline';
+
+const MOST_WINDOWS = 4;
+
+interface TimingProps {
+  form: FormState;
+  patch: Patch;
+  options: EngineOptions;
+  preview: Preview | null;
+  sliced: number | null;
+  now: number;
+  held: boolean;
+  onHold: (held: boolean) => void;
+  /** Latest start with which nothing is slowed, when there still is one. */
+  fullSpeedAt: number | null;
+}
+
+/** When the print runs and when it must be quiet: on a clock to drag, and as fields for exact minutes. */
+export function Timing({ form, patch, options, preview, sliced, now, held, onHold, fullSpeedAt }: TimingProps) {
+  const name = useId();
+  const startAt = (at: number | null): void => patch(at === null ? { startMode: 'now' } : { startMode: 'at', startValue: toDateTimeInputValue(at) });
+  const setWindow = (index: number, change: Partial<FormState['windows'][number]>): void =>
+    patch({ windows: form.windows.map((window, i) => (i === index ? { ...window, ...change } : window)) });
+  const hours = form.when === 'hours' && !form.abTest;
+
+  return (
+    <section className="timing" aria-label="When">
+      <div className="timing__head">
+        <fieldset className="segments">
+          <legend className="sr-only">When to be quiet</legend>
+          {(['whole', 'hours'] as const).map((when) => (
+            <label key={when}>
+              <input className="sr-only" type="radio" name={`${name}-when`} checked={form.when === when} disabled={form.abTest} onChange={() => patch({ when })} />
+              <span>{when === 'whole' ? 'The whole print' : 'Only in quiet hours'}</span>
+            </label>
+          ))}
+        </fieldset>
+        <div className="timing__start">
+          <fieldset className="segments">
+            <legend>Starts</legend>
+            <label>
+              <input className="sr-only" type="radio" name={`${name}-start`} checked={form.startMode === 'now'} onChange={() => startAt(null)} />
+              <span>Now</span>
+            </label>
+            <label>
+              <input className="sr-only" type="radio" name={`${name}-start`} checked={form.startMode === 'at'} onChange={() => startAt(options.startAt ?? now)} />
+              <span>Later</span>
+            </label>
+          </fieldset>
+          {form.startMode === 'at' ? (
+            <input type="datetime-local" aria-label="Start date and time" value={form.startValue} onChange={(event) => patch({ startValue: event.target.value })} />
+          ) : null}
+        </div>
+      </div>
+
+      <Timeline
+        preview={preview}
+        sliced={sliced}
+        options={options}
+        now={now}
+        startsNow={form.startMode === 'now'}
+        windows={options.quietHours ?? NONE}
+        held={held}
+        onHold={onHold}
+        onStart={startAt}
+        onWindow={setWindow}
+        onFinishBy={(at) => patch({ finishByValue: toDateTimeInputValue(at) })}
+      />
+
+      {form.abTest ? <p className="timing__note">A/B test mode is on: normal and quiet take turns for the whole print, so quiet hours are not used.</p> : null}
+      {hours ? (
+        <div className="timing__windows">
+          {form.windows.map((window, i) => (
+            <div className="timing__window" key={i} role="group" aria-label={form.windows.length > 1 ? `Quiet hours ${i + 1}` : 'Quiet hours'}>
+              <span>Quiet from</span>
+              <input type="time" aria-label="From" value={window.start} onChange={(event) => setWindow(i, { start: event.target.value })} />
+              <span>to</span>
+              <input type="time" aria-label="To" value={window.end} onChange={(event) => setWindow(i, { end: event.target.value })} />
+              {form.windows.length > 1 ? (
+                <button type="button" className="icon-button" aria-label={`Remove quiet hours ${i + 1}`} onClick={() => patch({ windows: form.windows.filter((_, j) => j !== i) })}>
+                  <CloseIcon size={18} />
+                </button>
+              ) : null}
+            </div>
+          ))}
+          {form.windows.length < MOST_WINDOWS ? (
+            <button type="button" className="button button--quiet button--small" onClick={() => patch({ windows: [...form.windows, { ...DEFAULT_WINDOW, start: '13:00', end: '15:00' }] })}>
+              <PlusIcon size={16} /> Add quiet hours
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      {fullSpeedAt !== null ? (
+        <p className="timing__note">
+          Start by {formatClock(fullSpeedAt, runtimeUtcOffset(fullSpeedAt))} and it is done before your quiet hours, at full speed.{' '}
+          <button type="button" className="link-button" onClick={() => startAt(fullSpeedAt)}>
+            Use that start
+          </button>
+        </p>
+      ) : null}
+    </section>
+  );
+}
+
+const NONE: NonNullable<EngineOptions['quietHours']> = [];

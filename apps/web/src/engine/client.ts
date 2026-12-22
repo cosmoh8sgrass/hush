@@ -1,138 +1,128 @@
-import type { WorkerRequest, WorkerResponse } from './protocol';
-import {
-  CancelledError,
-  EngineError,
-  type Engine,
-  type FileInfo,
-  type HushRun,
-  type LevelTable,
-  type RunHooks,
-  type RunRequest,
-} from './types';
+import type { TracePair } from '../player/clip';
+import type { DeskEvent, DeskRequest } from './protocol';
+import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type MeasureRequest, type RunRequest } from './types';
 
-function startWorker(): Worker {
-  return new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+const startWorker = (): Worker => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+
+/** A worker that has loaded the engine and waits for a file. */
+let spare: Worker | null = null;
+
+/** Load the engine before it is needed, so that opening a file starts with the file. */
+export function warmUp(): void {
+  spare ??= startWorker();
 }
 
-/**
- * Run one request on a fresh worker and settle on its final message. `onMessage` returns
- * a value to finish the job, or `undefined` to keep listening (progress).
- */
-function ask<T>(
-  request: WorkerRequest,
-  onMessage: (message: WorkerResponse) => T | undefined,
-  signal?: AbortSignal,
-): Promise<T> {
-  return new Promise<T>((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(new CancelledError());
-      return;
-    }
-    let worker: Worker;
-    try {
-      worker = startWorker();
-    } catch (error) {
-      reject(error instanceof Error ? error : new Error(String(error)));
-      return;
-    }
-
-    const finish = (settle: () => void): void => {
-      signal?.removeEventListener('abort', onAbort);
-      worker.terminate();
-      settle();
-    };
-    // The engine runs synchronously inside the worker, so the only way to stop it is to end the worker.
-    const onAbort = (): void => finish(() => reject(new CancelledError()));
-    signal?.addEventListener('abort', onAbort, { once: true });
-
-    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
-      const message = event.data;
-      if (message.type === 'error') {
-        finish(() => reject(new EngineError(message.message, message.code)));
-        return;
-      }
-      let value: T | undefined;
-      try {
-        value = onMessage(message);
-      } catch (error) {
-        finish(() => reject(error instanceof Error ? error : new Error(String(error))));
-        return;
-      }
-      if (value !== undefined) {
-        const settled = value;
-        finish(() => resolve(settled));
-      }
-    };
-    worker.onerror = (event) => {
-      event.preventDefault();
-      finish(() => reject(new Error(event.message || 'The engine could not be started.')));
-    };
-    worker.onmessageerror = () => finish(() => reject(new Error('The engine sent a result that could not be read.')));
-
-    worker.postMessage(request);
-  });
+interface Waiting<T> {
+  id: number;
+  resolve: (value: T) => void;
+  reject: (error: Error) => void;
 }
 
-const GCODE_TYPE = 'text/x.gcode';
+/** Holds the latest question of one kind. A newer one drops it. */
+class Slot<T> {
+  private waiting: Waiting<T> | null = null;
 
-let levels: Promise<LevelTable> | null = null;
+  ask(id: number): Promise<T> {
+    this.drop(new CancelledError());
+    return new Promise<T>((resolve, reject) => (this.waiting = { id, resolve, reject }));
+  }
 
-export const workerEngine: Engine = {
-  sample: false,
+  answer(id: number, value: T): void {
+    if (this.waiting?.id !== id) return;
+    this.waiting.resolve(value);
+    this.waiting = null;
+  }
 
-  loadLevels() {
-    if (levels) return levels;
-    const pending = ask<LevelTable>({ type: 'levels' }, (m) => (m.type === 'levels' ? m.levels : undefined));
-    levels = pending;
-    // A failure is not cached: the next page visit asks again.
-    pending.catch(() => {
-      if (levels === pending) levels = null;
-    });
-    return pending;
-  },
+  fail(id: number, error: Error): void {
+    if (this.waiting?.id === id) this.drop(error);
+  }
 
-  inspect(file: File, signal?: AbortSignal): Promise<FileInfo> {
-    return ask<FileInfo>({ type: 'inspect', file }, (m) => (m.type === 'inspected' ? m.info : undefined), signal);
-  },
+  drop(error: Error): void {
+    this.waiting?.reject(error);
+    this.waiting = null;
+  }
+}
 
-  run(file: File, request: RunRequest, hooks: RunHooks = {}): Promise<HushRun> {
-    return ask<HushRun>(
-      { type: 'run', file, plates: request.plates, options: request.options },
-      (m) => {
-        if (m.type === 'progress') {
-          hooks.onProgress?.(m.fraction, m.stage);
-          return undefined;
+export function openDesk(file: File, listener: DeskListener = {}): Desk {
+  const worker = spare ?? startWorker();
+  spare = null;
+  const send = (request: DeskRequest): void => worker.postMessage(request);
+  const runs = new Slot<HushRun>();
+  const traces = new Slot<TracePair>();
+  let next = 1;
+
+  const close = (error: Error = new CancelledError()): void => {
+    worker.terminate();
+    runs.drop(error);
+    traces.drop(error);
+  };
+  const broken = (message: string): void => {
+    const error = new Error(message);
+    close(error);
+    listener.onFail?.(error);
+  };
+
+  worker.onmessage = ({ data }: MessageEvent<DeskEvent>) => {
+    switch (data.type) {
+      case 'opened':
+        return listener.onOpen?.(data.info);
+      case 'measured':
+        return listener.onMeasured?.(data.measured);
+      case 'progress':
+        return listener.onProgress?.(data.fraction, data.stage);
+      case 'made':
+        return runs.answer(data.run.id, data.run);
+      case 'traced':
+        return traces.answer(data.id, data.pair);
+      case 'failed': {
+        const error = new EngineError(data.message, data.code);
+        if (data.id === null) {
+          // Without its times a file cannot be made either.
+          runs.drop(error);
+          listener.onFail?.(error);
+        } else {
+          runs.fail(data.id, error);
+          traces.fail(data.id, error);
         }
-        if (m.type !== 'done') return undefined;
-        if (m.plates.length === 0) throw new Error('The engine returned no result.');
-        return {
-          output: new Blob([new Uint8Array(m.buffer, m.byteOffset, m.byteLength)], {
-            type: m.kind === 'gcode3mf' ? 'model/3mf' : GCODE_TYPE,
-          }),
-          fileName: m.fileName,
-          kind: m.kind,
-          plates: m.plates,
-          sample: false,
-        };
-      },
-      hooks.signal,
-    );
-  },
+      }
+    }
+  };
+  worker.onerror = (event) => {
+    event.preventDefault();
+    broken(event.message || 'The engine could not be started.');
+  };
+  worker.onmessageerror = () => broken('The engine sent a result that could not be read.');
 
-  trace(sliced, slicedName, run, plate, layer, signal) {
-    return ask(
-      { type: 'trace', sliced, slicedName, quiet: run.output, quietName: run.fileName, plate, layer },
-      (m) => (m.type === 'traced' ? m.pair : undefined),
-      signal,
-    );
-  },
+  send({ type: 'open', file });
+  return {
+    measure: (request: MeasureRequest) => send({ type: 'measure', ...request }),
+    make: (request: RunRequest) => {
+      const id = next++;
+      send({ type: 'make', id, ...request });
+      return runs.ask(id);
+    },
+    trace: (outcome, layer) => {
+      const id = next++;
+      send({ type: 'trace', id, run: outcome.run, plate: outcome.name, quiet: outcome.gcode, layer });
+      return traces.ask(id);
+    },
+    close: () => close(),
+  };
+}
 
-  plateGcode(file: Blob, fileName: string, plate: string, signal?: AbortSignal): Promise<Blob> {
-    return ask<Blob>(
-      { type: 'plate', file, fileName, plate },
-      (m) =>
-        m.type === 'plate' ? new Blob([new Uint8Array(m.buffer, m.byteOffset, m.byteLength)], { type: GCODE_TYPE }) : undefined,
-      signal,
-    );
-  },
-};
+/** Make every plate of one file quiet and be done with the original. */
+export async function runHush(file: File, options: EngineOptions, signal: AbortSignal): Promise<HushRun> {
+  let desk: Desk | null = null;
+  try {
+    return await new Promise<HushRun>((resolve, reject) => {
+      signal.throwIfAborted();
+      signal.addEventListener('abort', () => reject(new CancelledError()), { once: true });
+      desk = openDesk(file, {
+        onFail: reject,
+        onOpen: (info) => desk?.make({ plates: info.plates.map((plate) => plate.name), options }).then(resolve, reject),
+      });
+    });
+  } finally {
+    (desk as Desk | null)?.close();
+  }
+}

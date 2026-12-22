@@ -1,41 +1,41 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Notice } from '../components/Notice';
-import { isCancelled, traceRun, type HushRun, type PlateOutcome } from '../engine';
+import { isCancelled, type Desk, type PlateOutcome } from '../engine';
 import type { TracePair } from './clip';
 import { MotionPlayer } from './MotionPlayer';
 
 interface LayerReplayProps {
-  source: Blob;
-  sourceName: string;
-  run: HushRun;
+  trace: Desk['trace'];
   outcome: PlateOutcome;
   level: string;
   swatch: string;
 }
 
 /** Any quiet layer of the owner's own print, as sliced and as rewritten. */
-export function LayerReplay({ source, sourceName, run, outcome, level, swatch }: LayerReplayProps) {
+export function LayerReplay({ trace, outcome, level, swatch }: LayerReplayProps) {
   const { layers } = outcome.report;
   const quiet = useMemo(() => layers.filter((l) => l.level !== 'normal').map((l) => l.index), [layers]);
-  const [layer, setLayer] = useState(quiet[quiet.length >> 1] ?? 0);
+  const [picked, setLayer] = useState(quiet[quiet.length >> 1] ?? 0);
+  // Other hours can leave the picked layer as sliced.
+  const layer = quiet.includes(picked) ? picked : (quiet[quiet.length >> 1] ?? 0);
   const [state, setState] = useState<{ layer: number; pair: TracePair } | { layer: number; failed: string } | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let live = true;
     // A dragged slider passes many layers; only the one it rests on is planned.
     const timer = setTimeout(() => {
-      traceRun(source, sourceName, run, outcome.name, layer, controller.signal).then(
-        (pair) => setState({ layer, pair }),
+      trace(outcome, layer).then(
+        (pair) => live && setState({ layer, pair }),
         (error: unknown) => {
-          if (!isCancelled(error)) setState({ layer, failed: error instanceof Error ? error.message : String(error) });
+          if (live && !isCancelled(error)) setState({ layer, failed: error instanceof Error ? error.message : String(error) });
         },
       );
     }, 150);
     return () => {
+      live = false;
       clearTimeout(timer);
-      controller.abort();
     };
-  }, [source, sourceName, run, outcome.name, layer]);
+  }, [trace, outcome, layer]);
 
   const position = Math.max(0, quiet.indexOf(layer));
   return (

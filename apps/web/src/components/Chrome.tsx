@@ -153,18 +153,3 @@ export function Footer() {
     </footer>
   );
 }
-
-/** Shown on every page for as long as the URL selects the sample-data engine. */
-export function SampleBanner() {
-  // Dropping the query string is what leaves sample mode, so this is a full page load.
-  const exitHref = `${location.pathname}${location.hash}`;
-  return (
-    <div className="sample-banner" role="note">
-      <p>
-        <strong>Sample data.</strong> The numbers on this page are invented to show the layout. They are not from a
-        real print, and no file is read or written.
-      </p>
-      <a href={exitHref}>Leave sample data</a>
-    </div>
-  );
-}

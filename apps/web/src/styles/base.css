@@ -460,25 +460,6 @@ main:focus {
   }
 }
 
-.sample-banner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 4px 16px;
-  padding: 10px var(--gutter);
-  background: var(--sample-bg);
-  color: var(--sample-ink);
-  font-size: 0.9375rem;
-  text-align: center;
-}
-
-.sample-banner a {
-  color: inherit;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

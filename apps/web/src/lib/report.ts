@@ -169,7 +169,6 @@ export interface ReportTextInput {
   outputName: string;
   plateName: string | null;
   firmware: string;
-  sample: boolean;
 }
 
 /** The whole result as plain text, for pasting into a forum post or an issue. */
@@ -188,7 +187,6 @@ export function reportText(input: ReportTextInput): string {
   const sign = report.timeAddedSeconds < 0 ? '-' : '+';
 
   const out: string[] = [];
-  if (input.sample) out.push('SAMPLE DATA. These numbers are invented to show the layout. They are not from a real print.', '');
   out.push('Hush report (predicted)');
   out.push(`File: ${input.sourceName}${input.plateName ? ` (${input.plateName})` : ''}`);
   out.push(`Quiet file: ${input.outputName}`);

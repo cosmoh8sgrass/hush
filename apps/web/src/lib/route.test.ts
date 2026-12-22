@@ -54,13 +54,9 @@ describe('buildHash and meterLink', () => {
   });
 
   it('builds a link that replaces any existing hash and query', () => {
-    expect(meterLink('https://example.test/app/?mock=1#/quiet', 'N8c', false)).toBe(
+    expect(meterLink('https://example.test/app/?a=1#/quiet', 'N8c')).toBe(
       'https://example.test/app/#/meter?plan=N8c',
     );
-  });
-
-  it('keeps the sample marker for sample data', () => {
-    expect(meterLink('https://example.test/', 'N8c', true)).toBe('https://example.test/?mock=1#/meter?plan=N8c');
   });
 
   it('carries the plan the tool writes to the meter page unchanged', () => {
@@ -72,7 +68,7 @@ describe('buildHash and meterLink', () => {
         { quiet: false, level: 'normal', start: 1020, end: 1500 },
       ],
     };
-    const link = meterLink('https://example.test/app/#/quiet', encodePlan(plan), false);
+    const link = meterLink('https://example.test/app/#/quiet', encodePlan(plan));
     const carried = planFromRoute(parseHash(link.slice(link.indexOf('#'))));
     expect(decodePlan(carried ?? '')).toEqual(plan);
   });

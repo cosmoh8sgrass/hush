@@ -1,10 +1,9 @@
-import type { HushErrorCode, HushOptions, HushReport, LevelId, QuietPolicy } from '@u1-hush/core';
+import type { HushErrorCode, HushOptions, HushReport, LayerTimes, QuietLevel } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
 import type { TracePair } from '../player/clip';
 
-export type QuietLevelId = Exclude<LevelId, 'normal'>;
+export type QuietLevelId = QuietLevel;
 export type { HushErrorCode };
-export type LevelTable = Record<LevelId, QuietPolicy>;
 
 /**
  * Options as they cross to the worker. `onProgress` is a function and cannot be posted;
@@ -25,7 +24,11 @@ export interface FileInfo {
 
 /** What the result page needs from one processed plate. The full simulations stay in the worker. */
 export interface PlateOutcome {
+  /** The run it came from. */
+  run: number;
   name: string;
+  /** The quiet plate as plain G-code, which is the form the printer lists and prints. */
+  gcode: Blob;
   report: HushReport;
   /** Bin edges for the histograms in the report's stats. */
   bins: ExposureBins;
@@ -39,35 +42,60 @@ export interface PlateOutcome {
 }
 
 export interface HushRun {
+  /** Counts the jobs of one desk. */
+  id: number;
   output: Blob;
   fileName: string;
   kind: FileInfo['kind'];
   plates: PlateOutcome[];
-  /** True when the numbers are invented sample data, never when they come from a file. */
-  sample: boolean;
+}
+
+/** What decides how long a layer takes at a level. */
+export interface TimingOptions {
+  protectSurface: boolean;
+  limitAuxFan: boolean;
+}
+
+export interface MeasureRequest extends TimingOptions {
+  /** Plate names, the one on the screen first. */
+  plates: string[];
+  /** Worked out first; the other levels follow. */
+  level: QuietLevelId;
+  /** Go on with a file that was sliced for another printer. */
+  force: boolean;
 }
 
 export interface RunRequest {
-  /** Plate names to process, or every plate in the file. */
-  plates: string[] | 'all';
+  plates: string[];
   options: EngineOptions;
 }
 
-export interface RunHooks {
+export type SlicedTimes = Pick<LayerTimes, 'lead' | 'normal' | 'tail'>;
+export type QuietTimes = Required<Pick<LayerTimes, 'quiet' | 'quietTail'>>;
+
+/** Predicted layer times as they become known, one message for each simulation. */
+export type Measured =
+  | { plate: string; sliced: SlicedTimes }
+  | ({ plate: string; level: QuietLevelId; quiet: QuietTimes } & TimingOptions);
+
+export interface DeskListener {
+  onOpen?: (info: FileInfo) => void;
+  onMeasured?: (measured: Measured) => void;
+  /** Work the owner is waiting for. Says nothing about what is worked out ahead of time. */
   onProgress?: (fraction: number, stage: string) => void;
-  signal?: AbortSignal;
+  /** The file cannot be opened or measured. */
+  onFail?: (error: Error) => void;
 }
 
-export interface Engine {
-  /** True for the mock engine. The UI shows a "sample data" banner whenever this is set. */
-  readonly sample: boolean;
-  loadLevels(): Promise<LevelTable>;
-  inspect(file: File, signal?: AbortSignal): Promise<FileInfo>;
-  run(file: File, request: RunRequest, hooks?: RunHooks): Promise<HushRun>;
-  /** One layer (0-based) of one plate, planned as sliced and as Hush rewrote it. */
-  trace(sliced: Blob, slicedName: string, run: HushRun, plate: string, layer: number, signal?: AbortSignal): Promise<TracePair>;
-  /** The G-code of one plate of a print file, as a plain `.gcode` body. */
-  plateGcode(file: Blob, fileName: string, plate: string, signal?: AbortSignal): Promise<Blob>;
+/** One opened file and a worker that remembers everything it has worked out about it. */
+export interface Desk {
+  /** What to work out ahead of time. A new request replaces the last one. */
+  measure(request: MeasureRequest): void;
+  /** Make the quiet file. A newer request replaces one that is still waiting, which then rejects with `CancelledError`. */
+  make(request: RunRequest): Promise<HushRun>;
+  /** One layer (0-based) of a plate, planned as sliced and as Hush rewrote it. */
+  trace(outcome: PlateOutcome, layer: number): Promise<TracePair>;
+  close(): void;
 }
 
 /**
@@ -83,7 +111,7 @@ export class EngineError extends Error {
   }
 }
 
-/** Thrown when the caller cancels a job. The UI treats it as "nothing happened". */
+/** Thrown when a job is dropped because its answer is no longer wanted. The UI treats it as "nothing happened". */
 export class CancelledError extends Error {
   constructor() {
     super('Cancelled');

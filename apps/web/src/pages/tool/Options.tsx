@@ -1,59 +1,32 @@
-import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS } from '@u1-hush/core';
+import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS, LEVELS } from '@u1-hush/core';
 import { useId } from 'react';
-import { Notice } from '../../components/Notice';
 import { Switch } from '../../components/Switch';
-import { CloseIcon, LevelMark, PlusIcon } from '../../components/icons';
-import type { FileInfo, LevelTable } from '../../engine';
-import { formatBytes, formatClock, formatNumber, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
+import { LevelMark } from '../../components/icons';
+import type { QuietLevelId } from '../../engine';
+import { formatNumber, toDateTimeInputValue } from '../../lib/format';
 import { CAP_ROWS, formatCap, LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
-import { windowMinutes } from '../../lib/timeline';
 import { Landscape } from '../../scene/Landscape';
-import { DEFAULT_WINDOW, protectsSurface, timingOf, type FormState, type Timing } from './form';
+import { protectsSurface, timingOf, type FormState, type Timing } from './form';
 
 /** Low hills, so the difference in height between the levels fills the picture. */
 const CARD_LIE = { horizon: 0.86, front: 1.06, tall: [0.8, 1.1] } as const;
 
-type Patch = (patch: Partial<FormState>) => void;
+export type Patch = (patch: Partial<FormState>) => void;
 
-export interface LevelsState {
-  table: LevelTable | null;
-  error: string | null;
+/** What a level does to this print: "+11 min", and when it is done. */
+export interface LevelCost {
+  added: string;
+  finish: string;
 }
 
-interface PlatePickerProps {
-  info: FileInfo;
-  value: 'all' | string;
-  onChange: (value: 'all' | string) => void;
+interface LevelPickerProps {
+  level: QuietLevelId;
+  patch: Patch;
+  /** Null before a file is open. A level that is still being worked out has no entry. */
+  costs: Partial<Record<QuietLevelId, LevelCost>> | null;
 }
 
-export function PlatePicker({ info, value, onChange }: PlatePickerProps) {
-  const name = useId();
-  return (
-    <fieldset className="field-group">
-      <legend>Which plate</legend>
-      <div className="choice-list">
-        <label className="choice">
-          <input type="radio" name={name} checked={value === 'all'} onChange={() => onChange('all')} />
-          <span>
-            All {info.plates.length} plates
-            <span className="choice__hint">One quiet file with every plate inside</span>
-          </span>
-        </label>
-        {info.plates.map((plate) => (
-          <label className="choice" key={plate.name}>
-            <input type="radio" name={name} checked={value === plate.name} onChange={() => onChange(plate.name)} />
-            <span>
-              {plate.name}
-              <span className="choice__hint">{formatBytes(plate.bytes)} of G-code</span>
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-export function LevelPicker({ form, patch, levels }: { form: FormState; patch: Patch; levels: LevelsState }) {
+export function LevelPicker({ level, patch, costs }: LevelPickerProps) {
   const name = useId();
   return (
     <fieldset className="field-group">
@@ -61,7 +34,8 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
       <div className="level-cards">
         {QUIET_LEVELS.map((id) => {
           const look = LEVEL_LOOK[id];
-          const policy = levels.table?.[id];
+          const policy = LEVELS[id];
+          const cost = costs?.[id];
           return (
             <label key={id} className={`level-card level-card--${id}`}>
               <input
@@ -69,7 +43,7 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
                 type="radio"
                 name={name}
                 value={id}
-                checked={form.level === id}
+                checked={level === id}
                 onChange={() => patch({ level: id })}
               />
               <span className="level-card__body">
@@ -81,8 +55,19 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
                   <span className="level-card__name">{look.name}</span>
                   <span className="level-card__check" aria-hidden="true" />
                 </span>
-                {policy?.description ? <span className="level-card__summary">{policy.description}</span> : null}
-                {policy && policy.travelSpeed !== null && policy.accel !== null ? (
+                {costs ? (
+                  <span className="level-card__cost">
+                    {cost ? (
+                      <>
+                        <strong>{cost.added}</strong> done {cost.finish}
+                      </>
+                    ) : (
+                      <span className="level-card__waiting">Working it out</span>
+                    )}
+                  </span>
+                ) : null}
+                <span className="level-card__summary">{policy.description}</span>
+                {policy.travelSpeed !== null && policy.accel !== null ? (
                   <span className="level-card__caps">
                     Travel {formatNumber(policy.travelSpeed)} mm/s
                     <br />
@@ -99,21 +84,13 @@ export function LevelPicker({ form, patch, levels }: { form: FormState; patch: P
 
       <details className="disclosure">
         <summary>What each level caps</summary>
-        {levels.table ? (
-          <CapsTable table={levels.table} selected={form.level} />
-        ) : levels.error ? (
-          <Notice tone="warning" title="The level table is not available.">
-            The engine reported: {levels.error}
-          </Notice>
-        ) : (
-          <p className="muted">Loading the level table.</p>
-        )}
+        <CapsTable selected={level} />
       </details>
     </fieldset>
   );
 }
 
-function CapsTable({ table, selected }: { table: LevelTable; selected: string }) {
+function CapsTable({ selected }: { selected: QuietLevelId }) {
   return (
     <div className="table-scroll">
       <table className="data-table caps-table">
@@ -139,7 +116,7 @@ function CapsTable({ table, selected }: { table: LevelTable; selected: string })
               </th>
               {QUIET_LEVELS.map((id) => (
                 <td key={id} className={`num${selected === id ? ' is-selected' : ''}`}>
-                  {formatCap(table[id], row)}
+                  {formatCap(LEVELS[id], row)}
                 </td>
               ))}
             </tr>
@@ -154,166 +131,6 @@ function CapsTable({ table, selected }: { table: LevelTable; selected: string })
   );
 }
 
-export function WhenPicker({ form, patch, now }: { form: FormState; patch: Patch; now: number }) {
-  const whenName = useId();
-  const startName = useId();
-  const ids = useId();
-  // The engine ignores quiet hours and finish-by in A/B test mode; the controls say so instead of pretending.
-  const abOn = form.abTest;
-
-  const setWindow = (index: number, change: Partial<FormState['windows'][number]>): void => {
-    patch({ windows: form.windows.map((w, i) => (i === index ? { ...w, ...change } : w)) });
-  };
-
-  return (
-    <>
-      <fieldset className="field-group">
-        <legend>When to be quiet</legend>
-        <div className="choice-list">
-          <label className="choice">
-            <input type="radio" name={whenName} checked={form.when === 'whole'} onChange={() => patch({ when: 'whole' })} />
-            <span>
-              The whole print
-              <span className="choice__hint">Every layer is printed at the level you chose.</span>
-            </span>
-          </label>
-          <label className="choice">
-            <input type="radio" name={whenName} checked={form.when === 'hours'} onChange={() => patch({ when: 'hours' })} />
-            <span>
-              Only during quiet hours
-              <span className="choice__hint">Layers outside these hours print exactly as sliced.</span>
-            </span>
-          </label>
-        </div>
-
-        {form.when === 'hours' ? (
-          <div className="windows" aria-disabled={abOn}>
-            {form.windows.map((window, i) => {
-              const minutes = windowMinutes(window);
-              return (
-                <div className="window-row" key={i} role="group" aria-label={`Quiet window ${i + 1}`}>
-                  <label className="field field--inline">
-                    <span className="field__label">From</span>
-                    <input
-                      type="time"
-                      value={window.start}
-                      disabled={abOn}
-                      onChange={(event) => setWindow(i, { start: event.target.value })}
-                    />
-                  </label>
-                  <label className="field field--inline">
-                    <span className="field__label">to</span>
-                    <input
-                      type="time"
-                      value={window.end}
-                      disabled={abOn}
-                      onChange={(event) => setWindow(i, { end: event.target.value })}
-                    />
-                  </label>
-                  <span className="window-row__length">
-                    {minutes === null ? '' : `${Math.floor(minutes / 60)} h${minutes % 60 ? ` ${minutes % 60} min` : ''} each day`}
-                  </span>
-                  {form.windows.length > 1 ? (
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Remove quiet window ${i + 1}`}
-                      disabled={abOn}
-                      onClick={() => patch({ windows: form.windows.filter((_, j) => j !== i) })}
-                    >
-                      <CloseIcon size={18} />
-                    </button>
-                  ) : null}
-                </div>
-              );
-            })}
-            <button
-              type="button"
-              className="button button--quiet button--small"
-              disabled={abOn || form.windows.length >= 4}
-              onClick={() => patch({ windows: [...form.windows, { ...DEFAULT_WINDOW, start: '13:00', end: '15:00' }] })}
-            >
-              <PlusIcon size={16} /> Add another window
-            </button>
-          </div>
-        ) : null}
-        {abOn ? (
-          <p className="muted small">
-            A/B test mode is on. The print alternates between normal and quiet for its whole length, so this choice and
-            the finish-by time are not used.
-          </p>
-        ) : null}
-      </fieldset>
-
-      <fieldset className="field-group">
-        <legend>Print starts</legend>
-        <div className="choice-list">
-          <label className="choice">
-            <input type="radio" name={startName} checked={form.startMode === 'now'} onChange={() => patch({ startMode: 'now' })} />
-            <span>
-              Now
-              <span className="choice__hint">Your clock reads {formatClock(now, runtimeUtcOffset(now))}.</span>
-            </span>
-          </label>
-          <label className="choice">
-            <input
-              type="radio"
-              name={startName}
-              checked={form.startMode === 'at'}
-              onChange={() => patch({ startMode: 'at', startValue: form.startValue || toDateTimeInputValue(now) })}
-            />
-            <span>At a set time</span>
-          </label>
-        </div>
-        {form.startMode === 'at' ? (
-          <label className="field">
-            <span className="field__label">Start date and time</span>
-            <input
-              type="datetime-local"
-              value={form.startValue}
-              onChange={(event) => patch({ startValue: event.target.value })}
-            />
-          </label>
-        ) : null}
-        <p className="muted small">
-          Quiet hours and the finish time are worked out from this start. Start the print close to it, or run the file
-          through Hush again.
-        </p>
-      </fieldset>
-
-      <fieldset className="field-group">
-        <legend>Must finish by</legend>
-        <Switch
-          checked={form.finishByOn && !abOn}
-          disabled={abOn}
-          onChange={(checked) =>
-            patch({
-              finishByOn: checked,
-              finishByValue: form.finishByValue || toDateTimeInputValue(now + 12 * 3600_000),
-            })
-          }
-          label="Set a latest finish time"
-          description="Hush then uses the quietest level that still finishes in time, and tells you if none does."
-        >
-          {form.finishByOn && !abOn ? (
-            <label className="field">
-              <span className="field__label" id={`${ids}-finish`}>
-                Finish by
-              </span>
-              <input
-                type="datetime-local"
-                aria-labelledby={`${ids}-finish`}
-                value={form.finishByValue}
-                onChange={(event) => patch({ finishByValue: event.target.value })}
-              />
-            </label>
-          ) : null}
-        </Switch>
-      </fieldset>
-    </>
-  );
-}
-
 /** Why "Protect surface finish" starts on or off for each way of timing the print. One sentence each. */
 const PROTECT_DEFAULT: Record<Timing, string> = {
   whole: 'Off to start with for a whole print: every layer is slowed the same way, so there is no change part-way up to hide.',
@@ -325,21 +142,35 @@ const PROTECT_DEFAULT: Record<Timing, string> = {
 // lengths, and blocks of one length would fit just as well one block late.
 const AB_DESCRIPTION = `The first ${AB_LEAD_LAYERS} layers print as sliced. After that the print alternates between normal and the quiet level in blocks of about ${Math.round(AB_SHORTEST_BLOCK_SECONDS / 60)} to ${AB_MAX_BLOCK_SECONDS / 60} minutes, so one print compares the two. Use a print you do not mind looking uneven.`;
 
-export function Extras({ form, patch, levels }: { form: FormState; patch: Patch; levels: LevelsState }) {
-  const policy = levels.table?.[form.level];
-  const levelHasFanCap = policy ? policy.auxFanMax !== null : true;
-  const fanText = !policy
-    ? 'Caps the cavity fan at the limit set by the level.'
-    : policy.auxFanMax === null
-      ? `${LEVEL_LOOK[form.level].name} leaves the auxiliary fan as sliced, so this has no effect at this level.`
-      : policy.auxFanMax <= 0
-        ? `${LEVEL_LOOK[form.level].name} switches the cavity fan off where the filament allows it.`
-        : `${LEVEL_LOOK[form.level].name} caps the cavity fan at ${Math.round(policy.auxFanMax * 100)} %.`;
+function fanText(level: QuietLevelId): string {
+  const { auxFanMax, partFanMax } = LEVELS[level];
+  const name = LEVEL_LOOK[level].name;
+  if (auxFanMax === null) return `${name} leaves the auxiliary fan as sliced, so this has no effect at this level.`;
+  const what = auxFanMax <= 0 ? `${name} switches the cavity fan off where the filament allows it.` : `${name} caps the cavity fan at ${Math.round(auxFanMax * 100)} %.`;
+  return partFanMax === null ? `${what} The part-cooling fan is left as sliced.` : what;
+}
 
+export function Extras({ form, patch, now }: { form: FormState; patch: Patch; now: number }) {
+  const hasFanCap = LEVELS[form.level].auxFanMax !== null;
+  const finishBy = form.finishByOn && !form.abTest;
   return (
     <fieldset className="field-group">
       <legend className="sr-only">Extras</legend>
-      <div className="switch-list">
+      <div className="extras">
+        <Switch
+          checked={finishBy}
+          disabled={form.abTest}
+          onChange={(checked) => patch({ finishByOn: checked, finishByValue: form.finishByValue || toDateTimeInputValue(now + 12 * 3600_000) })}
+          label="Must finish by a set time"
+          description="Hush then uses the quietest level that still finishes in time, and tells you if none does. You can drag the time on the clock too."
+        >
+          {finishBy ? (
+            <label className="field">
+              <span className="field__label">Finish by</span>
+              <input type="datetime-local" value={form.finishByValue} onChange={(event) => patch({ finishByValue: event.target.value })} />
+            </label>
+          ) : null}
+        </Switch>
         <Switch
           checked={protectsSurface(form)}
           onChange={(checked) => patch({ protectSurface: checked })}
@@ -347,11 +178,11 @@ export function Extras({ form, patch, levels }: { form: FormState; patch: Patch;
           description={`Outer walls keep their sliced speed and acceleration, so they stay as loud as sliced. ${PROTECT_DEFAULT[timingOf(form)]}`}
         />
         <Switch
-          checked={form.limitAuxFan && levelHasFanCap}
-          disabled={!levelHasFanCap}
+          checked={form.limitAuxFan && hasFanCap}
+          disabled={!hasFanCap}
           onChange={(checked) => patch({ limitAuxFan: checked })}
           label="Limit the auxiliary fan"
-          description={policy?.partFanMax === null ? `${fanText} The part-cooling fan is left as sliced.` : fanText}
+          description={fanText(form.level)}
         />
         <Switch
           checked={form.abTest}

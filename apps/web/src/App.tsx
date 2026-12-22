@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Footer, Header, SampleBanner } from './components/Chrome';
-import { SAMPLE_MODE } from './engine';
+import { Footer, Header } from './components/Chrome';
 import { useRoute } from './lib/hooks';
 import { PATHS } from './lib/route';
 import { HomePage } from './pages/Home';
@@ -51,7 +50,6 @@ export function App() {
       }}>
         Skip to content
       </a>
-      {SAMPLE_MODE ? <SampleBanner /> : null}
       <Header path={route.path} onNight={known} />
       <main id="main" ref={mainRef} tabIndex={-1} className="site-main">
         {route.path === PATHS.home ? <HomePage /> : null}

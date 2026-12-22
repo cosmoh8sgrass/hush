@@ -1,34 +1,28 @@
 import type { HushErrorCode } from '@u1-hush/core';
 import type { TracePair } from '../player/clip';
-import type { EngineOptions, FileInfo, LevelTable, PlateOutcome } from './types';
+import type { FileInfo, HushRun, Measured, MeasureRequest, RunRequest } from './types';
 
 /**
- * One worker handles one request and is then discarded. That keeps cancellation simple
- * (terminate the worker) and returns the memory of a large file as soon as the job ends.
+ * One worker belongs to one opened file. It keeps the file and what it has worked out, and it
+ * ends when the file is closed, which is also what gives its memory back.
  *
- * The file crosses as a `File` or `Blob`: a handle, not bytes. The worker reads it, so
- * the main thread never holds the print file in memory.
+ * Files cross as a `File` or `Blob`: a handle, not bytes. The page never holds a print file in
+ * its own memory.
  */
-export type WorkerRequest =
-  | { type: 'levels' }
-  | { type: 'inspect'; file: File }
-  | { type: 'run'; file: File; plates: string[] | 'all'; options: EngineOptions }
-  | { type: 'plate'; file: Blob; fileName: string; plate: string }
-  | { type: 'trace'; sliced: Blob; slicedName: string; quiet: Blob; quietName: string; plate: string; layer: number };
+export type DeskRequest =
+  | { type: 'open'; file: File }
+  | ({ type: 'measure' } & MeasureRequest)
+  | ({ type: 'make'; id: number } & RunRequest)
+  | { type: 'trace'; id: number; run: number; plate: string; quiet: Blob; layer: number };
 
-/** A result the worker hands over without copying: the given range of a transferred buffer. */
-export interface TransferredBytes {
-  buffer: ArrayBuffer;
-  byteOffset: number;
-  byteLength: number;
-}
-
-export type WorkerResponse =
-  | { type: 'levels'; levels: LevelTable }
-  | { type: 'inspected'; info: FileInfo }
+export type DeskEvent =
+  | { type: 'opened'; info: FileInfo }
+  | { type: 'measured'; measured: Measured }
   | { type: 'progress'; fraction: number; stage: string }
-  | ({ type: 'done'; fileName: string; kind: FileInfo['kind']; plates: PlateOutcome[] } & TransferredBytes)
-  | ({ type: 'plate' } & TransferredBytes)
-  | { type: 'traced'; pair: TracePair }
-  /** `code` is the engine's stable code when it refused the file on purpose, otherwise null. */
-  | { type: 'error'; message: string; code: HushErrorCode | null };
+  | { type: 'made'; run: HushRun }
+  | { type: 'traced'; id: number; pair: TracePair }
+  /**
+   * `code` is the engine's stable code when it refused the file on purpose. `id` is the job that
+   * failed, or null when it was opening or measuring the file.
+   */
+  | { type: 'failed'; id: number | null; message: string; code: HushErrorCode | null };

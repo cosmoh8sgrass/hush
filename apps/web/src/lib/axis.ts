@@ -1,0 +1,74 @@
+import type { QuietWindow } from '@u1-hush/core';
+import { windowOccurrences, type WindowOccurrence } from './timeline';
+
+const MINUTE = 60_000;
+const DAY = 1440 * MINUTE;
+/** A print of a few minutes still gets an axis on which minutes can be told apart. */
+const SHORTEST = 20 * MINUTE;
+
+/** A stretch of real time drawn from left to right, in epoch milliseconds. */
+export interface Axis {
+  from: number;
+  to: number;
+}
+
+interface FitOptions {
+  startAt: number;
+  /** Every finish that is drawn, and the finish-by time. */
+  ends: readonly number[];
+  windows: readonly QuietWindow[];
+  utcOffsetMinutes: number;
+  /** Shares of the width kept free at each side, for labels and handles. */
+  left: number;
+  right: number;
+}
+
+/** The time that `windows` cover first, at or after `startAt`. A window that is on right now counts from its beginning. */
+export function nextOccurrence(window: QuietWindow, startAt: number, utcOffsetMinutes: number): WindowOccurrence | null {
+  return windowOccurrences([window], startAt, startAt + 2 * DAY, utcOffsetMinutes)[0] ?? null;
+}
+
+/** An axis with the whole print on it, and the next occurrence of every quiet window, so that both ends of each can be dragged. */
+export function fitAxis({ startAt, ends, windows, utcOffsetMinutes, left, right }: FitOptions): Axis {
+  let from = startAt;
+  let to = Math.max(startAt, ...ends);
+  for (const window of windows) {
+    const next = nextOccurrence(window, startAt, utcOffsetMinutes);
+    if (!next) continue;
+    from = Math.min(from, next.start);
+    to = Math.max(to, next.end);
+  }
+  const span = Math.max(SHORTEST, to - from);
+  const full = span / (1 - left - right);
+  return { from: from - full * left, to: from + span + full * right };
+}
+
+/** Where a time stands on the axis, 0 to 1 when it is on it. */
+export function shareAt(axis: Axis, at: number): number {
+  return (at - axis.from) / (axis.to - axis.from);
+}
+
+export function timeAt(axis: Axis, share: number): number {
+  return axis.from + share * (axis.to - axis.from);
+}
+
+/** Minutes a handle moves in, coarser on a longer axis. */
+export function stepOf(axis: Axis): number {
+  const hours = (axis.to - axis.from) / (60 * MINUTE);
+  return hours <= 3 ? 1 : hours <= 12 ? 5 : 15;
+}
+
+/** The nearest whole `step` minutes on the wall clock. */
+export function snap(at: number, step: number, utcOffsetMinutes: number): number {
+  const local = at + utcOffsetMinutes * MINUTE;
+  return Math.round(local / (step * MINUTE)) * step * MINUTE - utcOffsetMinutes * MINUTE;
+}
+
+/** Move one end of a window, keeping it at least one step long and shorter than a day. */
+export function moveEdge(occurrence: { start: number; end: number }, edge: 'start' | 'end', to: number, step: number): { start: number; end: number } {
+  const least = step * MINUTE;
+  const { start, end } = occurrence;
+  return edge === 'start'
+    ? { start: Math.min(end - least, Math.max(end - DAY + least, to)), end }
+    : { start, end: Math.max(start + least, Math.min(start + DAY - least, to)) };
+}

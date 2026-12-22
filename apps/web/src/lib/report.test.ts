@@ -216,7 +216,6 @@ describe('reportText', () => {
     outputName: 'dragon_hush.gcode',
     plateName: null,
     firmware: '2.2.0 (u1-klipper ec74215)',
-    sample: false,
   };
 
   it('contains the headline, the times, the switches and the provenance', () => {
@@ -229,7 +228,6 @@ describe('reportText', () => {
     expect(text).toContain('Tool changes slowed: 121 of 180');
     expect(text).toContain('layer 2 (z 0.40 mm)  Normal -> Night');
     expect(text).toContain('firmware 2.2.0 (u1-klipper ec74215)');
-    expect(text).not.toContain('SAMPLE DATA');
     expect(text).not.toContain('Warnings');
   });
 
@@ -238,11 +236,6 @@ describe('reportText', () => {
     const text = reportText({ ...input, report: report({ quietControlled, aboveCaps: [TOOL_CHANGE_MOVES] }) });
     expect(text).toContain('XY acceleration: 10,000 -> 2,500 mm/s^2 (moves Hush could not change reach 5,000)');
     expect(text).toContain('- The firmware runs its own tool-change moves at 5,000 mm/s². (1,764 moves, 13 min in total, up to 200 mm/s and 5,000 mm/s^2)');
-  });
-
-  it('marks sample data on the first line', () => {
-    const text = reportText({ ...input, sample: true, report: report() });
-    expect(text.split('\n')[0]).toMatch(/^SAMPLE DATA/);
   });
 
   it('includes warnings and the finish-by outcome when present', () => {

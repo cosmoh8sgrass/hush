@@ -38,7 +38,7 @@ describe.each(['box-1t-pla.gcode', 'quad-4t-pla.gcode'])('a session on %s', (nam
   it('answers every question as a fresh run does', { timeout: 120_000 }, () => {
     const session = new HushSession(bytes);
     for (const question of QUESTIONS) {
-      session.times(question.level, question);
+      session.quietTimes(question.level, question);
       const fresh = hush(bytes, question);
       const again = session.run(question);
       expect(Buffer.compare(again.output, fresh.output), JSON.stringify(question)).toBe(0);
@@ -58,7 +58,7 @@ describe.each(['box-1t-pla.gcode', 'quad-4t-pla.gcode'])('a session on %s', (nam
       },
     };
     const session = new HushSession(bytes, counting);
-    for (const level of QUIET_ORDER) session.times(level);
+    for (const level of QUIET_ORDER) session.quietTimes(level);
     expect(runs).toBe(4);
     for (const level of QUIET_ORDER) session.run({ ...base, level });
     expect(runs).toBe(4);
@@ -71,14 +71,10 @@ describe.each(['box-1t-pla.gcode', 'quad-4t-pla.gcode'])('a session on %s', (nam
     const session = new HushSession(bytes);
     for (const question of QUESTIONS) {
       const protectSurface = question.protectSurface ?? question.quietHours !== undefined;
-      const { lead, normal, tail } = session.times('night', { ...question, protectSurface });
       const quiet: PrintTimes['quiet'] = {};
-      for (const level of QUIET_ORDER) {
-        const at = session.times(level, { ...question, protectSurface });
-        quiet[level] = { quiet: at.quiet, quietTail: at.quietTail as number };
-      }
+      for (const level of QUIET_ORDER) quiet[level] = session.quietTimes(level, { ...question, protectSurface });
       const { report } = session.run({ ...question, protectSurface });
-      const seen = previewPlan({ lead, normal, tail, quiet }, { marginMinutes: 10, ...question, ...base, level: question.level as 'night' });
+      const seen = previewPlan({ ...session.slicedTimes(), quiet }, { marginMinutes: 10, ...question, ...base, level: question.level as 'night' });
       expect(seen).not.toBeNull();
       const flags = (seen?.stretches ?? []).flatMap((s) => new Array<boolean>(s.lastLayer - s.firstLayer + 1).fill(s.quiet));
       expect(flags).toEqual(report.layers.map((layer) => layer.level !== 'normal'));

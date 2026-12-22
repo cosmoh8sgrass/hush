@@ -224,7 +224,13 @@ interface Evaluation {
 type MoveHook = (move: PlannedMove) => void;
 type RunSimulation = (deps: HushDeps, bytes: Uint8Array, stage: string, hooks: MoveHook[], index?: GcodeIndex) => Simulation;
 
-const simulateQuietly: RunSimulation = (deps, bytes, _stage, hooks, index) => deps.simulate(bytes, { ...(index ? { index } : {}), onMove: fanOut(hooks) });
+type Progress = (fraction: number) => void;
+
+const reporting =
+  (onProgress?: Progress): RunSimulation =>
+  (deps, bytes, _stage, hooks, index) =>
+    deps.simulate(bytes, { ...(index ? { index } : {}), ...(onProgress ? { onProgress } : {}), onMove: fanOut(hooks) });
+const simulateQuietly = reporting();
 
 /** The header notes of a plain whole-print run, which is what an owner asks for most often after looking at the times. */
 const WHOLE_PRINT_NOTES = ['mode=whole_print'];
@@ -269,14 +275,49 @@ export class HushSession {
     this.index = deps.indexGcode(this.original);
   }
 
-  /** Predicted seconds of every layer as sliced and with the whole print at `level`. This is all a plan is made from. */
-  times(level: HushOptions['level'], options: Pick<HushOptions, 'protectSurface' | 'limitAuxFan'> = {}): LayerTimes {
-    const protect = options.protectSurface ?? false;
+  /**
+   * Refuse a file Hush should not touch, with the reason as a `HushError`. `force` lets a file for
+   * another printer through, with a warning to pass on.
+   */
+  check(force: boolean): HushWarning[] {
+    const { layers, meta } = this.index;
+    // A file with no printer settings and no layers is not a slicer's output at all; calling it
+    // "sliced for an unnamed printer" would send the owner to the wrong fix.
+    if (layers.length === 0 && meta.printerModel === null && !meta.isU1) {
+      throw new HushError(
+        'not-sliced',
+        'This does not look like a sliced print: it has no printer settings and no layers. Export the plate from your slicer as G-code and try again.',
+      );
+    }
+    if (meta.isU1) return [];
+    const model = meta.printerModel ? `"${meta.printerModel}"` : 'an unnamed printer';
+    if (!force) {
+      throw new HushError(
+        'not-u1',
+        `This file was sliced for ${model}, not for a Snapmaker U1. Hush relies on the U1's firmware and would be guessing on another printer.`,
+      );
+    }
+    return [
+      {
+        code: 'not-u1',
+        message: `This file was sliced for ${model}, not for a Snapmaker U1. It was processed anyway; the commands Hush adds and the predicted times assume U1 firmware.`,
+      },
+    ];
+  }
+
+  /** Predicted seconds of every layer as sliced. Also counts what every later question needs, so none of them simulates the sliced print again. */
+  slicedTimes(onProgress?: Progress): Pick<LayerTimes, 'lead' | 'normal' | 'tail'> {
+    const { lead, normalSeconds, tail } = this.sliced([false, true], reporting(onProgress));
+    return { lead, normal: normalSeconds, tail };
+  }
+
+  /** Predicted seconds of every layer with the whole print at `level`. With `slicedTimes`, this is all a plan is made from. */
+  quietTimes(level: HushOptions['level'], options: Pick<HushOptions, 'protectSurface' | 'limitAuxFan'> = {}, onProgress?: Progress): Required<Pick<LayerTimes, 'quiet' | 'quietTail'>> {
     const { policy } = candidates(level, this.index.meta, options.limitAuxFan !== false)[0] as Candidate;
-    const { lead, normalSeconds, tail } = this.sliced([protect], simulateQuietly);
-    if (isIdentityPolicy(policy) || normalSeconds.length === 0) return { lead, normal: normalSeconds, quiet: normalSeconds, tail, quietTail: tail };
-    const whole = this.whole(policy, protect, WHOLE_PRINT_NOTES, simulateQuietly);
-    return { lead, normal: normalSeconds, quiet: whole.quietSeconds, tail, quietTail: tailSeconds(whole.final.after) };
+    const { normalSeconds, tail } = this.sliced([false, true], simulateQuietly);
+    if (isIdentityPolicy(policy) || normalSeconds.length === 0) return { quiet: normalSeconds, quietTail: tail };
+    const whole = this.whole(policy, options.protectSurface ?? false, WHOLE_PRINT_NOTES, reporting(onProgress));
+    return { quiet: whole.quietSeconds, quietTail: tailSeconds(whole.final.after) };
   }
 
   private sliced(protects: readonly boolean[], run: RunSimulation): Sliced {
@@ -373,30 +414,7 @@ export class HushSession {
     if (deadline !== null && !Number.isFinite(deadline)) throw new RangeError('finishBy must be a time in epoch milliseconds.');
 
     const { original, index, deps } = this;
-    const warnings: HushWarning[] = [];
-
-    // A file with no printer settings and no layers is not a slicer's output at all; calling it
-    // "sliced for an unnamed printer" would send the owner to the wrong fix.
-    if (index.layers.length === 0 && index.meta.printerModel === null && !index.meta.isU1) {
-      throw new HushError(
-        'not-sliced',
-        'This does not look like a sliced print: it has no printer settings and no layers. Export the plate from your slicer as G-code and try again.',
-      );
-    }
-
-    if (!index.meta.isU1) {
-      const model = index.meta.printerModel ? `"${index.meta.printerModel}"` : 'an unnamed printer';
-      if (!options.force) {
-        throw new HushError(
-          'not-u1',
-          `This file was sliced for ${model}, not for a Snapmaker U1. Hush relies on the U1's firmware and would be guessing on another printer.`,
-        );
-      }
-      warnings.push({
-        code: 'not-u1',
-        message: `This file was sliced for ${model}, not for a Snapmaker U1. It was processed anyway; the commands Hush adds and the predicted times assume U1 firmware.`,
-      });
-    }
+    const warnings = this.check(options.force === true);
 
     const chain = candidates(options.level, index.meta, limitAuxFan);
     const search = deadline === null ? chain.slice(0, 1) : chain;

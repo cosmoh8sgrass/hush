@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toDateTimeInputValue } from '../../lib/format';
-import { acceptsFileName, buildOptions, defaultForm, sampleForm, type FormState } from './form';
+import { acceptsFileName, buildOptions, defaultForm, type FormState } from './form';
 
 const NOW = Date.UTC(2026, 11, 21, 12, 0);
 
@@ -15,14 +15,13 @@ function expectOk(result: ReturnType<typeof buildOptions>) {
 
 describe('buildOptions', () => {
   it('quiets the whole print by default, starting now', () => {
-    const { options, submitted } = expectOk(buildOptions(defaultForm(), NOW));
+    const { options } = expectOk(buildOptions(defaultForm(), NOW));
     expect(options.level).toBe('night');
     expect(options.startAt).toBe(NOW);
     expect(options.quietHours).toBeUndefined();
     expect(options.finishBy).toBeUndefined();
     expect(options.abTest).toBeUndefined();
     expect(options.protectSurface).toBe(false);
-    expect(submitted.quietHours).toBeNull();
   });
 
   it('sends the quiet windows when quiet hours are chosen', () => {
@@ -72,7 +71,7 @@ describe('buildOptions', () => {
   });
 
   it('turns the A/B switch on in the engine and drops quiet hours and finish-by', () => {
-    const { options, submitted } = expectOk(
+    const { options } = expectOk(
       buildOptions(
         form({
           when: 'hours',
@@ -86,7 +85,6 @@ describe('buildOptions', () => {
     expect(options.abTest).toBe(true);
     expect(options.quietHours).toBeUndefined();
     expect(options.finishBy).toBeUndefined();
-    expect(submitted.quietHours).toBeNull();
   });
 
   it('does not check options the A/B test ignores', () => {
@@ -119,22 +117,6 @@ describe('buildOptions', () => {
       expect(expectOk(buildOptions(form({ when: 'hours', protectSurface: false }), NOW)).options.protectSurface).toBe(false);
       expect(expectOk(buildOptions(form({ when: 'whole', protectSurface: true }), NOW)).options.protectSurface).toBe(true);
     });
-  });
-
-  it('changes its signature when any option changes', () => {
-    const a = expectOk(buildOptions(defaultForm(), NOW)).submitted.signature;
-    const b = expectOk(buildOptions(form({ protectSurface: false }), NOW)).submitted.signature;
-    expect(a).not.toBe(b);
-  });
-});
-
-describe('sampleForm', () => {
-  it('starts the sample print in the evening with quiet hours on', () => {
-    const sample = sampleForm(NOW);
-    expect(sample.when).toBe('hours');
-    expect(sample.startMode).toBe('at');
-    expect(sample.startValue).toMatch(/T19:30$/);
-    expect(buildOptions(sample, NOW).ok).toBe(true);
   });
 });
 
