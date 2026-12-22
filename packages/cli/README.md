@@ -389,6 +389,19 @@ travel           the level's own                      Hush
 - With a printer set, `hush send` and `hush night` need no `--printer`, and `hush <file> --to-printer` uploads the result there.
 - The file is plain text on this computer (Windows `%APPDATA%\hush\settings.json`, macOS `~/Library/Application Support/hush/`, Linux `~/.config/hush/`; `HUSH_CONFIG` names another). Hush refuses to keep an address with a login in it. A settings file with a mistake in it stops the run, because a default that is skipped without a word would print loud at night.
 
+### `hush completions <shell>`: finish commands with the Tab key
+
+The Tab key then finishes commands, options, levels and the names of your settings. Put one line into the file your shell reads when it starts, and open a new window:
+
+| Shell | File | Line |
+|---|---|---|
+| PowerShell | the one `$PROFILE` names | `hush completions powershell \| Out-String \| Invoke-Expression` |
+| bash | `~/.bashrc` | `eval "$(hush completions bash)"` |
+| zsh | `~/.zshrc`, below the line with `compinit` | `eval "$(hush completions zsh)"` |
+| fish | `~/.config/fish/config.fish` | `hush completions fish \| source` |
+
+The shell must find Hush by its name, so its folder has to be in `PATH`. A release file that still has its long name is completed under that name too. Everything offered is written into the script, so pressing Tab starts nothing. Windows PowerShell never asks a script about a bare `--`: type the first letter too, `hush --l`.
+
 ## Use it as a Snapmaker Orca post-processing script
 
 In Snapmaker Orca, Process settings, Others, Post-processing Scripts, add one line. `hush slicer` prints it for your computer:

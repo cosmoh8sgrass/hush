@@ -1,5 +1,6 @@
 import { HUSH_VERSION } from '@u1-hush/core';
 import { compareCommand } from './commands/compare.js';
+import { completionsCommand } from './commands/completions.js';
 import { configCommand } from './commands/config.js';
 import { doctorCommand } from './commands/doctor.js';
 import { infoCommand } from './commands/info.js';
@@ -51,6 +52,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return uiCommand(rest);
     case 'config':
       return configCommand(rest);
+    case 'completions':
+      return completionsCommand(rest);
     case 'compare':
       return compareCommand(rest);
     case 'doctor':

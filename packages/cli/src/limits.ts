@@ -3,7 +3,7 @@ import type { HushOptions, LimitChanges, QuietLevelId } from '@u1-hush/core';
 import type { ParsedArgs } from './args.js';
 import { UsageError } from './errors.js';
 
-const LEVEL_IDS = Object.keys(LEVELS).filter((id) => id !== 'normal');
+export const LEVEL_IDS = Object.keys(LEVELS).filter((id) => id !== 'normal');
 
 export function parseLevel(text: string, option: string): QuietLevelId {
   if (!LEVEL_IDS.includes(text)) throw new UsageError(`${option} "${text}" is not a level. Use evening, night or silent.`);

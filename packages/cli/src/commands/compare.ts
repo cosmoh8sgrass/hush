@@ -11,7 +11,7 @@ import { HARD_ACCEL, HARD_STEP, profileOf } from '../profile.js';
 import type { Profile } from '../profile.js';
 import { progressLine } from '../progress.js';
 
-const SPEC = { flags: ['json'], values: ['plate', 'speeds'] } as const;
+export const SPEC = { flags: ['json'], values: ['plate', 'speeds'] } as const;
 
 const SPEEDS = [100, 200, 300];
 

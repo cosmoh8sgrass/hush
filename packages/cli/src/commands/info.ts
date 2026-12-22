@@ -6,7 +6,7 @@ import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { openInput } from '../files.js';
 import { bytes as bytesText, duration } from '../format.js';
 
-const SPEC = { flags: ['json'], values: [] } as const;
+export const SPEC = { flags: ['json'], values: [] } as const;
 
 interface PlateInfo {
   name: string;

@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { ParsedArgs } from './args.js';
 import { RefusedError, UsageError } from './errors.js';
-import { LIMIT_OPTIONS, limitValue, parseLevel } from './limits.js';
+import { LEVEL_IDS, LIMIT_OPTIONS, limitValue, parseLevel } from './limits.js';
 import { printerUrl } from './moonraker.js';
 import { parseLength, parseQuietHours } from './time.js';
 
@@ -16,13 +16,18 @@ interface Setting {
   /** What Hush does when neither the file nor the command line says anything. */
   without: string;
   about: string;
+  /** Every value it can have, when that is a short list of words. */
+  choices?: readonly string[];
   /** Throws a `UsageError` for a value that cannot be used. */
   check: (text: string, shown: string) => void;
 }
 
-function yesOrNo(text: string, shown: string): void {
-  if (text !== 'yes' && text !== 'no') throw new UsageError(`${shown} is yes or no, not "${text}".`);
-}
+const YES_NO: Pick<Setting, 'choices' | 'check'> = {
+  choices: ['yes', 'no'],
+  check: (text, shown) => {
+    if (text !== 'yes' && text !== 'no') throw new UsageError(`${shown} is yes or no, not "${text}".`);
+  },
+};
 
 /** A login in the address would be a password in a plain text file. */
 function printerAddress(text: string): void {
@@ -33,10 +38,10 @@ function printerAddress(text: string): void {
 }
 
 export const SETTINGS: Readonly<Record<string, Setting>> = {
-  level: { without: 'night', about: 'evening, night or silent', check: (text, shown) => void parseLevel(text, shown) },
+  level: { without: 'night', about: 'evening, night or silent', choices: LEVEL_IDS, check: (text, shown) => void parseLevel(text, shown) },
   'quiet-hours': { without: 'none: the whole print is quiet', about: 'for example 22:00-07:00', check: (text, shown) => void parseQuietHours(text, shown) },
   printer: { without: 'none', about: "the printer's address", check: printerAddress },
-  'light-off': { without: 'no', about: 'yes switches the chamber light off in quiet layers', check: yesOrNo },
+  'light-off': { without: 'no', about: 'yes switches the chamber light off in quiet layers', ...YES_NO },
   ...Object.fromEntries(
     Object.entries(LIMIT_OPTIONS).map(([name, { min, max, unit }]): [string, Setting] => [
       name,
@@ -44,9 +49,9 @@ export const SETTINGS: Readonly<Record<string, Setting>> = {
     ]),
   ),
   'add-at-most': { without: 'no limit', about: 'the most time a print may gain, for example 45m', check: (text, shown) => void parseLength(text, shown) },
-  'protect-surface': { without: 'only when some layers stay as sliced', about: 'yes leaves outer walls as sliced, no slows them', check: yesOrNo },
-  'keep-aux-fan': { without: 'no', about: 'yes leaves the auxiliary fan as sliced', check: yesOrNo },
-  'keep-cover-fan': { without: 'no', about: 'yes leaves the fan of the top cover as sliced', check: yesOrNo },
+  'protect-surface': { without: 'only when some layers stay as sliced', about: 'yes leaves outer walls as sliced, no slows them', ...YES_NO },
+  'keep-aux-fan': { without: 'no', about: 'yes leaves the auxiliary fan as sliced', ...YES_NO },
+  'keep-cover-fan': { without: 'no', about: 'yes leaves the fan of the top cover as sliced', ...YES_NO },
 };
 
 export type Settings = Readonly<Record<string, string>>;

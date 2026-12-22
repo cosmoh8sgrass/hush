@@ -16,7 +16,7 @@ import { commandLine, selfCommand, splitLine } from '../self.js';
 import { readSettings, settingsPath } from '../settings.js';
 import type { Settings } from '../settings.js';
 
-const SPEC = { flags: ['json', 'no-printer'], values: ['printer', 'folder'] } as const;
+export const SPEC = { flags: ['json', 'no-printer'], values: ['printer', 'folder'] } as const;
 
 /** Two clocks closer than this are taken as the same: both are read to the minute. */
 const CLOCK_TOLERANCE_MIN = 2;

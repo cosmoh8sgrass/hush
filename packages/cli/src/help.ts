@@ -23,6 +23,7 @@ Usage
                                the quiet presets to it, "hush slicer remove" takes them out
   hush doctor [<file> …]       look for what usually goes wrong, and say what to do; changes nothing
   hush config [<name> <value>] your defaults: level, quiet hours, printer, light, own limits
+  hush completions <shell>     finish commands with the Tab key: powershell, bash, zsh or fish
   hush help <command>          more about one command
 
 Options for hush <file>

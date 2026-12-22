@@ -14,7 +14,7 @@ import type { Incoming, PassedOn } from '../relay.js';
 import { usedText, withPrinter } from '../settings.js';
 import { uploadName } from './send.js';
 
-const SPEC = { flags: [...HOW_OPTIONS.flags, 'lan', 'no-start', 'quiet'], values: [...HOW_OPTIONS.values, 'printer', 'port'] } as const;
+export const SPEC = { flags: [...HOW_OPTIONS.flags, 'lan', 'no-start', 'quiet'], values: [...HOW_OPTIONS.values, 'printer', 'port'] } as const;
 
 const DEFAULT_PORT = 4875;
 

@@ -12,7 +12,7 @@ import { commandLine, powershellLine, selfCommand } from '../self.js';
 import { settingsPath } from '../settings.js';
 import { sendAddress } from './quiet.js';
 
-const SPEC = { flags: [...HOW_OPTIONS.flags, 'to-printer', 'yes'], values: [...HOW_OPTIONS.values, 'send', 'folder'] } as const;
+export const SPEC = { flags: [...HOW_OPTIONS.flags, 'to-printer', 'yes'], values: [...HOW_OPTIONS.values, 'send', 'folder'] } as const;
 
 /** The line for the slicer's script field, with the owner's options in it. */
 function scriptLine(args: ParsedArgs): string[] {

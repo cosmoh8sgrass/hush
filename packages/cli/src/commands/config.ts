@@ -5,7 +5,7 @@ import { EXIT, UsageError } from '../errors.js';
 import { table } from '../format.js';
 import { SETTINGS, readSettings, settingsPath, writeSettings } from '../settings.js';
 
-const SPEC = { flags: ['json'], values: [] } as const;
+export const SPEC = { flags: ['json'], values: [] } as const;
 
 /** "off" puts back a setting that is about having one at all. For a fan it could mean 0 %, so there it is refused as a value. */
 const CAN_BE_OFF = new Set(['quiet-hours', 'printer', 'add-at-most']);

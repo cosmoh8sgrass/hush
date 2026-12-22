@@ -13,7 +13,7 @@ import { usedText } from '../settings.js';
 import { quietOne, resultOf, sendAddress } from './quiet.js';
 import type { Done } from './quiet.js';
 
-const SPEC = {
+export const SPEC = {
   flags: [...HOW_OPTIONS.flags, 'in-place', 'all', 'to-printer', 'json', 'quiet'],
   values: [...HOW_OPTIONS.values, 'output', 'send'],
   short: { o: 'output' },

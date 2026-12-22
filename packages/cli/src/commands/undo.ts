@@ -10,7 +10,7 @@ import type { Opened } from '../files.js';
 import { bytes as bytesText } from '../format.js';
 import { expandInputs } from '../inputs.js';
 
-const SPEC = { flags: ['in-place', 'json', 'quiet'], values: ['output'], short: { o: 'output' } } as const;
+export const SPEC = { flags: ['in-place', 'json', 'quiet'], values: ['output'], short: { o: 'output' } } as const;
 
 function same(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && Buffer.compare(a, b) === 0;

@@ -5,7 +5,7 @@ import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { loadWebAssets } from '../web-assets.js';
 
-const SPEC = { flags: ['no-open'], values: ['port'] } as const;
+export const SPEC = { flags: ['no-open'], values: ['port'] } as const;
 
 const DEFAULT_PORT = 4874;
 

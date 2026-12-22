@@ -8,7 +8,7 @@ import { bytes as bytesText } from '../format.js';
 import { printerUrl, uploadGcode } from '../moonraker.js';
 import type { Uploaded } from '../moonraker.js';
 
-const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'plate'] } as const;
+export const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'plate'] } as const;
 
 export interface SentFile extends Uploaded {
   /** Name the file was uploaded under. */

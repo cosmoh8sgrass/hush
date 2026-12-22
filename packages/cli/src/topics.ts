@@ -43,6 +43,24 @@ never works on its own copies. A file it cannot use is named with the reason, an
 the folder itself is watched, not the folders in it. --json prints one line of JSON per file.
 Starting the print stays with you, on the touchscreen.
 `,
+  completions: `hush completions <shell>: finish Hush commands with the Tab key
+
+Put one line into the file your shell reads when it starts, then open a new window.
+
+  PowerShell   notepad $PROFILE
+               hush completions powershell | Out-String | Invoke-Expression
+  bash         ~/.bashrc
+               eval "$(hush completions bash)"
+  zsh          ~/.zshrc, below the line with compinit
+               eval "$(hush completions zsh)"
+  fish         ~/.config/fish/config.fish
+               hush completions fish | source
+
+The Tab key then finishes commands, options, levels and the names of your settings. The shell must
+find Hush by its name, so its folder has to be in PATH. A release file that still has its long name
+is completed under that name too, and the line above needs that name.
+Windows PowerShell offers options from the first letter on: hush --l, not hush --.
+`,
   compare: `hush compare: two prints side by side
 
   hush compare box.gcode box_hush.gcode

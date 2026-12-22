@@ -19,7 +19,7 @@ import { printerFrom, usedText } from '../settings.js';
 import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
 
-const SPEC = {
+export const SPEC = {
   flags: [...HOW_OPTIONS.flags, 'ab', 'in-place', 'to-printer', 'json', 'quiet'],
   values: [...HOW_OPTIONS.values, 'plate', 'output', 'send', 'report'],
   short: { o: 'output' },
