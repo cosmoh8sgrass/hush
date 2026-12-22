@@ -310,7 +310,7 @@ Written by `bash verify/matrix.sh --prove-checks`; do not edit by hand. Each row
 <!-- matrix:corpus -->
 Written by `bash verify/matrix.sh --corpus`; do not edit by hand. Rows: `verify/evidence/matrix-corpus.json`.
 
-Engine: the working tree at `v0.1.0-dirty`, Hush version 0.1.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
+Engine: the working tree at `v0.1.1-6-ga227abb`, Hush version 0.2.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
 
 | | |
 |---|---|
@@ -318,12 +318,12 @@ Engine: the working tree at `v0.1.0-dirty`, Hush version 0.1.0, format 2. Firmwa
 | Runs (file or plate × 3 levels × 3 plans) | 504 |
 | Accepted by the firmware, no error, no unknown command | 504 |
 | Largest simulator error, whole print | -0.423 s (-0.023 %) of 1872.7 s, quad-4t-notower.gcode night quiet hours |
-| Largest simulator error in per cent, whole print | -0.072 % (-0.318 s of 441.8 s), pair-1t-pla-byobject.gcode silent A/B test |
+| Largest simulator error in per cent, whole print | -0.068 % (-0.315 s of 462.2 s), pair-1t-pla-byobject.gcode silent A/B test |
 | Largest simulator error, one layer of 5 s or more | -2.963 % (-0.2548 s), layer 79 of pair-1t-pla-byobject.gcode evening whole print |
-| Planned moves in quiet layers checked against the caps | 10,124,051 |
-| Moves in the same layers of the input that break the caps | 8,797,923 |
+| Planned moves in quiet layers checked against the caps | 10,164,313 |
+| Moves in the same layers of the input that break the caps | 8,799,078 |
 | Cap violations in Hush's output | 0 |
-| Normal layers timed against the input | 21,066, 0 different |
+| Normal layers timed against the input | 20,236, 0 different |
 | `unhush` gives back the input byte for byte | 504 of 504 |
 | `.gcode.3mf`: `.md5` matches, other members untouched | 243 of 243 |
 | Failed runs | 0 |
@@ -391,59 +391,59 @@ Time cost of a whole quiet print: firmware planner time from the first layer to 
 
 | File | Runs | Accepted | Largest simulator error, whole print | Moves checked | Violations | Result |
 |---|---:|---:|---:|---:|---:|---|
-| bed-for-late-interface-orca-2.4.1.gcode | 9 | 9 | -0.001 % (-0.011 s) | 477,711 | 0 | pass |
-| box-1t-pla-normalhop.gcode | 9 | 9 | -0.008 % (-0.085 s) | 107,322 | 0 | pass |
-| box-1t-pla-normalhop.gcode.3mf | 9 | 9 | -0.008 % (-0.085 s) | 107,322 | 0 | pass |
-| box-1t-pla.gcode | 9 | 9 | -0.008 % (-0.087 s) | 110,813 | 0 | pass |
-| box-1t-pla.gcode.3mf | 9 | 9 | -0.008 % (-0.087 s) | 110,813 | 0 | pass |
-| cup-1t-pla-vase.gcode | 9 | 9 | -0.004 % (-0.027 s) | 43,788 | 0 | pass |
-| cup-1t-pla-vase.gcode.3mf | 9 | 9 | -0.004 % (-0.027 s) | 43,788 | 0 | pass |
-| duo-2t-pla-petg.gcode | 9 | 9 | -0.002 % (-0.042 s) | 282,334 | 0 | pass |
-| duo-2t-pla-petg.gcode.3mf | 9 | 9 | -0.002 % (-0.042 s) | 282,334 | 0 | pass |
-| duo-2t-pla.gcode | 9 | 9 | -0.004 % (-0.089 s) | 258,197 | 0 | pass |
-| duo-2t-pla.gcode.3mf | 9 | 9 | -0.004 % (-0.089 s) | 258,197 | 0 | pass |
-| helado-pipewrx-orca-2.4.1.gcode | 9 | 9 | -0.002 % (-0.057 s) | 539,862 | 0 | pass |
-| long-4t-pla.gcode | 9 | 9 | -0.001 % (-0.220 s) | 1,748,275 | 0 | pass |
-| long-4t-pla.gcode.3mf | 9 | 9 | -0.001 % (-0.220 s) | 1,748,275 | 0 | pass |
-| mini-1t-abs.gcode | 9 | 9 | -0.007 % (-0.056 s) | 36,893 | 0 | pass |
-| mini-1t-abs.gcode.3mf | 9 | 9 | -0.007 % (-0.056 s) | 36,893 | 0 | pass |
-| mini-1t-asa.gcode | 9 | 9 | -0.007 % (-0.056 s) | 36,912 | 0 | pass |
-| mini-1t-asa.gcode.3mf | 9 | 9 | -0.007 % (-0.056 s) | 36,912 | 0 | pass |
-| mini-1t-pla-012.gcode | 9 | 9 | -0.006 % (-0.054 s) | 85,686 | 0 | pass |
-| mini-1t-pla-012.gcode.3mf | 9 | 9 | -0.006 % (-0.054 s) | 85,686 | 0 | pass |
-| mini-1t-pla-028.gcode | 9 | 9 | -0.014 % (-0.056 s) | 32,564 | 0 | pass |
-| mini-1t-pla-028.gcode.3mf | 9 | 9 | -0.014 % (-0.056 s) | 32,564 | 0 | pass |
-| mini-1t-pla-06nozzle.gcode | 9 | 9 | -0.022 % (-0.070 s) | 17,919 | 0 | pass |
-| mini-1t-pla-06nozzle.gcode.3mf | 9 | 9 | -0.022 % (-0.070 s) | 17,919 | 0 | pass |
-| mini-1t-pla-arc.gcode | 9 | 9 | -0.011 % (-0.056 s) | 41,723 | 0 | pass |
-| mini-1t-pla-arc.gcode.3mf | 9 | 9 | -0.011 % (-0.056 s) | 41,723 | 0 | pass |
-| mini-1t-pla-fuzzy.gcode | 9 | 9 | -0.010 % (-0.056 s) | 90,701 | 0 | pass |
-| mini-1t-pla-fuzzy.gcode.3mf | 9 | 9 | -0.010 % (-0.056 s) | 90,701 | 0 | pass |
-| mini-1t-pla-hq.gcode | 9 | 9 | -0.010 % (-0.056 s) | 38,766 | 0 | pass |
-| mini-1t-pla-hq.gcode.3mf | 9 | 9 | -0.010 % (-0.056 s) | 38,766 | 0 | pass |
-| mini-1t-pla-ironing.gcode | 9 | 9 | -0.009 % (-0.056 s) | 44,570 | 0 | pass |
-| mini-1t-pla-ironing.gcode.3mf | 9 | 9 | -0.009 % (-0.056 s) | 44,570 | 0 | pass |
-| mini-1t-pla-timelapse.gcode | 9 | 9 | -0.011 % (-0.056 s) | 41,761 | 0 | pass |
-| mini-1t-pla-timelapse.gcode.3mf | 9 | 9 | -0.011 % (-0.056 s) | 41,761 | 0 | pass |
-| mini-1t-pla.gcode | 9 | 9 | -0.011 % (-0.056 s) | 41,761 | 0 | pass |
-| mini-1t-pla.gcode.3mf | 9 | 9 | -0.011 % (-0.056 s) | 41,761 | 0 | pass |
-| mini-1t-tpu.gcode | 9 | 9 | -0.006 % (-0.056 s) | 36,585 | 0 | pass |
-| mini-1t-tpu.gcode.3mf | 9 | 9 | -0.006 % (-0.056 s) | 36,585 | 0 | pass |
-| pair-1t-pla-byobject.gcode | 9 | 9 | -0.072 % (-0.318 s) | 46,537 | 0 | pass |
-| pair-1t-pla-byobject.gcode.3mf | 9 | 9 | -0.072 % (-0.318 s) | 46,537 | 0 | pass |
-| pair-2t-pla-2plates.gcode.3mf | 18 | 18 | -0.011 % (-0.056 s) | 164,986 | 0 | pass |
-| plate-1t-pla.gcode | 9 | 9 | -0.003 % (-0.053 s) | 152,686 | 0 | pass |
-| plate-1t-pla.gcode.3mf | 9 | 9 | -0.003 % (-0.053 s) | 152,686 | 0 | pass |
-| quad-4t-notower.gcode | 9 | 9 | -0.023 % (-0.421 s) | 251,022 | 0 | pass |
-| quad-4t-notower.gcode.3mf | 9 | 9 | -0.023 % (-0.421 s) | 251,022 | 0 | pass |
-| quad-4t-pla.gcode | 9 | 9 | -0.008 % (-0.310 s) | 374,958 | 0 | pass |
-| quad-4t-pla.gcode.3mf | 9 | 9 | -0.008 % (-0.310 s) | 374,958 | 0 | pass |
-| ring-orcaslicer-2.4.2.gcode | 9 | 9 | -0.001 % (-0.056 s) | 93,747 | 0 | pass |
-| sign-orca-2.4.1.gcode | 9 | 9 | -0.001 % (-0.066 s) | 151,580 | 0 | pass |
-| tee-2t-pla-tree.gcode | 9 | 9 | -0.007 % (-0.075 s) | 134,285 | 0 | pass |
-| tee-2t-pla-tree.gcode.3mf | 9 | 9 | -0.007 % (-0.075 s) | 134,285 | 0 | pass |
-| tower-1t-pla.gcode | 9 | 9 | -0.004 % (-0.099 s) | 139,712 | 0 | pass |
-| tower-1t-pla.gcode.3mf | 9 | 9 | -0.004 % (-0.099 s) | 139,712 | 0 | pass |
-| tower-right-edge-orca-2.4.1.3mf | 9 | 9 | -0.001 % (-0.066 s) | 151,667 | 0 | pass |
-| tower-right-edge-orca-2.5.0-alpha.gcode | 9 | 9 | -0.001 % (-0.039 s) | 152,958 | 0 | pass |
+| bed-for-late-interface-orca-2.4.1.gcode | 9 | 9 | -0.001 % (-0.011 s) | 491,301 | 0 | pass |
+| box-1t-pla-normalhop.gcode | 9 | 9 | -0.008 % (-0.085 s) | 114,418 | 0 | pass |
+| box-1t-pla-normalhop.gcode.3mf | 9 | 9 | -0.008 % (-0.085 s) | 114,418 | 0 | pass |
+| box-1t-pla.gcode | 9 | 9 | -0.008 % (-0.087 s) | 118,124 | 0 | pass |
+| box-1t-pla.gcode.3mf | 9 | 9 | -0.008 % (-0.087 s) | 118,124 | 0 | pass |
+| cup-1t-pla-vase.gcode | 9 | 9 | -0.004 % (-0.025 s) | 47,940 | 0 | pass |
+| cup-1t-pla-vase.gcode.3mf | 9 | 9 | -0.004 % (-0.025 s) | 47,940 | 0 | pass |
+| duo-2t-pla-petg.gcode | 9 | 9 | -0.002 % (-0.042 s) | 286,064 | 0 | pass |
+| duo-2t-pla-petg.gcode.3mf | 9 | 9 | -0.002 % (-0.042 s) | 286,064 | 0 | pass |
+| duo-2t-pla.gcode | 9 | 9 | -0.004 % (-0.089 s) | 260,047 | 0 | pass |
+| duo-2t-pla.gcode.3mf | 9 | 9 | -0.004 % (-0.089 s) | 260,047 | 0 | pass |
+| helado-pipewrx-orca-2.4.1.gcode | 9 | 9 | -0.002 % (-0.057 s) | 528,356 | 0 | pass |
+| long-4t-pla.gcode | 9 | 9 | -0.001 % (-0.220 s) | 1,773,073 | 0 | pass |
+| long-4t-pla.gcode.3mf | 9 | 9 | -0.001 % (-0.220 s) | 1,773,073 | 0 | pass |
+| mini-1t-abs.gcode | 9 | 9 | -0.007 % (-0.056 s) | 37,791 | 0 | pass |
+| mini-1t-abs.gcode.3mf | 9 | 9 | -0.007 % (-0.056 s) | 37,791 | 0 | pass |
+| mini-1t-asa.gcode | 9 | 9 | -0.007 % (-0.056 s) | 37,851 | 0 | pass |
+| mini-1t-asa.gcode.3mf | 9 | 9 | -0.007 % (-0.056 s) | 37,851 | 0 | pass |
+| mini-1t-pla-012.gcode | 9 | 9 | -0.006 % (-0.054 s) | 88,743 | 0 | pass |
+| mini-1t-pla-012.gcode.3mf | 9 | 9 | -0.006 % (-0.054 s) | 88,743 | 0 | pass |
+| mini-1t-pla-028.gcode | 9 | 9 | -0.014 % (-0.056 s) | 30,832 | 0 | pass |
+| mini-1t-pla-028.gcode.3mf | 9 | 9 | -0.014 % (-0.056 s) | 30,832 | 0 | pass |
+| mini-1t-pla-06nozzle.gcode | 9 | 9 | -0.023 % (-0.075 s) | 21,387 | 0 | pass |
+| mini-1t-pla-06nozzle.gcode.3mf | 9 | 9 | -0.023 % (-0.075 s) | 21,387 | 0 | pass |
+| mini-1t-pla-arc.gcode | 9 | 9 | -0.011 % (-0.056 s) | 40,916 | 0 | pass |
+| mini-1t-pla-arc.gcode.3mf | 9 | 9 | -0.011 % (-0.056 s) | 40,916 | 0 | pass |
+| mini-1t-pla-fuzzy.gcode | 9 | 9 | -0.010 % (-0.056 s) | 93,025 | 0 | pass |
+| mini-1t-pla-fuzzy.gcode.3mf | 9 | 9 | -0.010 % (-0.056 s) | 93,025 | 0 | pass |
+| mini-1t-pla-hq.gcode | 9 | 9 | -0.010 % (-0.056 s) | 40,408 | 0 | pass |
+| mini-1t-pla-hq.gcode.3mf | 9 | 9 | -0.010 % (-0.056 s) | 40,408 | 0 | pass |
+| mini-1t-pla-ironing.gcode | 9 | 9 | -0.009 % (-0.056 s) | 47,265 | 0 | pass |
+| mini-1t-pla-ironing.gcode.3mf | 9 | 9 | -0.009 % (-0.056 s) | 47,265 | 0 | pass |
+| mini-1t-pla-timelapse.gcode | 9 | 9 | -0.011 % (-0.056 s) | 40,891 | 0 | pass |
+| mini-1t-pla-timelapse.gcode.3mf | 9 | 9 | -0.011 % (-0.056 s) | 40,891 | 0 | pass |
+| mini-1t-pla.gcode | 9 | 9 | -0.011 % (-0.056 s) | 40,891 | 0 | pass |
+| mini-1t-pla.gcode.3mf | 9 | 9 | -0.011 % (-0.056 s) | 40,891 | 0 | pass |
+| mini-1t-tpu.gcode | 9 | 9 | -0.006 % (-0.056 s) | 38,685 | 0 | pass |
+| mini-1t-tpu.gcode.3mf | 9 | 9 | -0.006 % (-0.056 s) | 38,685 | 0 | pass |
+| pair-1t-pla-byobject.gcode | 9 | 9 | -0.068 % (-0.315 s) | 39,425 | 0 | pass |
+| pair-1t-pla-byobject.gcode.3mf | 9 | 9 | -0.068 % (-0.315 s) | 39,425 | 0 | pass |
+| pair-2t-pla-2plates.gcode.3mf | 18 | 18 | -0.011 % (-0.056 s) | 167,671 | 0 | pass |
+| plate-1t-pla.gcode | 9 | 9 | -0.003 % (-0.053 s) | 139,387 | 0 | pass |
+| plate-1t-pla.gcode.3mf | 9 | 9 | -0.003 % (-0.053 s) | 139,387 | 0 | pass |
+| quad-4t-notower.gcode | 9 | 9 | -0.023 % (-0.421 s) | 257,352 | 0 | pass |
+| quad-4t-notower.gcode.3mf | 9 | 9 | -0.023 % (-0.421 s) | 257,352 | 0 | pass |
+| quad-4t-pla.gcode | 9 | 9 | -0.008 % (-0.310 s) | 362,908 | 0 | pass |
+| quad-4t-pla.gcode.3mf | 9 | 9 | -0.008 % (-0.310 s) | 362,908 | 0 | pass |
+| ring-orcaslicer-2.4.2.gcode | 9 | 9 | -0.001 % (-0.056 s) | 86,181 | 0 | pass |
+| sign-orca-2.4.1.gcode | 9 | 9 | -0.001 % (-0.066 s) | 140,711 | 0 | pass |
+| tee-2t-pla-tree.gcode | 9 | 9 | -0.007 % (-0.075 s) | 135,808 | 0 | pass |
+| tee-2t-pla-tree.gcode.3mf | 9 | 9 | -0.007 % (-0.075 s) | 135,808 | 0 | pass |
+| tower-1t-pla.gcode | 9 | 9 | -0.004 % (-0.099 s) | 140,521 | 0 | pass |
+| tower-1t-pla.gcode.3mf | 9 | 9 | -0.004 % (-0.099 s) | 140,521 | 0 | pass |
+| tower-right-edge-orca-2.4.1.3mf | 9 | 9 | -0.001 % (-0.066 s) | 140,693 | 0 | pass |
+| tower-right-edge-orca-2.5.0-alpha.gcode | 9 | 9 | -0.001 % (-0.039 s) | 141,896 | 0 | pass |
 <!-- /matrix:corpus -->

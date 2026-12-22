@@ -684,14 +684,14 @@ def run_matrix(inputs, out_root, jobs, keep):
 
     originals = {}
     plates = [(path, number) for path in by_size for number in plate_numbers(path)]
-    # The first run builds the firmware image if it is missing; the others wait for it.
+    # One run builds the firmware image if it is missing, and the others wait for it: the smallest file.
     if plates:
-        path, number = plates[0]
+        path, number = plates.pop()
         originals[(path, number)] = Original(path, number, input_firmware_dir(out_root, path, number), level_caps)
     # Processes, not threads: judging the moves is Python work, and threads would take turns at it.
     with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
         futures = {pool.submit(Original, path, number, input_firmware_dir(out_root, path, number), level_caps):
-                   (path, number) for path, number in plates[1:]}
+                   (path, number) for path, number in plates}
         for future in concurrent.futures.as_completed(futures):
             originals[futures[future]] = future.result()
     print("matrix: the firmware ran the %d input plate(s), %.0f s so far" % (len(originals), time.monotonic() - started),

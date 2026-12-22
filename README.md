@@ -67,7 +67,7 @@ Nobody on this project owns a U1 yet, so every claim below was checked against *
 | Check | Result |
 |---|---|
 | Hush's output accepted by the firmware, no error, no unknown command | **54 of 54** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test); **504 of 504** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
-| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,362,546 moves** (10.1 million on the wider set, last run with 0.1.1). The same moves as sliced: 1,201,961 over the caps |
+| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,362,546 moves** (10.2 million on the wider set). The same moves as sliced: 1,201,961 over the caps |
 | Layers outside quiet hours are untouched | 2,300 of 2,300 time exactly as in the original |
 | Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %) |
 | Softer tool changes (optional extra) | every tool-change move planned at 2,500 mm/s² instead of 5,000, nothing else changed; 4 of 4 tests, all 4 fail with the extra removed |
