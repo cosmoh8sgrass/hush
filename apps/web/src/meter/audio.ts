@@ -58,6 +58,8 @@ export class MicInput {
     const { context, stream } = this.require();
     const session = new MeterSession({ stream, audioContext: context, workletUrl: tapUrl });
     await session.start();
+    // Phones lock after half a minute without a touch, which is as long as this takes.
+    void session.requestWakeLock();
     const sound = stepTestSound(context.sampleRate);
     const buffer = context.createBuffer(1, sound.length, context.sampleRate);
     buffer.getChannelData(0).set(sound);

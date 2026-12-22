@@ -19,6 +19,7 @@ interface SpeakerTestProps {
 
 /** One button: the phone plays a step in loudness to itself and says how large it heard it. */
 export function SpeakerTest({ mic, test, onTest, keepOpen = false, said = false, onBusy }: SpeakerTestProps) {
+  const [asking, setAsking] = useState(false);
   const [until, setUntil] = useState<number | null>(null);
   const [left, setLeft] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -32,21 +33,22 @@ export function SpeakerTest({ mic, test, onTest, keepOpen = false, said = false,
     };
   }, [mic, keepOpen]);
 
-  const running = until !== null;
   useEffect(() => {
-    onBusy?.(running);
+    if (!asking) return;
+    onBusy?.(true);
+    return () => onBusy?.(false);
+  }, [asking, onBusy]);
+  useEffect(() => {
     if (until === null) return;
     const tick = (): void => setLeft(Math.max(0, Math.ceil((until - Date.now()) / 1000)));
     tick();
     const timer = setInterval(tick, 250);
-    return () => {
-      clearInterval(timer);
-      onBusy?.(false);
-    };
-  }, [until, running, onBusy]);
+    return () => clearInterval(timer);
+  }, [until]);
 
   const play = async (): Promise<void> => {
     setError(null);
+    setAsking(true);
     try {
       mic.wake();
       await mic.open();
@@ -58,6 +60,7 @@ export function SpeakerTest({ mic, test, onTest, keepOpen = false, said = false,
       if (here.current) setError(describeMicrophoneError(e));
     } finally {
       if (!keepOpen && here.current) mic.close();
+      setAsking(false);
       setUntil(null);
     }
   };
@@ -65,7 +68,7 @@ export function SpeakerTest({ mic, test, onTest, keepOpen = false, said = false,
   const words = test ? stepTestWords(test) : null;
   return (
     <div className="hm-speaker">
-      {running ? (
+      {until !== null ? (
         <>
           <p role="status">Playing and listening. Do not touch the phone, and keep quiet.</p>
           <p className="hm-countdown hm-num">{formatElapsed(left)}</p>
@@ -81,7 +84,7 @@ export function SpeakerTest({ mic, test, onTest, keepOpen = false, said = false,
           {answers(test) ? null : (
             <p className="small muted">Volume at about half, no headphones, no Bluetooth speaker. It hisses for {STEP_TEST_SECONDS} seconds, so not next to somebody who sleeps.</p>
           )}
-          <button type="button" className="button button--large" onClick={() => void play()}>
+          <button type="button" className="button button--large" disabled={asking} onClick={() => void play()}>
             {test || error ? 'Play it again' : 'Play the test noise'}
           </button>
         </>
