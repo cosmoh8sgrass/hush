@@ -1,19 +1,23 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { decodePlan, summariseNight, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { formatDuration } from '../lib/format';
 import { NightChart } from './NightChart';
+import type { Conditions } from './conditions';
+import { Keep, type KeepAs } from './Keep';
 import { momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, partName, placeText } from './nightwords';
 import { clockOfMark, marksFromClock } from './printclock';
-import { SaveData } from './SaveData';
+import { pictureOfNight } from './picture';
 
 const db = (value: number): string => `${Math.max(0, Math.round(value))} dB`;
 
 /** A finished night: when it was loud, and what the print was doing then. */
-export function NightView({ recording, onChange, onAgain }: { recording: Recording; onChange: (recording: Recording) => void; onAgain?: () => void }) {
+export function NightView({ recording, keep, onKept, onChange, onAgain }: { recording: Recording; keep: KeepAs | null; onKept?: () => void; onChange: (recording: Recording) => void; onAgain?: () => void }) {
   const summary = useMemo(() => summariseNight(recording, recording.plan), [recording]);
   const { plan } = recording;
+  const recordings = useMemo(() => [recording], [recording]);
+  const picture = useCallback((conditions: Conditions) => pictureOfNight(summary, recording, conditions), [summary, recording]);
   const placed = summary.moments.some((m) => m.place !== null);
   const [from, to] = summary.range;
   const hours = summary.listenedSeconds / 3600;
@@ -99,14 +103,14 @@ export function NightView({ recording, onChange, onAgain }: { recording: Recordi
         A knock is an eighth of a second at least 6 dB above the two seconds before it. The first {formatDuration(from)} and the last {formatDuration(recording.durationSeconds - to)} are
         left out: that is you, putting the phone down and picking it up.
       </p>
-      <SaveData recordings={[recording]} labels={['night']} />
-      <div className="hm-actions">
-        {onAgain ? (
+      <Keep as={keep} recordings={recordings} labels={['night']} headline={nightHeadline(summary, recording)} picture={picture} onKept={onKept} />
+      {onAgain ? (
+        <div className="hm-actions">
           <button type="button" className="button button--quiet button--large" onClick={onAgain}>
             Log another night
           </button>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -32,7 +32,6 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
     const recording = await run.finish();
     if (!recording) return;
     await run.show(() => abOutcome(withMarks(recording, taps), plan));
-    saved.forget();
   };
 
   const planNow = planSecondsAt(marks, now);
@@ -113,7 +112,7 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
 
         <Step step="result" number={4} title="Result" state={state}>
           {state.phase === 'analysing' ? <p role="status">Working out the result.</p> : null}
-          {state.phase === 'done' && state.outcome ? <ResultView outcome={state.outcome} fileLabels={['ab']} onAgain={run.startOver} /> : null}
+          {state.phase === 'done' && state.outcome ? <ResultView outcome={state.outcome} keep={draft && { id: draft.id, kind: 'ab' }} onKept={saved.forget} fileLabels={['ab']} onAgain={run.startOver} /> : null}
         </Step>
       </ol>
 

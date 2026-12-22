@@ -11,6 +11,7 @@ import { LevelMeter, ResultView } from './components';
 import { abOutcome } from './outcome';
 import { inRecording, isComplete, nextIsQuiet, QUICK_START, quickPhase, quickReducer, quietName, switchCommands, topSpeed, type SwitchWay } from './quick';
 import { clippingNow, LiveNotices, PlaceAndCheck, PlaceList, Step, Stopped } from './steps';
+import { newId } from './store';
 import { useClock, useMeterRun } from './useMeterRun';
 import { level as levelText } from './words';
 
@@ -37,6 +38,7 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
   /** Mean level of each finished stretch, dBFS(A), in the order of `quick.done`. */
   const [levels, setLevels] = useState<number[]>([]);
   const [restarted, setRestarted] = useState(false);
+  const [id, setId] = useState('');
   const commands = switchCommands(way, quietLevel);
   const recording = state.phase === 'recording';
   const now = useClock(recording && quick.switchedAt !== null, 250);
@@ -68,6 +70,7 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
   const stop = async (done: readonly Stretch[]): Promise<void> => {
     const result = await run.finish();
     if (!result) return;
+    setId(newId('quick', Date.now()));
     const { plan, sync } = planOfStretches(inRecording(done, Date.parse(result.startedAt)), quietName(way, quietLevel));
     await run.show(() => abOutcome({ ...result, plan, sync }, plan));
   };
@@ -185,7 +188,7 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
                 To put it back to normal, send this line:
                 <CodeBlock lines={[commands.normal]} label="Command for normal mode" />
               </Notice>
-              <ResultView outcome={state.outcome} fileLabels={['quick']} onAgain={run.startOver} />
+              <ResultView outcome={state.outcome} keep={{ id, kind: 'quick' }} fileLabels={['quick']} onAgain={run.startOver} />
             </>
           ) : null}
         </Step>

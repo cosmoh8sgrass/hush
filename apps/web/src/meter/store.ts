@@ -4,6 +4,7 @@
  * dropped or a phone that ran empty. Levels only, never audio, and nothing leaves the device.
  */
 import { decodePlan, encodePlan, exportRecording, importRecording, joinRecordings, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
+import { NO_CONDITIONS, type Conditions } from './conditions';
 import type { Mark } from './flow';
 
 export type MeasurementKind = 'ab' | 'quick' | 'two' | 'night';
@@ -38,6 +39,7 @@ function database(): Promise<IDBDatabase> {
     request.onupgradeneeded = () => {
       const db = request.result;
       db.createObjectStore('measurements', { keyPath: 'id' });
+      db.createObjectStore('files', { keyPath: 'id' });
       db.createObjectStore('drafts', { keyPath: 'id' });
       db.createObjectStore('parts', { keyPath: ['draft', 'at'] });
     };
@@ -111,8 +113,10 @@ export function withPlan(recording: Recording, plan: string | null, marks: reado
   return withMarks(plan === null ? recording : { ...recording, plan: decodePlan(plan) }, marks);
 }
 
+export const newId = (kind: MeasurementKind, now: number): string => `${kind}-${now.toString(36)}-${crypto.randomUUID().slice(0, 8)}`;
+
 export const newDraft = (kind: Draft['kind'], plan: PlanTimeline | null, now: number): Draft => ({
-  id: `${kind}-${now.toString(36)}-${crypto.randomUUID().slice(0, 8)}`,
+  id: newId(kind, now),
   kind,
   startedAt: now,
   updatedAt: now,
@@ -120,15 +124,59 @@ export const newDraft = (kind: Draft['kind'], plan: PlanTimeline | null, now: nu
   marks: [],
 });
 
-/** A finished measurement as it is kept: the files an owner could also have downloaded. */
+/** A finished measurement, without its recordings, which are kept next to it: a night of them is over a megabyte. */
 export interface Measurement {
   id: string;
   kind: MeasurementKind;
   /** When the first recording began, epoch milliseconds. */
   startedAt: number;
+  /** The result in one line, so that a list of them needs no analysis. */
+  headline: string;
+  conditions: Conditions;
+  /** Level of the room, where it was recorded on its own, dBFS(A). */
+  roomDb: number | null;
+}
+
+interface Files {
+  id: string;
+  /** What an owner could also have downloaded: for two prints, normal and then quiet. */
   files: string[];
 }
 
-export function saveMeasurement(measurement: Measurement): Promise<void> {
+export function saveMeasurement(measurement: Measurement, recordings: readonly Recording[]): Promise<void> {
+  const row: Files = { id: measurement.id, files: recordings.map((r) => exportRecording(r)) };
+  return within<void>(['measurements', 'files'], 'readwrite', (tx) => {
+    tx.objectStore('files').put(row);
+    tx.objectStore('measurements').put(measurement);
+  });
+}
+
+/** Everything but the recordings, for a measurement that is on the disk already. */
+export function updateMeasurement(measurement: Measurement): Promise<void> {
   return within<void>(['measurements'], 'readwrite', (tx) => void tx.objectStore('measurements').put(measurement));
+}
+
+/** Newest first. */
+export async function listMeasurements(): Promise<Measurement[]> {
+  const all = await within<Measurement[]>(['measurements'], 'readonly', (tx) => tx.objectStore('measurements').getAll() as IDBRequest<Measurement[]>);
+  return all.sort((a, b) => b.startedAt - a.startedAt);
+}
+
+export async function readRecordings(id: string): Promise<Recording[]> {
+  const row = await within<Files | undefined>(['files'], 'readonly', (tx) => tx.objectStore('files').get(id) as IDBRequest<Files | undefined>);
+  if (!row) throw new Error('The recording of this measurement is not on this device any more.');
+  return row.files.map((text) => importRecording(text));
+}
+
+export function deleteMeasurement(id: string): Promise<void> {
+  return within<void>(['measurements', 'files'], 'readwrite', (tx) => {
+    tx.objectStore('measurements').delete(id);
+    tx.objectStore('files').delete(id);
+  });
+}
+
+/** What the owner said about the latest measurement, without the notes, which belong to that one. */
+export async function lastConditions(): Promise<Conditions> {
+  const [latest] = await listMeasurements();
+  return { ...(latest?.conditions ?? NO_CONDITIONS), notes: '' };
 }

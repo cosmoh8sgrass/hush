@@ -408,6 +408,49 @@ p + .hm-actions {
 
 /* ---------- Band chart ---------- */
 
+/* ---------- Keeping and sharing a measurement ---------- */
+
+.hm-keep {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hm-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.hm-conditions h3 {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.hm-conditions > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9375rem;
+}
+
+.hm-picture {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hm-picture canvas {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border-radius: var(--radius-small);
+}
+
 /* ---------- Saving the data ---------- */
 
 .hm-save h4 {

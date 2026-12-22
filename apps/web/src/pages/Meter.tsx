@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { decodePlan, exportRecording, planBlocks, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
+import { decodePlan, planBlocks, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { UploadIcon } from '../components/icons';
@@ -11,6 +11,7 @@ import { CompareMeter } from '../meter/CompareMeter';
 import { PlanStrip, ResultView, blockLabel } from '../meter/components';
 import { Drafts, type OpenDraft } from '../meter/Drafts';
 import { readRecordingFile, RECORDING_FILES } from '../meter/files';
+import type { KeepAs } from '../meter/Keep';
 import { ModeCards } from '../meter/ModeCards';
 import { modeFromRoute, modeLink } from '../meter/modes';
 import { NightMeter } from '../meter/NightMeter';
@@ -19,7 +20,7 @@ import { abOutcome, type Outcome } from '../meter/outcome';
 import { PlanMeter } from '../meter/PlanMeter';
 import { QuickMeter } from '../meter/QuickMeter';
 import { sampleOutcome } from '../meter/sample';
-import { deleteDraft, saveMeasurement } from '../meter/store';
+import { deleteDraft } from '../meter/store';
 import '../styles/meter.css';
 
 type PlanState = { status: 'none' } | { status: 'ready'; plan: PlanTimeline } | { status: 'unreadable'; message: string };
@@ -34,7 +35,7 @@ function readPlan(encoded: string | null): PlanState {
 }
 
 /** A result that did not come from a measurement on this page just now: the sample, a saved file, an unfinished recording. */
-type Shown = { title: string } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night'; recording: Recording });
+type Shown = { title: string; keep: KeepAs | null; onKept?: () => void } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night'; recording: Recording });
 
 /** A plan of alternating blocks is an A/B test; any other print is not one, and its link is for the night. */
 const isTest = (plan: PlanTimeline): boolean => !plan.progress && planBlocks(plan).length >= 4;
@@ -71,7 +72,7 @@ export function MeterPage({ route }: { route: Route }) {
 
   const showSample = (): void => {
     setFileError(null);
-    setShown({ kind: 'outcome', outcome: sampleOutcome(), title: 'Sample result', sample: true });
+    setShown({ kind: 'outcome', outcome: sampleOutcome(), title: 'Sample result', keep: null, sample: true });
   };
 
   const openFile = async (file: File | undefined): Promise<void> => {
@@ -80,19 +81,20 @@ export function MeterPage({ route }: { route: Route }) {
     try {
       const recording = await readRecordingFile(file);
       const filePlan = recording.plan ?? (plan.status === 'ready' ? plan.plan : null);
-      setShown({ title: `Saved recording: ${file.name}`, ...resultOf(recording, filePlan) });
+      setShown({ title: `Saved recording: ${file.name}`, keep: null, ...resultOf(recording, filePlan) });
     } catch (error) {
       setFileError(error instanceof Error ? error.message : String(error));
     }
   };
 
   const showDraft = ({ draft, recording }: OpenDraft): void => {
-    const shownDraft: Shown = { title: draft.kind === 'night' ? 'Unfinished night log' : 'Unfinished measurement', ...(draft.kind === 'night' ? { kind: 'night' as const, recording } : resultOf(recording, recording.plan ?? null)) };
-    setShown(shownDraft);
-    // Kept as a finished measurement from here on, so it is not offered as an unfinished one again.
-    void saveMeasurement({ id: draft.id, kind: draft.kind, startedAt: Date.parse(recording.startedAt), files: [exportRecording(recording)] })
-      .then(() => deleteDraft(draft.id))
-      .catch(() => undefined);
+    setShown({
+      title: draft.kind === 'night' ? 'Unfinished night log' : 'Unfinished measurement',
+      keep: { id: draft.id, kind: draft.kind },
+      // Kept as a finished measurement from then on, so it is not offered as an unfinished one again.
+      onKept: () => void deleteDraft(draft.id).catch(() => undefined),
+      ...(draft.kind === 'night' ? { kind: 'night' as const, recording } : resultOf(recording, recording.plan ?? null)),
+    });
   };
   const goOn = (open: OpenDraft): void => {
     setResume(open);
@@ -122,9 +124,9 @@ export function MeterPage({ route }: { route: Route }) {
               </button>
             </div>
             {shown.kind === 'night' ? (
-              <NightView key={shown.title} recording={shown.recording} onChange={(recording) => setShown({ ...shown, recording })} />
+              <NightView key={shown.keep?.id ?? shown.title} recording={shown.recording} keep={shown.keep} onKept={shown.onKept} onChange={(recording) => setShown({ ...shown, recording })} />
             ) : (
-              <ResultView outcome={shown.outcome} fileLabels={['ab']} sample={shown.sample} />
+              <ResultView key={shown.keep?.id ?? shown.title} outcome={shown.outcome} keep={shown.keep} onKept={shown.onKept} fileLabels={shown.outcome.recordings.length > 1 ? ['normal', 'quiet'] : [shown.keep?.kind ?? 'ab']} sample={shown.sample} />
             )}
           </section>
         ) : null}

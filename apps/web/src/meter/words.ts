@@ -96,6 +96,14 @@ export function blockerText(blocker: Blocker, outcome: Outcome): string {
   }
 }
 
+/** The result in one line, for a list of earlier ones. */
+export function headline(outcome: Outcome): string {
+  const { figure } = outcome.verdict;
+  if (!figure) return 'Cannot tell';
+  const [low, high] = interval(figure.ci95);
+  return `${signed(figure.quietMinusNormalDb)} dB (${low} to ${high})${includesZero(figure) ? ', no clear difference' : ''}`;
+}
+
 /** Short names, for the pasted text. */
 const BLOCKER_LABEL: Record<Blocker, string> = {
   'too-short': 'recording too short',

@@ -6,8 +6,10 @@ import { formatDuration, formatElapsed } from '../lib/format';
 import { describeMicrophoneError, type MicInput } from './audio';
 import { LevelMeter, ResultView } from './components';
 import { readRecordingFile, RECORDING_FILES } from './files';
+import type { KeepAs } from './Keep';
 import { useLive } from './live';
 import { compareOutcome, type Outcome } from './outcome';
+import { newId } from './store';
 
 type SlotName = 'normal' | 'quiet' | 'room';
 
@@ -45,6 +47,7 @@ export function CompareMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bo
   const [wakeLock, setWakeLock] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [keep, setKeep] = useState<KeepAs | null>(null);
   const live = useLive(active?.session ?? null);
   const stopping = useRef(false);
 
@@ -116,6 +119,7 @@ export function CompareMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bo
     if (!slots.normal || !slots.quiet) return;
     const room = slots.room ? roomLevel(slots.room.recording) : null;
     setOutcome(compareOutcome(slots.normal.recording, slots.quiet.recording, room));
+    setKeep({ id: newId('two', Date.now()), kind: 'two', roomDb: room });
   };
 
   const again = (): void => {
@@ -127,7 +131,7 @@ export function CompareMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bo
     return (
       <section className="panel hm-panel">
         <h2>Result: two prints compared</h2>
-        <ResultView outcome={outcome} fileLabels={['normal', 'quiet']} onAgain={again} />
+        <ResultView outcome={outcome} keep={keep} fileLabels={['normal', 'quiet']} onAgain={again} />
       </section>
     );
   }

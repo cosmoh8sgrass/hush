@@ -1,13 +1,16 @@
+import { useCallback } from 'react';
 import { THIRD_OCTAVE_A_WEIGHTS_DB, planBlocks, type ABSpectra, type PlanTimeline } from '@u1-hush/acoustics';
 import { CheckIcon, CopyIcon, InfoIcon, WarningIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
 import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
+import type { Conditions } from './conditions';
+import { Keep, type KeepAs } from './Keep';
 import { Kinds } from './Kinds';
 import { Knocks } from './Knocks';
 import type { Outcome } from './outcome';
-import { SaveData } from './SaveData';
-import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
+import { pictureOf } from './picture';
+import { blockerText, copyText, headline, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
 const BAR_FLOOR_DB = -90;
@@ -113,6 +116,9 @@ function Facts({ outcome }: { outcome: Outcome }) {
 
 export interface ResultViewProps {
   outcome: Outcome;
+  /** Null for the sample, and for a file somebody opened. */
+  keep?: KeepAs | null;
+  onKept?: () => void;
   /** Names for downloaded files, one per recording. */
   fileLabels: string[];
   /** The in-page sample: nothing to copy or keep. */
@@ -120,10 +126,11 @@ export interface ResultViewProps {
   onAgain?: () => void;
 }
 
-export function ResultView({ outcome, fileLabels, sample = false, onAgain }: ResultViewProps) {
+export function ResultView({ outcome, keep = null, onKept, fileLabels, sample = false, onAgain }: ResultViewProps) {
   const [copyState, copy] = useCopy();
   const { verdict, summary, result } = outcome;
   const figure = verdict.figure;
+  const picture = useCallback((conditions: Conditions) => pictureOf(outcome, conditions), [outcome]);
   return (
     <div
       className={`hm-result hm-result--${verdict.trust}`}
@@ -190,18 +197,15 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
           </ul>
         </details>
       ) : null}
-      <div className="hm-actions">
-        {sample ? null : (
-          <button type="button" className="button button--primary button--large" onClick={() => copy(copyText(outcome))}>
-            <CopyIcon size={18} /> Copy result
-          </button>
-        )}
-        {onAgain ? (
-          <button type="button" className="button button--quiet button--large" onClick={onAgain}>
-            Measure again
-          </button>
-        ) : null}
-      </div>
+      {sample ? null : (
+        <Keep as={keep} recordings={outcome.recordings} labels={fileLabels} headline={headline(outcome)} picture={picture} onKept={onKept}>
+          {() => (
+            <button type="button" className="button button--primary button--large" onClick={() => copy(copyText(outcome))}>
+              <CopyIcon size={18} /> Copy result
+            </button>
+          )}
+        </Keep>
+      )}
       <p className="hm-copy-state" role="status">
         {copyState === 'copied' ? 'Copied. Paste it into the forum thread.' : copyState === 'failed' ? 'This browser did not allow copying.' : ''}
       </p>
@@ -211,7 +215,13 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
           It holds no audio, and nothing is sent anywhere.
         </p>
       )}
-      {sample ? null : <SaveData recordings={outcome.recordings} labels={fileLabels} />}
+      {onAgain ? (
+        <div className="hm-actions">
+          <button type="button" className="button button--quiet button--large" onClick={onAgain}>
+            Measure again
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

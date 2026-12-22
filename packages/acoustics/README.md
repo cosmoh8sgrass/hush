@@ -19,6 +19,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [The quick test](#the-quick-test)
 - [The night log](#the-night-log)
 - [What kind of sound](#what-kind-of-sound)
+- [The picture to share](#the-picture-to-share)
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
 - [Privacy](#privacy)
@@ -251,6 +252,18 @@ The shares carry no interval, and the page says so. They are there to choose wha
 - **Fewer a minute is not softer.** Quiet mode prints slower, so there are fewer Z-hops and tool changes in a minute even if every knock is the same. The page says that, and gives the change of the typical knock's level next to it, without an interval.
 - **Loud knocks are not in the figure.** A knock that lifts a whole second 10 dB above its minute is set aside by the outlier rule. It is counted here all the same.
 - While the meter listens, `KnockCounter` shows the knocks of the last minute.
+
+## The picture to share
+
+The page draws a result, or a night, as a PNG of 1080 px width, on the device (`apps/web/src/meter/picture.ts` decides what is in it, `drawPicture.ts` draws it). A picture is passed on without the page around it, so whatever limits the figure is in the picture too:
+
+- the figure with its 95 % interval, on an axis that always shows zero;
+- how it was measured, and every reservation the page lists;
+- what the owner said about it: where the phone was, top cover, firmware, vibration compensation, phone, notes;
+- **Not controlled**: what this kind of measurement leaves open, and which of those questions the owner did not answer;
+- that the phone is not calibrated, and the result code, so that a reader can check the figure.
+
+"Cannot tell" has no number and no axis. A simulated recording says so across the top.
 
 ## Measured accuracy
 

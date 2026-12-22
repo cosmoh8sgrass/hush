@@ -10,7 +10,7 @@ import type { Mark } from './flow';
 import { NightView } from './NightView';
 import { clockAt } from './nightwords';
 import { clippingNow, LiveNotices, PlaceAndCheck, Step, Stopped } from './steps';
-import { newDraft, saveMeasurement, withPlan, type Draft } from './store';
+import { newDraft, withPlan, type Draft } from './store';
 import { useDraft } from './useDraft';
 import { useClock, useMeterRun } from './useMeterRun';
 
@@ -31,7 +31,6 @@ export function NightMeter({ plan, resume, mic, onBusy }: { plan: PlanTimeline |
   const [draft, setDraft] = useState<Draft | null>(null);
   const [dark, setDark] = useState(false);
   const [night, setNight] = useState<{ id: string; recording: Recording } | null>(null);
-  const [kept, setKept] = useState(true);
   const battery = useBattery();
   const recording = state.phase === 'recording';
   const marks = recording ? state.marks : NO_MARKS;
@@ -45,18 +44,6 @@ export function NightMeter({ plan, resume, mic, onBusy }: { plan: PlanTimeline |
     void run.start(plan);
   };
 
-  const keep = (next: { id: string; recording: Recording }): void => {
-    setNight(next);
-    saveMeasurement({ id: next.id, kind: 'night', startedAt: Date.parse(next.recording.startedAt), files: [exportRecording(next.recording)] }).then(
-      () => {
-        setKept(true);
-        // Only now: until the whole night is on the disk, its pieces are all there is.
-        saved.forget();
-      },
-      () => setKept(false),
-    );
-  };
-
   const stop = async (): Promise<void> => {
     const taps = [...allMarks];
     const part = await run.finish();
@@ -65,7 +52,7 @@ export function NightMeter({ plan, resume, mic, onBusy }: { plan: PlanTimeline |
     const whole = resume ? joinRecordings([resume.recording, part]) : part;
     // As its file holds it, so that the page shows the same night when it is opened again.
     const result = importRecording(exportRecording(withPlan({ ...whole, sync: undefined }, draft.plan, taps)));
-    keep({ id: draft.id, recording: result });
+    setNight({ id: draft.id, recording: result });
     run.dispatch({ type: 'analysed', outcome: null });
   };
 
@@ -175,12 +162,14 @@ export function NightMeter({ plan, resume, mic, onBusy }: { plan: PlanTimeline |
           {state.phase === 'analysing' ? <p role="status">Working out the night.</p> : null}
           {done && night ? (
             <>
-              {kept ? null : (
-                <Notice tone="warning" title="This browser did not keep the log.">
-                  Download the data before you close the page.
-                </Notice>
-              )}
-              <NightView key={night.id} recording={night.recording} onChange={(recording) => keep({ id: night.id, recording })} onAgain={again} />
+              <NightView
+                key={night.id}
+                recording={night.recording}
+                keep={{ id: night.id, kind: 'night' }}
+                onKept={saved.forget}
+                onChange={(recording) => setNight({ id: night.id, recording })}
+                onAgain={again}
+              />
             </>
           ) : null}
         </Step>
