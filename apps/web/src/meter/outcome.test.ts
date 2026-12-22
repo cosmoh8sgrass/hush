@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { assessCheck, decodeResult, exportRecording, importRecording, makeTestPlan, syntheticRecording, type Recording } from '@u1-hush/acoustics';
+import { assessCheck, decodeResult, exportRecording, importRecording, makeTestPlan, planOfStretches, syntheticRecording, type Recording } from '@u1-hush/acoustics';
 import { abOutcome } from './outcome';
 import { sampleOutcome } from './sample';
-import { checkAdvice, copyText } from './words';
+import { checkAdvice, copyText, trustSentence } from './words';
 
 const plan = makeTestPlan({ blocks: 22, seed: 7 });
 
@@ -44,6 +44,23 @@ describe('copy text', () => {
     expect(sample.simulated).toBe(true);
     expect(copyText(sample).startsWith('SIMULATED RECORDING. NOT A PRINTER.')).toBe(true);
     expect(decodeResult(sample.code).capture.source).toBe('not-microphone');
+  });
+});
+
+describe('a quick test', () => {
+  it('is named as one, with stretches instead of blocks and no print timing', () => {
+    const byHand = makeTestPlan({ blocks: 8, minSeconds: 40, maxSeconds: 41, leadSeconds: 0, seed: 3 });
+    const r = syntheticRecording({ plan: byHand, offsetSeconds: 0, stretch: 1, normalDb: -40, quietDb: -46, noiseDb: 1, seed: 4 });
+    const { plan: hand, sync } = planOfStretches(byHand.segments, '200 mm/s');
+    const outcome = abOutcome({ ...r, processor: 'worklet', plan: hand, sync }, hand);
+    expect(outcome.verdict.figure!.quietMinusNormalDb).toBeLessThan(-5);
+    const text = copyText(outcome);
+    expect(text).toContain('Hush noise meter result (quick test)');
+    expect(text).toContain('Stretches used: 4 normal, 4 quiet');
+    expect(text).toContain('Quiet side: 200 mm/s');
+    expect(text).not.toMatch(/tapped|found in the sound/);
+    expect(trustSentence(outcome)).toContain('You switched the printer yourself');
+    expect(decodeResult(text).plan!.byHand).toBe(true);
   });
 });
 

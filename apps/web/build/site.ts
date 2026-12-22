@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { createServer, type Plugin, type ResolvedConfig } from 'vite';
 import { presetZips } from './presets';
@@ -70,7 +70,7 @@ export function site(): Plugin {
       page = await startPage(config.root);
     },
     closeBundle() {
-      const dist = join(config.root, config.build.outDir);
+      const dist = resolve(config.root, config.build.outDir);
       const kept = filesIn(dist).filter((file) => !NOT_KEPT.test(file));
       const version = createHash('sha256');
       for (const file of ['index.html', ...kept]) version.update(file).update(readFileSync(join(dist, file)));

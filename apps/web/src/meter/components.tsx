@@ -5,7 +5,7 @@ import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
 import { downloadRecording } from './files';
 import type { Outcome } from './outcome';
-import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, timedByTap, trustSentence } from './words';
+import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
 const BAR_FLOOR_DB = -90;
@@ -65,18 +65,22 @@ function TrustIcon({ trust }: { trust: Outcome['verdict']['trust'] }) {
 }
 
 function Facts({ outcome }: { outcome: Outcome }) {
-  const { shared, verdict, result } = outcome;
+  const { shared, verdict, result, plan } = outcome;
   const figure = verdict.figure !== null;
+  const byHand = switchedByHand(outcome);
   const rows: { term: string; value: string }[] = [];
   if (figure && shared.normal && shared.quiet) {
     if (shared.kind === 'ab') {
-      rows.push({ term: 'Blocks used', value: `${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)` });
+      rows.push({ term: byHand ? 'Stretches used' : 'Blocks used', value: `${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)` });
     }
     rows.push({ term: 'Level on this phone', value: `normal ${level(shared.normal.leqDb)}, quiet ${level(shared.quiet.leqDb)} dBFS(A)` });
     if (shared.normal.thumpsPerMinute !== null && shared.quiet.thumpsPerMinute !== null) {
       rows.push({ term: 'Thumps per minute', value: `normal ${shared.normal.thumpsPerMinute.toFixed(1)}, quiet ${shared.quiet.thumpsPerMinute.toFixed(1)}` });
     }
-    if (result.kind === 'ab' && result.alignment) {
+    if (byHand && plan) {
+      const first = planBlocks(plan)[0];
+      rows.push({ term: 'Switched by hand', value: `${shared.plan?.blocks ?? 0} stretches${first ? ` of ${Math.round(first.end - first.start)} s` : ''}, quiet side: ${levelName(shared.plan?.quietLevel ?? '')}` });
+    } else if (result.kind === 'ab' && result.alignment) {
       rows.push({
         term: timedByTap(outcome) ? 'Timed by tap' : 'Print found in the sound',
         value: `started ${formatElapsed(Math.max(0, result.alignment.offsetSeconds))} into the recording, at ${Math.round(result.alignment.stretch * 100)} % of the planned time`,
@@ -144,7 +148,7 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
         <span>{trustSentence(outcome)}</span>
       </p>
       {figure ? (
-        <p className="hm-meaning">{meaningSentence(figure)}</p>
+        <p className="hm-meaning">{meaningSentence(outcome)}</p>
       ) : (
         <div className="hm-why">
           <p>No figure is shown, because:</p>

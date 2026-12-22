@@ -155,8 +155,8 @@ export interface ABFlags {
 }
 
 export interface ABAlignment {
-  /** How the plan was placed: by moments the owner marked, or by its pattern in the sound. */
-  timing: 'marks' | 'sound';
+  /** How the plan was placed: by moments the owner marked, by its pattern in the sound, or not at all, because it records switches made by hand. */
+  timing: 'marks' | 'sound' | 'hand';
   /** Recording time of the print start, seconds. */
   offsetSeconds: number;
   /** Real over predicted duration. */
@@ -462,6 +462,7 @@ const MIN_SCALED_GUARD_SECONDS = 1.5;
 export function abOptionsForPlan(plan: PlanTimeline): ABOptions {
   let shortest = Infinity;
   for (const b of planBlocks(plan)) shortest = Math.min(shortest, b.end - b.start);
+  if (plan.switchedByHand) return { guardSeconds: 0, minBlockSeconds: Math.min(DEFAULT_MIN_BLOCK_SECONDS, shortest / 2) };
   if (!(shortest < SHORT_BLOCK_SECONDS)) return {};
   return {
     guardSeconds: Math.max(MIN_SCALED_GUARD_SECONDS, shortest / 6),
@@ -518,7 +519,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     const from = blocks[0]?.start ?? 0;
     const to = blocks[blocks.length - 1]?.end ?? plan.totalSeconds;
     const alignment: ABAlignment = {
-      timing: 'marks',
+      timing: plan.switchedByHand ? 'hand' : 'marks',
       offsetSeconds: clock(0),
       stretch: to > from ? (clock(to) - clock(from)) / (to - from) : 1,
       contrastDb: paired.pairDifferences.length > 0 ? mean(paired.pairDifferences) : NaN,

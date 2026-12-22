@@ -55,6 +55,7 @@ export function validatePlan(value: unknown): PlanTimeline {
   return {
     totalSeconds: v.totalSeconds,
     ...(typeof v.firstLayerSeconds === 'number' ? { firstLayerSeconds: v.firstLayerSeconds } : {}),
+    ...(v.switchedByHand === true ? { switchedByHand: true } : {}),
     segments,
   };
 }

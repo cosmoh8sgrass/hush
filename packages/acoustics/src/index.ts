@@ -105,6 +105,8 @@ export {
   type TestPlanOptions,
 } from './plan.js';
 
+export { QUICK_SETTLE_SECONDS, QUICK_STRETCHES, planOfStretches, type Stretch } from './stretches.js';
+
 export {
   DEFAULT_OUTLIER_DB,
   DEFAULT_OUTLIER_WINDOW_SECONDS,

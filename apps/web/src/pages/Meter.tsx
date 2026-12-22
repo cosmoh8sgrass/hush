@@ -1,17 +1,20 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { decodePlan, planBlocks, type PlanTimeline } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { UploadIcon } from '../components/icons';
 import { formatDuration } from '../lib/format';
 import { levelKey } from '../lib/levels';
-import { PATHS, planFromRoute, type Route } from '../lib/route';
+import { planFromRoute, type Route } from '../lib/route';
 import { MicInput, microphoneAvailable } from '../meter/audio';
 import { CompareMeter } from '../meter/CompareMeter';
 import { PlanStrip, ResultView, blockLabel } from '../meter/components';
 import { readRecordingFile } from '../meter/files';
+import { ModeCards } from '../meter/ModeCards';
+import { modeFromRoute, modeLink } from '../meter/modes';
 import { abOutcome, type Outcome } from '../meter/outcome';
 import { PlanMeter } from '../meter/PlanMeter';
+import { QuickMeter } from '../meter/QuickMeter';
 import { sampleOutcome } from '../meter/sample';
 import '../styles/meter.css';
 
@@ -41,6 +44,10 @@ export function MeterPage({ route }: { route: Route }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const shownRef = useRef<HTMLElement | null>(null);
+  const mode = modeFromRoute(route);
+  /** While the microphone listens, nothing on the page may lead away from it. */
+  const [busy, setBusy] = useState(false);
+  const onBusy = useCallback((value: boolean) => setBusy(value), []);
   const canListen = useMemo(() => microphoneAvailable(), []);
 
   useEffect(() => {
@@ -64,7 +71,7 @@ export function MeterPage({ route }: { route: Route }) {
       const recording = await readRecordingFile(file);
       const filePlan = recording.plan ?? (plan.status === 'ready' ? plan.plan : null);
       if (!filePlan) {
-        setFileError('This recording has no plan with it. To compare it with another one, use "Open a saved file" under Compare two prints.');
+        setFileError('This recording has no plan with it. To compare it with another one, open both under "Compare two prints".');
         return;
       }
       setShown({ outcome: abOutcome(recording, filePlan), title: `Saved recording: ${file.name}`, sample: false });
@@ -99,10 +106,16 @@ export function MeterPage({ route }: { route: Route }) {
           </section>
         ) : null}
 
-        {plan.status === 'ready' ? (
+        {mode && !busy ? (
+          <a className="hm-back" href={modeLink(null, encoded)}>
+            All measurements
+          </a>
+        ) : null}
+
+        {mode === null && plan.status === 'ready' ? (
           <>
             <PlanSummary plan={plan.plan} />
-            <PlanMeter plan={plan.plan} mic={mic.current} />
+            <PlanMeter plan={plan.plan} mic={mic.current} onBusy={onBusy} />
           </>
         ) : null}
 
@@ -112,37 +125,43 @@ export function MeterPage({ route }: { route: Route }) {
           </Notice>
         ) : null}
 
-        {plan.status !== 'ready' ? (
+        {mode === 'quick' ? (
           <>
             <section className="panel hm-panel">
-              <h2>Best: an A/B test print</h2>
+              <h2>Quick test</h2>
               <p>
-                One print switches back and forth between normal and quiet blocks, so both are heard in the same room, with the same phone, in
-                the same spot. <a href={`#${PATHS.test}`}>Get the ready-made test print</a>, or turn on A/B test mode for a print of your own
-                under <a href={`#${PATHS.quiet}`}>Quiet a file</a>. Each gives a code that opens this page with the print's schedule.
+                One print, normal and quiet in turns, switched by you. The meter compares each stretch with the ones next to it, so the
+                room and the phone cancel out. It is about the part of the print you listen to; an{' '}
+                <a href={modeLink('ab')}>A/B test print</a> covers a whole one.
               </p>
             </section>
-            <CompareMeter mic={mic.current} />
+            <QuickMeter mic={mic.current} onBusy={onBusy} />
           </>
         ) : null}
 
-        <section className="panel hm-panel">
-          <h2>Other things you can do</h2>
-          <div className="hm-actions">
-            <button type="button" className="button button--large" onClick={showSample}>
-              See a sample result
-            </button>
-            <label className="button button--large hm-file">
-              <UploadIcon size={18} /> Open a saved recording
-              <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void openFile(e.currentTarget.files?.[0])} />
-            </label>
-          </div>
-          <p className="small muted">
-            The sample is a simulated recording, not a printer, put through the real analysis. A saved recording is a file from
-            "Download data".
-          </p>
-          {fileError ? <Notice tone="error">{fileError}</Notice> : null}
-        </section>
+        {mode === 'compare' ? <CompareMeter mic={mic.current} onBusy={onBusy} /> : null}
+
+        {mode === null && plan.status !== 'ready' ? <ModeCards /> : null}
+
+        {mode === null && !busy ? (
+          <section className="panel hm-panel">
+            <h2>Other things you can do</h2>
+            <div className="hm-actions">
+              <button type="button" className="button button--large" onClick={showSample}>
+                See a sample result
+              </button>
+              <label className="button button--large hm-file">
+                <UploadIcon size={18} /> Open a saved recording
+                <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void openFile(e.currentTarget.files?.[0])} />
+              </label>
+            </div>
+            <p className="small muted">
+              The sample is a simulated recording, not a printer, put through the real analysis. A saved recording is a file from
+              "Download data".
+            </p>
+            {fileError ? <Notice tone="error">{fileError}</Notice> : null}
+          </section>
+        ) : null}
 
         <section className="panel hm-panel">
           <h2>What the number means</h2>

@@ -45,8 +45,8 @@ function duration(seconds: number): string {
   return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
 }
 
-function plural(count: number, noun: string): string {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
+function plural(count: number, noun: string, many = `${noun}s`): string {
+  return `${count} ${count === 1 ? noun : many}`;
 }
 
 const AB_REASON_TEXT: Record<ABReason, string> = {
@@ -161,7 +161,7 @@ function summariseAB(result: ABResult): Summary {
   const lo = louder ? -d.ci95[1] : d.ci95[0];
   const hi = louder ? -d.ci95[0] : d.ci95[1];
   // When the block order could not be confirmed the direction is an assumption, and the headline must not state it as a finding.
-  const headline = result.reasons.includes('interval-includes-zero') && a.timing === 'marks'
+  const headline = result.reasons.includes('interval-includes-zero') && a.timing !== 'sound'
     ? `No clear difference: quiet blocks were ${one(size)} dB(A) ${d.meanDb < 0 ? 'louder' : 'lower'}, and the 95 % interval of normal minus quiet, ${one(d.ci95[0])} to ${one(d.ci95[1])}, includes zero (${plural(d.n, 'block pair')})`
     : result.flags.orderConfirmed
     ? `Quiet blocks were ${one(size)} dB(A) ${louder ? 'louder' : 'lower'} (95 % interval ${one(lo)} to ${one(hi)}, ${plural(d.n, 'block pair')})`
@@ -180,7 +180,9 @@ function summariseAB(result: ABResult): Summary {
 
   const pace = Math.abs(a.stretch - 1) < 0.005 ? 'kept to the planned pace' : `ran ${one(Math.abs(a.stretch - 1) * 100)} % ${a.stretch > 1 ? 'slower' : 'faster'} than planned`;
   const start = a.offsetSeconds >= 0 ? `The print began ${duration(a.offsetSeconds)} into the recording` : `The recording began ${duration(a.offsetSeconds)} into the print`;
-  lines.push(`${start} and ${pace}. ${plural(result.normal.blocks, 'normal block')} and ${plural(result.quiet.blocks, 'quiet block')} were used, leaving out ${one(result.settings.guardSeconds)} s around each switch.`);
+  if (a.timing === 'hand') {
+    lines.push(`The printer was switched by hand during one print. ${plural(result.normal.blocks, 'normal stretch', 'normal stretches')} and ${plural(result.quiet.blocks, 'quiet stretch', 'quiet stretches')} were compared, each with its neighbours. The seconds after each switch are left out.`);
+  } else lines.push(`${start} and ${pace}. ${plural(result.normal.blocks, 'normal block')} and ${plural(result.quiet.blocks, 'quiet block')} were used, leaving out ${one(result.settings.guardSeconds)} s around each switch.`);
 
   const discarded = result.normal.discardedSeconds + result.quiet.discardedSeconds;
   if (discarded > 0) {

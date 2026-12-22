@@ -68,12 +68,14 @@ export function checkAdvice(check: AcquireCheckResult): CheckAdvice {
 export function blockerText(blocker: Blocker, outcome: Outcome): string {
   switch (blocker) {
     case 'too-short':
+      if (switchedByHand(outcome)) return 'The stretches hold too little sound. Do all of them again, and keep this page open.';
       return outcome.result.kind === 'ab'
         ? 'The recording covers too little of the plan. Record the whole print, starting before it begins.'
         : 'At least one recording is under a minute long. Record a few minutes of each print.';
     case 'not-aligned':
       return "The plan's pattern of quiet and normal blocks was not found in the sound. Either quiet mode made no difference this phone could hear, or this recording is not of this print. The sound alone cannot tell which. Next time, tap when the first layer starts: the meter then knows the times and can give an answer either way.";
     case 'few-blocks':
+      if (switchedByHand(outcome)) return 'Too few stretches could be used: four of each are needed. Do the test again, in a quiet moment.';
       return 'Too few blocks were recorded for a figure. Record the whole print, or use a longer one.';
     case 'order-unconfirmed':
       return 'The blocks are so evenly spaced that the meter cannot tell which ones were quiet.';
@@ -118,12 +120,14 @@ export function trustSentence(outcome: Outcome): string {
       ? 'Measured, with the room checked. Two separate prints can still differ for other reasons; an A/B test print is firmer.'
       : 'Rough. Two separate prints can differ for reasons other than quiet mode, see below.';
   }
-  const pairs = result.difference?.n ?? 0;
+  const byHand = switchedByHand(outcome);
+  const pairs = `${result.difference?.n ?? 0} independent ${byHand ? 'pairs of stretches' : 'block pairs'}`;
   if (includesZero(verdict.figure)) {
-    return `No clear difference. ${pairs} independent block pairs were compared, and the interval includes zero.`;
+    return `No clear difference. ${pairs} were compared, and the interval includes zero.${byHand ? ' A small difference can hide in a test this short; an A/B test print shows smaller ones.' : ''}`;
   }
+  const timing = byHand ? 'You switched the printer yourself during one print' : timedByTap(outcome) ? 'The blocks were timed by your tap' : 'The plan was found clearly in the sound';
   return verdict.trust === 'solid'
-    ? `Solid. ${timedByTap(outcome) ? 'The blocks were timed by your tap' : 'The plan was found clearly in the sound'}, ${pairs} independent block pairs went into the figure, and the whole interval is more than 1 dB from zero.`
+    ? `Solid. ${timing}, ${pairs} went into the figure, and the whole interval is more than 1 dB from zero.`
     : 'Measured, with reservations listed below. Treat the figure as rough.';
 }
 
@@ -132,12 +136,19 @@ export function timedByTap(outcome: Outcome): boolean {
   return outcome.result.kind === 'ab' && outcome.result.alignment?.timing === 'marks';
 }
 
+/** The quick test: the owner switched the printer during the print. */
+export function switchedByHand(outcome: Outcome): boolean {
+  return outcome.plan?.switchedByHand === true;
+}
+
 function includesZero(figure: Outcome['verdict']['figure']): boolean {
   return figure !== null && figure.ci95[0] <= 0 && figure.ci95[1] >= 0;
 }
 
 /** What the figure means in everyday terms. */
-export function meaningSentence(figure: NonNullable<Outcome['verdict']['figure']>): string {
+export function meaningSentence(outcome: Outcome): string {
+  const { figure } = outcome.verdict;
+  if (!figure) return '';
   const { quietMinusNormalDb, ci95 } = figure;
   if (includesZero(figure)) {
     const most = Math.max(Math.abs(ci95[0]), Math.abs(ci95[1])).toFixed(1);
@@ -145,7 +156,9 @@ export function meaningSentence(figure: NonNullable<Outcome['verdict']['figure']
   }
   const scale = '3 dB less is half the sound power; about 10 dB less sounds roughly half as loud.';
   if (quietMinusNormalDb > 0) {
-    return `The quiet blocks were louder than the normal ones, the opposite of what quiet mode is for. Check that the link belongs to this print. For scale: ${scale}`;
+    return switchedByHand(outcome)
+      ? `The quiet stretches were louder than the normal ones, the opposite of what quiet mode is for. Check that the printer accepted the commands. For scale: ${scale}`
+      : `The quiet blocks were louder than the normal ones, the opposite of what quiet mode is for. Check that the link belongs to this print. For scale: ${scale}`;
   }
   const share = Math.pow(10, quietMinusNormalDb / 10) * 100;
   const rounded = share >= 10 ? Math.round(share) : Math.round(share * 10) / 10;
@@ -177,7 +190,8 @@ export function copyText(outcome: Outcome): string {
   const { shared, verdict } = outcome;
   const lines: string[] = [];
   if (outcome.simulated) lines.push('SIMULATED RECORDING. NOT A PRINTER. Not a measurement.');
-  lines.push(`Hush noise meter result (${shared.kind === 'ab' ? 'A/B test print' : 'two recordings'})`);
+  const byHand = switchedByHand(outcome);
+  lines.push(`Hush noise meter result (${byHand ? 'quick test' : shared.kind === 'ab' ? 'A/B test print' : 'two recordings'})`);
   if (verdict.figure) {
     const [lo, hi] = interval(verdict.figure.ci95, true);
     lines.push(`Quiet minus normal: ${signed(verdict.figure.quietMinusNormalDb, 1, true)} dB (95% interval ${lo} to ${hi} dB)`);
@@ -188,12 +202,13 @@ export function copyText(outcome: Outcome): string {
   }
   if (verdict.figure && shared.normal && shared.quiet) {
     if (shared.kind === 'ab') {
-      lines.push(`Blocks used: ${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)`);
+      lines.push(`${byHand ? 'Stretches' : 'Blocks'} used: ${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)`);
     }
     lines.push(`Level on this phone: normal ${level(shared.normal.leqDb, true)}, quiet ${level(shared.quiet.leqDb, true)} dBFS(A)`);
     lines.push(`Thumps per minute: normal ${perMinute(shared.normal.thumpsPerMinute)}, quiet ${perMinute(shared.quiet.thumpsPerMinute)}`);
   }
-  if (shared.kind === 'ab' && shared.alignment) lines.push(`Timing: ${timedByTap(outcome) ? 'tapped by the owner' : 'found in the sound'}`);
+  if (shared.kind === 'ab' && shared.alignment) lines.push(`Timing: ${byHand ? 'switched by hand during one print' : timedByTap(outcome) ? 'tapped by the owner' : 'found in the sound'}`);
+  if (shared.plan) lines.push(`Quiet side: ${shared.plan.quietLevel}`);
   const missing = verdict.missingSeconds > 0 ? `${formatDuration(verdict.missingSeconds)} missing` : 'nothing missing';
   lines.push(`Recording: ${formatDuration(shared.durationSeconds)}, ${missing}`);
   lines.push(`Microphone processing: ${processingText(outcome)}`);

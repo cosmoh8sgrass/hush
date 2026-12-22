@@ -487,3 +487,111 @@
 .hm-slot__filled svg {
   color: var(--good);
 }
+
+/* ---------- What to measure ---------- */
+
+.hm-modes {
+  display: grid;
+  gap: 10px;
+}
+
+.hm-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  padding: clamp(16px, 4vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.hm-mode:hover {
+  border-color: var(--accent);
+}
+
+.hm-mode > * {
+  grid-column: 1;
+}
+
+.hm-mode strong {
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.hm-mode__takes {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+
+.hm-mode svg {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  color: var(--text);
+}
+
+.hm-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+
+.hm-back::before {
+  content: '\2190';
+  margin-right: 8px;
+}
+
+/* ---------- Quick test ---------- */
+
+.hm-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.hm-choice > p {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.hm-countdown {
+  font-size: clamp(3rem, 2.2rem + 5vw, 4.2rem);
+  font-weight: 550;
+  line-height: 1;
+}
+
+.hm-stretches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+}
+
+.hm-stretch {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-bottom: 4px solid var(--level-normal);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.875rem;
+}
+
+.hm-stretch--quiet {
+  border-bottom-color: var(--level-night);
+}
+
+.hm-stretch strong {
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+
+.hm-stretch[aria-current] {
+  outline: 2px solid var(--accent);
+}

@@ -16,6 +16,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [The A/B analysis](#the-ab-analysis)
 - [How to read a result](#how-to-read-a-result)
 - [One tap](#one-tap)
+- [The quick test](#the-quick-test)
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
 - [Privacy](#privacy)
@@ -69,6 +70,7 @@ The plan type is defined here and is all the analysis needs from the rest of Hus
 interface PlanTimeline {
   totalSeconds: number;
   segments: { quiet: boolean; level: string; start: number; end: number }[]; // seconds from print start
+  switchedByHand?: boolean; // a record of a quick test, not a prediction
 }
 ```
 
@@ -163,6 +165,30 @@ Why the meter asks for a tap. `bun packages/core/scripts/ab-study.ts` puts the r
 | | tapped a late layer too | 3 dB | 100 % | 0.47 dB | 97 % | 100 % |
 
 A pace that is off makes blocks blend and the figure too small, never too large on average; that is what the second tap is for. The noise figures in this study are assumptions, not measurements of a U1.
+
+## The quick test
+
+An A/B test print takes half an hour or more. An owner who can type into the printer's console can have an answer in about seven minutes, during a print that is running anyway: listen to normal printing, switch to quiet, listen, switch back, eight stretches in all. `planOfStretches(stretches, level)` turns the stretches into a plan and two marks, and `analyzeAB` compares each stretch with its neighbours exactly as it does the blocks of a test print. The plan carries `switchedByHand: true`, so the page, the summary and the result code all say what kind of test it was.
+
+- **Two ways to switch.** With Hush's macros on the printer: `HUSH LEVEL=night` and `HUSH_OFF`. With nothing installed: `SET_VELOCITY_LIMIT VELOCITY=200` and `VELOCITY=500`. The second tests only the top speed, because the sliced file sets the acceleration again and again (see `firmware/README.md`, "Without installing anything"); the result then names the speed instead of a level.
+- **8 s after each tap are left out.** The firmware finishes the moves it has already planned under the old limits first. `firmware/README.md` expects the change "within a few seconds"; how long it takes on a real U1 has not been measured.
+- **Always eight stretches, never "until it looks clear".** Stopping when the figure looks good would make the interval mean less than it says. With fewer than four of each there is no figure.
+- **It is about the part of the print that was running.** The interval covers how much stretches a minute apart differ. It does not cover other parts of the print, tool changes that did not happen in those minutes, or another model.
+
+How well it works, from `bun scripts/quick-study.ts` (1000 simulated tests per row, each layer at its own level with 1.5 dB standard deviation, noise wandering by 2 dB; assumptions, not measurements of a U1):
+
+| Layers | Each stretch | True difference | A figure is shown | Mean half-width of the interval | 95 % interval holds the truth | Says "quieter" |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 s | 30 s | 6 dB | 100 % | 3.0 dB | 96 % | 97 % |
+| | 30 s | 3 dB | 100 % | 3.0 dB | 96 % | 50 % |
+| | 30 s | none | 100 % | 3.0 dB | 96 % | 2 % |
+| | 60 s | 3 dB | 99 % | 2.2 dB | 96 % | 75 % |
+| 40 s | 30 s | 6 dB | 100 % | 3.5 dB | 97 % | 92 % |
+| | 30 s | 3 dB | 100 % | 3.5 dB | 97 % | 40 % |
+| | 60 s | 3 dB | 99 % | 2.9 dB | 97 % | 52 % |
+| | 60 s | none | 99 % | 2.9 dB | 97 % | 2 % |
+
+So a large change shows up in seven minutes, and a change of 3 dB is missed about half the time. Missing it reads "no clear difference", which is why the page says that a small difference can hide in a test this short and points to the A/B test print.
 
 ## Measured accuracy
 
@@ -276,7 +302,16 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 
 ## Meter page end-to-end check
 
-`scripts/meter-e2e.ts` builds the web app, writes two sound files from a 12-block plan (quiet blocks exactly 5 dB below normal, and no difference at all), plays each into its own headless Chrome as the microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), taps through the meter page at 360 px wide and checks what it reports: the 5 dB within 0.5 dB, "no clear difference" for the file without one, both timed by two taps, a copied result code that reads back to the shown figure, and a downloaded file that opens again to the same result. It also opens the labelled sample in dark and light. Screenshots stay in `<folder>/shots`.
+`scripts/meter-e2e.ts` builds the web app, writes sound files with a known difference and plays each into its own headless Chrome as the microphone (`--use-fake-device-for-media-stream --use-file-for-fake-audio-capture`), at 360 px wide. Cases, all run at once, or some with `--only`:
+
+| Case | What must come out |
+| --- | --- |
+| `difference` | A 12-block plan with quiet blocks exactly 5 dB below normal: the 5 dB within 0.5 dB, timed by two taps, a copied result code that reads back to the shown figure, a downloaded file that opens again to the same result |
+| `none` | The same plan with no difference: "no clear difference" |
+| `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
+| `sample` | The labelled sample in dark and light, and two short recordings compared: "cannot tell" |
+
+Screenshots stay in `<folder>/shots`.
 
 ```sh
 pnpm --filter @u1-hush/acoustics e2e:meter -- --out <folder>    # about six minutes; needs Chrome
@@ -290,9 +325,10 @@ The plan's blocks are 8 to 22 s so that a run takes minutes. `abOptionsForPlan(p
 pnpm exec vitest run            # from packages/acoustics
 pnpm exec tsc -p tsconfig.json  # typecheck
 bun scripts/accuracy.ts         # the accuracy table above, about two minutes
+bun scripts/quick-study.ts      # the quick test's table, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -334,6 +370,7 @@ detectImpulses(levelsDb, frameSeconds, options?): { timeSeconds: number; peakDb:
 class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Array, wallMs?: number): void; insertGap(seconds): void; toTrace(): LevelTrace }
 
 // A/B
+planOfStretches(stretches, quietLevel): { plan: PlanTimeline; sync: SyncPoint[] }   // the quick test
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
 compareTwoRecordings(normal: LevelTrace, quiet: LevelTrace, options?: CompareOptions): ComparisonResult
 summarise(result: ABResult | ComparisonResult): { headline: string; lines: string[]; notes: string[]; cautions: string[]; verdictLevel: 'good' | 'weak' | 'invalid' }

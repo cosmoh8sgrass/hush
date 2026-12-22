@@ -68,8 +68,8 @@ export interface SharedResult {
     sampleRate: number;
     platform: 'android' | 'ios' | 'other';
   };
-  /** The plan the print followed (A/B). */
-  plan: { blocks: number; seconds: number; quietLevel: string } | null;
+  /** The plan the print followed (A/B). `byHand`: the owner switched the printer during one print, instead of the file. */
+  plan: { blocks: number; seconds: number; quietLevel: string; byHand: boolean } | null;
   /**
    * Quiet minus normal per third-octave band, in the order of
    * `THIRD_OCTAVE_CENTRES_HZ`, dB. A null entry is a band with no data. Null
@@ -151,7 +151,7 @@ export function shareResult(input: ShareInput): SharedResult {
       platform: platformOf(recordings.map((r) => r.userAgent)),
     },
     plan: plan
-      ? { blocks: blocks.length, seconds: plan.totalSeconds, quietLevel: blocks.find((b) => b.quiet)?.level ?? '' }
+      ? { blocks: blocks.length, seconds: plan.totalSeconds, quietLevel: blocks.find((b) => b.quiet)?.level ?? '', byHand: plan.switchedByHand === true }
       : null,
     bandsDb: spectra ? spectra.reductionDb.map((v) => (v === v ? 0 - v : null)) : null,
     hushVersion: input.hushVersion,
@@ -206,6 +206,9 @@ const RATIO_STEP = 0.1;
 const BAND_STEP_DB = 0.5;
 const SAMPLE_RATE_STEP = 10;
 
+/** Bits of the flags byte at the end. */
+const BY_HAND = 1;
+
 class Writer {
   private readonly bytes: number[] = [];
 
@@ -255,6 +258,10 @@ class Reader {
   private at = 0;
 
   constructor(private readonly bytes: Uint8Array) {}
+
+  get done(): boolean {
+    return this.at >= this.bytes.length;
+  }
 
   u8(): number {
     if (this.at >= this.bytes.length) throw new Error('result code is cut short');
@@ -368,6 +375,8 @@ export function encodeResult(r: SharedResult): string {
     if (finite(band)) w.i8(band / BAND_STEP_DB);
     else w.noneI8();
   }
+  // Added after the first layout shipped. Readers ignore bytes past the bands, so a code without it stays the same and an old page still reads one with it.
+  if (r.plan?.byHand) w.u8(BY_HAND);
   const body = w.finish();
   const out = new Uint8Array(body.length + 2);
   out.set(body);
@@ -443,6 +452,8 @@ export function decodeResult(text: string): SharedResult {
     bandsDb.push(v === NONE_I8 ? null : v * BAND_STEP_DB);
   }
 
+  const flags = r.done ? 0 : r.u8();
+
   return {
     kind,
     trust,
@@ -465,7 +476,7 @@ export function decodeResult(text: string): SharedResult {
       sampleRate,
       platform: at(PLATFORMS, (processing >> 6) & 3, 'platform'),
     },
-    plan: levelField > 0 ? { blocks: planBlockCount, seconds: planSeconds, quietLevel } : null,
+    plan: levelField > 0 ? { blocks: planBlockCount, seconds: planSeconds, quietLevel, byHand: (flags & BY_HAND) !== 0 } : null,
     bandsDb: bandCount > 0 ? bandsDb : null,
     hushVersion,
   };

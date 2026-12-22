@@ -13,6 +13,11 @@ export interface PlanTimeline {
    * can take minutes more or less than predicted, so this is the first moment worth timing.
    */
   firstLayerSeconds?: number;
+  /**
+   * The segments are a record of what the owner switched by hand, not a prediction: the wait after
+   * each switch is already outside them, and nothing has to be left out at their ends.
+   */
+  switchedByHand?: boolean;
   segments: PlanSegment[];
 }
 

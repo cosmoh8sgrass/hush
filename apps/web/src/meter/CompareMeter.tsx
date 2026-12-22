@@ -38,7 +38,7 @@ function roomLevel(recording: Recording): number | null {
   return db === db ? db : null;
 }
 
-export function CompareMeter({ mic }: { mic: MicInput }) {
+export function CompareMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: boolean) => void }) {
   const [slots, setSlots] = useState<Record<SlotName, Filled | null>>({ normal: null, quiet: null, room: null });
   const [active, setActive] = useState<{ slot: SlotName; session: MeterSession } | null>(null);
   const [starting, setStarting] = useState<SlotName | null>(null);
@@ -47,6 +47,23 @@ export function CompareMeter({ mic }: { mic: MicInput }) {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const live = useLive(active?.session ?? null);
   const stopping = useRef(false);
+
+  const listening = active !== null;
+  useEffect(() => {
+    onBusy(listening);
+    return () => onBusy(false);
+  }, [listening, onBusy]);
+
+  const running = useRef<MeterSession | null>(null);
+  running.current = active?.session ?? null;
+  // Leaving the page part-way must not leave a microphone open behind it.
+  useEffect(
+    () => () => {
+      if (running.current?.state === 'running') void running.current.stop().catch(() => undefined);
+      mic.close();
+    },
+    [mic],
+  );
 
   const record = async (slot: SlotName): Promise<void> => {
     setError(null);
