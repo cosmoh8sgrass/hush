@@ -102,6 +102,18 @@ describe('feed rates', () => {
   });
 });
 
+describe('a file that never states an acceleration', () => {
+  // Nothing resets it when a print starts (lava/printer.cfg max_accel is 20000).
+  const start = START_BLOCK.filter((line) => !line.startsWith('SET_VELOCITY_LIMIT'));
+  const file = fixture([layer(0.2, ['G1 X60 Y60 F30000']), layer(0.4, ['G1 X90 Y90 F30000'])], { start });
+
+  it('is held to the limit in quiet layers, and then has no more than the firmware leaves', () => {
+    const out = body(rewrite(file.bytes, file.index, [only({ accel: 2500 }), null]).output);
+    expect(out.filter((line) => line.includes('ACCEL='))).toEqual(['SET_VELOCITY_LIMIT ACCEL=2500 ; hush+', 'SET_VELOCITY_LIMIT ACCEL=10000 ; hush+']);
+    expect(out.indexOf('SET_VELOCITY_LIMIT ACCEL=2500 ; hush+')).toBeLessThan(out.indexOf('G1 X60 Y60 F30000'));
+  });
+});
+
 describe('wipes', () => {
   const caps = only({ travelSpeed: 100, printSpeed: 100 });
 

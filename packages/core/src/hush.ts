@@ -10,7 +10,6 @@ import { HushError } from './errors.js';
 import { MoveSorter, aboveCaps as movesAboveCaps } from './exposure.js';
 import type { SortedMoves } from './exposure.js';
 import { LEVELS, QUIET_ORDER, isIdentityPolicy, validatePolicy } from './levels.js';
-import { hasLightOn } from './light.js';
 import { isHushed } from './marker.js';
 import { ProgressClock, retime } from './retime.js';
 import { allLayers, emptyEdits, rewrite } from './rewrite.js';
@@ -203,7 +202,7 @@ interface Sliced extends SlicedTimes {
  * Everything but the bytes is kept; `output` only for a file of ordinary size.
  */
 export interface WholeRun {
-  final: Omit<Final, 'rewrite'> & { edits: RewriteResult['edits']; endQuiet: boolean };
+  final: Omit<Final, 'rewrite'> & Omit<RewriteResult, 'output'>;
   quietSeconds: number[];
   headerNotes: string[];
   output: Uint8Array | null;
@@ -441,7 +440,7 @@ export class HushSession {
     }
     const { rewrite: made, ...final } = this.build(allLayers(this.index, policy), { protect, headerNotes, dark: false }, `Simulating the whole print at ${policy.label}`, run);
     const whole: WholeRun = {
-      final: { ...final, edits: made.edits, endQuiet: made.endQuiet },
+      final: { ...final, edits: made.edits, endQuiet: made.endQuiet, darkened: made.darkened },
       quietSeconds: layerSeconds(final.after),
       headerNotes,
       output: made.output,
@@ -454,10 +453,10 @@ export class HushSession {
   private wholeFile(policy: QuietPolicy, making: Making, run: RunSimulation): Final {
     const { protect, headerNotes, dark } = making;
     const whole = this.whole(policy, protect, headerNotes, run);
-    const { edits, endQuiet, ...final } = whole.final;
-    if (final.progress === null) return { ...final, rewrite: { output: this.original, edits, endQuiet } };
+    const { edits, endQuiet, darkened, ...final } = whole.final;
+    if (final.progress === null) return { ...final, rewrite: { output: this.original, edits, endQuiet, darkened } };
     const same = !dark && whole.headerNotes.length === headerNotes.length && whole.headerNotes.every((note, i) => note === headerNotes[i]);
-    if (same && whole.output) return { ...final, rewrite: { output: whole.output, edits, endQuiet } };
+    if (same && whole.output) return { ...final, rewrite: { output: whole.output, edits, endQuiet, darkened } };
     const made = rewrite(this.original, this.index, allLayers(this.index, policy), { protectSurface: protect, headerNotes, lightOff: dark });
     const body = final.after.layers[0]?.lineStart ?? Infinity;
     const after = reindexed(shiftLines(final.after, headerNotes.length - whole.headerNotes.length, body, dark ? 1 : 0), this.deps.indexGcode(made.output));
@@ -537,7 +536,7 @@ export class HushSession {
     if (dark) headerNotes.push('light=off');
     const settings: PlanSettings = { abTest: ab, startAt, utcOffsetMinutes, marginMinutes };
     const untouched: Final = {
-      rewrite: { output: original, edits: emptyEdits(), endQuiet: false },
+      rewrite: { output: original, edits: emptyEdits(), endQuiet: false, darkened: false },
       after: before,
       protect: options.protectSurface ?? false,
       dark,
@@ -626,7 +625,7 @@ export class HushSession {
       const warning = level && auxFanWarning(level, meta, options);
       if (warning) warnings.push(warning);
     }
-    if (anyQuiet && dark && hasLightOn(original, index.layers[0]?.byteStart ?? 0)) {
+    if (anyQuiet && result.darkened) {
       warnings.push({
         code: 'light-off',
         message: 'The chamber light goes off in the quiet layers. The camera then sees nothing: timelapse frames come out dark, and the printer cannot notice a failed print.',

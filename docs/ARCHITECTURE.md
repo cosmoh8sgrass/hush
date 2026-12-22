@@ -171,6 +171,17 @@ The meter link carries the plan as text (`#/meter?plan=hp2~…`, codec in `@u1-h
 
 `bash verify/matrix.sh` runs all four over every committed sample × 3 levels × 3 plans (whole print, quiet hours, A/B test) and writes the tables in [EVIDENCE.md](../verify/EVIDENCE.md). CI runs it on every push.
 
+### Files nobody sliced
+
+Real files only show what slicers do today. `packages/core/test/fuzz.ts` makes files up: random moves, arcs, wipes, limits, fans, tool changes, comments, number formats and line endings, in the shape of a U1 file, with random levels, own limits, hours, finish times and budgets. Each one must come out within the rules of `checkInvariants`, with no move or corner faster than sliced and none above a limit without a reason, and must be restored byte for byte. 300 run with the tests. For more:
+
+```
+cd packages/core
+HUSH_FUZZ=20000 npx vitest run test/fuzz.test.ts
+```
+
+It found two faults, both fixed with a test of their own: a file that never states an acceleration kept the printer's own at night, and a chamber light the file switched on after its first layer stayed off after the quiet hours.
+
 What this cannot show is sound. That is measured on real printers with the noise meter, and the results are published with the project.
 
 ## Conventions for contributors

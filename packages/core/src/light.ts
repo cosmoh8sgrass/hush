@@ -10,9 +10,8 @@ export const LIGHT_ON = 'SET_LED LED=cavity_led WHITE=1';
 
 const LIGHT = /^[ \t]*(?:(TIMELAPSE_START|DEFECT_DETECTION_START)\b|SET_LED[ \t]+LED=cavity_led\b[^\r\n;]*?\bWHITE=([\d.]+))/gim;
 
-/** True when the sliced file has switched the light on by byte `end`. */
-export function hasLightOn(source: Uint8Array, end: number): boolean {
-  let on = false;
-  for (const [, starts, white] of asciiText(source, 0, end).matchAll(LIGHT)) on = starts !== undefined || Number(white) > 0;
+/** Whether the light is on after the bytes from `start` to `end` of the sliced file, when it was `on` before them. */
+export function lightAfter(source: Uint8Array, start: number, end: number, on: boolean): boolean {
+  for (const [, starts, white] of asciiText(source, start, end).matchAll(LIGHT)) on = starts !== undefined || Number(white) > 0;
   return on;
 }

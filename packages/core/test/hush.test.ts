@@ -5,7 +5,7 @@ import { LEVELS, ownLimits } from '../src/levels.js';
 import { checkInvariants } from '../src/invariants.js';
 import { readHushHeader, unhush } from '../src/unhush.js';
 import type { HushOptions, HushResult } from '../src/types.js';
-import { COVER_LINE, END_BLOCK, START_BLOCK, crossingFile, endBlock, fakeSim, fixture, layer, lines, only, richFile, text } from './fixtures.js';
+import { bytes, COVER_LINE, END_BLOCK, START_BLOCK, crossingFile, endBlock, fakeSim, fixture, layer, lines, only, richFile, text } from './fixtures.js';
 import type { Fixture } from './fixtures.js';
 
 const IST = 330;
@@ -449,6 +449,26 @@ describe('hush, the chamber light', () => {
     expect(light(unlit)).toEqual(['SET_LED LED=cavity_led WHITE=0 ; hush+']);
     expect(unlit.report.warnings).toEqual([]);
     expectSafe(file, unlit);
+  });
+
+  it('follows the file when it switches the light itself, before or during the quiet hours', () => {
+    const plain = lines(crossingFile(40).bytes);
+    const LAYER = ';LAYER_CHANGE';
+    /** The print with `line` in its layer `n`. */
+    const lit = (n: number, line: string): Uint8Array => {
+      let seen = 0;
+      return bytes(plain.flatMap((l) => (l === LAYER && seen++ === n ? [l, line] : [l])).join('\n') + '\n');
+    };
+    const options: HushOptions = { level: 'night', ...at9pm, quietHours: tenToSeven, lightOff: true };
+    const quietAt = hush(lit(0, 'M400'), options, sim()).report.layers.findIndex((l) => l.level !== 'normal');
+    expect(quietAt).toBeGreaterThan(1);
+
+    const before = hush(lit(1, 'SET_LED LED=cavity_led WHITE=1'), options, sim());
+    expect(light(before)).toEqual(['SET_LED LED=cavity_led WHITE=1', 'SET_LED LED=cavity_led WHITE=0 ; hush+', 'SET_LED LED=cavity_led WHITE=1 ; hush+']);
+    expect(before.report.warnings.map((w) => w.code)).toEqual(['light-off']);
+
+    const during = hush(lit(quietAt + 1, 'SET_LED LED=cavity_led WHITE=1'), options, sim());
+    expect(light(during)).toEqual(['SET_LED LED=cavity_led WHITE=0 ; hush+', 'SET_LED LED=cavity_led WHITE=1', 'SET_LED LED=cavity_led WHITE=0 ; hush+', 'SET_LED LED=cavity_led WHITE=1 ; hush+']);
   });
 });
 

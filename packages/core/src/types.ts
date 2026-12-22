@@ -191,6 +191,8 @@ export interface RewriteResult {
   edits: EditCounts;
   /** True when `PRINT_END` runs under the last layer's policy, with the sliced limits put back after it. */
   endQuiet: boolean;
+  /** True when Hush switched off a light the sliced file had switched on. */
+  darkened: boolean;
 }
 
 /** What `readHushHeader` finds in a file Hush has already processed. */
@@ -259,7 +261,7 @@ export interface HushWarning {
 }
 
 /** Why a move in a quiet stretch stayed above a cap. */
-export type AboveCapReason = 'protected-surface' | 'tool-change' | 'print-end-park' | 'first-use-wipe' | 'other';
+export type AboveCapReason = 'protected-surface' | 'tool-change' | 'print-end-park' | 'first-use-wipe' | 'wipe' | 'other';
 
 /** Moves in the quiet stretches that stayed above a cap of the policy, for one reason. */
 export interface AboveCapGroup {

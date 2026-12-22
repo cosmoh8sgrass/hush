@@ -83,6 +83,7 @@ Nobody on this project owns a U1 yet, so every claim below was checked against *
 | Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %) |
 | Softer tool changes (optional extra) | every tool-change move planned at 2,500 mm/s² instead of 5,000, nothing else changed; 4 of 4 tests, all 4 fail with the extra removed |
 | `undo` gives back the original | byte for byte, 54 of 54 |
+| Files no slicer would write: random moves, limits, fans, tool changes and habits of writing, with random settings | 20,000 of 20,000 within every rule and restored byte for byte ([how to try more](docs/ARCHITECTURE.md#files-nobody-sliced)) |
 | `.gcode.3mf` checksum the firmware verifies | 18 of 18 correct |
 
 Every check in that matrix was shown to fail on a deliberately broken file. CI runs the matrix on every push.

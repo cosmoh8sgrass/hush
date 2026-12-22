@@ -85,7 +85,7 @@ import {
   fmt,
 } from './gline.js';
 import { HushError } from './errors.js';
-import { hasLightOn, LIGHT_OFF, LIGHT_ON } from './light.js';
+import { LIGHT_OFF, LIGHT_ON, lightAfter } from './light.js';
 import { COVER_FAN_DEFAULT, STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
 import { CHANGE_MARK, HEADER_PREFIX, HUSH_FORMAT, HUSH_VERSION, INSERT_SUFFIX, findHeaderSlot, hasHushMarks } from './marker.js';
 import { estimateHeaderLines, readEstimates } from './retime.js';
@@ -214,7 +214,7 @@ export function rewrite(
     }
     levels.push(policy);
   }
-  if (!anyQuiet) return { output: source, edits, endQuiet: false };
+  if (!anyQuiet) return { output: source, edits, endQuiet: false, darkened: false };
 
   const slot = findHeaderSlot(source);
   // Marks without a header count too: a second set of marks on top could not be undone.
@@ -335,9 +335,10 @@ export function rewrite(
   let srcFs = 0;
   let srcFe = 0;
   // Acceleration is a range because SM_PRINT_PREEXTRUDE_FILAMENT sets 10000 only when it
-  // actually runs (it returns early for a filament that was already primed).
-  let srcLo = NaN;
-  let srcHi = NaN;
+  // actually runs (it returns early for a filament that was already primed). Until the file
+  // states one it is what the last macro or print left: at most the printer's own maximum.
+  let srcLo: number = STOCK.preExtrudeAccel;
+  let srcHi: number = STOCK.maxAccel;
   let srcScv: number = STOCK.squareCornerVelocity;
   let srcZAccel: number = STOCK.maxZAccel;
   let srcZVel: number = STOCK.maxZVelocity;
@@ -365,7 +366,8 @@ export function rewrite(
   let ended = false;
   let endQuiet = false;
   const dark = options.lightOff === true;
-  const lightWasOn = dark && hasLightOn(source, layers[0]?.byteStart ?? 0);
+  let srcLight = dark && lightAfter(source, 0, layers[0]?.byteStart ?? 0, false);
+  let darkened = false;
 
   const lineEndAt = (from: number): number => {
     const nl = source.indexOf(LF, from);
@@ -427,7 +429,6 @@ export function rewrite(
 
   /** Make the acceleration what the move at `pos` should run at. */
   const wantAccel = (pos: number, guarded: boolean): void => {
-    if (srcLo !== srcLo) return;
     if (guarded) {
       if (outAccel === outAccel) {
         if (outAccel !== srcLo) insert(pos, `SET_VELOCITY_LIMIT ACCEL=${fmt(srcLo)}`);
@@ -536,9 +537,10 @@ export function rewrite(
   /** Start a stretch under `policy`; with `null`, hand the printer back exactly as the sliced file had it. */
   const enter = (policy: QuietPolicy | null, pos: number): void => {
     // After PRINT_END the firmware decides about the light: a print that ends at night stays dark.
-    if (dark && !ended && (policy === null) !== (cur === null) && (policy !== null || lightWasOn)) {
+    if (dark && !ended && (policy === null) !== (cur === null) && (policy !== null || srcLight)) {
       insert(pos, policy ? LIGHT_OFF : LIGHT_ON);
       edits.lightLinesAdded++;
+      if (srcLight) darkened = true;
     }
     cur = policy;
     travelCap = policy && policy.travelSpeed !== null ? policy.travelSpeed * 60 : 0;
@@ -652,7 +654,8 @@ export function rewrite(
         const a2d = has & (1 << S_A2D) ? (P.val[S_A2D] as number) : NaN;
         const scv = has & (1 << S_SCV) ? (P.val[S_SCV] as number) : NaN;
         const vel = has & (1 << S_VEL) ? (P.val[S_VEL] as number) : NaN;
-        const scaleFrom = srcLo === srcHi ? srcLo : NaN;
+        // Of the two it may be, the one that leaves the look-ahead smoothing no weaker.
+        const scaleFrom = srcHi;
         if (accel === accel) {
           srcLo = accel;
           srcHi = accel;
@@ -684,7 +687,7 @@ export function rewrite(
           } else {
             outAccel = NaN;
           }
-        } else if (a2d === a2d && !P.hasRatio && outAccel === outAccel && scaleFrom === scaleFrom && outAccel !== scaleFrom) {
+        } else if (a2d === a2d && !P.hasRatio && outAccel === outAccel && outAccel !== scaleFrom) {
           // ACCEL_TO_DECEL alone is taken relative to the acceleration in force, which Hush has lowered.
           edit(P.vs[S_A2D] as number, P.ve[S_A2D] as number, fmt((a2d * outAccel) / scaleFrom));
           note(`ACCEL_TO_DECEL=${asciiText(source, P.vs[S_A2D] as number, P.ve[S_A2D] as number)}`);
@@ -839,14 +842,12 @@ export function rewrite(
 
       case K_PREEXTRUDE: {
         modal.apply(P);
-        if (srcLo === srcLo) {
-          if (STOCK.preExtrudeAccel < srcLo) srcLo = STOCK.preExtrudeAccel;
-          if (STOCK.preExtrudeAccel > srcHi) srcHi = STOCK.preExtrudeAccel;
-        }
+        if (STOCK.preExtrudeAccel < srcLo) srcLo = STOCK.preExtrudeAccel;
+        if (STOCK.preExtrudeAccel > srcHi) srcHi = STOCK.preExtrudeAccel;
         // The macro ends with M107 when it runs, so the part fan is not known after it.
         srcPart = NaN;
         outPart = NaN;
-        if (cur && accelCap > 0 && srcLo === srcLo) {
+        if (cur && accelCap > 0) {
           const target = srcLo < accelCap ? srcLo : accelCap;
           after.push(`SET_VELOCITY_LIMIT ACCEL=${fmt(target)}`);
           if (target < srcHi) edits.accelLinesCapped++;
@@ -888,8 +889,20 @@ export function rewrite(
       case K_M83:
       case K_G92:
       case K_G28:
+        modal.apply(P);
+        break;
+
       case K_MACRO:
         modal.apply(P);
+        if (dark && pos >= (layers[0]?.byteStart ?? 0)) {
+          // On again in the quiet hours, by the file itself.
+          if (cur && !ended && lightAfter(source, pos, le, false)) {
+            after.push(LIGHT_OFF);
+            edits.lightLinesAdded++;
+            darkened = true;
+          }
+          srcLight = lightAfter(source, pos, le, srcLight);
+        }
         break;
 
       default:
@@ -910,7 +923,7 @@ export function rewrite(
   if (!headerDone) writeHeader(n);
   if (cur) enter(null, n);
   flushTo(n);
-  return { output: out.finish(), edits, endQuiet };
+  return { output: out.finish(), edits, endQuiet, darkened };
 }
 
 /** True when a `PRINT_END` line sits at or after byte `from`. */

@@ -19,11 +19,11 @@ import { checkInvariants } from '../src/invariants.js';
 import { LEVELS, ownLimits } from '../src/levels.js';
 import { isHushed } from '../src/marker.js';
 import { md5Hex } from '../src/md5.js';
-import { dhms } from '../src/retime.js';
 import { rewrite } from '../src/rewrite.js';
 import { unhush } from '../src/unhush.js';
 import { readZip } from '../src/zip.js';
-import type { HushOptions, HushResult, LayerLevel, QuietPolicy } from '../src/types.js';
+import type { HushOptions, LayerLevel } from '../src/types.js';
+import { atMost, checkResult, fasterThanSliced, latin1, same, speeds, unsmoothed } from './check-result.js';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SOURCES = ['fixtures/corpus/', 'corpus/dryrun/', 'corpus/hush/'];
@@ -74,78 +74,6 @@ function load(path: string): Uint8Array {
   return new Uint8Array(readFileSync(path));
 }
 
-function same(a: Uint8Array, b: Uint8Array): boolean {
-  return Buffer.from(a.buffer, a.byteOffset, a.length).equals(Buffer.from(b.buffer, b.byteOffset, b.length));
-}
-
-function latin1(data: Uint8Array): string {
-  return Buffer.from(data.buffer, data.byteOffset, data.length).toString('latin1');
-}
-
-const FIELDS = ['start', 'cruise', 'end', 'accel', 'distance'] as const;
-
-/** Start, cruise and end speed, acceleration and length of every planned move, in order. */
-function speeds(bytes: Uint8Array): Float64Array {
-  const out: number[] = [];
-  simulate(bytes, {
-    onMove: (move) => {
-      out.push(move.startV, move.cruiseV, move.endV, move.accel, move.distance);
-    },
-  });
-  return Float64Array.from(out);
-}
-
-/**
- * Moves that run faster than sliced anywhere: a higher speed at either end, which is a
- * corner taken faster, a higher acceleration, or a higher cruise speed. Hush only ever
- * slows the printer, so the list must be empty.
- *
- * One cruise rise is the firmware's and not Hush's: Klipper's look-ahead smoothing
- * (klippy/toolhead.py LookAheadQueue.flush, min_cruise_ratio) can hold a short move below
- * the top speed its own ends and acceleration allow, and whether it does depends on the
- * corners before it. Slowing an earlier corner can lift that hold, so the move reaches
- * that top speed. Such a rise is allowed only up to the speed the sliced move's own ends,
- * acceleration and length allow, and both ends must still be no faster than sliced.
- */
-function fasterThanSliced(sliced: Float64Array, rewritten: Float64Array): string[] {
-  const n = FIELDS.length;
-  if (sliced.length !== rewritten.length) return [`${rewritten.length / n} moves instead of ${sliced.length / n}`];
-  const found: string[] = [];
-  const above = (now: number, was: number): boolean => now > was * (1 + 1e-6) + 1e-6;
-  for (let m = 0; m < sliced.length && found.length < 5; m += n) {
-    for (let f = 0; f < n - 1; f++) {
-      const was = sliced[m + f]!;
-      const now = rewritten[m + f]!;
-      if (!above(now, was)) continue;
-      if (f === 1) {
-        const start = sliced[m]!;
-        const end = sliced[m + 2]!;
-        const reachable = Math.sqrt((start * start + end * end) / 2 + sliced[m + 3]! * sliced[m + 4]!);
-        if (!above(now, reachable)) continue;
-      }
-      found.push(`move ${m / n} ${FIELDS[f]} ${now.toFixed(3)} > ${was.toFixed(3)}`);
-    }
-  }
-  return found;
-}
-
-/**
- * The sliced file with that look-ahead smoothing switched off. Its speeds are the most the sliced
- * limits allow at any point, so a stretch of several moves the smoothing no longer holds back may
- * reach them and no more. Limits near the sliced ones meet such stretches; the built-in levels do
- * not, and are held to `fasterThanSliced` alone.
- */
-function unsmoothed(source: Uint8Array): Uint8Array {
-  const text = latin1(source).replace(/ ACCEL_TO_DECEL=[\d.]+/g, '');
-  return new Uint8Array(Buffer.from(`SET_VELOCITY_LIMIT MINIMUM_CRUISE_RATIO=0\n${text}`, 'latin1'));
-}
-
-/** `sliced`, with each speed raised to `free`'s. Acceleration and length stay the sliced ones. */
-function atMost(sliced: Float64Array, free: Float64Array): Float64Array {
-  expect(free.length).toBe(sliced.length);
-  return sliced.map((value, i) => (i % FIELDS.length < 3 ? Math.max(value, free[i] as number) : value));
-}
-
 /** Quiet hours that open half-way through the print as sliced and run past its end. */
 function halfWayWindow(slicedSeconds: number): { start: string; end: string } {
   const half = START_AT + (slicedSeconds / 2) * 1000;
@@ -154,48 +82,6 @@ function halfWayWindow(slicedSeconds: number): { start: string; end: string } {
     return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
   };
   return { start: hhmm(half), end: hhmm(half + 8 * 3600_000) };
-}
-
-/** What every hush() result must satisfy, whatever the plan. */
-function checkResult(source: Uint8Array, result: HushResult, where: string): void {
-  const report = result.report;
-  const quietLayers = report.layers.map((l) => l.level !== 'normal');
-  expect(checkInvariants(source, result.output, { index: result.before.index, quietLayers }).violations, where).toEqual([]);
-  expect(same(unhush(result.output), source), `${where}: round trip`).toBe(true);
-  expect(result.after.layers.length, where).toBe(result.before.layers.length);
-  if (!quietLayers.some(Boolean)) return;
-
-  // The highest limit of any level used, since the peaks are over all quiet layers.
-  const policy = report.policies.reduce((high, p) => ({
-    ...high,
-    travelSpeed: Math.max(high.travelSpeed!, p.travelSpeed!),
-    printSpeed: Math.max(high.printSpeed!, p.printSpeed!),
-    accel: Math.max(high.accel!, p.accel!),
-    zVelocity: Math.max(high.zVelocity!, p.zVelocity!),
-    zAccel: Math.max(high.zAccel!, p.zAccel!),
-  })) as QuietPolicy;
-  const controlled = report.quietControlled;
-  expect(controlled, where).not.toBeNull();
-  const after = controlled!.after;
-  const tolerance = 1 + 1e-6;
-  expect(after.peakVelocity, `${where}: peak speed of controlled moves`).toBeLessThanOrEqual(Math.max(policy.travelSpeed!, policy.printSpeed!) * tolerance);
-  expect(after.peakAccel, `${where}: peak acceleration of controlled moves`).toBeLessThanOrEqual(policy.accel! * tolerance);
-  expect(after.zPeakVelocity, `${where}: peak Z speed`).toBeLessThanOrEqual(policy.zVelocity! * tolerance);
-  expect(after.zPeakAccel, `${where}: peak Z acceleration`).toBeLessThanOrEqual(policy.zAccel! * tolerance);
-  expect(report.aboveCaps.filter((g) => g.reason === 'other'), `${where}: moves above a cap with no reason`).toEqual([]);
-  expect(report.endQuiet, where).toBe(quietLayers[quietLayers.length - 1]);
-
-  // Progress lines count up to 100 and the estimate comment states the predicted time.
-  const text = latin1(result.output);
-  let last = -1;
-  for (const m of text.matchAll(/^M73 P(\d+)/gm)) {
-    const p = Number(m[1]);
-    expect(p, `${where}: M73 progress goes backwards`).toBeGreaterThanOrEqual(last);
-    last = p;
-  }
-  if (text.includes('; estimated printing time (normal mode) = ')) {
-    expect(text, where).toMatch(new RegExp(`^; estimated printing time \\(normal mode\\) = ${dhms(report.after.time)}\\r?$`, 'm'));
-  }
 }
 
 /** The files of one part, from the largest down, so that every part gets its share of the large ones. */

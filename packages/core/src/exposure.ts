@@ -12,12 +12,13 @@ import { MoveStats } from '@u1-hush/sim';
 import type { MotionStats, PlannedMove } from '@u1-hush/sim';
 import type { AboveCapGroup, AboveCapReason, QuietPolicy } from './types.js';
 
-const REASONS: AboveCapReason[] = ['protected-surface', 'tool-change', 'print-end-park', 'first-use-wipe', 'other'];
+const REASONS: AboveCapReason[] = ['protected-surface', 'tool-change', 'print-end-park', 'first-use-wipe', 'wipe', 'other'];
 const R_PROTECTED = 0;
 const R_TOOL_CHANGE = 1;
 const R_PARK = 2;
 const R_FIRST_USE = 3;
-const R_OTHER = 4;
+const R_WIPE = 4;
+const R_OTHER = 5;
 
 const NOTES: Record<AboveCapReason, string> = {
   'protected-surface': 'Outer walls kept their sliced speed and acceleration, so the visible surface prints the same all the way up.',
@@ -27,6 +28,7 @@ const NOTES: Record<AboveCapReason, string> = {
     'At the end of the print the printer parks the toolhead at a fixed acceleration of its own that a print file cannot change; Hush slows these moves but cannot soften their starts and stops.',
   'first-use-wipe':
     "The first time each toolhead is used, the printer runs its own purge and nozzle wipe at its own speed and acceleration, which a print file cannot change.",
+  wipe: 'Hush leaves the speed of wipes as sliced, because it is also the speed the filament is pulled back at. These wipes are long enough to pass the travel limit; a shorter wipe distance in the slicer keeps them under it.',
   other: 'Some moves Hush should have slowed stayed above the limit. This is a fault in Hush; please report it with the file.',
 };
 
@@ -102,9 +104,11 @@ export class MoveSorter {
     if (move.origin === 'pre-extrude') reason = R_FIRST_USE;
     else if (move.feature === 'tool-change') reason = move.origin === 'print-end' ? R_PARK : R_TOOL_CHANGE;
     else if (this.protectSurface && move.origin === 'file' && move.feature === 'outer-wall' && extruding) reason = R_PROTECTED;
+    const caps = this.caps[slot];
+    // Only its speed: the acceleration of a wipe is lowered like that of any travel.
+    if (reason < 0 && caps && xy && de < 0 && above(move.cruiseV, caps.travel) && !above(move.accel, caps.accel)) reason = R_WIPE;
     if (reason < 0) this.controlled.add(move, slot);
 
-    const caps = this.caps[slot];
     if (!caps || !(xy || dz !== 0) || !(move.distance > 0)) return;
     const ramps = move.accelT + move.decelT > 0;
     const xyRatio = Math.sqrt(dx * dx + dy * dy) / move.distance;

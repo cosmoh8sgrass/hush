@@ -43,6 +43,7 @@ const STOCK_SQUARE_CORNER_VELOCITY = 8;
 const STOCK_MAX_Z_VELOCITY = 30;
 const STOCK_MAX_Z_ACCEL = 500;
 const PREEXTRUDE_ACCEL = 10000;
+const STOCK_MAX_ACCEL = 20000;
 
 const ADDED_SUFFIX = ' ; hush+';
 const CHANGED_MARK = ' ; hush ';
@@ -132,10 +133,14 @@ function coverSettings(cmd: Command): string {
 /** Limits in force at one point of one file. */
 class Machine {
   f = NaN;
-  /** Acceleration if every SM_PRINT_PREEXTRUDE_FILAMENT ran, and if none did (it skips filaments already primed). */
-  accelRan = NaN;
-  accelSkipped = NaN;
-  /** minimum_cruise_ratio as the firmware derives it from ACCEL_TO_DECEL. */
+  /**
+   * Acceleration if every SM_PRINT_PREEXTRUDE_FILAMENT ran, and if none did (it skips filaments already primed).
+   * No print start sets one, so until the file does it is what the firmware's macros leave, or its maximum.
+   */
+  accelRan = PREEXTRUDE_ACCEL;
+  accelSkipped = STOCK_MAX_ACCEL;
+  /** minimum_cruise_ratio as the firmware derives it from ACCEL_TO_DECEL, for the same two cases. */
+  cruiseRatioRan = NaN;
   cruiseRatio = NaN;
   velocity = STOCK_MAX_VELOCITY;
   corner = STOCK_SQUARE_CORNER_VELOCITY;
@@ -165,10 +170,10 @@ class Machine {
         const r = num(word(cmd, 'MINIMUM_CRUISE_RATIO')?.value);
         const s = num(word(cmd, 'SQUARE_CORNER_VELOCITY')?.value);
         const v = num(word(cmd, 'VELOCITY')?.value);
-        if (r === r) this.cruiseRatio = r;
+        if (r === r) this.cruiseRatio = this.cruiseRatioRan = r;
         else if (d === d) {
-          const base = a === a ? a : this.accelSkipped;
-          if (base === base) this.cruiseRatio = 1 - Math.min(1, d / base);
+          this.cruiseRatio = 1 - Math.min(1, d / (a === a ? a : this.accelSkipped));
+          this.cruiseRatioRan = 1 - Math.min(1, d / (a === a ? a : this.accelRan));
         }
         if (a === a) this.accelRan = this.accelSkipped = a;
         if (s === s) this.corner = s;
@@ -728,8 +733,9 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
           // square_corner_velocity^2 x the move's acceleration / max_accel. A wipe keeps the
           // extruder's acceleration limit and a move with Z the Z limit, whatever max_accel
           // is, so a lowered max_accel needs a corner speed lowered in step.
-          const slicedAccel = Math.max(before.accelRan, before.accelSkipped);
           const accel = Math.max(after.accelRan, after.accelSkipped);
+          // After a pre-extrude the sliced file has one of two; either is as sliced.
+          const slicedAccel = accel === before.accelRan || accel === before.accelSkipped ? accel : Math.max(before.accelRan, before.accelSkipped);
           if (accel < slicedAccel) {
             let limit = Infinity;
             if (wipe) limit = (before.corner * before.corner * accel) / slicedAccel;
@@ -747,7 +753,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
           if (after.accelRan > before.accelRan || after.accelSkipped > before.accelSkipped) {
             fail('accel-raised', `Acceleration ${Math.max(after.accelRan, after.accelSkipped)} is above the sliced ${before.accelSkipped}.`, lineNo);
           }
-          if (before.cruiseRatio === before.cruiseRatio && !nearlyEqual(after.cruiseRatio, before.cruiseRatio)) {
+          if (before.cruiseRatio === before.cruiseRatio && !nearlyEqual(after.cruiseRatio, before.cruiseRatio) && !nearlyEqual(after.cruiseRatio, before.cruiseRatioRan)) {
             fail('accel-ratio-changed', `minimum_cruise_ratio is ${after.cruiseRatio}; the sliced file gives ${before.cruiseRatio}.`, lineNo);
           }
         }
