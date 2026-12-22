@@ -90,8 +90,8 @@ class TestClock:
     def _localtime(self, *args):
         if args or self.now is None:
             return time.localtime(*args)
-        year, hour, minute = self.now
-        return time.struct_time((year, 1, 5, hour, minute, 0, 0, 5, 0))
+        year, day, hour, minute = self.now
+        return time.struct_time((year, 1, 5, hour, minute, 0, day, 5, 0))
 
 
 class HushHarness:
@@ -320,8 +320,8 @@ class HushHarness:
     # ---- the time of day ----------------------------------------------------------------------
 
     def _set_clock(self, text):
-        """"22:00", "1970 22:00" for a clock that was never set, "none" for a firmware whose
-        macros cannot reach the clock, "" for the computer's own clock."""
+        """"22:00" on a Saturday, "fri 22:00", "1970 22:00" for a clock that was never set, "none"
+        for a firmware whose macros cannot reach the clock, "" for the computer's own clock."""
         if self.clock is None:
             if not text:
                 return
@@ -329,9 +329,12 @@ class HushHarness:
         if text == "none":
             self.clock.now = "none"
             return
-        year, _, clock = text.rpartition(" ")
+        *front, clock = text.split()
         hour, minute = clock.split(":")
-        self.clock.now = (int(year or 2026), int(hour), int(minute))
+        days = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+        day = next((days.index(word) for word in front if word in days), 5)
+        year = next((int(word) for word in front if word.isdigit()), 2026)
+        self.clock.now = (year, day, int(hour), int(minute))
 
     # ---- the person at the console ----------------------------------------------------------
 

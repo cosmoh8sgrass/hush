@@ -9,6 +9,7 @@ import { LOCAL_MODE } from '../printer/local';
 import { MacroControls } from '../printer/MacroControls';
 import { NightHoursCard } from '../printer/NightHours';
 import { UntestedTag } from '../printer/PrinterAddress';
+import '../styles/printer.css';
 
 const MACRO_NOTES_URL = `${REPO_URL}/blob/main/firmware/README.md`;
 const RELEASE_NOTES_URL = 'https://wiki.snapmaker.com/en/snapmaker_u1/firmware/release_notes/v220';
@@ -24,8 +25,8 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
     command: 'HUSH_NIGHT START=22:00 END=07:00',
     does: (
       <>
-        Night hours, by the printer's own clock. Add <code>LEVEL=</code> for another level. <code>HUSH_NIGHT OFF=1</code> ends them. Typed by hand they last until the
-        firmware restarts; the ones in the file stay.
+        Night hours, by the printer's own clock. Add <code>LEVEL=</code> for another level. <code>HUSH_NIGHT HOURS="19:00-22:00=evening,22:00-07:00=silent"</code> sets
+        several. <code>HUSH_NIGHT OFF=1</code> ends them. Typed by hand they last until the firmware restarts; the ones in the file stay.
       </>
     ),
   },

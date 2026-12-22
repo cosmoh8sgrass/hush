@@ -209,7 +209,8 @@ Taken off the printer: the include line in printer.cfg, hush.cfg. Its firmware r
 - The first time restarts the printer's firmware, so it refuses while a print is running. Changing the hours later needs no restart and works during a print.
 - If Klipper does not accept the file, every file is put back as it was and Klipper is restarted again.
 - It compares the printer's clock with this computer's and corrects Hush when they differ. The printer's own clock is not touched.
-- `--level evening|night|silent` picks the level. New hours without `--level` keep the level that is set.
+- Several spans, each with its level, and other hours on some days: `hush night "19:00-22:00=evening,22:00-07:00=silent fri-sat 23:00-09:00=night"`. Hours belong to the day they start on, `sat+sun off` means none, and where two overlap the quieter level holds. The quotes are optional.
+- `--level evening|night|silent` picks the level for hours that name none. Without it they keep the level that is set.
 - `hush night off` ends the night hours and leaves the macros for use by hand. `hush night remove` takes everything off.
 - `hush night 22:00-07:00 -o hush.cfg` writes the file here instead, to install by hand.
 - On the Extended Firmware the file goes into `extended/klipper/`, which that firmware loads by itself and keeps across updates. On stock firmware a Snapmaker update rewrites `printer.cfg`; run the command again afterwards.

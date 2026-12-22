@@ -11,20 +11,26 @@ describe('hush night', () => {
 
     const set = hush(['night', '22:00-07:00', '--level', 'evening', '--printer', STOCK]);
     expect(set.stderr).toBe('');
-    expect(set.stdout).toMatch(/Night hours: 22:00 to 07:00, level evening\./);
+    expect(set.stdout).toMatch(/Night hours: every day 22:00 to 07:00 evening\./);
     expect(set.stdout).toMatch(/Changed on the printer: hush\.cfg, printer\.cfg\. The file as it was is kept there as printer\.cfg\.before-hush\./);
 
     // New hours without a level keep the level.
     const change = JSON.parse(hush(['night', '21:15-06:30', '--printer', STOCK, '--json']).stdout) as Record<string, unknown>;
-    expect(change).toMatchObject({ command: 'night', action: 'set', restarted: false, written: ['hush.cfg'], status: { night: { start: '21:15', end: '06:30', level: 'evening' } } });
+    expect(change).toMatchObject({ command: 'night', action: 'set', restarted: false, written: ['hush.cfg'], status: { hours: '21:15-06:30=evening' } });
 
     // The hours come from the printer, and the clock it goes by is this computer's.
-    const show = JSON.parse(hush(['night', '--printer', STOCK, '--json']).stdout) as { status: { clock: string; night: unknown } };
-    expect(show.status.night).toEqual({ start: '21:15', end: '06:30', level: 'evening' });
+    const show = JSON.parse(hush(['night', '--printer', STOCK, '--json']).stdout) as { status: { clock: string; hours: string } };
+    expect(show.status.hours).toBe('21:15-06:30=evening');
     const now = new Date();
-    const [h, m] = show.status.clock.split(':').map(Number) as [number, number];
+    const [day, clock] = show.status.clock.split(' ') as [string, string];
+    expect(day).toBe(now.toLocaleDateString('en', { weekday: 'short' }));
+    const [h, m] = clock.split(':').map(Number) as [number, number];
     const apart = Math.abs(((h * 60 + m - now.getHours() * 60 - now.getMinutes() + 2160) % 1440) - 720);
     expect(apart).toBeLessThan(3);
+
+    // Several windows, other hours at the weekend.
+    const week = hush(['night', '19:00-22:00=evening,22:00-07:00=silent', 'fri-sat', '23:00-09:00', '--printer', STOCK]);
+    expect(week.stdout).toMatch(/Night hours: Sun to Thu 19:00 to 22:00 evening, 22:00 to 07:00 silent\. Fri and Sat 23:00 to 09:00 evening\./);
 
     expect(hush(['night', 'off', '--printer', STOCK]).stdout).toMatch(/Night hours: none/);
     expect(hush(['night', 'remove', '--printer', STOCK]).stdout).toMatch(/Taken off the printer: the include line in printer\.cfg, hush\.cfg\./);

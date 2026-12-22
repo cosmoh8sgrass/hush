@@ -1,17 +1,16 @@
 import {
   HUSH_CFG,
   HUSH_FAN_CFG,
-  clockOf,
   includes,
-  nightProblem,
+  oldHours,
+  readHours,
   samePack,
   settingsIn,
   withInclude,
   withSettings,
   withoutInclude,
-  type NightHours,
-  type NightLevel,
 } from './config.js';
+import { DAY_NAMES, clockOf, formatSchedule, parseSchedule, type NightLevel } from './schedule.js';
 import {
   PrinterError,
   configFolder,
@@ -50,9 +49,14 @@ export interface NightOptions {
 export interface NightStatus {
   /** The macro pack is loaded and knows night hours. */
   installed: boolean;
-  night: NightHours | null;
-  /** The time of day the macros work with, "21:43", or null when the printer's clock is not set. */
+  /** They are from before a printer could have more than one pair of times. `setNight` replaces them. */
+  outdated: boolean;
+  /** The night hours, as `parseSchedule` reads them. */
+  hours: string | null;
+  /** The day and time the macros work with, "Tue 21:43", or null when the printer's clock is not set. */
   clock: string | null;
+  /** What the night hours do next, and when. Level null: they end. */
+  next: { at: string; level: NightLevel | null } | null;
   /** Quiet mode right now. "armed" means it waits for the first layer of a print. */
   mode: 'off' | 'armed' | 'on';
   level: NightLevel;
@@ -90,23 +94,40 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-export async function nightStatus(base: string): Promise<NightStatus> {
-  const got = await queryObjects(base, ['gcode_macro _HUSH', 'gcode_macro _HUSH_NIGHT', 'phase_stepping_calibrate']);
-  const hush = got['gcode_macro _HUSH'];
-  const night = got['gcode_macro _HUSH_NIGHT'];
-  const mode = hush?.['mode'];
-  const start = Number(night?.['start'] ?? -1);
-  const minute = Number(night?.['minute'] ?? -1);
+type MacroState = Record<string, unknown>;
+
+const number = (value: unknown): number => (typeof value === 'number' ? value : -1);
+
+/** The next change of the night hours, from the state of `_HUSH_NIGHT`. */
+function nextOf(night: MacroState): NightStatus['next'] {
+  const [change, minute, day] = [number(night['change']), number(night['minute']), number(night['day'])];
+  if (change < 0 || minute < 0 || !night['hours']) return null;
+  const far = day >= 0 && (change - day * 1440 - minute + 10080) % 10080 >= 1440;
+  return { at: `${far ? `${DAY_NAMES[Math.floor(change / 1440)]} ` : ''}${clockOf(change)}`, level: (night['change_to'] || null) as NightLevel | null };
+}
+
+/** The state of the macros as one thing, from the status objects of `_HUSH` and `_HUSH_NIGHT`. */
+export function statusOf(hush: MacroState = {}, night: MacroState = {}, vibration?: MacroState): NightStatus {
+  const { mode } = hush;
+  const [minute, day, start] = [number(night['minute']), number(night['day']), number(night['start'])];
+  const outdated = night['hours'] === undefined && night['start'] !== undefined;
   return {
     // Klipper answers with an empty status for an object it does not have.
-    installed: mode !== undefined && night?.['start'] !== undefined,
-    night: start < 0 ? null : { start: clockOf(start), end: clockOf(Number(night?.['end'])), level: night?.['level'] as NightLevel },
-    clock: minute < 0 ? null : clockOf(minute),
+    installed: mode !== undefined && (night['hours'] !== undefined || outdated),
+    outdated,
+    hours: outdated ? (start < 0 ? null : oldHours(clockOf(start), clockOf(number(night['end'])), String(night['level']))) : readHours(String(night['hours'] ?? '')),
+    clock: minute < 0 ? null : `${day < 0 ? '' : `${DAY_NAMES[day]} `}${clockOf(minute)}`,
+    next: nextOf(night),
     mode: mode === 'on' || mode === 'armed' ? mode : 'off',
-    level: (hush?.['level'] ?? 'night') as NightLevel,
-    skipped: night?.['skip'] === true && night['inside'] === true,
-    vibration: vibrationOf(got['phase_stepping_calibrate']),
+    level: (hush['level'] ?? 'night') as NightLevel,
+    skipped: night['skip'] === true && (night['active'] ?? '') !== '',
+    vibration: vibrationOf(vibration),
   };
+}
+
+export async function nightStatus(base: string): Promise<NightStatus> {
+  const got = await queryObjects(base, ['gcode_macro _HUSH', 'gcode_macro _HUSH_NIGHT', 'phase_stepping_calibrate']);
+  return statusOf(got['gcode_macro _HUSH'], got['gcode_macro _HUSH_NIGHT'], got['phase_stepping_calibrate']);
 }
 
 interface Place {
@@ -205,9 +226,13 @@ async function restartOrUndo(base: string, undo: Undo, options: NightOptions): P
   );
 }
 
+/** Minutes after Monday 00:00. */
 function minutesNow(now: Date): number {
-  return now.getHours() * 60 + now.getMinutes();
+  return ((now.getDay() + 6) % 7) * 1440 + now.getHours() * 60 + now.getMinutes();
 }
+
+/** The same minute of the week as HUSH_CLOCK takes it. */
+const clockCommand = (week: number): string => `HUSH_CLOCK NOW=${clockOf(week)} DAY=${(DAY_NAMES[Math.floor(week / 1440)] as string).toLowerCase()}`;
 
 /** Compare the printer's clock with the owner's and correct Hush, not the printer, if they differ. */
 async function setClock(base: string, now: () => Date): Promise<{ corrected: number; offset: number; keep: boolean }> {
@@ -217,14 +242,15 @@ async function setClock(base: string, now: () => Date): Promise<{ corrected: num
   };
   await runCommand(base, 'HUSH_CLOCK');
   let state = await read();
-  const minute = Number(state['minute'] ?? -1);
+  const [minute, day] = [number(state['minute']), number(state['day'])];
   const mine = minutesNow(now());
-  const apart = minute < 0 ? null : ((mine - minute + 720 + 1440) % 1440) - 720;
+  const printers = minute < 0 || day < 0 ? null : day * 1440 + minute;
+  const apart = printers === null ? null : ((mine - printers + 5040 + 10080) % 10080) - 5040;
   if (apart !== null && Math.abs(apart) < CLOCK_TOLERANCE_MIN) return { corrected: 0, offset: Number(state['offset'] ?? 0), keep: true };
   // Time zones differ by whole quarters of an hour. What is left over is the two clocks read a moment apart.
   const zone = apart === null ? 0 : Math.round(apart / 15) * 15;
   const corrected = apart !== null && Math.abs(apart - zone) <= CLOCK_TOLERANCE_MIN ? zone : apart;
-  await runCommand(base, `HUSH_CLOCK NOW=${clockOf(corrected === null ? mine : minute + corrected)}`);
+  await runCommand(base, clockCommand(printers === null || corrected === null ? mine : (printers + corrected + 10080) % 10080));
   state = await read();
   const offset = Number(state['offset'] ?? 0);
   // An offset to a clock that was never set means nothing after the next restart, so it is not kept.
@@ -233,22 +259,20 @@ async function setClock(base: string, now: () => Date): Promise<{ corrected: num
 
 /**
  * Set the night hours, putting the macro pack on the printer first when it is not there.
- * `pack` is the text of `firmware/hush.cfg`. Null hours keep the macros and stop the clock.
+ * `pack` is the text of `firmware/hush.cfg`, `night` is what `parseSchedule` reads. Null keeps the
+ * macros and stops the clock.
  *
  * When this version of the pack is already loaded, only its settings change. That needs no
  * restart, so it also works during a print.
  */
-export async function setNight(base: string, pack: string, night: NightHours | null, options: NightOptions = {}): Promise<NightChange> {
-  if (night) {
-    const problem = nightProblem(night.start, night.end);
-    if (problem !== null) throw new RangeError(problem);
-  }
+export async function setNight(base: string, pack: string, night: string | null, options: NightOptions = {}): Promise<NightChange> {
+  const hours = night === null ? null : formatSchedule(parseSchedule(night));
   const now = options.now ?? ((): Date => new Date());
   options.onStep?.('Looking at the printer');
   const place = await findPlace(base);
   const there = place.packText === null ? null : settingsIn(place.packText);
   const offset = there?.clockOffset ?? 0;
-  const text = withSettings(pack, { night, clockOffset: offset });
+  const text = withSettings(pack, { hours, clockOffset: offset });
   const written: string[] = [];
   let backup: string | null = null;
   let restarted = false;
@@ -258,8 +282,9 @@ export async function setNight(base: string, pack: string, night: NightHours | n
     options.onStep?.('Saving the night hours');
     await writeConfig(base, place.pack, text);
     written.push(place.pack);
+    await runCommand(base, `SET_GCODE_VARIABLE MACRO=_HUSH_SETTINGS VARIABLE=night_hours VALUE="'${hours ?? ''}'"`);
     // BOOT=1 is the way the pack itself loads them, so it does not tell the owner to save them.
-    await runCommand(base, night ? `HUSH_NIGHT START=${night.start} END=${night.end} LEVEL=${night.level} BOOT=1` : 'HUSH_NIGHT OFF=1');
+    await runCommand(base, hours === null ? 'HUSH_NIGHT OFF=1' : 'HUSH_NIGHT BOOT=1');
   } else {
     await refuseWhilePrinting(base);
     const undo = new Undo(base);
@@ -287,11 +312,11 @@ export async function setNight(base: string, pack: string, night: NightHours | n
   }
 
   // The pack loads its hours a second after Klipper is ready.
-  for (let i = 0; restarted && night !== null && i < 20 && (await nightStatus(base)).night === null; i++) await sleep(POLL_MS);
+  for (let i = 0; restarted && hours !== null && i < 20 && (await nightStatus(base)).hours === null; i++) await sleep(POLL_MS);
 
   options.onStep?.("Checking the printer's clock");
   const clock = await setClock(base, now);
-  if (clock.keep && clock.offset !== offset) await writeConfig(base, place.pack, withSettings(pack, { night, clockOffset: clock.offset }));
+  if (clock.keep && clock.offset !== offset) await writeConfig(base, place.pack, withSettings(pack, { hours, clockOffset: clock.offset }));
   return { layout: place.layout, written, backup, restarted, status: await nightStatus(base), clockCorrected: clock.corrected };
 }
 
