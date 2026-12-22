@@ -98,6 +98,27 @@ Start it once and export from Snapmaker Orca to that folder as usual. It takes t
 - A refused file is named with the reason, and the next one is waited for. When the folder goes away (a network drive), Hush waits for it to come back.
 - `--in-place`, `-o <folder>`, `--send <address>` and `--to-printer` work as they do for one file. `--all` also takes the files that are already there and have no quiet copy yet. `--json` prints one line of JSON per file.
 
+### `hush relay`: a print host for OrcaSlicer
+
+```
+$ hush relay --printer 192.168.1.50
+Hush relay for the printer at http://192.168.1.50:7125. Files sent to it are made quiet and passed on.
+In OrcaSlicer, open the printer's connection settings: Host Type "Octo/Klipper", Hostname http://127.0.0.1:4875, no API key.
+Snapmaker Orca does not send U1 prints to such an address: use "hush watch" there.
+Press Ctrl+C to stop.
+22:31  box.gcode: 32 min, 6 min longer (+25 %). On the printer as box_hush.gcode.
+```
+
+For [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer), which prints to a U1 through a print host. Snapmaker Orca opens its own window for the U1 and never uses one (read in its source, version 2.4.3), so with that slicer use `hush watch` or the post-processing script.
+
+- It answers what OrcaSlicer 2.4.2 asks of the host types "Octo/Klipper" and "Moonraker", and nothing else. A `.gcode.3mf` goes to the printer as the G-code of the plate the slicer names.
+- A print starts only when the slicer asked for it. The request is passed on after the upload, the printer decides, and its reason for a no is shown in the slicer. `--no-start` never passes it on. A print started over the network does not get the U1's automatic filament-to-toolhead mapping, with or without Hush.
+- A file Hush cannot use is not passed on, and the slicer shows why.
+- Only programs on this computer can reach it. `--lan` opens it to your network. Requests from web pages are turned away in both cases. `--port` picks another port than 4875.
+- http://127.0.0.1:4875 in a browser lists what was passed on.
+
+Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moonraker and firmware in Docker. It has not been used with the OrcaSlicer program itself or a real U1.
+
 ### Options
 
 | Option | What it does |

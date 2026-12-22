@@ -3,6 +3,7 @@ import { configCommand } from './commands/config.js';
 import { infoCommand } from './commands/info.js';
 import { nightCommand } from './commands/night.js';
 import { quietCommand } from './commands/quiet.js';
+import { relayCommand } from './commands/relay.js';
 import { sendCommand } from './commands/send.js';
 import { uiCommand } from './commands/ui.js';
 import { undoCommand } from './commands/undo.js';
@@ -46,6 +47,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return uiCommand(rest);
     case 'config':
       return configCommand(rest);
+    case 'relay':
+      return relayCommand(rest);
     case 'watch':
       return watchCommand(rest);
     default:

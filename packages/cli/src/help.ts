@@ -9,6 +9,8 @@ Usage
   hush - < in.gcode > out.gcode
                                through a pipe; every message goes to the standard error
   hush watch <folder>          quiet every file your slicer exports there, until you stop it
+  hush relay --printer <address>
+                               a print host for OrcaSlicer: what it sends goes to the printer quiet
   hush undo <file>             give back the sliced file from a Hush file; folders and wildcards too
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>

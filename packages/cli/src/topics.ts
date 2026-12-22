@@ -13,7 +13,7 @@ export const TOPICS: Readonly<Record<string, string>> = {
 
 Settings carry the names of the options: level, quiet-hours, printer, light-off, travel,
 print-speed, accel, aux-fan, part-fan, cover-fan, add-at-most, protect-surface, keep-aux-fan,
-keep-cover-fan. They hold for hush <file>; printer also for send and night.
+keep-cover-fan. They hold for hush <file>; printer also for send, relay and night.
 
   hush config quiet-hours 22:00-07:00
   hush config printer 192.168.1.50
@@ -42,5 +42,26 @@ A file is taken when it has not changed for two seconds, and again when you expo
 never works on its own copies. A file it cannot use is named with the reason, and it goes on. Only
 the folder itself is watched, not the folders in it. --json prints one line of JSON per file.
 Starting the print stays with you, on the touchscreen.
+`,
+  relay: `hush relay: a print host on this computer that makes every print quiet on its way to the printer
+
+  hush relay --printer 192.168.1.50     or set the printer once: hush config printer 192.168.1.50
+  hush relay --port 4880                when 4875 is taken
+  hush relay --lan                      a slicer on another computer in your network may use it too
+  hush relay --no-start                 never start a print, even when the slicer asks
+
+For OrcaSlicer (the one that is not Snapmaker's). Open the printer's connection settings there and
+set Host Type to "Octo/Klipper" and Hostname to http://127.0.0.1:4875, with no API key. Then use
+Print or Send as usual. The Moonraker host type works too.
+
+Snapmaker Orca sends U1 prints through its own window and never to such an address. There, use
+hush watch, or the post-processing script.
+
+It takes the options of hush <file> that say how to quiet, and your settings. A print starts only
+when the slicer asked for it and the printer allows it, just as without Hush. A print started over
+the network does not get the U1's automatic filament-to-toolhead mapping. A file Hush cannot use is
+not passed on, and the slicer shows the reason.
+
+Only this computer can reach the relay, unless you add --lan. Web pages are always turned away.
 `,
 };
