@@ -96,6 +96,15 @@ export function dhms(seconds: number): string {
   return `${t}s`;
 }
 
+/** True for an `M73` line with P or R, which `parser` has then read. */
+function isProgressLine(parser: LineParser, source: Uint8Array, start: number, end: number): boolean {
+  // Only lines that start with M73 can be one; checking the first bytes skips the parser elsewhere.
+  let s = start;
+  while (s < end && (source[s] === 32 || source[s] === 9)) s++;
+  if ((source[s] !== 77 && source[s] !== 109) || source[s + 1] !== 55 || source[s + 2] !== 51) return false;
+  return parser.parse(source, start, end) === K_M73 && (parser.has & ((1 << S_P) | (1 << S_R))) !== 0;
+}
+
 /**
  * When each `M73` line of a file is reached, from a simulation of that file: the end of the
  * last move issued before the line. Klipper reads a line as soon as the lines before it are
@@ -114,17 +123,12 @@ export class ProgressClock {
     const P = new LineParser();
     let pos = 0;
     let lineNo = 0;
-    // Only lines that start with M73 can be one; checking the first bytes skips the parser elsewhere.
     while (pos < n) {
       lineNo++;
       const nl = source.indexOf(LF, pos);
       let le = nl < 0 ? n : nl;
       if (le > pos && source[le - 1] === CR) le--;
-      let s = pos;
-      while (s < le && (source[s] === 32 || source[s] === 9)) s++;
-      if ((source[s] === 77 || source[s] === 109) && source[s + 1] === 55 && source[s + 2] === 51) {
-        if (P.parse(source, pos, le) === K_M73 && P.has & ((1 << S_P) | (1 << S_R))) this.lines.push(lineNo);
-      }
+      if (isProgressLine(P, source, pos, le)) this.lines.push(lineNo);
       pos = nl < 0 ? n : nl + 1;
     }
   }
@@ -152,12 +156,13 @@ export interface RetimeResult {
 }
 
 /**
- * Write the predicted progress into a rewritten file: each `M73` line of `clock` gets the
- * percent done and minutes left at the time it is reached, and each estimate comment whose
- * sliced value the header keeps gets the predicted time. `total` is predicted seconds.
+ * Write the predicted progress into a rewritten file: each `M73` line gets the percent done
+ * and minutes left at the time it is reached, and each estimate comment whose sliced value
+ * the header keeps gets the predicted time. `times` is what a `ProgressClock` of the same
+ * moves gave, one for each `M73` line that has P or R; `total` is predicted seconds.
  * Returns the input itself when nothing changes.
  */
-export function retime(source: Uint8Array, clock: ProgressClock, times: number[], total: number): RetimeResult {
+export function retime(source: Uint8Array, times: ReadonlyArray<number>, total: number): RetimeResult {
   const n = source.length;
   const kept = new Set<string>();
   // The header sits at the top; the keys it holds decide which estimate lines may change.
@@ -191,18 +196,15 @@ export function retime(source: Uint8Array, clock: ProgressClock, times: number[]
   };
 
   let k = 0;
-  let lineNo = 0;
   let pos = 0;
   while (pos < n) {
-    lineNo++;
     const nl = source.indexOf(LF, pos);
     let le = nl < 0 ? n : nl;
     if (le > pos && source[le - 1] === CR) le--;
 
-    if (k < clock.lines.length && clock.lines[k] === lineNo) {
+    if (k < times.length && isProgressLine(P, source, pos, le)) {
       const t = times[k] as number;
       k++;
-      P.parse(source, pos, le);
       const percent = total > 0 ? Math.min(100, Math.max(0, Math.floor((100 * t) / total))) : 100;
       const minutes = Math.max(0, Math.round((total - t) / 60));
       const edits: Array<{ slot: number; key: string; value: number }> = [];

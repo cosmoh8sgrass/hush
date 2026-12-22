@@ -73,6 +73,8 @@ export interface LayerTimes {
   quiet: number[];
   /** Seconds after the last layer (end G-code). */
   tail: number;
+  /** The same when the last layer is quiet: the printer then lifts and parks quietly too. */
+  quietTail?: number;
 }
 
 export interface QuietPlan {

@@ -1,0 +1,91 @@
+/**
+ * A session remembers what it has simulated. These tests ask the same file many questions in a
+ * row, on real prints with the real simulator, and hold every answer against a fresh `hush` run.
+ */
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { indexGcode, mergeStats, simulate } from '@u1-hush/sim';
+import { describe, expect, it } from 'vitest';
+import { HushSession, hush } from '../src/hush.js';
+import { QUIET_ORDER } from '../src/levels.js';
+import { previewPlan } from '../src/preview.js';
+import type { PrintTimes } from '../src/preview.js';
+import type { HushDeps, HushOptions } from '../src/types.js';
+
+const CORPUS = fileURLToPath(new URL('../../../fixtures/corpus/', import.meta.url));
+const read = (name: string): Uint8Array => new Uint8Array(readFileSync(CORPUS + name));
+const NOON = Date.UTC(2026, 11, 22, 12, 0);
+const base = { startAt: NOON, utcOffsetMinutes: 0 } as const;
+
+/** In an order that mixes answers the session has with ones it must work out. */
+const QUESTIONS: HushOptions[] = [
+  { ...base, level: 'night' },
+  { ...base, level: 'night', quietHours: [{ start: '12:15', end: '12:40' }] },
+  // The whole print again, under a header that is longer than the one it was simulated with.
+  { ...base, level: 'night', protectSurface: false, quietHours: [{ start: '08:00', end: '23:00' }] },
+  { ...base, level: 'night' },
+  { ...base, level: 'silent', finishBy: NOON + 75 * 60_000 },
+  { ...base, level: 'silent', finishBy: NOON + 20 * 60_000, quietHours: [{ start: '12:05', end: '13:00' }] },
+  { ...base, level: 'evening', protectSurface: true },
+  { ...base, level: 'night', limitAuxFan: false },
+  { ...base, level: 'night', abTest: true },
+  { ...base, level: 'evening', quietHours: [{ start: '03:00', end: '04:00' }] },
+];
+
+describe.each(['box-1t-pla.gcode', 'quad-4t-pla.gcode'])('a session on %s', (name) => {
+  const bytes = read(name);
+
+  it('answers every question as a fresh run does', { timeout: 120_000 }, () => {
+    const session = new HushSession(bytes);
+    for (const question of QUESTIONS) {
+      session.times(question.level, question);
+      const fresh = hush(bytes, question);
+      const again = session.run(question);
+      expect(Buffer.compare(again.output, fresh.output), JSON.stringify(question)).toBe(0);
+      expect(again.report).toEqual(fresh.report);
+      expect(again.after).toEqual(fresh.after);
+    }
+  });
+
+  it('simulates nothing for the whole print at a level it has seen, and once for new hours', () => {
+    let runs = 0;
+    const counting: HushDeps = {
+      indexGcode,
+      mergeStats,
+      simulate: (source, options) => {
+        runs++;
+        return simulate(source, options);
+      },
+    };
+    const session = new HushSession(bytes, counting);
+    for (const level of QUIET_ORDER) session.times(level);
+    expect(runs).toBe(4);
+    for (const level of QUIET_ORDER) session.run({ ...base, level });
+    expect(runs).toBe(4);
+    const { report } = session.run({ ...base, level: 'night', protectSurface: false, marginMinutes: 0, quietHours: [{ start: '12:10', end: '12:40' }] });
+    expect(report.switches.length).toBeGreaterThan(0);
+    expect(runs).toBe(5);
+  });
+
+  it('is previewed to within seconds, with the same quiet layers', { timeout: 120_000 }, () => {
+    const session = new HushSession(bytes);
+    for (const question of QUESTIONS) {
+      const protectSurface = question.protectSurface ?? question.quietHours !== undefined;
+      const { lead, normal, tail } = session.times('night', { ...question, protectSurface });
+      const quiet: PrintTimes['quiet'] = {};
+      for (const level of QUIET_ORDER) {
+        const at = session.times(level, { ...question, protectSurface });
+        quiet[level] = { quiet: at.quiet, quietTail: at.quietTail as number };
+      }
+      const { report } = session.run({ ...question, protectSurface });
+      const seen = previewPlan({ lead, normal, tail, quiet }, { marginMinutes: 10, ...question, ...base, level: question.level as 'night' });
+      expect(seen).not.toBeNull();
+      const flags = (seen?.stretches ?? []).flatMap((s) => new Array<boolean>(s.lastLayer - s.firstLayer + 1).fill(s.quiet));
+      expect(flags).toEqual(report.layers.map((layer) => layer.level !== 'normal'));
+      if (flags.includes(true)) expect(seen?.level).toBe(report.policy.id);
+      expect(seen?.before).toBeCloseTo(report.before.time, 6);
+      expect(Math.abs((seen?.after ?? 0) - report.after.time)).toBeLessThan(3);
+      if (report.finishBy) expect(seen?.deadlineMet).toBe(report.finishBy.met);
+    }
+  });
+});
