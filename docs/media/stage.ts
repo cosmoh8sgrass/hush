@@ -95,6 +95,31 @@ export async function openStage(work: string, microphone?: string) {
       await send('Emulation.setDeviceMetricsOverride', { width: v.width, height: v.height, deviceScaleFactor: v.scale, mobile: v.mobile ?? false });
       await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: v.scheme ?? 'dark' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
     },
+    /** Stops the page's clock at this time today, so that a picture of the tool always tells the same story. */
+    stopClock: (time: string): Promise<void> =>
+      send('Page.addScriptToEvaluateOnNewDocument', {
+        source: `(() => { const Real = Date; const [h, m] = ${JSON.stringify(time)}.split(':').map(Number); const at = new Real().setHours(h, m, 0, 0);
+          globalThis.Date = class extends Real { constructor(...given) { given.length ? super(...given) : super(at); } static now() { return at; } }; })()`,
+      }),
+    /** The mouse: 'move', 'down' or 'up' at a point of the window. */
+    mouse: (what: 'move' | 'down' | 'up', x: number, y: number, held = false): Promise<void> =>
+      send('Input.dispatchMouseEvent', {
+        type: { move: 'mouseMoved', down: 'mousePressed', up: 'mouseReleased' }[what],
+        x,
+        y,
+        button: what === 'move' && !held ? 'none' : 'left',
+        buttons: held || what === 'down' ? 1 : 0,
+        clickCount: 1,
+      }),
+    /** Opens the four-colour sample on the tool page and waits until its quiet file is made. */
+    openSample: async (): Promise<void> => {
+      await run(`document.querySelector('.sample-button').click()`);
+      for (let i = 0; i < 300; i++) {
+        if (await run(`document.querySelector('.tonight__get button')?.dataset.fresh === 'true'`)) return;
+        await sleep(100);
+      }
+      throw new Error('The sample was not planned within 30 seconds.');
+    },
     /** By way of an empty page, so that an address that differs only in its hash starts afresh. */
     open: async (path: string, wait: number): Promise<void> => {
       await send('Page.navigate', { url: 'about:blank' });
@@ -103,7 +128,7 @@ export async function openStage(work: string, microphone?: string) {
       await run('document.fonts.ready.then(() => 0)');
     },
     click: (words: string): Promise<void> =>
-      run(`(() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent.includes(${JSON.stringify(words)})); if (!b) throw new Error('No button says ' + ${JSON.stringify(words)}); b.click(); })()`),
+      run(`(() => { const b = [...document.querySelectorAll('button, label')].find((b) => b.textContent.includes(${JSON.stringify(words)})); if (!b) throw new Error('Nothing to click says ' + ${JSON.stringify(words)}); b.click(); })()`),
     shoot: async (path: string, clip?: { x?: number; y: number; width?: number; height: number }): Promise<void> => {
       // The site's header follows the window, so a picture taller than the window has it in the middle.
       if (clip) await run(`document.querySelector('.site-header')?.style.setProperty('visibility', 'hidden')`);

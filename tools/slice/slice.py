@@ -115,6 +115,18 @@ def apply_overrides(path, overrides):
         f.write("\n")
 
 
+def quiet_preset(repo, level, process):
+    """What a Hush preset sets, without the bookkeeping keys: the GUI's importer lays exactly this over
+    the stock parent (`PresetBundle::import_json_presets`), and the command line cannot follow `inherits`.
+    """
+    path = os.path.join(repo, "presets", "snapmaker-orca", level, "Hush %s %s.json" % (level.capitalize(), process))
+    with open(path, encoding="utf-8") as f:
+        preset = json.load(f)
+    if preset["inherits"] != process:
+        raise SystemExit("%s inherits %r" % (path, preset["inherits"]))
+    return {k: v for k, v in preset.items() if k not in ("type", "name", "inherits", "from", "version", "print_settings_id")}
+
+
 def merged(defaults, job):
     out = dict(defaults)
     out.update(job)
@@ -144,6 +156,8 @@ def run_job(job, repo, out_dir, keep_work, clock, verbose):
             raise SystemExit("%s: overrides must be grouped under machine/process/filament, got %s" % (name, unknown))
         apply_overrides(presets["machine"], overrides.get("machine"))
         provide_printer_model(presets["machine"])
+        if job.get("quiet"):
+            apply_overrides(presets["process"], quiet_preset(repo, job["quiet"], job["process"]))
         apply_overrides(presets["process"], overrides.get("process"))
         for path in presets["filaments"]:
             apply_overrides(path, overrides.get("filament"))

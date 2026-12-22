@@ -4,7 +4,7 @@ import { CloseIcon, PlusIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
 import { formatClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 import type { LevelPreviews } from './answer';
-import { DEFAULT_WINDOW, type FormState } from './form';
+import { MARGIN_MINUTES, DEFAULT_WINDOW, type FormState } from './form';
 import type { Patch } from './Options';
 import { Timeline } from './Timeline';
 
@@ -102,7 +102,7 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
           ) : null}
         </div>
       ) : null}
-      {hours && fullSpeedAt === null ? <p className="timing__note">Drag the white bars to try another start or other hours.</p> : null}
+      {hours && fullSpeedAt === null ? <p className="timing__note">Drag the white bars to try another start or other hours. Quiet begins {MARGIN_MINUTES} minutes early and ends {MARGIN_MINUTES} minutes late, in case the print runs off the plan.</p> : null}
       {fullSpeedAt !== null ? (
         <p className="timing__note">
           Start by {formatClock(fullSpeedAt, runtimeUtcOffset(fullSpeedAt))} and it is done before your quiet hours, at full speed.{' '}

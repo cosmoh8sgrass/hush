@@ -1,0 +1,244 @@
+{
+  "slicer": {
+    "name": "Snapmaker Orca",
+    "version": "2.4.3"
+  },
+  "defaults": {
+    "machine": "Snapmaker U1 (0.4 nozzle)",
+    "process": "0.20mm Standard @Snapmaker U1 (0.4 nozzle)",
+    "center": [
+      135.5,
+      136.0
+    ],
+    "export_3mf": true,
+    "overrides": {
+      "process": {
+        "curr_bed_type": "Textured PEI Plate"
+      }
+    }
+  },
+  "jobs": [
+    {
+      "name": "box-1t-pla-evening",
+      "description": "box-1t-pla with the Hush Evening preset.",
+      "toolheads": 1,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF"
+      ],
+      "objects": [
+        {
+          "model": "models/box.stl",
+          "filament": 1
+        }
+      ],
+      "quiet": "evening"
+    },
+    {
+      "name": "box-1t-pla-night",
+      "description": "box-1t-pla with the Hush Night preset.",
+      "toolheads": 1,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF"
+      ],
+      "objects": [
+        {
+          "model": "models/box.stl",
+          "filament": 1
+        }
+      ],
+      "quiet": "night"
+    },
+    {
+      "name": "box-1t-pla-silent",
+      "description": "box-1t-pla with the Hush Silent preset.",
+      "toolheads": 1,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF"
+      ],
+      "objects": [
+        {
+          "model": "models/box.stl",
+          "filament": 1
+        }
+      ],
+      "quiet": "silent"
+    },
+    {
+      "name": "quad-4t-pla-evening",
+      "description": "quad-4t-pla with the Hush Evening preset.",
+      "toolheads": 4,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF",
+        "#161616",
+        "#E63946",
+        "#2A9D8F"
+      ],
+      "assemble": true,
+      "objects": [
+        {
+          "model": "models/quad_a.stl",
+          "filament": 1
+        },
+        {
+          "model": "models/quad_b.stl",
+          "filament": 2
+        },
+        {
+          "model": "models/quad_c.stl",
+          "filament": 3
+        },
+        {
+          "model": "models/quad_d.stl",
+          "filament": 4
+        }
+      ],
+      "quiet": "evening"
+    },
+    {
+      "name": "quad-4t-pla-night",
+      "description": "quad-4t-pla with the Hush Night preset.",
+      "toolheads": 4,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF",
+        "#161616",
+        "#E63946",
+        "#2A9D8F"
+      ],
+      "assemble": true,
+      "objects": [
+        {
+          "model": "models/quad_a.stl",
+          "filament": 1
+        },
+        {
+          "model": "models/quad_b.stl",
+          "filament": 2
+        },
+        {
+          "model": "models/quad_c.stl",
+          "filament": 3
+        },
+        {
+          "model": "models/quad_d.stl",
+          "filament": 4
+        }
+      ],
+      "quiet": "night"
+    },
+    {
+      "name": "quad-4t-pla-silent",
+      "description": "quad-4t-pla with the Hush Silent preset.",
+      "toolheads": 4,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle",
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF",
+        "#161616",
+        "#E63946",
+        "#2A9D8F"
+      ],
+      "assemble": true,
+      "objects": [
+        {
+          "model": "models/quad_a.stl",
+          "filament": 1
+        },
+        {
+          "model": "models/quad_b.stl",
+          "filament": 2
+        },
+        {
+          "model": "models/quad_c.stl",
+          "filament": 3
+        },
+        {
+          "model": "models/quad_d.stl",
+          "filament": 4
+        }
+      ],
+      "quiet": "silent"
+    },
+    {
+      "name": "mini-0.12mm-standard-night",
+      "description": "0.12mm Standard @Snapmaker U1 (0.4 nozzle) with the Hush Night preset.",
+      "toolheads": 1,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF"
+      ],
+      "objects": [
+        {
+          "model": "models/mini.stl",
+          "filament": 1
+        }
+      ],
+      "process": "0.12mm Standard @Snapmaker U1 (0.4 nozzle)",
+      "quiet": "night"
+    },
+    {
+      "name": "mini-0.28mm-standard-night",
+      "description": "0.28mm Standard @Snapmaker U1 (0.4 nozzle) with the Hush Night preset.",
+      "toolheads": 1,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF"
+      ],
+      "objects": [
+        {
+          "model": "models/mini.stl",
+          "filament": 1
+        }
+      ],
+      "process": "0.28mm Standard @Snapmaker U1 (0.4 nozzle)",
+      "quiet": "night"
+    },
+    {
+      "name": "mini-0.20mm-high-quality-night",
+      "description": "0.20mm High Quality @Snapmaker U1 (0.4 nozzle) with the Hush Night preset.",
+      "toolheads": 1,
+      "filaments": [
+        "Snapmaker PLA Basic @U1 0.4 nozzle"
+      ],
+      "colours": [
+        "#FFFFFF"
+      ],
+      "objects": [
+        {
+          "model": "models/mini.stl",
+          "filament": 1
+        }
+      ],
+      "process": "0.20mm High Quality @Snapmaker U1 (0.4 nozzle)",
+      "quiet": "night"
+    }
+  ]
+}

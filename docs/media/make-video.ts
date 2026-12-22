@@ -91,6 +91,8 @@ await open('/', 1500);
 await run(`(() => {
   const style = document.createElement('style');
   style.textContent = \`
+    /* The page does not draw what is off the screen, and holds what is fixed inside it. */
+    * { content-visibility: visible !important; }
     .player { position: fixed; inset: 0; z-index: 90; display: block; background: #080c26; padding: 84px 110px 0; }
     .player__lanes { grid-template-columns: 500px 500px; justify-content: space-between; }
     .player__name { font-size: 24px; } .player__speed { font-size: 28px; } .player__tone { font-size: 20px; }
@@ -104,6 +106,7 @@ await run(`(() => {
   document.body.insertAdjacentHTML('beforeend', '<div class="on-night"><div id="head"><div>The same print, the same path</div><span></span></div><div id="foot">Motor tones worked out from the plan. Not a recording.</div></div>');
   window.at = (t) => { const s = document.querySelector('.player__seek'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(s, String(t)); s.dispatchEvent(new Event('input', { bubbles: true })); return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); };
   document.querySelector('.player__seek').step = 'any';
+  if (!document.elementFromPoint(640, 360)?.closest('.player')) throw new Error('The player does not fill the screen.');
 })()`);
 const bytes = readFileSync(join(dist, 'samples/clip.bin'));
 const pair = decodeClip(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
@@ -125,14 +128,51 @@ for (const pass of passes) {
 }
 writeWav('motors.wav', sound, 0.5);
 
-// ── The result page, one tall picture to pan over ─────────────────────────
+// ── The tool, used the way an owner would ─────────────────────────────────
+await stage.stopClock('21:18');
+await stage.view({ width: 1536, height: 864, scale: 1.25 });
 await open('/#/quiet', 1200);
-await run(`document.querySelector('.sample-button').click()`);
-await sleep(3500);
-const { top, height } = (await run(
-  `(() => { const r = document.querySelector('.headline').getBoundingClientRect(); return { top: r.top + scrollY - 24, height: document.querySelector('.replay__layer').getBoundingClientRect().top - r.top }; })()`,
-)) as { top: number; height: number };
-await shoot(join(work, 'result.png'), { y: top, height: Math.max(HEIGHT + 200, height) });
+await stage.openSample();
+await run(`(() => {
+  const style = document.createElement('style');
+  style.textContent = '.site-header { display: none; } .tonight__inner { padding-top: 20px !important; } #pointer { position: fixed; pointer-events: none; z-index: 99; left: 0; top: 0; width: 30px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }';
+  document.head.append(style);
+  document.body.insertAdjacentHTML('beforeend', '<svg id="pointer" viewBox="0 0 24 24"><path d="M4 2l15 11.5-6.6.9 3.7 7-3 1.5-3.6-7.1L4 20z" fill="#fff" stroke="#070b36" stroke-width="1.4"/></svg>');
+})()`);
+const middleOf = (selector: string): Promise<[number, number]> =>
+  run(`(() => { const r = ${selector}.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`);
+let pointer: [number, number] = [980, 640];
+let toolFrame = 0;
+const film = async (seconds: number, held: boolean, to = pointer): Promise<void> => {
+  const from = pointer;
+  const frames = Math.round(seconds * FPS);
+  for (let i = 1; i <= frames; i++) {
+    const t = i / frames;
+    const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+    pointer = [from[0] + (to[0] - from[0]) * eased, from[1] + (to[1] - from[1]) * eased];
+    if (to !== from) await stage.mouse('move', ...pointer, held);
+    await run(`new Promise((r) => { document.querySelector('#pointer').style.transform = 'translate(${pointer[0] - 5}px, ${pointer[1] - 3}px)'; requestAnimationFrame(() => requestAnimationFrame(r)); })`);
+    await shoot(frameName('tool', toolFrame++));
+  }
+};
+const press = async (): Promise<void> => {
+  await stage.mouse('down', ...pointer);
+  await stage.mouse('up', ...pointer);
+};
+await film(1.6, false);
+await film(0.8, false, await middleOf(`[...document.querySelectorAll('.timing button, .timing label')].find((e) => e.textContent.includes('Only in quiet hours'))`));
+await press();
+await film(1.6, false);
+await film(0.8, false, await middleOf(`document.querySelector('.handle--night .handle__grip')`));
+await stage.mouse('down', ...pointer);
+await film(1.5, true, [pointer[0] + 118, pointer[1]]);
+await film(1.8, true, [pointer[0] - 150, pointer[1]]);
+await stage.mouse('up', ...pointer);
+await film(0.9, false);
+await film(0.8, false, await middleOf(`[...document.querySelectorAll('.timeline__name')].find((e) => e.textContent.includes('Silent'))`));
+await press();
+await film(1.4, false);
+await film(0.8, false, await middleOf(`document.querySelector('.tonight__get button')`));
 await stage.close();
 
 // ── Put together ──────────────────────────────────────────────────────────
@@ -144,11 +184,12 @@ const still = (name: string, seconds: number): void =>
 ffmpeg('-framerate', String(FPS), '-i', 'frames/intro-%05d.jpg', ...quiet, '-shortest', '-vf', `scale=${WIDTH}:${HEIGHT}:flags=lanczos,fade=t=out:st=${INTRO_SECONDS - 0.3}:d=0.3`, ...out, 'intro.mp4');
 still('problem', 6);
 ffmpeg('-framerate', String(FPS), '-i', 'frames/replay-%05d.jpg', '-i', 'motors.wav', '-shortest', '-vf', `scale=${WIDTH}:${HEIGHT}:flags=lanczos`, ...out, 'replay.mp4');
-ffmpeg('-loop', '1', '-t', '10', '-i', 'result.png', '-loop', '1', '-t', '10', '-i', 'caption.png', ...quiet, '-shortest', '-filter_complex', `[0:v]scale=${WIDTH}:-1:flags=lanczos,crop=${WIDTH}:${HEIGHT}:0:'(ih-${HEIGHT}+76)*min(1,max(0,(t-2.5)/5.5))'[page];[1:v]scale=${WIDTH}:76:flags=lanczos[words];[page][words]overlay=0:${HEIGHT - 76},${fades(10)}[v]`, '-map', '[v]', '-map', '2:a', ...out, 'result.mp4');
+const toolSeconds = toolFrame / FPS;
+ffmpeg('-framerate', String(FPS), '-i', 'frames/tool-%05d.jpg', '-loop', '1', '-t', String(toolSeconds), '-i', 'caption.png', ...quiet, '-shortest', '-filter_complex', `[0:v]scale=${WIDTH}:-1:flags=lanczos,crop=${WIDTH}:${HEIGHT}:0:0[page];[1:v]scale=${WIDTH}:76:flags=lanczos[words];[page][words]overlay=0:${HEIGHT - 76},${fades(toolSeconds)}[v]`, '-map', '[v]', '-map', '2:a', ...out, 'tool.mp4');
 still('evidence', 6);
 still('measure', 8);
 still('end', 5);
-const parts = ['intro', 'problem', 'replay', 'result', 'evidence', 'measure', 'end'];
+const parts = ['intro', 'problem', 'replay', 'tool', 'evidence', 'measure', 'end'];
 ffmpeg(...parts.flatMap((p) => ['-i', `${p}.mp4`]), '-filter_complex', `${parts.map((_, i) => `[${i}:v]setsar=1[v${i}];`).join('')}${parts.map((_, i) => `[v${i}][${i}:a]`).join('')}concat=n=${parts.length}:v=1:a=1[v][a]`, '-map', '[v]', '-map', '[a]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '25', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ac', '1', '-b:a', '80k', '-movflags', '+faststart', 'hush-demo.mp4');
 // The first pass only, small enough for a forum post, where a GIF plays by itself.
 ffmpeg('-framerate', String(FPS), '-i', 'frames/replay-%05d.jpg', '-t', '16', '-vf', 'fps=12,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none', 'replay.gif');

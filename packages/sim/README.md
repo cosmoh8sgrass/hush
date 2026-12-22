@@ -229,7 +229,11 @@ count it either):
 - `mergeStats` adds totals, keeps peaks and weights fan duty by time.
 
 `SimOptions.onMove` receives every planned move (`PlannedMove`: line, layer, feature, start
-time, distance, start/cruise/end speed, acceleration, phase times) for move-by-move checks.
+time, distance, start/cruise/end speed, acceleration, phase times) for move-by-move checks. The same
+object is filled in again for the next move, so copy what you want to keep.
+
+`traceLayers(source, first, last)` gives the moves of a range of layers, one trace per layer, from one
+simulation of the file; `traceLayer(source, layer)` is the same for a single layer.
 
 ## Timeline script
 

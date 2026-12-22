@@ -1,0 +1,12 @@
+{
+    "type": "process",
+    "name": "Hush Evening 0.08mm Standard @Snapmaker U1 (0.4 nozzle)",
+    "inherits": "0.08mm Standard @Snapmaker U1 (0.4 nozzle)",
+    "from": "User",
+    "version": "02.03.09.00",
+    "print_settings_id": "Hush Evening 0.08mm Standard @Snapmaker U1 (0.4 nozzle)",
+    "travel_speed_z": "20",
+    "travel_speed": "300",
+    "inner_wall_acceleration": "5000",
+    "travel_acceleration": "5000"
+}

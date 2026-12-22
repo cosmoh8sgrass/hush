@@ -25,16 +25,19 @@ const boxOf = (from: string, to: string, room = 24, under = 14): Promise<{ x: nu
     return { x: a.left - ${room}, y: a.top + scrollY - ${room}, width: a.width + 2 * ${room}, height: b.bottom - a.top + ${room + under} };
   })()`);
 
-await stage.view({ width: 1280, height: 900, scale: 1.5 });
-await open('/#/quiet', 1200);
-await run(`document.querySelector('.sample-button').click()`);
-await sleep(3500);
-await shoot(join(images, 'result.png'), await boxOf('.headline', '.tiles'));
-
 await stage.view({ width: 1000, height: 900, scale: 1.5 });
 await open('/#/meter', 1200);
 await click('sample');
 await sleep(1200);
 await shoot(join(images, 'meter-sample.png'), await boxOf('[data-simulated]', '.hm-facts', 12, 10));
+
+// An evening print that runs into the quiet hours.
+await stage.view({ width: 1360, height: 860, scale: 1.5 });
+await stage.stopClock('21:18');
+await open('/#/quiet', 1200);
+await stage.openSample();
+await click('Only in quiet hours');
+await sleep(1500);
+await shoot(join(images, 'result.png'));
 await stage.close();
 process.exit(0);

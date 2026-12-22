@@ -128,6 +128,16 @@ What the firmware does when a quiet print is interrupted, from `u1-klipper` at `
 
 For each level, the whole file is rewritten at that level and simulated, which gives the time of every layer at every level. The scheduler then walks the layers in order with a clock: a layer gets the quiet level if any part of it falls inside a quiet window (with the margin). With a finish-by time, the scheduler picks the quietest level for the quiet window that still finishes in time, and says so if none does. The final file is simulated once more and that prediction is what the report shows.
 
+### One simulation per level, however many plans
+
+The time of a layer at a level does not depend on the hours, so it is worked out once per file and level and kept (`HushSession`, `packages/core/src/hush.ts`). A new start time, new hours or a new finish-by time only walks the layers again, which is arithmetic (`previewPlan`). The final file is still made and simulated from end to end, and its report replaces the preview.
+
+## The web page
+
+The page never asks the owner to run anything. Opening a file starts one worker, the desk (`apps/web/src/engine/desk.ts`), which does what is on the screen first: the print as sliced, the chosen level, the finished file, the replay of the shown layer, then the other levels. Up to three helper workers plan levels side by side, as many as the computer has cores and memory for; a helper that fails costs time, not the answer. While something is dragged the page draws previews and the desk makes no file. When the hand lets go, the file for that plan is made.
+
+The start page is rendered into the HTML when the site is built, so it is on the screen before the script has loaded, and the other pages are fetched once it is idle. A service worker keeps the site for use without a connection. The page that `hush ui` serves is the same build without the service worker.
+
 ## A/B test mode
 
 To measure the difference with one ordinary print, Hush can alternate normal and quiet blocks. The first two layers print as sliced; then blocks alternate, starting with normal, and switch only at layer boundaries.

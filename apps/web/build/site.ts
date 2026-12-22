@@ -1,0 +1,83 @@
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import react from '@vitejs/plugin-react';
+import { createServer, type Plugin, type ResolvedConfig } from 'vite';
+import { presetZips } from './presets';
+
+/** Marks the page that most visitors open next, so its code is on the way before they do. */
+const NEXT_PAGE = '/src/pages/Tool.tsx';
+/** Not needed to run the page, or known to the worker as "./". It keeps the four-colour sample too, but only once that has been asked for. */
+const NOT_KEPT = /^(samples\/quad.*|og\.png|robots\.txt|_headers|sw\.js|index\.html)$/;
+
+/** The start page as HTML. The rest of the site has no address of its own that a server could see: routes come after the `#`. */
+async function startPage(root: string): Promise<string> {
+  const server = await createServer({ root, configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+  try {
+    const { render } = (await server.ssrLoadModule('/src/prerender.tsx')) as typeof import('../src/prerender');
+    return render();
+  } finally {
+    await server.close();
+  }
+}
+
+function filesIn(folder: string): string[] {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(folder, join(entry.parentPath, entry.name)).replaceAll('\\', '/'))
+    .sort();
+}
+
+/**
+ * What the build adds to a plain single-page app:
+ *  - the start page inside `index.html`, so it is on the screen before the script has loaded;
+ *  - `boot.js`, small enough to wait for, which stops that page from flashing where it should not;
+ *  - the ZIP files of slicer presets;
+ *  - `sw.js`, which keeps the site working without a connection.
+ */
+export function site(): Plugin {
+  let config: ResolvedConfig;
+  let page = '';
+  return {
+    name: 'hush-site',
+    apply: 'build',
+    configResolved: (resolved) => {
+      config = resolved;
+    },
+    async generateBundle() {
+      this.emitFile({ type: 'asset', name: 'boot.js', source: readFileSync(join(config.root, 'build/boot.js')) });
+      for (const { fileName, bytes } of presetZips(join(config.root, '../../presets/snapmaker-orca'))) this.emitFile({ type: 'asset', fileName, source: bytes });
+    },
+    transformIndexHtml: {
+      order: 'post',
+      async handler(html, { bundle = {} }) {
+        const files = Object.values(bundle);
+        const boot = files.find((file) => file.type === 'asset' && file.names.includes('boot.js'))?.fileName;
+        const next = files.find((file) => file.type === 'chunk' && file.facadeModuleId?.endsWith(NEXT_PAGE))?.fileName;
+        if (!boot || !next) throw new Error('The build has no boot script or no tool page.');
+        const holder = '<div id="root"></div>';
+        if (!html.includes(holder)) throw new Error(`index.html has no ${holder}`);
+        return {
+          html: html.replace(holder, () => `<div id="root">${page}</div>`),
+          tags: [
+            { tag: 'script', attrs: { src: `./${boot}` }, injectTo: 'head-prepend' },
+            { tag: 'link', attrs: { rel: 'modulepreload', href: `./${next}` }, injectTo: 'head' },
+          ],
+        };
+      },
+    },
+    async buildStart() {
+      page = await startPage(config.root);
+    },
+    closeBundle() {
+      const dist = join(config.root, config.build.outDir);
+      const kept = filesIn(dist).filter((file) => !NOT_KEPT.test(file));
+      const version = createHash('sha256');
+      for (const file of ['index.html', ...kept]) version.update(file).update(readFileSync(join(dist, file)));
+      const worker = readFileSync(join(config.root, 'build/sw.js'), 'utf8')
+        .replace("'__VERSION__'", JSON.stringify(version.digest('hex').slice(0, 12)))
+        .replace("['__FILES__']", JSON.stringify(['./', ...kept]));
+      writeFileSync(join(dist, 'sw.js'), worker);
+    },
+  };
+}

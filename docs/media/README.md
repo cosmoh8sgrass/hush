@@ -8,7 +8,7 @@
 |---|---:|---|
 | Title, the problem | 5 s + 6 s | `cards.html`. Every hill is one layer of the four-colour sample, as high as its planned speed: the same landscape as on the site |
 | Replay with sound: as sliced, then Night | 17 s + 13 s | The site's own player at every frame, with the site's own `motorSound`: tones worked out from the planned motor steps, not a recording |
-| The result page | 10 s | The four-colour sample at Night, photographed from the site |
+| The tool | 12 s | The site with the four-colour sample: quiet hours on, their start dragged, another level picked. The page's clock is stopped at 21:18 |
 | Evidence, one print and one tap, try it | 6 s + 8 s + 5 s | `cards.html`; the phone shows the real meter page waiting for the tap, in a browser with a simulated microphone |
 
 No U1 has been measured with Hush yet, and nothing in the video says otherwise.

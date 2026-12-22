@@ -1,6 +1,7 @@
 node_modules/
 dist/
 build/
+!apps/web/build/
 .wrangler/
 .dev.vars
 .env

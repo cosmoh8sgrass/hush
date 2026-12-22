@@ -29,9 +29,11 @@ Three levels: **Evening**, **Night** and **Silent**. Geometry, extrusion, temper
 
 **Quiet hours.** Tell Hush when the print starts and when you need quiet (for example 22:00 to 07:00). Only the layers in that window are slowed; the rest print exactly as sliced. Add a "must finish by" time and Hush picks the quietest level that still makes it, or says that none does.
 
+**The answer moves with you.** Open a file and all three levels are on one clock, each with the time it would be done. Drag the start, the quiet hours or the finish-by time and the plan follows within a frame of the screen; nothing has to be run again.
+
 **See and hear it first.** The result shows any layer of your own print both ways at once, with the motors' tones worked out from the planned steps. It is not a recording, and both sides play equally loud: pitch and rhythm are the plan's, loudness is for a real U1 to show.
 
-![A result in the web app](docs/images/result.png)
+![A four-colour print in the web app: the headline says it is quiet for part of the night and when it is done, over a clock with the print at every level](docs/images/result.png)
 
 ## Why slower is quieter
 
@@ -54,7 +56,7 @@ Whether that sounds quieter is what the A/B test in [Help measure it](#help-meas
 
 ## Three ways to use it
 
-1. **Web app**: https://u1-hush.cosmocodm2518.workers.dev. Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
+1. **Web app**: https://u1-hush.cosmocodm2518.workers.dev. Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. After the first visit it also works with no connection, and a browser can install it as an app. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
 2. **Command line**: `hush my-print.gcode.3mf --level night --quiet-hours 22:00-07:00`. Also `hush undo`, `hush info`, `hush send` (upload to the printer on your network) and `hush ui` (the web app on your own computer, with printer upload). Single-file programs for Windows, macOS and Linux. See [packages/cli](packages/cli/README.md).
 3. **Night hours on the printer itself**: `hush night 22:00-07:00 --printer 192.168.1.42`, or the button on the "On the printer" page of `hush ui`. After that every print between those hours runs quiet, straight from the slicer, with no file to process and nothing to type. It works on stock firmware with Advanced Mode on (no root), survives restarts, takes new hours during a print, and puts everything back if Klipper refuses the file. The same macros switch a running print by hand (`HUSH LEVEL=night`). An optional extra softens the tool change itself (its acceleration, 5,000 → 2,500 mm/s²), which no print file can do. See [firmware](firmware/README.md).
 
