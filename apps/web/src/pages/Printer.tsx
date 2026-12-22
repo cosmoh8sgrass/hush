@@ -14,6 +14,7 @@ import '../styles/printer.css';
 const MACRO_NOTES_URL = `${REPO_URL}/blob/main/firmware/README.md`;
 const RELEASE_NOTES_URL = 'https://wiki.snapmaker.com/en/snapmaker_u1/firmware/release_notes/v220';
 const RANGE_URL = `${REPO_URL}/blob/main/docs/WHY-QUIETER.md#snapmakers-own-compensation-and-the-speeds-it-is-tuned-at`;
+const SMART_HOME_URL = `${REPO_URL}/blob/main/docs/SMART-HOME.md`;
 const CLI_URL = `${REPO_URL}/tree/main/packages/cli`;
 
 const CONSOLE_LINES = ['SET_VELOCITY_LIMIT VELOCITY=200', 'SET_MAX_Z_ACCEL A=200', 'SET_MAX_Z_VELOCITY V=15'];
@@ -194,6 +195,13 @@ export function PrinterPage() {
                 </div>
               ))}
             </dl>
+            <p>
+              Your phone or your smart home can send them too:{' '}
+              <a href={SMART_HOME_URL} rel="noreferrer">
+                a home screen button, and Home Assistant
+              </a>
+              .
+            </p>
             <h3>How live levels differ from a quiet file</h3>
             <ul>
               <li>

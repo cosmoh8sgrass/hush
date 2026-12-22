@@ -49,3 +49,33 @@ it('goes by the owner\'s clock for a time of day, on a printer whose own clock i
   await wait(60_000);
   expect(await printerNow(PRINTER)).toMatchObject({ quiet: { mode: 'off' } });
 });
+
+it('answers the addresses in docs/SMART-HOME.md, as they are written there', async () => {
+  const doc = readFileSync(new URL('../../../../docs/SMART-HOME.md', import.meta.url), 'utf8').replaceAll('http://192.168.1.42:7125', PRINTER);
+  const resource = /resource: "([^"]+)"/.exec(doc)?.[1] as string;
+  const mode = async (): Promise<unknown> => {
+    const { result } = (await (await fetch(resource)).json()) as { result: { status: Record<string, unknown> } };
+    return result.status['gcode_macro _HUSH'];
+  };
+  const send = async (url: string, method = 'POST'): Promise<void> => {
+    expect(await (await fetch(url, { method })).json()).toEqual({ result: 'ok' });
+  };
+  await runCommand(PRINTER, 'HUSH_OFF');
+  // As a phone sends them, and as a plain link does.
+  const [toggle, until] = [...doc.matchAll(/^http:\S+$/gm)].map(([url]) => url) as [string, string];
+  await send(toggle);
+  expect(await mode()).toMatchObject({ mode: 'armed' });
+  await send(toggle, 'GET');
+  expect(await mode()).toMatchObject({ mode: 'off' });
+  await send(until);
+  expect(await printerNow(PRINTER)).toMatchObject({ reason: expect.stringContaining('It lasts until 07:00') });
+
+  // The table, through the address that Home Assistant fills in.
+  const template = /url: "([^"]+)"/.exec(doc)?.[1] as string;
+  const commands = [...doc.matchAll(/^\|[^|]+\| `(HUSH[^`]*)` \|$/gm)].map(([, command]) => command as string);
+  expect(commands).toHaveLength(6);
+  for (const command of commands.filter((name) => name !== 'HUSH_TOGGLE')) {
+    await send(template.replace('{{ command | urlencode }}', encodeURIComponent(command)));
+    expect(await mode(), command).toMatchObject({ mode: command.startsWith('HUSH_OFF') ? 'off' : 'armed', ...(command.includes('silent') ? { level: 'silent' } : {}) });
+  }
+});

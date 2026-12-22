@@ -80,7 +80,8 @@ Good to know:
 - `HUSH_IN` counts minutes from the moment you type it. For a time of day use `UNTIL=`, once, or
   night hours, for every day.
 - Fluidd and Mainsail show a button for each macro whose name does not start with an underscore, so
-  `HUSH_TOGGLE` is there as soon as the file is loaded.
+  `HUSH_TOGGLE` is there as soon as the file is loaded. For a button on your phone or in Home
+  Assistant see [SMART-HOME.md](../docs/SMART-HOME.md).
 - A pending timer outlives the print. If the print ends first, the timer still fires and arms
   quiet mode for the next print. `HUSH_CANCEL_TIMERS` removes it, and a time given with `UNTIL=`.
   So does a restart.
@@ -610,16 +611,18 @@ planner plans and the limits in force. Each scenario is run with and without Hus
 are compared. Each scenario runs under Jinja2 2.11.3, which the firmware's requirements file
 pins, and under Jinja2 3.1.4.
 
-Last full run before night hours were added: **59 tests passed, 0 failed**, 94 firmware runs for
-the tests on a short two-tool fixture file and 30 runs of five real sliced files. With night
-hours: every fixture test and H1 to H11 pass on both Jinja2 versions; the five real files were not
-run again.
+Last full run, before night hours were added: **59 tests passed, 0 failed**, 94 firmware runs for
+the tests on a short two-tool fixture file and 30 runs of five real sliced files. **The full suite
+has not been run since.** After each later change the tests it could touch were run on both Jinja2
+versions, and passed: L1 to L4, S1 to S7, H1 to H11, T1, T3 to T6, G1, G2, N1, N6, R1, K1, C1, U1
+and U3. T2 and P2 were run on 3.1.4 only.
 
 The installer has tests of its own, against Snapmaker's Klipper and Moonraker running live
 ([`packages/printer/test/live`](../packages/printer/test/live)): the include line, the backup,
 putting everything back when Klipper refuses, a quiet print with nothing typed, new hours during a
-print, a restart, the settings of an older `hush.cfg`, a printer on another time zone and day, and a removal that leaves `printer.cfg` byte for
-byte as it was.
+print, a restart, the settings of an older `hush.cfg`, a printer on another time zone and day, and a
+removal that leaves `printer.cfg` byte for byte as it was. The same setup tests what `hush on`,
+`hush off`, `hush status` and the page of `hush ui` read and send while a print runs.
 
 | Tests | What was checked | Result |
 |---|---|---|
@@ -729,7 +732,7 @@ docker build -t u1-hush-fwtest firmware/test
 docker run --rm -v "$PWD/firmware:/fw:ro" u1-hush-fwtest
 ```
 
-That runs the 44 fixture tests and reports the real-file tests as skipped. Those need a folder
+That runs the 64 fixture tests and reports the real-file tests as skipped. Those need a folder
 of U1 G-code sliced with Snapmaker Orca, which this repository does not ship:
 
 ```
