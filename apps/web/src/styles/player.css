@@ -43,6 +43,7 @@
 
 .player__readout {
   grid-area: reading;
+  justify-self: end;
   display: flex;
   align-items: baseline;
   gap: 10px;
@@ -149,6 +150,7 @@
   }
 
   .player__readout {
+    justify-self: start;
     flex-direction: column;
     gap: 0;
   }

@@ -112,7 +112,15 @@ export function Landscape({ level, sky, hills = 10, lie = WIDE, light = false, c
       const across = ((now - began) / 1000 / LIGHT_SECONDS) % 1;
       const { foot, unit, from, share } = placeHill(hill, chosen.length, width, height, lie);
       const speed = speedAt(shown.current![hill]!, from + across * share);
-      element.style.transform = `translate(${across * width}px, ${foot - speed * unit}px)`;
+      const y = foot - speed * unit;
+      element.style.transform = `translate(${across * width}px, ${y}px)`;
+      // Out of sight while it walks behind a nearer hill.
+      const behind = shown.current!.some((speeds, i) => {
+        if (i <= hill) return false;
+        const near = placeHill(i, chosen.length, width, height, lie);
+        return near.foot - speedAt(speeds, near.from + across * near.share) * near.unit < y - 2;
+      });
+      element.style.opacity = behind ? '0' : '1';
       const text = `${Math.round(speed)} mm/s`;
       if (label.textContent !== text) label.textContent = text;
     };

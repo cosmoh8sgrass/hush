@@ -223,6 +223,10 @@ main:focus {
   backdrop-filter: none;
 }
 
+.site-header--open {
+  background: var(--bg);
+}
+
 .site-header__inner {
   max-width: var(--page-width);
   height: 100%;

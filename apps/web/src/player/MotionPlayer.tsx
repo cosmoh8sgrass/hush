@@ -87,7 +87,6 @@ class Lane {
       this.size = this.canvas.width = this.canvas.height = this.trail.width = this.trail.height = size;
       this.theme = theme;
       this.drawn = 0;
-      if (this.view.docks) this.drawDocks(this.trail.getContext('2d')!, pick('--axis'), pick('--text-3'), pick('--font-sans'));
     }
     if (size === 0) return;
     // One scale for the whole layer and both sides: a view that zoomed would make fast moves look slower.
@@ -102,6 +101,8 @@ class Lane {
     g.drawImage(this.trail, 0, 0);
     const head = headAt(this.trace, t);
     if (now >= 0) this.stroke(g, now, head, ramp, scale, dot);
+    // Over the lines: every tool change runs through a dock and would strike out its number.
+    if (this.view.docks) this.drawDocks(g, pick('--axis'), pick('--bg-tint'), pick('--text-2'), pick('--font-sans'));
     const [x, y] = [(head.x - this.view.minX) * scale, (this.view.maxY - head.y) * scale];
     g.beginPath();
     g.arc(x, y, 5 * dot, 0, 2 * Math.PI);
@@ -131,12 +132,11 @@ class Lane {
     g.stroke();
   }
 
-  private drawDocks(g: CanvasRenderingContext2D, line: string, text: string, font: string): void {
+  private drawDocks(g: CanvasRenderingContext2D, line: string, fill: string, text: string, font: string): void {
     const scale = this.size / (this.view.maxX - this.view.minX);
     const dot = this.pen();
     g.strokeStyle = line;
     g.lineWidth = dot;
-    g.fillStyle = text;
     g.font = `${11 * dot}px ${font}`;
     g.textAlign = 'center';
     g.textBaseline = 'middle';
@@ -145,7 +145,10 @@ class Lane {
       const y = (this.view.maxY - DOCK_Y) * scale;
       g.beginPath();
       g.roundRect(x - 11 * dot, y - 8 * dot, 22 * dot, 16 * dot, 3 * dot);
+      g.fillStyle = fill;
+      g.fill();
       g.stroke();
+      g.fillStyle = text;
       g.fillText(String(i + 1), x, y);
     });
   }

@@ -1,108 +1,179 @@
 <!doctype html>
-<!-- Title cards of docs/media/hush-demo.mp4. make-video.ts captures each one. -->
-<html lang="en">
+<!--
+  Pictures around the site: the cover, the link preview and the cards of hush-demo.mp4.
+  make-pictures.ts and make-video.ts serve this page and photograph one card at a time (#name).
+-->
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<title>Hush video cards</title>
+<title>Hush cards</title>
+<link rel="stylesheet" href="../../apps/web/src/styles/tokens.css">
+<link rel="stylesheet" href="../../apps/web/src/styles/scene.css">
 <style>
-  :root { --bg: #080b16; --panel: #10152a; --text: #eef0f8; --muted: #a3a9c2; --gold: #f2d49b; --blue: #3b8cf0; --slate: #5f6a8a; --line: #2a3150; --ok: #7ee0a1; }
   * { box-sizing: border-box; margin: 0; }
-  html, body { width: 1280px; height: 720px; overflow: hidden; }
-  body { background: radial-gradient(1200px 700px at 85% -10%, #1b2140 0%, var(--bg) 60%); color: var(--text);
-         font-family: "Segoe UI", system-ui, sans-serif; }
-  section { display: none; width: 1280px; height: 720px; padding: 64px 80px; position: relative; }
+  html, body { height: 100%; overflow: hidden; }
+  body { background: var(--bg); color: #fff; font: 400 26px/1.4 var(--font-sans); -webkit-font-smoothing: antialiased; }
+  section { display: none; position: relative; width: 100vw; height: 100vh; overflow: hidden; }
   section:target { display: block; }
-  .mark { width: 52px; height: 52px; }
-  .eyebrow { font-size: 18px; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); font-weight: 600; }
-  h1 { font-size: 76px; line-height: 1.04; font-weight: 700; letter-spacing: -1.5px; margin-top: 18px; }
-  h1 .gold, h2 .gold { color: var(--gold); }
-  h2 { font-size: 52px; line-height: 1.08; font-weight: 700; letter-spacing: -1px; margin-top: 12px; }
-  .sub { font-size: 30px; color: var(--muted); margin-top: 18px; }
-  ul { list-style: none; padding: 0; margin-top: 34px; }
-  li { font-size: 27px; line-height: 1.35; margin-top: 16px; padding-left: 34px; position: relative; }
-  li::before { content: ""; position: absolute; left: 0; top: 15px; width: 14px; height: 14px; border-radius: 4px; background: var(--blue); }
-  li b { color: var(--gold); font-weight: 600; }
-  .quote { position: absolute; left: 80px; right: 80px; bottom: 56px; border-left: 4px solid var(--gold); padding: 6px 0 6px 24px; }
-  .quote p { font-size: 27px; font-style: italic; }
-  .quote .who { font-size: 18px; color: var(--muted); margin-top: 8px; font-style: normal; }
-  table { border-collapse: collapse; margin-top: 30px; width: 100%; }
-  th, td { padding: 13px 16px; border-bottom: 1px solid var(--line); text-align: right; font-size: 24px; }
-  th:first-child, td:first-child { text-align: left; }
-  th { font-size: 20px; color: var(--muted); font-weight: 600; }
-  td { font-family: Consolas, "Cascadia Mono", monospace; white-space: nowrap; }
-  td:first-child { white-space: normal; width: 52%; }
-  td:first-child { font-family: "Segoe UI", system-ui, sans-serif; }
-  td:first-child small { display: block; font-size: 16px; color: var(--muted); }
-  .foot { position: absolute; left: 80px; right: 80px; bottom: 44px; font-size: 20px; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 34px; }
-  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 20px 24px; }
-  .stat .v { font-family: Consolas, monospace; font-size: 38px; color: var(--ok); }
-  .stat .k { font-size: 20px; color: var(--muted); margin-top: 6px; line-height: 1.3; }
-  ol { padding: 0; margin-top: 30px; counter-reset: s; list-style: none; }
-  ol li { padding-left: 58px; font-size: 28px; margin-top: 22px; }
-  ol li::before { counter-increment: s; content: counter(s); background: var(--gold); color: #12162a; font-weight: 700; font-size: 22px;
-                  width: 38px; height: 38px; border-radius: 50%; top: 0; display: flex; align-items: center; justify-content: center; }
-  .phone { position: absolute; right: 90px; top: 50px; height: 620px; border: 8px solid #242c49; border-radius: 34px; }
-  .url { font-family: Consolas, monospace; font-size: 30px; color: var(--gold); }
-  .links { position: absolute; left: 80px; right: 80px; bottom: 56px; display: flex; flex-direction: column; gap: 10px; }
-  .links div { font-size: 22px; color: var(--muted); }
+  .on { position: absolute; left: 64px; right: 64px; }
+  .brand { top: 44px; display: flex; align-items: center; gap: 12px; font-size: 30px; font-weight: 600; letter-spacing: -0.03em; }
+  .brand svg { width: 34px; height: 34px; }
+  h1, h2 { font-weight: 500; letter-spacing: -0.045em; line-height: 1; text-wrap: balance; }
+  h1 { font-size: 92px; }
+  h2 { font-size: 68px; }
+  .sub { margin-top: 22px; color: #dfe3ff; font-size: 30px; letter-spacing: -0.02em; line-height: 1.32; }
+  .mono { font-family: var(--font-mono); letter-spacing: -0.04em; word-spacing: -0.2em; }
+
+  .ends { bottom: 40px; display: flex; justify-content: space-between; align-items: flex-end; }
+  .ends div:last-child { text-align: right; }
+  .ends dt { font-size: 26px; color: #dfe3ff; }
+  .ends dd { margin: 0; font-size: 46px; line-height: 1.15; }
+
+  #cover .scene__orb { left: 84%; top: 25%; width: 112px; }
+  #cover h1 { width: 860px; }
+  #cover .hero { top: 122px; }
+
+  @media (max-height: 650px) {
+    #cover .brand { top: 32px; }
+    #cover .hero { top: 92px; }
+    #cover .ends { bottom: 30px; }
+  }
+
+  #intro .scene__orb { left: 84%; top: 27%; width: 112px; }
+  #intro .hero { top: 128px; }
+  .now { bottom: 40px; display: flex; align-items: flex-end; gap: 56px; }
+  .now .pill { display: flex; padding: 5px; border-radius: 16px; background: rgb(7 11 54 / 0.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14); font-size: 25px; font-weight: 500; }
+  .now .pill span { padding: 9px 22px; border-radius: 12px; }
+  .now .pill .is { background: #fff; color: #0b1030; }
+  .now dt { font-size: 20px; color: #c9d0ff; }
+  .now dd { margin: 0; font-size: 32px; line-height: 1.2; }
+  .now p { margin-left: auto; width: 460px; font-size: 20px; line-height: 1.35; color: #c9d0ff; }
+
+  .three { display: grid; grid-template-columns: 1fr 1.15fr 1.3fr; gap: 40px; }
+  .three dd { margin: 0; font-size: 64px; line-height: 1.1; }
+  .three dd small { margin-left: -0.5em; word-spacing: 0; font-size: 28px; color: #c9d0ff; }
+  .three dt { margin-top: 8px; font-size: 24px; line-height: 1.35; color: #dfe3ff; }
+  #problem .scene__orb { display: none; }
+  .quote { bottom: 48px; }
+  .quote p { text-wrap: balance; }
+  .quote p { font-size: 34px; line-height: 1.25; letter-spacing: -0.025em; }
+  .quote .who { margin-top: 12px; font-size: 20px; color: #c9d0ff; letter-spacing: 0; }
+
+  #caption { height: 76px; display: none; place-items: center; background: #070b36; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; }
+  #caption:target { display: grid; }
+
+  .runs { display: grid; grid-template-rows: repeat(9, 1fr); grid-auto-flow: column; gap: 4px; height: 178px; }
+  .runs span { border-radius: 3px; background: #6f82ff; }
+  .runs span:nth-child(9n + 4), .runs span:nth-child(9n + 5), .runs span:nth-child(9n + 6) { background: #93a1ff; }
+  .runs span:nth-child(9n + 7), .runs span:nth-child(9n + 8), .runs span:nth-child(9n) { background: #c4cbff; }
+
+  ol { margin: 40px 0 0; padding: 0; list-style: none; counter-reset: s; }
+  ol li { display: flex; gap: 20px; margin-top: 20px; font-size: 32px; letter-spacing: -0.02em; line-height: 1.25; }
+  ol li::before { counter-increment: s; content: counter(s); font-family: var(--font-mono); color: #ffe9bd; }
+  .phone { position: absolute; right: 84px; top: 44px; height: 632px; border: 9px solid #070b36; border-radius: 46px; box-shadow: 0 30px 80px rgb(7 11 54 / 0.5); }
+
+  #end .scene__orb { top: 62%; left: 50%; }
+  #end h1 { font-size: 84px; }
+  #end .hero { top: 76px; text-align: center; }
+  #end .sub { color: #fff; }
+  #end .links { bottom: 44px; text-align: center; }
+  #end .links .mono { margin-bottom: 6px; font-size: 40px; }
+  #end .links p { font-size: 24px; color: #fff; }
 </style>
 </head>
 <body>
 
+<section id="cover">
+  <div class="scene scene--night" data-sky="night" data-hills="10" data-lie="0.77 1.02 0.21 0.32" data-night="0.42 0.64"></div>
+  <p class="on brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9bd" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg> Hush</p>
+  <div class="on hero">
+    <h1>Night mode for the Snapmaker&nbsp;U1</h1>
+    <p class="sub">Quiet prints for the hours you choose, on stock firmware.</p>
+  </div>
+  <dl class="on ends">
+    <div><dt>As sliced</dt><dd class="mono">500 mm/s</dd></div>
+    <div><dt>Night</dt><dd class="mono">200 mm/s</dd></div>
+  </dl>
+</section>
+
 <section id="intro">
-  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2d49b" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg>
-  <h1 style="margin-top: 120px"><span class="gold">Hush:</span> night mode<br>for the Snapmaker U1</h1>
-  <p class="sub">Quiet prints for the hours you choose. Stock firmware, free and open source.</p>
+  <div class="scene scene--night" data-sky="night" data-hills="10" data-lie="0.77 1.02 0.21 0.32" data-night="2 2"></div>
+  <p class="on brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#ffe9bd" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg> Hush</p>
+  <div class="on hero">
+    <h1>Night mode for<br>the Snapmaker&nbsp;U1</h1>
+  </div>
+  <div class="on now">
+    <div class="pill"><span data-level="sliced" class="is">As sliced</span><span data-level="night">Night</span></div>
+    <dl><dt>Travels up to</dt><dd class="mono" data-speed>500 mm/s</dd></dl>
+    <p>Each hill is one layer of a real four-colour print. Its height is the toolhead's planned speed.</p>
+  </div>
 </section>
 
 <section id="problem">
-  <p class="eyebrow">The problem</p>
-  <h2>The U1 is fast, and loud at night</h2>
-  <ul>
-    <li>Travel at <b>500 mm/s</b>, acceleration <b>10,000 mm/s²</b></li>
-    <li>A thump from the bed on every Z-hop, a clunk at the dock on every tool change</li>
-    <li>No quiet mode on the touchscreen, and slowing down by hand does not hold: the sliced file sets acceleration again <b>2,024 times</b> in one four-colour print</li>
-  </ul>
-  <div class="quote">
-    <p>"at the moment I can't run it overnight as its too loud and can be heard in the bedrooms"</p>
-    <p class="who">A U1 owner, "Persistent Quiet/Night Mode" request, Snapmaker forum t/42545</p>
+  <div class="scene scene--deep" data-sky="deep" data-hills="7" data-lie="0.7 0.98 0.13 0.22" data-night="2 2"></div>
+  <h2 class="on" style="top: 56px">The U1 is fast, and loud at night</h2>
+  <dl class="on three" style="top: 178px">
+    <div><dd class="mono">500 <small>mm/s</small></dd><dt>travel between parts, with a thump from the bed on every Z-hop</dt></div>
+    <div><dd class="mono">10,000 <small>mm/s²</small></dd><dt>acceleration, and a clunk at the dock on every tool change</dt></div>
+    <div><dd class="mono">2,024 <small>times</small></dd><dt>one four-colour print sets its acceleration again, so slowing down by hand does not hold</dt></div>
+  </dl>
+  <div class="on quote">
+    <p>“at the moment I can't run it overnight as its too loud and can be heard in the bedrooms”</p>
+    <p class="who">A U1 owner, “Persistent Quiet/Night Mode” request, Snapmaker forum t/42545</p>
   </div>
+</section>
+
+<section id="caption">
+  <p>Drop a sliced file, and see what quiet costs before you print</p>
 </section>
 
 <section id="evidence">
-  <p class="eyebrow">Evidence</p>
-  <h2>Checked in <span class="gold">Snapmaker's own firmware code</span></h2>
-  <div class="grid">
-    <div class="stat"><div class="v">54 / 54</div><div class="k">rewritten prints accepted by the firmware,<br>and 504 / 504 on a wider set</div></div>
-    <div class="stat"><div class="v">0 in 1.36 M</div><div class="k">moves in quiet layers over the level's limits,<br>in the firmware's own planner</div></div>
-    <div class="stat"><div class="v">0.34 s</div><div class="k">largest error of the predicted print time,<br>on a 92-minute print</div></div>
-    <div class="stat"><div class="v">48 tests</div><div class="k">for the live macro pack and the optional<br>softer tool changes, run on every push</div></div>
-  </div>
-  <p class="foot">What it cannot show: how it sounds. That needs a real U1.</p>
+  <h2 class="on" style="top: 56px">Checked move by move in Snapmaker's own firmware code</h2>
+  <div class="on runs" style="top: 226px"></div>
+  <dl class="on three" style="top: 446px">
+    <div><dd class="mono">504 <small>of 504</small></dd><dt>quiet files accepted by the firmware, from 55 sliced files</dt></div>
+    <div><dd class="mono">0 <small>over a cap</small></dd><dt>in 10,164,313 moves of quiet layers, in the firmware's own planner</dt></div>
+    <div><dd class="mono">0.34 <small>s</small></dd><dt>largest error of the predicted print time, on a 92-minute print</dt></div>
+  </dl>
+  <p class="on" style="bottom: 36px; font-size: 22px; color: #b4bbe2">What a PC cannot check is the sound. That needs a real U1.</p>
 </section>
 
 <section id="measure">
-  <p class="eyebrow">Have a U1?</p>
-  <h2>One print, one tap</h2>
-  <ol>
-    <li>Print the ready-made test: <b>8 g of PLA, 28 minutes</b></li>
-    <li>Scan its code with your phone</li>
-    <li>Tap when the first layer starts</li>
-  </ol>
-  <p class="sub" style="margin-top: 34px; width: 640px">The print switches between normal and Night on its own. The phone reports the difference in dB, with its margin.</p>
-  <img class="phone" src="phone.png" alt="">
+  <div class="scene scene--dusk" data-sky="dusk" data-hills="7" data-lie="0.8 0.93 0.1 0.12" data-night="-2 -1"></div>
+  <div class="on" style="top: 84px; width: 720px">
+    <h2>Have a U1?<br>One print, one tap</h2>
+    <ol>
+      <li>Print the ready-made test: 8 g of PLA, 28 min</li>
+      <li>Scan its code with your phone</li>
+      <li>Tap when the first layer starts</li>
+    </ol>
+  </div>
+  <p class="on" style="bottom: 40px; width: 690px; font-size: 23px; line-height: 1.35">The print switches between normal and Night on its own. The phone reports the difference in dB, with its margin.</p>
+  <img class="phone" src="/work/phone.png" alt="">
 </section>
 
 <section id="end">
-  <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="#f2d49b" d="M14.5 2.5a9.5 9.5 0 1 0 7 15.9A8 8 0 0 1 14.5 2.5z"/></svg>
-  <h1 style="margin-top: 96px">Try it with your own file</h1>
-  <p class="sub">No printer needed. Nothing to install. Your file never leaves your browser.</p>
-  <div class="links">
-    <div><span class="url">u1-hush.cosmocodm2518.workers.dev</span></div>
-    <div>Source and evidence: github.com/cosmoh8sgrass/u1-hush</div>
+  <div class="scene scene--dawn" data-sky="dawn" data-hills="8" data-lie="0.78 0.88 0.1 0.1" data-night="-2 -1"></div>
+  <div class="on hero">
+    <h1>Try it with your own file</h1>
+    <p class="sub">Free and open source. No printer needed, nothing to install,<br>and your file never leaves your browser.</p>
+  </div>
+  <div class="on links">
+    <p class="mono">u1-hush.cosmocodm2518.workers.dev</p>
+    <p>Source and evidence: github.com/cosmoh8sgrass/u1-hush</p>
   </div>
 </section>
 
+<script>
+  document.querySelector('.runs').innerHTML = '<span></span>'.repeat(504);
+  function intro(t) {
+    const night = t > 1.6;
+    morph(t - 1.6);
+    document.querySelector('[data-level=sliced]').classList.toggle('is', !night);
+    document.querySelector('[data-level=night]').classList.toggle('is', night);
+    document.querySelector('[data-speed]').textContent = night ? '200 mm/s' : '500 mm/s';
+  }
+</script>
+<script src="scene.js"></script>
 </body>
 </html>

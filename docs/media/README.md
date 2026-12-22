@@ -1,20 +1,22 @@
 # Media
 
-- `hush-demo.mp4`: 1280 × 720, 25 fps, 68 s, with sound.
+- `hush-demo.mp4`: 1280 × 720, 25 fps, 70 s, with sound.
 - `replay.gif`: the first 16 seconds of its replay, which play by themselves in a README or a forum post.
+- `../images/cover.png`, `result.png`, `meter-sample.png`, and the site's link preview `apps/web/public/og.png`.
 
 | Part of the video | Length | What it is |
 |---|---:|---|
-| Title, the problem | 3 s + 6 s | `cards.html` |
-| Replay with sound: as sliced, then Night | 16 s + 13 s | The site's own player at every frame, with the site's own `motorSound`: tones worked out from the planned motor steps, not a recording |
+| Title, the problem | 5 s + 6 s | `cards.html`. Every hill is one layer of the four-colour sample, as high as its planned speed: the same landscape as on the site |
+| Replay with sound: as sliced, then Night | 17 s + 13 s | The site's own player at every frame, with the site's own `motorSound`: tones worked out from the planned motor steps, not a recording |
 | The result page | 10 s | The four-colour sample at Night, photographed from the site |
 | Evidence, one print and one tap, try it | 6 s + 8 s + 5 s | `cards.html`; the phone shows the real meter page waiting for the tap, in a browser with a simulated microphone |
 
 No U1 has been measured with Hush yet, and nothing in the video says otherwise.
 
-Rebuild both files (needs Chrome and ffmpeg):
+Rebuild (needs Chrome, and ffmpeg for the video). The link preview is part of the site, so the pictures come before the site's last build:
 
 ```
 pnpm --filter @u1-hush/web build
-bun docs/media/make-video.ts --work <empty folder>
+bun docs/media/make-pictures.ts --work <empty folder>
+bun docs/media/make-video.ts --work <another empty folder>
 ```

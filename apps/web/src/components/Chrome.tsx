@@ -41,7 +41,7 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
   }, [open]);
 
   return (
-    <header className={`site-header${clear ? ' site-header--clear on-night' : ''}`}>
+    <header className={`site-header${clear ? ' site-header--clear on-night' : ''}${open ? ' site-header--open' : ''}`}>
       <div className="site-header__inner">
         <a className="brand" href={`#${PATHS.home}`} aria-current={path === PATHS.home ? 'page' : undefined}>
           <MoonMark size={26} className="brand__mark" />

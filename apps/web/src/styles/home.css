@@ -179,6 +179,14 @@
   line-height: 1.45;
 }
 
+@media (max-width: 1100px) {
+  .hero .scene__orb {
+    left: 89%;
+    top: 24%;
+    width: 72px;
+  }
+}
+
 @media (max-width: 760px) {
   .hero {
     min-height: min(100svh, 860px);

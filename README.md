@@ -1,5 +1,7 @@
 # Hush: night mode for the Snapmaker U1
 
+[![Night mode for the Snapmaker U1. Hills drawn from a print's planned speeds: high on the left, as sliced at 500 mm/s, and low on the right, at Night with 200 mm/s.](docs/images/cover.png)](https://u1-hush.cosmocodm2518.workers.dev)
+
 **Quiet prints for the hours you choose.** Hush takes a print you sliced for the Snapmaker U1 and makes it quieter: for the whole print, or only for the layers that fall in your quiet hours. It tells you what that costs in time before you print, using a port of the firmware's own motion planner. Stock firmware, nothing to install on the printer.
 
 **Try it now: https://u1-hush.cosmocodm2518.workers.dev** (works with a sample print if you have no file to hand; your own file never leaves your browser).
@@ -156,4 +158,4 @@ Not affiliated with Snapmaker. Snapmaker and U1 are trademarks of their owner.
 
 ## Licence
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE). The web app's fonts, Host Grotesk and Geist Mono, are under the SIL Open Font License 1.1; their licences are [next to them](apps/web/src/fonts).

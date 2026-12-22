@@ -1,0 +1,122 @@
+/** Chrome and a small server for the scripts that photograph the site and the cards. */
+import { spawn } from 'node:child_process';
+import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export const here = fileURLToPath(new URL('.', import.meta.url));
+const repo = resolve(here, '../..');
+export const dist = join(repo, 'apps/web/dist');
+
+const TYPES: Record<string, string> = {
+  '.html': 'text/html',
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.jpg': 'image/jpeg',
+  '.png': 'image/png',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+};
+
+export const argument = (name: string): string | undefined => {
+  const i = process.argv.indexOf(name);
+  return i < 0 ? undefined : process.argv[i + 1];
+};
+
+interface View {
+  width: number;
+  height: number;
+  scale: number;
+  scheme?: 'dark' | 'light';
+  mobile?: boolean;
+}
+
+/** `microphone` is the sound file that stands in for a microphone, inside `work`. */
+export async function openStage(work: string, microphone?: string) {
+  mkdirSync(work, { recursive: true });
+  const bundle = await Bun.build({ entrypoints: [join(here, 'scene.ts')], target: 'browser' });
+  const scene = await bundle.outputs[0]!.text();
+
+  // The site is at /, this repository at /repo/, the work folder at /work/.
+  const server = createServer((req, res) => {
+    const path = decodeURIComponent((req.url ?? '/').split('?')[0]!);
+    if (path === '/repo/docs/media/scene.js') return void res.writeHead(200, { 'content-type': TYPES['.js'] }).end(scene);
+    const file = path.startsWith('/repo/') ? join(repo, path.slice(6)) : path.startsWith('/work/') ? join(work, path.slice(6)) : join(dist, path === '/' ? 'index.html' : path);
+    if (!existsSync(file) || statSync(file).isDirectory()) return void res.writeHead(404).end();
+    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' });
+    createReadStream(file).pipe(res);
+  }).listen(5183, '127.0.0.1');
+
+  const chrome = argument('--chrome') ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+  const sound = microphone ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${join(work, microphone)}`] : [];
+  spawn(chrome, ['--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${join(work, 'profile')}`, '--force-color-profile=srgb', '--hide-scrollbars', ...sound, 'about:blank'], { stdio: 'ignore' });
+  const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+  let ws: WebSocket | undefined;
+  for (let i = 0; i < 50 && !ws; i++) {
+    await sleep(200);
+    try {
+      const pages = (await (await fetch('http://127.0.0.1:9333/json')).json()) as Array<{ type: string; webSocketDebuggerUrl: string }>;
+      const socket = new WebSocket(pages.find((p) => p.type === 'page')!.webSocketDebuggerUrl);
+      await new Promise((ok, no) => ((socket.onopen = ok), (socket.onerror = no)));
+      ws = socket;
+    } catch {
+      // Chrome is still starting.
+    }
+  }
+  if (!ws) throw new Error('Chrome did not start');
+  const socket = ws;
+  let next = 1;
+  const waiting = new Map<number, (v: any) => void>();
+  socket.onmessage = (event) => {
+    const m = JSON.parse(String(event.data));
+    waiting.get(m.id)?.(m.result ?? m);
+    waiting.delete(m.id);
+  };
+  const send = (method: string, params: object = {}): Promise<any> =>
+    new Promise((ok) => {
+      waiting.set(next, ok);
+      socket.send(JSON.stringify({ id: next++, method, params }));
+    });
+  const run = async (expression: string): Promise<any> => {
+    const answer = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text);
+    return answer.result?.value;
+  };
+  await send('Page.enable');
+
+  let width = 0;
+  return {
+    run,
+    sleep,
+    view: async (v: View): Promise<void> => {
+      width = v.width;
+      await send('Emulation.setDeviceMetricsOverride', { width: v.width, height: v.height, deviceScaleFactor: v.scale, mobile: v.mobile ?? false });
+      await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: v.scheme ?? 'dark' }, { name: 'prefers-reduced-motion', value: 'reduce' }] });
+    },
+    /** By way of an empty page, so that an address that differs only in its hash starts afresh. */
+    open: async (path: string, wait: number): Promise<void> => {
+      await send('Page.navigate', { url: 'about:blank' });
+      await send('Page.navigate', { url: `http://127.0.0.1:5183${path}` });
+      await sleep(wait);
+      await run('document.fonts.ready.then(() => 0)');
+    },
+    click: (words: string): Promise<void> =>
+      run(`(() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent.includes(${JSON.stringify(words)})); if (!b) throw new Error('No button says ' + ${JSON.stringify(words)}); b.click(); })()`),
+    shoot: async (path: string, clip?: { x?: number; y: number; width?: number; height: number }): Promise<void> => {
+      // The site's header follows the window, so a picture taller than the window has it in the middle.
+      if (clip) await run(`document.querySelector('.site-header')?.style.setProperty('visibility', 'hidden')`);
+      const { data } = await send('Page.captureScreenshot', {
+        ...(path.endsWith('.png') ? { format: 'png' } : { format: 'jpeg', quality: 92 }),
+        ...(clip ? { captureBeyondViewport: true, clip: { x: 0, width, scale: 1, ...clip } } : {}),
+      });
+      writeFileSync(path, Buffer.from(data, 'base64'));
+    },
+    close: async (): Promise<void> => {
+      await Promise.race([send('Browser.close'), sleep(2000)]);
+      server.close();
+      await sleep(500);
+    },
+  };
+}
