@@ -46,6 +46,7 @@ function stats(patch: Partial<MotionStats>): MotionStats {
     partFanDuty: 0.8,
     auxFanDuty: 0.7,
     secondsByFeature: {},
+    hardStartsByFeature: {},
     ...patch,
   };
 }

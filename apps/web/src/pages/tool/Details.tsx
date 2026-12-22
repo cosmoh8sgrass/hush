@@ -17,6 +17,7 @@ import { LayerReplay } from '../../player/LayerReplay';
 import { shareCard } from '../../player/shareCard';
 import type { Answer } from './answer';
 import { MARGIN_MINUTES } from './form';
+import { WhereFrom } from './WhereFrom';
 
 interface DetailsProps {
   run: HushRun;
@@ -64,6 +65,7 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
       {report.abBlocks !== null && changed ? <MeterHandOff outcome={outcome} /> : null}
       <Tiles outcome={outcome} />
       {changed ? <LayerReplay key={outcome.name} trace={trace} shape={shape} outcome={outcome} level={level} swatch={swatch} /> : null}
+      <WhereFrom outcome={outcome} />
       {changed ? <NotChanged outcome={outcome} /> : null}
       {changed ? <BandCharts outcome={outcome} level={level} swatch={swatch} /> : null}
 

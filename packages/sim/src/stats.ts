@@ -8,6 +8,7 @@ export const FEATURES: FeatureKind[] = [
   'inner-wall',
   'infill',
   'solid-infill',
+  'gap-infill',
   'top-surface',
   'bottom-surface',
   'bridge',
@@ -44,23 +45,25 @@ export function featureFromLabel(label: string): number {
       return 2;
     case 'internal solid infill':
       return 3;
-    case 'top surface':
+    case 'gap infill':
       return 4;
-    case 'bottom surface':
+    case 'top surface':
       return 5;
+    case 'bottom surface':
+      return 6;
     case 'bridge':
     case 'internal bridge':
     case 'overhang wall':
-      return 6;
+      return 7;
     case 'support':
     case 'support interface':
     case 'support transition':
-      return 7;
+      return 8;
     case 'skirt':
     case 'brim':
-      return 8;
-    case 'prime tower':
       return 9;
+    case 'prime tower':
+      return 10;
     default:
       return KIND_OTHER;
   }
@@ -97,6 +100,8 @@ export class StatsAccumulator {
   readonly secondsAtVelocity: number[];
   readonly secondsAtAccel: number[];
   readonly featureSeconds = new Float64Array(FEATURES.length);
+  /** One more place than there are features, for tool changes. */
+  readonly featureHardStarts = new Uint32Array(FEATURES.length + 1);
 
   constructor(private readonly bins: ExposureBins) {
     this.secondsAtVelocity = new Array<number>(bins.velocity.length).fill(0);
@@ -244,14 +249,14 @@ export class StatsAccumulator {
         state.phase = 1;
         state.change = 0;
       }
-      if (accelT > 0 && xyAccel > HARD_ACCEL) this.addHard(cruise - startV * xyRatio, state);
+      if (accelT > 0 && xyAccel > HARD_ACCEL) this.addHard(cruise - startV * xyRatio, kind, state);
       if (cruiseT > 0) state.phase = 0;
       if (decelT > 0 && state.phase !== -1) {
         this.accelPhases++;
         state.phase = -1;
         state.change = 0;
       }
-      if (decelT > 0 && xyAccel > HARD_ACCEL) this.addHard(cruise - endV * xyRatio, state);
+      if (decelT > 0 && xyAccel > HARD_ACCEL) this.addHard(cruise - endV * xyRatio, kind, state);
     } else {
       state.phase = 0;
     }
@@ -271,18 +276,25 @@ export class StatsAccumulator {
   }
 
   /** One long start is often cut into several moves, so the change of speed adds up over the phase and counts once. */
-  private addHard(change: number, state: RunState): void {
+  private addHard(change: number, kind: number, state: RunState): void {
     const before = state.change;
     state.change += change;
-    if (before <= HARD_CHANGE && state.change > HARD_CHANGE) this.hardStarts++;
+    if (before > HARD_CHANGE || state.change <= HARD_CHANGE) return;
+    this.hardStarts++;
+    const place = kind === KIND_TOOL_CHANGE ? FEATURES.length : kind;
+    this.featureHardStarts[place] = (this.featureHardStarts[place] as number) + 1;
   }
 
   finish(): MotionStats {
-    const secondsByFeature: Partial<Record<FeatureKind, number>> = {};
+    const secondsByFeature: MotionStats['secondsByFeature'] = {};
+    const hardStartsByFeature: MotionStats['hardStartsByFeature'] = {};
     for (let i = 0; i < FEATURES.length; i++) {
       const seconds = this.featureSeconds[i] as number;
       if (seconds > 0) secondsByFeature[FEATURES[i] as FeatureKind] = seconds;
     }
+    this.featureHardStarts.forEach((count, i) => {
+      if (count > 0) hardStartsByFeature[FEATURES[i] ?? 'tool-change'] = count;
+    });
     return {
       time: this.time,
       motionTime: this.printTime + this.travelTime,
@@ -305,6 +317,7 @@ export class StatsAccumulator {
       partFanDuty: this.time > 0 ? this.partFanSeconds / this.time : 0,
       auxFanDuty: this.time > 0 ? this.auxFanSeconds / this.time : 0,
       secondsByFeature,
+      hardStartsByFeature,
     };
   }
 }
@@ -381,6 +394,7 @@ export function mergeStats(parts: MotionStats[]): MotionStats {
     partFanDuty: 0,
     auxFanDuty: 0,
     secondsByFeature: {},
+    hardStartsByFeature: {},
   };
   let partFanSeconds = 0;
   let auxFanSeconds = 0;
@@ -407,6 +421,9 @@ export function mergeStats(parts: MotionStats[]): MotionStats {
     auxFanSeconds += part.auxFanDuty * part.time;
     for (const key of Object.keys(part.secondsByFeature) as FeatureKind[]) {
       out.secondsByFeature[key] = (out.secondsByFeature[key] ?? 0) + (part.secondsByFeature[key] ?? 0);
+    }
+    for (const key of Object.keys(part.hardStartsByFeature) as Array<keyof MotionStats['hardStartsByFeature']>) {
+      out.hardStartsByFeature[key] = (out.hardStartsByFeature[key] ?? 0) + (part.hardStartsByFeature[key] ?? 0);
     }
   }
   out.partFanDuty = out.time > 0 ? partFanSeconds / out.time : 0;

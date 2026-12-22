@@ -307,3 +307,55 @@
     align-self: center;
   }
 }
+
+.sources {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.sources th,
+.sources td {
+  padding: 5px 0;
+  border: 0;
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.sources__bar {
+  width: 100%;
+}
+
+.sources .sources__bar {
+  padding: 5px 14px;
+}
+
+.sources__bar span {
+  display: block;
+  min-width: 2px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.sources .sources__count {
+  text-align: right;
+}
+
+.advice {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.advice p {
+  margin: 0;
+}
+
+.advice .small {
+  margin-top: 4px;
+}

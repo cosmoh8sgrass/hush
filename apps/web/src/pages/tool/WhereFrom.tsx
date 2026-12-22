@@ -1,0 +1,61 @@
+import { REPO_URL } from '../../components/Chrome';
+import type { PlateOutcome } from '../../engine';
+import { formatNumber } from '../../lib/format';
+import { joltSources } from '../../lib/jolts';
+
+/** What makes the print jolt, and what to change in the slicer so the next one does it less. */
+export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
+  const { report, advice } = outcome;
+  const sources = joltSources(report.before.stats.hardStartsByFeature);
+  const [most] = sources;
+  if (!most) return null;
+  return (
+    <div className="result__columns">
+      <section className="panel" aria-labelledby="from-title">
+        <h3 id="from-title">Where the jolts come from</h3>
+        <p className="muted">The whole print as sliced: {formatNumber(report.before.stats.hardStarts)} jolts.</p>
+        <table className="sources">
+          <tbody>
+            {sources.map(({ id, name, count }) => (
+              <tr key={id}>
+                <th scope="row">{name}</th>
+                <td className="sources__bar" aria-hidden="true">
+                  <span style={{ width: `${(count / most.count) * 100}%` }} />
+                </td>
+                <td className="sources__count">{formatNumber(count)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="panel" aria-labelledby="advice-title">
+        <h3 id="advice-title">Next time you slice it</h3>
+        {advice.length === 0 ? (
+          <p>This file already has the slicer settings that helped our test prints.</p>
+        ) : (
+          <>
+            <ul className="advice">
+              {advice.map(({ id, where, setting, value, why }) => (
+                <li key={id}>
+                  <p>
+                    {setting}: <strong>{value}</strong>
+                  </p>
+                  <p className="muted small">
+                    {where}. {why}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="muted small">
+              On our seven test prints, Concentric and combined infill together left 14 to 72 % fewer jolts before Hush did anything, and Night took 2 to 18 % less
+              time.{' '}
+              <a href={`${REPO_URL}/blob/main/docs/SLICE-QUIETER.md`} rel="noreferrer">
+                All 15 settings we tried
+              </a>
+            </p>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

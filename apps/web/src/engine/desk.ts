@@ -1,5 +1,5 @@
 import { encodePlan } from '@u1-hush/acoustics';
-import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, restorePrintFile, savePrintFile } from '@u1-hush/core';
+import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, restorePrintFile, savePrintFile, sliceAdvice } from '@u1-hush/core';
 import type { HushResult, PrintFile, WholeRun } from '@u1-hush/core';
 import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-hush/sim';
 import { quietFileName, slicedFileName } from '../lib/format';
@@ -315,6 +315,7 @@ function summarise(run: number, name: string, result: HushResult): PlateOutcome 
     bins: result.before.bins,
     firmware: result.before.machine.firmware,
     slicerEstimateSec: result.before.index.meta.slicerEstimateSec,
+    advice: sliceAdvice(result.before.index.meta, result.before.total),
     simWarnings: result.after.warnings.slice(0, 50),
     meterPlan: encodePlan(planTimeline(result.report)),
   };

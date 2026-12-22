@@ -163,6 +163,7 @@ export type FeatureKind =
   | 'inner-wall'
   | 'infill'
   | 'solid-infill'
+  | 'gap-infill'
   | 'top-surface'
   | 'bottom-surface'
   | 'bridge'
@@ -219,6 +220,8 @@ export interface MotionStats {
   auxFanDuty: number;
   /** Seconds per feature class. */
   secondsByFeature: Partial<Record<FeatureKind, number>>;
+  /** `hardStarts`, by what was being printed. */
+  hardStartsByFeature: Partial<Record<FeatureKind | 'tool-change', number>>;
 }
 
 export interface LayerResult extends LayerSpan {

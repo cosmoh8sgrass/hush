@@ -154,6 +154,7 @@ function emptyStats(time: number): MotionStats {
     partFanDuty: 0,
     auxFanDuty: 0,
     secondsByFeature: {},
+    hardStartsByFeature: {},
   };
 }
 

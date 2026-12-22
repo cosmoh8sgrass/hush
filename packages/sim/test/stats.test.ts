@@ -26,6 +26,7 @@ function stats(part: Partial<MotionStats>): MotionStats {
     partFanDuty: 0,
     auxFanDuty: 0,
     secondsByFeature: {},
+    hardStartsByFeature: {},
     ...part,
   };
 }
@@ -53,6 +54,7 @@ describe('mergeStats', () => {
     partFanDuty: 1,
     auxFanDuty: 0.2,
     secondsByFeature: { 'outer-wall': 3, infill: 2, travel: 2 },
+    hardStartsByFeature: { infill: 4, 'tool-change': 1 },
   });
   const b = stats({
     time: 30,
@@ -73,6 +75,7 @@ describe('mergeStats', () => {
     partFanDuty: 0.2,
     auxFanDuty: 0,
     secondsByFeature: { infill: 20, bridge: 4, travel: 6 },
+    hardStartsByFeature: { infill: 1 },
   });
 
   it('adds totals, keeps peaks, and weights fan duty by time', () => {
@@ -97,6 +100,7 @@ describe('mergeStats', () => {
       zPeakAccel: 500,
       zPeakVelocity: 30,
       secondsByFeature: { 'outer-wall': 3, infill: 22, bridge: 4, travel: 8 },
+      hardStartsByFeature: { infill: 5, 'tool-change': 1 },
     });
     // (1 * 10 + 0.2 * 30) / 40 and (0.2 * 10) / 40
     expect(merged.partFanDuty).toBeCloseTo(0.4, 12);
@@ -115,6 +119,7 @@ describe('mergeStats', () => {
     expect(merged.partFanDuty).toBe(0);
     expect(merged.secondsAtVelocity).toEqual([]);
     expect(merged.secondsByFeature).toEqual({});
+    expect(merged.hardStartsByFeature).toEqual({});
   });
 
   it('of one block is that block', () => {
@@ -155,6 +160,7 @@ describe('the stat blocks of a simulation', () => {
       expect(block.motionTime + block.toolChangeTime + block.waitTime).toBeCloseTo(block.time, 9);
       const byFeature = Object.values(block.secondsByFeature).reduce((sum, seconds) => sum + seconds, 0);
       expect(byFeature).toBeCloseTo(block.motionTime, 9);
+      expect(Object.values(block.hardStartsByFeature).reduce((sum, count) => sum + count, 0)).toBe(block.hardStarts);
       expect(block.secondsAtVelocity).toHaveLength(EXPOSURE_BINS.velocity.length);
       expect(block.secondsAtAccel).toHaveLength(EXPOSURE_BINS.accel.length);
       expect(block.partFanDuty).toBeGreaterThanOrEqual(0);

@@ -1,4 +1,5 @@
 import type { HushReport, LayerPlan } from '@u1-hush/core';
+import type { MotionStats } from '@u1-hush/sim';
 import { formatNumber } from './format';
 
 /** What the page calls a hard start or stop (`HARD_CHANGE` and `HARD_ACCEL` of the simulator). */
@@ -25,6 +26,31 @@ export function joltSentence({ before, after }: JoltCount): string | null {
   if (before === 0) return null;
   if (after >= before) return `${formatNumber(before)} jolts, as many as sliced.`;
   return `${formatNumber(before)} jolts become ${after === 0 ? 'none' : formatNumber(after)}.`;
+}
+
+type Source = keyof MotionStats['hardStartsByFeature'];
+
+/** As the slicer calls them. */
+const SOURCES: Record<Source, string> = {
+  'outer-wall': 'Outer wall',
+  'inner-wall': 'Inner wall',
+  infill: 'Sparse infill',
+  'solid-infill': 'Internal solid infill',
+  'gap-infill': 'Gap infill',
+  'top-surface': 'Top surface',
+  'bottom-surface': 'Bottom surface',
+  bridge: 'Bridges and overhangs',
+  support: 'Support',
+  'skirt-brim': 'Skirt and brim',
+  'prime-tower': 'Prime tower',
+  travel: 'Travel',
+  'tool-change': 'Tool changes',
+  other: 'Everything else',
+};
+
+/** What was being printed when the head jolted, the most first. */
+export function joltSources(byFeature: MotionStats['hardStartsByFeature']): Array<{ id: Source; name: string; count: number }> {
+  return (Object.keys(byFeature) as Source[]).map((id) => ({ id, name: SOURCES[id], count: byFeature[id] ?? 0 })).sort((a, b) => b.count - a.count);
 }
 
 export interface JoltColumn {
