@@ -1,6 +1,7 @@
 import type { EditCounts, HushReport } from '@u1-hush/core';
 import type { MotionStats } from '@u1-hush/sim';
 import { formatClock, formatClockWithDay, formatDay, formatDuration, formatDurationWords, formatNumber, formatPercent } from './format';
+import { joltsOf } from './jolts';
 import { levelName, limitsLine } from './levels';
 
 export function everyLayerQuiet(report: HushReport): boolean {
@@ -207,6 +208,11 @@ export function reportText(input: ReportTextInput): string {
   out.push(`Finish with Hush: ${clock(report.after.finishAt)} (${formatDuration(report.after.time)})`);
   out.push(`Time added: ${sign}${formatDuration(report.timeAddedSeconds)} (${sign}${formatPercent(report.timeAddedPercent)})`);
   out.push(`Time in ${level} mode: ${formatDuration(report.quietSeconds)}`);
+
+  if (report.quietSeconds > 0) {
+    const jolts = joltsOf(report);
+    out.push(`Jolts in the quiet layers: ${formatNumber(jolts.before)} -> ${formatNumber(jolts.after)} (starts and stops of over 100 mm/s at over 5,000 mm/s^2)`);
+  }
 
   if (peaks) {
     out.push('', `${peaks.scope} (as sliced -> with Hush)`);

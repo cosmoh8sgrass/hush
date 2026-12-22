@@ -14,9 +14,15 @@ import { AS_SLICED } from './schedule.js';
 import type { LevelTimes } from './schedule.js';
 import type { HushOptions, QuietPolicy } from './types.js';
 
+/** What a layer sounds like comes down to how often the toolhead starts and stops hard in it. */
+export interface HardStarts {
+  /** Of each layer. */
+  hardStarts: number[];
+}
+
 /** Layer times of one file: as sliced, and at each quiet level worked out so far, by the id of its policy. */
-export interface PrintTimes extends SlicedTimes {
-  quiet: Partial<Record<string, LevelTimes>>;
+export interface PrintTimes extends SlicedTimes, HardStarts {
+  quiet: Partial<Record<string, LevelTimes & HardStarts>>;
 }
 
 export interface PreviewStretch {
@@ -41,6 +47,8 @@ export interface Preview {
   before: number;
   after: number;
   quietSeconds: number;
+  /** Hard starts and stops in the quiet layers, as sliced and with the plan. Null for limits loosened here: how many they leave takes a simulation. */
+  hardStarts: { before: number; after: number } | null;
   /** Null without a deadline. */
   deadlineMet: boolean | null;
 }
@@ -52,7 +60,7 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
   const { startAt, utcOffsetMinutes, marginMinutes, abTest = false } = options;
   const settings: PlanSettings = { startAt, utcOffsetMinutes, marginMinutes, abTest };
   const choice = chooseLevels(options, (level) => (typeof level === 'string' ? LEVELS[level] : level));
-  const levels: LevelTimes[] = [];
+  const levels: Array<LevelTimes & HardStarts> = [];
   for (const { id } of choice.policies) {
     const known = times.quiet[id];
     if (!known) return null;
@@ -70,6 +78,7 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
   const stretches: PreviewStretch[] = [];
   let at = times.lead;
   let quietSeconds = 0;
+  const hardStarts = { before: 0, after: 0 };
   // Times of the plan's own limits: loosened ones take a share of the time gained.
   plan.level.forEach((level, i) => {
     const seconds = plan.seconds[i] as number;
@@ -82,15 +91,20 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
       stretches.push({ quiet: level !== AS_SLICED, level: id, firstLayer: i, lastLayer: i, start: at, end: at + seconds });
     }
     at += seconds;
-    if (level !== AS_SLICED) quietSeconds += seconds;
+    if (level === AS_SLICED) return;
+    quietSeconds += seconds;
+    hardStarts.before += times.hardStarts[i] as number;
+    hardStarts.after += (levels[level] as HardStarts).hardStarts[i] as number;
   });
+  const loosened = plan.policies.some((policy, i) => policy !== choice.policies[i]);
   return {
     policies: plan.policies,
-    loosened: plan.policies.some((policy, i) => policy !== choice.policies[i]),
+    loosened,
     stretches,
     before,
     after: plan.totalSeconds,
     quietSeconds,
+    hardStarts: loosened ? null : hardStarts,
     deadlineMet: abTest || options.finishBy === undefined ? null : plan.totalSeconds <= limit,
   };
 }

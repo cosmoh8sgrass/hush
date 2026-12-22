@@ -204,7 +204,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
     const found: LevelCosts = {};
     for (const [id, cost] of Object.entries(previews) as Array<[LevelPick, Preview]>) {
       const added = shownDelay(cost, startAt);
-      found[id] = { added: added === 0 ? 'No time added' : `${added < 0 ? '−' : '+'}${formatDuration(added)}`, finish: formatClock(startAt + cost.after * 1000, utcOffsetMinutes) };
+      found[id] = { added: added === 0 ? 'No time added' : `${added < 0 ? '−' : '+'}${formatDuration(added)}`, finish: formatClock(startAt + cost.after * 1000, utcOffsetMinutes), jolts: cost.hardStarts };
     }
     return found;
   }, [previews, startAt, utcOffsetMinutes]);

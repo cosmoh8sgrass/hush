@@ -39,6 +39,7 @@ function stats(patch: Partial<MotionStats>): MotionStats {
     secondsAtVelocity: [],
     secondsAtAccel: [],
     accelPhases: 0,
+    hardStarts: 0,
     zReversals: 0,
     zPeakAccel: 500,
     zPeakVelocity: 30,
@@ -53,8 +54,8 @@ function report(patch: Partial<HushReport> = {}): HushReport {
   const beforeTime = 8 * 3600 + 56 * 60; // finishes 07:11
   const afterTime = beforeTime + 37 * 60; // finishes 07:48
   const layers: LayerPlan[] = [
-    { index: 0, z: 0.2, level: 'normal', startTime: 400, endTime: 17_000 },
-    { index: 1, z: 0.4, level: 'night', startTime: 17_000, endTime: afterTime - 20 },
+    { index: 0, z: 0.2, level: 'normal', startTime: 400, endTime: 17_000, hardStarts: 900, sliced: { seconds: 16_600, hardStarts: 900 } },
+    { index: 1, z: 0.4, level: 'night', startTime: 17_000, endTime: afterTime - 20, hardStarts: 12, sliced: { seconds: 13_000, hardStarts: 6841 } },
   ];
   return {
     policy: NIGHT,

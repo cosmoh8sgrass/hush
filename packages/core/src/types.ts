@@ -135,6 +135,10 @@ export interface LayerPlan {
   /** Predicted seconds from print start. */
   startTime: number;
   endTime: number;
+  /** Hard starts and stops of the toolhead in this layer (`MotionStats.hardStarts`). */
+  hardStarts: number;
+  /** The same layer in the file as it was sliced. */
+  sliced: { seconds: number; hardStarts: number };
 }
 
 export interface SwitchPoint {

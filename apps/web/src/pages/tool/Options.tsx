@@ -5,6 +5,7 @@ import { LevelMark, SlidersIcon } from '../../components/icons';
 import type { QuietPolicy } from '@u1-hush/core';
 import type { QuietLevelId } from '../../engine';
 import { formatDuration, formatNumber, toDateTimeInputValue } from '../../lib/format';
+import { JOLT_NOTE, type JoltCount } from '../../lib/jolts';
 import { CAP_ROWS, formatCap, LEVEL_LOOK, limitsLine, QUIET_LEVELS } from '../../lib/levels';
 import { Landscape } from '../../scene/Landscape';
 import { levelOf, protectsSurface, timingOf, type FormState, type LevelPick, type Timing } from './form';
@@ -15,10 +16,11 @@ const CARD_LIE = { horizon: 0.86, front: 1.06, tall: [0.8, 1.1] } as const;
 
 export type Patch = (patch: Partial<FormState>) => void;
 
-/** What a level does to this print: "+11 min", and when it is done. */
+/** What a level does to this print: "+11 min", when it is done, and the jolts that are left. */
 export interface LevelCost {
   added: string;
   finish: string;
+  jolts: JoltCount | null;
 }
 
 export type LevelCosts = Partial<Record<LevelPick, LevelCost>>;
@@ -94,7 +96,9 @@ export function LevelPicker({ form, patch, costs }: LevelPickerProps) {
       </div>
       {level === OWN_LIMITS ? <OwnLimits own={own} onChange={onOwn} /> : null}
 
-      <p className="muted small">The hills show one print's planned speeds at each level, on one scale.</p>
+      <p className="muted small">
+        {costs ? `${JOLT_NOTE} ` : ''}The hills show one print's planned speeds at each level, on one scale.
+      </p>
 
       <details className="disclosure">
         <summary>What each level caps</summary>
@@ -110,6 +114,12 @@ function Cost({ cost }: { cost: LevelCost | undefined }) {
       {cost ? (
         <>
           <strong>{cost.added}</strong> done {cost.finish}
+          {cost.jolts && cost.jolts.before > 0 ? (
+            <span className="level-card__jolts">
+              {formatNumber(cost.jolts.before)} jolts <span aria-hidden="true">→</span>
+              <span className="sr-only">become</span> <b>{formatNumber(cost.jolts.after)}</b>
+            </span>
+          ) : null}
         </>
       ) : (
         <span className="level-card__waiting">Working it out</span>

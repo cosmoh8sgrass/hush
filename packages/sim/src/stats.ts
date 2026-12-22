@@ -22,6 +22,15 @@ export const KIND_OTHER = FEATURES.indexOf('other');
 /** Moves issued by the firmware's own tool-change routines rather than by a line of the file. */
 export const KIND_TOOL_CHANGE = FEATURES.length;
 
+/**
+ * A start or stop counts as hard when it changes the toolhead's XY speed by more than
+ * `HARD_CHANGE` mm/s at more than `HARD_ACCEL` mm/s^2, which is half the U1's stock
+ * `default_acceleration`. The push on the frame is mass times acceleration, so these are the
+ * ones a table passes on.
+ */
+export const HARD_ACCEL = 5000;
+export const HARD_CHANGE = 100;
+
 /** The slicer's `;TYPE:` label -> feature class. */
 export function featureFromLabel(label: string): number {
   switch (label.trim().toLowerCase()) {
@@ -79,6 +88,7 @@ export class StatsAccumulator {
   peakVelocity = 0;
   peakAccel = 0;
   accelPhases = 0;
+  hardStarts = 0;
   zReversals = 0;
   zPeakAccel = 0;
   zPeakVelocity = 0;
@@ -222,8 +232,8 @@ export class StatsAccumulator {
       }
       this.addRamp(cruise, endV * xyRatio, decelT);
       const ramp = accelT + decelT;
+      const xyAccel = accel * xyRatio;
       if (ramp > 0) {
-        const xyAccel = accel * xyRatio;
         if (xyAccel > this.peakAccel) this.peakAccel = xyAccel;
         const bin = binOf(this.bins.accel, xyAccel);
         this.secondsAtAccel[bin] = (this.secondsAtAccel[bin] as number) + ramp;
@@ -232,12 +242,16 @@ export class StatsAccumulator {
       if (accelT > 0 && state.phase !== 1) {
         this.accelPhases++;
         state.phase = 1;
+        state.change = 0;
       }
+      if (accelT > 0 && xyAccel > HARD_ACCEL) this.addHard(cruise - startV * xyRatio, state);
       if (cruiseT > 0) state.phase = 0;
       if (decelT > 0 && state.phase !== -1) {
         this.accelPhases++;
         state.phase = -1;
+        state.change = 0;
       }
+      if (decelT > 0 && xyAccel > HARD_ACCEL) this.addHard(cruise - endV * xyRatio, state);
     } else {
       state.phase = 0;
     }
@@ -254,6 +268,13 @@ export class StatsAccumulator {
         if (zAccel > this.zPeakAccel) this.zPeakAccel = zAccel;
       }
     }
+  }
+
+  /** One long start is often cut into several moves, so the change of speed adds up over the phase and counts once. */
+  private addHard(change: number, state: RunState): void {
+    const before = state.change;
+    state.change += change;
+    if (before <= HARD_CHANGE && state.change > HARD_CHANGE) this.hardStarts++;
   }
 
   finish(): MotionStats {
@@ -277,6 +298,7 @@ export class StatsAccumulator {
       secondsAtVelocity: this.secondsAtVelocity.slice(),
       secondsAtAccel: this.secondsAtAccel.slice(),
       accelPhases: this.accelPhases,
+      hardStarts: this.hardStarts,
       zReversals: this.zReversals,
       zPeakAccel: this.zPeakAccel,
       zPeakVelocity: this.zPeakVelocity,
@@ -290,6 +312,8 @@ export class StatsAccumulator {
 export interface RunState {
   /** +1 accelerating, -1 decelerating, 0 cruising or stopped. */
   phase: number;
+  /** mm/s gained or lost at a hard acceleration in the phase that is running. */
+  change: number;
   /** Sign of the last Z-moving segment, 0 before the first one. */
   zDirection: number;
 }
@@ -302,7 +326,7 @@ export interface RunState {
  */
 export class MoveStats {
   private readonly parts: StatsAccumulator[] = [];
-  private readonly state: RunState = { phase: 0, zDirection: 0 };
+  private readonly state: RunState = { phase: 0, change: 0, zDirection: 0 };
 
   constructor(slots = 1, bins: ExposureBins = EXPOSURE_BINS) {
     if (!(Number.isInteger(slots) && slots >= 1)) throw new RangeError('MoveStats needs at least one slot.');
@@ -350,6 +374,7 @@ export function mergeStats(parts: MotionStats[]): MotionStats {
     secondsAtVelocity: [],
     secondsAtAccel: [],
     accelPhases: 0,
+    hardStarts: 0,
     zReversals: 0,
     zPeakAccel: 0,
     zPeakVelocity: 0,
@@ -374,6 +399,7 @@ export function mergeStats(parts: MotionStats[]): MotionStats {
     addInto(out.secondsAtVelocity, part.secondsAtVelocity);
     addInto(out.secondsAtAccel, part.secondsAtAccel);
     out.accelPhases += part.accelPhases;
+    out.hardStarts += part.hardStarts;
     out.zReversals += part.zReversals;
     out.zPeakAccel = Math.max(out.zPeakAccel, part.zPeakAccel);
     out.zPeakVelocity = Math.max(out.zPeakVelocity, part.zPeakVelocity);

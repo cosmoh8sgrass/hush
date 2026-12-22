@@ -4,7 +4,7 @@ import { formatClock, formatDay } from './format';
 import { levelRuns, placeLabels, windowMinutes, windowOccurrences } from './timeline';
 
 function layer(index: number, level: string, startTime: number, endTime: number): LayerPlan {
-  return { index, z: (index + 1) * 0.2, level, startTime, endTime };
+  return { index, z: (index + 1) * 0.2, level, startTime, endTime, hardStarts: 0, sliced: { seconds: endTime - startTime, hardStarts: 0 } };
 }
 
 describe('levelRuns', () => {

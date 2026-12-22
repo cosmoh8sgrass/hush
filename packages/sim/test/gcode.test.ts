@@ -356,6 +356,15 @@ describe('exposure numbers', () => {
     expect(sim.layers[0]!.stats.accelPhases).toBe(4);
   });
 
+  it('counts the hard starts and stops: a large change of speed at a high acceleration', () => {
+    const hard = (accel: number, body: string[]): number => run(oneLayer([`SET_VELOCITY_LIMIT ACCEL=${accel}`, ...body])).sim.layers[0]!.stats.hardStarts;
+    expect(hard(10_000, ['G1 X100 F18000'])).toBe(2);
+    expect(hard(10_000, ['G1 X100 F5400'])).toBe(0);
+    expect(hard(5_000, ['G1 X100 F18000'])).toBe(0);
+    // One start and one stop, though the slicer cut the line into pieces shorter than either.
+    expect(hard(10_000, Array.from({ length: 100 }, (_, i) => `G1 X${i + 1} F18000`))).toBe(2);
+  });
+
   it('spreads time over the velocity and acceleration bins', () => {
     // 100 mm at 100 mm/s, 1000 mm/s^2. Ramps: 0.1 s each, crossing the 25/50/75/100 bins evenly.
     const { sim } = run(oneLayer(['M204 S1000', 'G1 X100 F6000']));

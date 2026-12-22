@@ -34,6 +34,8 @@ Three levels: **Evening**, **Night** and **Silent**, or your own limits for spee
 
 **The answer moves with you.** Open a file and all three levels are on one clock, each with the time it would be done. Drag the start, the quiet hours or the finish-by time and the plan follows within a frame of the screen; nothing has to be run again.
 
+**What you will hear, counted.** Next to the time it costs, every level says how many jolts it leaves: starts and stops that change the head's speed by more than 100 mm/s at more than 5,000 mm/s². The one-colour sample has 6,841 of them as sliced and none at Night; the four-colour one goes from 16,093 to 60. A chart shows them minute by minute through the print.
+
 **See and hear it first.** The result shows any layer of your own print both ways at once, with the motors' tones worked out from the planned steps. It is not a recording, and both sides play equally loud: pitch and rhythm are the plan's, loudness is for a real U1 to show.
 
 ![A four-colour print in the web app: the headline says it is quiet for part of the night and when it is done, over a clock with the print at every level](docs/images/result.png)

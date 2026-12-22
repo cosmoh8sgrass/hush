@@ -208,6 +208,8 @@ export interface MotionStats {
   secondsAtAccel: number[];
   /** Number of acceleration and deceleration phases (each one is a force reversal on the gantry). */
   accelPhases: number;
+  /** Of these, the hard ones: more than 100 mm/s gained or lost at more than 5,000 mm/s^2 (`HARD_CHANGE`, `HARD_ACCEL`). */
+  hardStarts: number;
   /** Z direction reversals (the source of the U1's Z "thump"), and the Z acceleration they ran at. */
   zReversals: number;
   zPeakAccel: number;

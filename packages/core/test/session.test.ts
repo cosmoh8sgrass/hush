@@ -116,6 +116,11 @@ describe.each(['box-1t-pla.gcode', 'quad-4t-pla.gcode'])('a session on %s', (nam
       expect(seen.before).toBeCloseTo(report.before.time, 6);
       expect(Math.abs(seen.after - report.after.time)).toBeLessThan(3);
       if (report.finishBy) expect(seen.deadlineMet).toBe(report.finishBy.met);
+      const quietLayers = report.layers.filter((layer) => layer.level !== 'normal');
+      const total = (counts: number[]): number => counts.reduce((sum, count) => sum + count, 0);
+      expect(seen.hardStarts!.before).toBe(total(quietLayers.map((layer) => layer.sliced.hardStarts)));
+      // Where the level changes, one start more or less may be hard.
+      expect(Math.abs(seen.hardStarts!.after - total(quietLayers.map((layer) => layer.hardStarts)))).toBeLessThanOrEqual(2 * report.switches.length);
     }
   });
 });

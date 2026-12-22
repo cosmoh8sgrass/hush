@@ -9,13 +9,13 @@ const HOUR = 3600;
 const NIGHT = { start: '22:30', end: '07:00' };
 const options = (more: Partial<EngineOptions> = {}): EngineOptions => ({ level: 'night', startAt: at(20), utcOffsetMinutes: 0, marginMinutes: 0, protectSurface: false, limitAuxFan: true, limitCoverFan: true, ...more });
 
-/** Twelve layers of an hour each, which take a quarter longer at Night and half as long again at Silent. */
-function known(plate = 'plate'): KnownTimes {
+/** Twelve layers of an hour each, which take a quarter longer at Night and half as long again at Silent. `jolts`: in a layer as sliced and at Night. */
+function known(plate = 'plate', jolts: [number, number] = [0, 0]): KnownTimes {
   const layers = (seconds: number): number[] => new Array<number>(12).fill(seconds);
-  let times = learn({}, { plate, sliced: { lead: 0, normal: layers(HOUR), tail: 0 } });
+  let times = learn({}, { plate, sliced: { lead: 0, normal: layers(HOUR), tail: 0, hardStarts: layers(jolts[0]) } });
   for (const protectSurface of [false, true]) {
     for (const [level, seconds] of [['silent', 5400], ['night', 4500], ['evening', 3900]] as const) {
-      times = learn(times, { plate, level, protectSurface, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: layers(seconds), quietTail: 0 } });
+      times = learn(times, { plate, level, protectSurface, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: layers(seconds), quietTail: 0, hardStarts: layers(level === 'night' ? jolts[1] : 0) } });
     }
   }
   return times;
@@ -33,9 +33,9 @@ const say = (more: Partial<EngineOptions> = {}): string => {
 
 describe('previewOf', () => {
   it('waits for the level it needs', () => {
-    const sliced = learn({}, { plate: 'plate', sliced: { lead: 0, normal: [60], tail: 0 } });
+    const sliced = learn({}, { plate: 'plate', sliced: { lead: 0, normal: [60], tail: 0, hardStarts: [9] } });
     expect(previewOf(sliced, 'plate', options())).toBeNull();
-    const evening = learn(sliced, { plate: 'plate', level: 'evening', protectSurface: false, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: [70], quietTail: 0 } });
+    const evening = learn(sliced, { plate: 'plate', level: 'evening', protectSurface: false, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: [70], quietTail: 0, hardStarts: [0] } });
     expect(previewOf(evening, 'plate', options())).toBeNull();
     expect(previewOf(evening, 'plate', options({ level: 'evening' }))?.after).toBe(70);
     // The same level with other walls protected takes another time, which is not known yet.
@@ -44,11 +44,36 @@ describe('previewOf', () => {
   });
 });
 
+describe('jolts', () => {
+  const times = known('plate', [500, 3]);
+  const seen = (more: Partial<EngineOptions>): [Preview, string] => {
+    const preview = previewOf(times, 'plate', options(more)) as Preview;
+    return [preview, answerOf(preview, options(more)).follow];
+  };
+
+  it('are counted in the quiet layers alone', () => {
+    // 20:00 to 22:30 as sliced: layers one to three, the third of which runs into the quiet hours.
+    const [preview, said] = seen({ quietHours: [NIGHT] });
+    const quiet = preview.stretches.filter((stretch) => stretch.quiet).reduce((sum, stretch) => sum + stretch.lastLayer - stretch.firstLayer + 1, 0);
+    expect(quiet).toBeGreaterThan(0);
+    expect(quiet).toBeLessThan(12);
+    expect(preview.hardStarts).toEqual({ before: quiet * 500, after: quiet * 3 });
+    expect(said).toContain(`${(quiet * 500).toLocaleString('en-US')} jolts become ${quiet * 3}.`);
+  });
+
+  it('are left out while limits are loosened, until the file has been simulated', () => {
+    const [preview, said] = seen({ addAtMost: HOUR });
+    expect(preview.loosened).toBe(true);
+    expect(preview.hardStarts).toBeNull();
+    expect(said).not.toContain('jolts');
+  });
+});
+
 describe('own limits', () => {
   const own = ownLimits('night', { accel: 3000 });
 
   it('are planned with their own times, not those of other own limits', () => {
-    const times = learn(known(), { plate: 'plate', level: own, protectSurface: false, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: new Array<number>(12).fill(4200), quietTail: 0 } });
+    const times = learn(known(), { plate: 'plate', level: own, protectSurface: false, limitAuxFan: true, limitCoverFan: true, quiet: { quiet: new Array<number>(12).fill(4200), quietTail: 0, hardStarts: new Array<number>(12).fill(0) } });
     const preview = previewOf(times, 'plate', options({ level: own }));
     expect(preview?.after).toBe(12 * 4200);
     expect(answerOf(preview as Preview, options({ level: own })).lead).toBe('Your own limits all the way,');

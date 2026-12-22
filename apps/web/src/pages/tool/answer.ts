@@ -1,14 +1,15 @@
 import { OWN_LIMITS, previewPlan } from '@u1-hush/core';
-import type { HushReport, LevelTimes, Preview, PreviewStretch, SlicedTimes } from '@u1-hush/core';
+import type { HardStarts, HushReport, LevelTimes, Preview, PreviewStretch, SlicedTimes } from '@u1-hush/core';
 import { limitsKey, timingKey, type EngineOptions, type Measured } from '../../engine';
 import { nextOccurrence, snap } from '../../lib/axis';
 import { formatClock, formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
+import { joltSentence, joltsOf } from '../../lib/jolts';
 import { levelName } from '../../lib/levels';
 import { levelRuns } from '../../lib/timeline';
 import type { LevelPick } from './form';
 
 /** Layer times known so far, for every plate and every setting that changes them. */
-export type KnownTimes = Readonly<Record<string, SlicedTimes & { quiet: Readonly<Record<string, Readonly<Record<string, LevelTimes>>>> }>>;
+export type KnownTimes = Readonly<Record<string, SlicedTimes & HardStarts & { quiet: Readonly<Record<string, Readonly<Record<string, LevelTimes & HardStarts>>>> }>>;
 
 export type LevelPreviews = Partial<Record<LevelPick, Preview>>;
 
@@ -30,7 +31,7 @@ export function previewOf(known: KnownTimes, plate: string, options: EngineOptio
   // Built-in levels are known by their ids. Own limits have one id for all their numbers.
   const own = typeof level === 'string' ? undefined : quiet[limitsKey(level)];
   const byId = typeof level === 'string' || !own ? quiet : { ...quiet, [level.id]: own };
-  return previewPlan({ lead: at.lead, normal: at.normal, tail: at.tail, quiet: byId }, { ...options, startAt, utcOffsetMinutes, marginMinutes, abTest });
+  return previewPlan({ ...at, quiet: byId }, { ...options, startAt, utcOffsetMinutes, marginMinutes, abTest });
 }
 
 /** A finished run in the shape of a preview, so the page draws both the same way. */
@@ -42,6 +43,7 @@ export function previewFrom(report: HushReport): Preview {
     before: report.before.time,
     after: report.after.time,
     quietSeconds: report.quietSeconds,
+    hardStarts: joltsOf(report),
     deadlineMet: report.finishBy?.met ?? null,
   };
 }
@@ -127,6 +129,8 @@ export function answerOf(preview: Preview, options: EngineOptions): Answer {
   if (only && levels.length > 1 && quiet.length <= 3) {
     parts.push(`${quiet.map((stretch, i) => (i === 0 ? levelName(stretch.level) : `${levelName(stretch.level)} from ${clock(stretch.start)}`)).join(', then ')}.`);
   }
+  const jolts = preview.hardStarts && !options.abTest ? joltSentence(preview.hardStarts) : null;
+  if (jolts) parts.push(jolts);
   const asked = typeof options.level === 'string' && !options.quietHours?.some((window) => window.level) ? levelName(options.level) : 'Your limits';
   if (finishBy !== undefined) {
     const by = formatClockWithDay(finishBy, startAt, utcOffsetMinutes);

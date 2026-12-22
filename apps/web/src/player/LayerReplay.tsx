@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Notice } from '../components/Notice';
 import { isCancelled, type Desk, type PlateOutcome } from '../engine';
+import { formatClock, formatNumber } from '../lib/format';
+import { JOLT_NOTE, joltsOf } from '../lib/jolts';
 import type { TracePair } from './clip';
+import { JoltStrip } from './JoltStrip';
 import { MotionPlayer } from './MotionPlayer';
 
 interface LayerReplayProps {
@@ -11,9 +14,10 @@ interface LayerReplayProps {
   swatch: string;
 }
 
-/** Any quiet layer of the owner's own print, as sliced and as rewritten. */
+/** The quiet part of the owner's own print: how often it jolts, and any layer of it as sliced and as rewritten. */
 export function LayerReplay({ trace, outcome, level, swatch }: LayerReplayProps) {
-  const { layers } = outcome.report;
+  const { report } = outcome;
+  const { layers } = report;
   const quiet = useMemo(() => layers.filter((l) => l.level !== 'normal').map((l) => l.index), [layers]);
   const [picked, setLayer] = useState(quiet[quiet.length >> 1] ?? 0);
   // Other hours can leave the picked layer as sliced.
@@ -34,19 +38,44 @@ export function LayerReplay({ trace, outcome, level, swatch }: LayerReplayProps)
   }, [trace, outcome, layer]);
 
   const position = Math.max(0, quiet.indexOf(layer));
+  const plan = layers[layer];
+  const clock = plan ? formatClock(report.startAt + plan.startTime * 1000, report.utcOffsetMinutes) : '';
+  const jolts = joltsOf(report);
   return (
     <section className="panel" aria-labelledby="replay-title">
-      <h3 id="replay-title">See and hear a layer</h3>
+      <h3 id="replay-title">What you will hear</h3>
+      <dl className="jolt-counts">
+        <div>
+          <dt>
+            <span className="legend__swatch level-fill--normal" aria-hidden="true" /> As sliced
+          </dt>
+          <dd>
+            {formatNumber(jolts.before)} <span>{jolts.before === 1 ? 'jolt' : 'jolts'}</span>
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <span className={`legend__swatch level-fill--${swatch}`} aria-hidden="true" /> With Hush
+          </dt>
+          <dd>
+            {formatNumber(jolts.after)} <span>{jolts.after === 1 ? 'jolt' : 'jolts'}</span>
+          </dd>
+        </div>
+      </dl>
+      <p className="muted small">
+        In the {quiet.length === layers.length ? 'layers of this print' : 'quiet layers'}. {JOLT_NOTE} Press a layer to see and hear it.
+      </p>
+      <JoltStrip report={report} layer={layer} onPick={setLayer} />
       <label className="replay__layer">
         <span>
-          Layer <span className="mono">{layer + 1}</span> of {layers.length}
+          Layer <span className="mono">{layer + 1}</span> of {layers.length}, {clock}
         </span>
         <input
           type="range"
           min={0}
           max={Math.max(0, quiet.length - 1)}
           value={position}
-          aria-valuetext={`Layer ${layer + 1}`}
+          aria-valuetext={`Layer ${layer + 1}, ${clock}: ${formatNumber(plan?.sliced.hardStarts ?? 0)} jolts as sliced, ${formatNumber(plan?.hardStarts ?? 0)} with Hush`}
           onChange={(event) => setLayer(quiet[Number(event.currentTarget.value)] ?? layer)}
         />
       </label>

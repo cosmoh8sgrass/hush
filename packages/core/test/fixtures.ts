@@ -147,6 +147,7 @@ function emptyStats(time: number): MotionStats {
     secondsAtVelocity: [],
     secondsAtAccel: [],
     accelPhases: 0,
+    hardStarts: 0,
     zReversals: 0,
     zPeakAccel: 0,
     zPeakVelocity: 0,

@@ -766,6 +766,17 @@ input[type='range']::-moz-range-thumb {
   letter-spacing: -0.04em;
 }
 
+.level-card__jolts {
+  display: block;
+  margin-top: 6px;
+  white-space: nowrap;
+}
+
+.level-card__jolts b {
+  color: var(--text);
+  font-weight: 600;
+}
+
 .level-card__waiting {
   display: block;
   min-height: 3.5rem;

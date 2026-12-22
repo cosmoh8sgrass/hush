@@ -15,6 +15,7 @@ import { isHushed } from './marker.js';
 import { ProgressClock, retime } from './retime.js';
 import { allLayers, emptyEdits, rewrite } from './rewrite.js';
 import { AS_SLICED, levelDuring } from './schedule.js';
+import type { HardStarts } from './preview.js';
 import type { LevelTimes } from './schedule.js';
 import type {
   AbBlock,
@@ -174,6 +175,10 @@ function layerSeconds(sim: Simulation): number[] {
   return out;
 }
 
+function layerHardStarts(sim: Simulation): number[] {
+  return sim.layers.map(({ stats }) => stats.hardStarts);
+}
+
 /** A rewritten file and what its simulation saw. */
 interface Final {
   rewrite: RewriteResult;
@@ -330,23 +335,23 @@ export class HushSession {
   }
 
   /** Predicted seconds of every layer as sliced. Also counts what every later question needs, so none of them simulates the sliced print again. */
-  slicedTimes(onProgress?: Progress): SlicedTimes {
-    const { lead, normal, tail } = this.sliced([false, true], reporting(onProgress));
-    return { lead, normal, tail };
+  slicedTimes(onProgress?: Progress): SlicedTimes & HardStarts {
+    const { lead, normal, tail, before } = this.sliced([false, true], reporting(onProgress));
+    return { lead, normal, tail, hardStarts: layerHardStarts(before) };
   }
 
   /** Predicted seconds of every layer with the whole print at `level`. With `slicedTimes`, this is all a plan is made from. */
-  quietTimes(level: HushOptions['level'], options: WholeOptions = {}, onProgress?: Progress): LevelTimes {
+  quietTimes(level: HushOptions['level'], options: WholeOptions = {}, onProgress?: Progress): LevelTimes & HardStarts {
     return this.levelTimes(policyFor(level, this.index.meta, options), options.protectSurface ?? false, WHOLE_PRINT_NOTES, reporting(onProgress));
   }
 
-  private levelTimes(policy: QuietPolicy, protect: boolean, headerNotes: string[], run: RunSimulation): LevelTimes {
+  private levelTimes(policy: QuietPolicy, protect: boolean, headerNotes: string[], run: RunSimulation): LevelTimes & HardStarts {
     if (this.changesNothing(policy)) {
-      const { normal, tail } = this.sliced([false, true], simulateQuietly);
-      return { quiet: normal, quietTail: tail };
+      const { normal, tail, before } = this.sliced([false, true], simulateQuietly);
+      return { quiet: normal, quietTail: tail, hardStarts: layerHardStarts(before) };
     }
     const whole = this.whole(policy, protect, headerNotes, run);
-    return { quiet: whole.quietSeconds, quietTail: tailSeconds(whole.final.after) };
+    return { quiet: whole.quietSeconds, quietTail: tailSeconds(whole.final.after), hardStarts: layerHardStarts(whole.final.after) };
   }
 
   /**
@@ -690,10 +695,19 @@ export class HushSession {
       const layer = after.layers[i] as Simulation['layers'][number];
       const seconds = afterSeconds[i] as number;
       const level = policyAt(i)?.id ?? 'normal';
-      layers.push({ index: i, z: layer.z, level, startTime: layer.startTime, endTime: layer.startTime + seconds });
+      const slicedStats = (before.layers[i] as Simulation['layers'][number]).stats;
+      layers.push({
+        index: i,
+        z: layer.z,
+        level,
+        startTime: layer.startTime,
+        endTime: layer.startTime + seconds,
+        hardStarts: layer.stats.hardStarts,
+        sliced: { seconds: sliced.normal[i] as number, hardStarts: slicedStats.hardStarts },
+      });
       if (level !== 'normal') {
         quietSeconds += seconds;
-        quietBefore.push((before.layers[i] as Simulation['layers'][number]).stats);
+        quietBefore.push(slicedStats);
         quietAfter.push(layer.stats);
         quietSlots.push(i);
       }

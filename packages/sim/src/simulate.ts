@@ -238,7 +238,7 @@ class Simulator {
   /** Start block: track state, queue nothing, count nothing. */
   private dry = false;
   private movedSinceDrain = false;
-  private readonly runState: RunState = { phase: 0, zDirection: 0 };
+  private readonly runState: RunState = { phase: 0, change: 0, zDirection: 0 };
   private line = 0;
   private layerIndex = -1;
 

@@ -198,6 +198,64 @@
   min-width: 0;
 }
 
+.jolt-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 48px;
+  margin: 0;
+}
+
+.jolt-counts dt {
+  color: var(--text-2);
+}
+
+.jolt-counts dd {
+  margin: 2px 0 0;
+  font-size: clamp(2rem, 4vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.jolt-counts dd span {
+  color: var(--text-2);
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+.chart.jolts {
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  position: relative;
+  min-height: 184px;
+}
+
+.jolts svg {
+  display: block;
+}
+
+.jolts__hit {
+  cursor: pointer;
+}
+
+.jolts__column.is-active {
+  filter: brightness(1.2);
+}
+
+.jolts__here line {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+
+.jolts__here circle {
+  fill: var(--text);
+}
+
 @media (max-width: 600px) {
   .sample-replay {
     margin: 0 calc(-1 * var(--gutter));
