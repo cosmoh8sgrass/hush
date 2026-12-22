@@ -3,7 +3,7 @@ import { hush, HushError, planTimeline, savePrintFile } from '@u1-hush/core';
 import type { HushOptions, HushReport, Plate, PrintFile, QuietWindow } from '@u1-hush/core';
 import type { ParsedArgs } from './args.js';
 import { RefusedError, UsageError } from './errors.js';
-import { choosePlates } from './files.js';
+import { CUT_OFF, choosePlates, isCutOff } from './files.js';
 import type { Opened } from './files.js';
 import { LIMIT_OPTIONS, levelFrom } from './limits.js';
 import { progressLine } from './progress.js';
@@ -94,6 +94,7 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
 }
 
 function quietPlate(file: PrintFile, plate: Plate, options: HushOptions, showProgress: boolean, label: string): PlateOutcome {
+  if (options.force !== true && isCutOff(plate.gcode)) throw new RefusedError(`${file.fileName}: ${CUT_OFF}`);
   const progress = progressLine(showProgress);
   let report: HushReport;
   let output: Uint8Array;

@@ -25,6 +25,12 @@ function otherPrinterFile(dir: string): string {
   return path;
 }
 
+function half(dir: string): string {
+  const print = fixture('box-1t-pla.gcode');
+  writeFileSync(join(dir, 'half.gcode'), print.subarray(0, print.length / 2));
+  return 'half.gcode';
+}
+
 describe('exit codes and messages', () => {
   const USAGE: Array<[string, string[]]> = [
     ['an unknown option', ['print.gcode', '--loud']],
@@ -73,6 +79,8 @@ describe('exit codes and messages', () => {
 
   const REFUSED: Array<[string, (dir: string) => string[], RegExp]> = [
     ['a missing file', () => ['missing.gcode'], /^hush: There is no file at missing\.gcode\. Check the path and try again\.\n$/],
+    ['a print that breaks off, whose heaters nobody would switch off', (dir) => [half(dir)], /^hush: half\.gcode: This print is not complete: /],
+    ['the same on its way to a printer', (dir) => ['send', half(dir), '--printer', '127.0.0.1:9'], /^hush: half\.gcode: This print is not complete: /],
     [
       'a folder with no print in it',
       (dir) => {

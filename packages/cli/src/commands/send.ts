@@ -3,7 +3,7 @@ import { HUSH_VERSION, isHushed } from '@u1-hush/core';
 import type { Plate, PrintFile } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
-import { choosePlates, openInput, plateNumber, splitName } from '../files.js';
+import { CUT_OFF, choosePlates, isCutOff, openInput, plateNumber, splitName } from '../files.js';
 import { bytes as bytesText } from '../format.js';
 import { printerUrl, uploadGcode } from '../moonraker.js';
 import type { Uploaded } from '../moonraker.js';
@@ -70,6 +70,7 @@ export async function sendCommand(argv: readonly string[]): Promise<number> {
   const input = openInput(args.positionals[0] as string);
   const plate = plateToSend(input.file, args.values.get('plate'));
   if (plate.gcode.byteLength === 0) throw new RefusedError(`${basename(input.path)} is empty.`);
+  if (isCutOff(plate.gcode)) throw new RefusedError(`${basename(input.path)}: ${CUT_OFF}`);
   const sent = await sendPlate(address, input.file, plate);
 
   if (args.flags.has('json')) {

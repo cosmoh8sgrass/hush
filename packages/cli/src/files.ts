@@ -89,6 +89,21 @@ export function writeWhole(path: string, bytes: Uint8Array): void {
   }
 }
 
+const BODY_START = '; EXECUTABLE_BLOCK_START';
+const BODY_END = '; EXECUTABLE_BLOCK_END';
+
+/**
+ * Whether a print breaks off before its end: a copy that was interrupted, or a disk that was full.
+ * Such a file loads and prints, and stops with the heaters on, because the lines that switch them
+ * off are the last ones. Orca puts a mark on both sides of the print, and the second is missing.
+ */
+export function isCutOff(gcode: Uint8Array): boolean {
+  const text = Buffer.from(gcode.buffer, gcode.byteOffset, gcode.byteLength);
+  return text.lastIndexOf(BODY_END) < 0 && text.includes(BODY_START);
+}
+
+export const CUT_OFF = 'This print is not complete: the file breaks off before the lines that end the print and switch the heaters off. Export it again, or copy it again.';
+
 /** Number of a 3MF plate member: "plate_3.gcode" is 3. A bare `.gcode` has no number. */
 export function plateNumber(plate: Plate): number | null {
   const m = /^plate_(\d+)\.gcode$/.exec(plate.name);
