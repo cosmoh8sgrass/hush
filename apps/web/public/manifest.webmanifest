@@ -14,6 +14,14 @@
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
+  "launch_handler": { "client_mode": "focus-existing" },
+  "file_handlers": [{ "action": "./#/quiet", "accept": { "text/x.gcode": [".gcode"], "model/3mf": [".3mf"] } }],
+  "share_target": {
+    "action": "./share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": { "files": [{ "name": "print", "accept": [".gcode", ".3mf", "text/x.gcode", "model/3mf", "application/octet-stream"] }] }
+  },
   "shortcuts": [
     { "name": "Quiet a file", "url": "./#/quiet" },
     { "name": "Noise meter", "url": "./#/meter" }

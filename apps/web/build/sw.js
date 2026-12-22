@@ -6,6 +6,8 @@
 const VERSION = '__VERSION__';
 const FILES = ['__FILES__'];
 const CACHE = `hush-${VERSION}`;
+/** Read by `src/lib/incoming.ts`. */
+const SHARED = 'shared-files';
 /** A line this slow is as good as none. */
 const PATIENCE_MS = 3000;
 
@@ -25,9 +27,19 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const { origin, pathname } = new URL(request.url);
-  if (request.method !== 'GET' || origin !== location.origin) return;
+  if (origin !== location.origin) return;
+  if (request.method === 'POST' && pathname.endsWith('/share')) event.respondWith(shared(request));
+  if (request.method !== 'GET') return;
   event.respondWith(pathname.includes('/assets/') ? kept(request) : fresh(event));
 });
+
+/** Another app shared print files: they stay on this device, in the cache, until the page takes them. */
+async function shared(request) {
+  const files = (await request.formData()).getAll('print');
+  const cache = await caches.open(SHARED);
+  await Promise.all(files.map((file) => cache.put(`shared/${encodeURIComponent(file.name)}`, new Response(file))));
+  return Response.redirect('./#/quiet?shared', 303);
+}
 
 async function kept(request) {
   return (await caches.match(request)) ?? keep(request, await fetch(request));

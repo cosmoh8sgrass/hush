@@ -1,12 +1,15 @@
 import { useRef, useState, type DragEvent } from 'react';
 import { FileIcon, UploadIcon } from '../../components/icons';
+import { useInstall } from '../../lib/install';
+import { canUseFolders } from '../../lib/folder';
 import type { FileInfo } from '../../engine';
 import { saveBlob } from '../../lib/download';
 import { formatBytes } from '../../lib/format';
 import { SAMPLE_PRINTS, sampleDetail, type SamplePrint } from './samples';
 
 interface DropZoneProps {
-  onFile: (file: File) => void;
+  onFiles: (files: File[]) => void;
+  onFolder: () => void;
   onSample: (sample: SamplePrint) => void;
   /** File name of the sample being fetched, or null. */
   loadingSample: string | null;
@@ -14,16 +17,16 @@ interface DropZoneProps {
   dragging: boolean;
 }
 
-export function DropZone({ onFile, onSample, loadingSample, dragging }: DropZoneProps) {
+export function DropZone({ onFiles, onFolder, onSample, loadingSample, dragging }: DropZoneProps) {
   const input = useRef<HTMLInputElement | null>(null);
   const [over, setOver] = useState(false);
+  const install = useInstall();
 
   const onDrop = (event: DragEvent<HTMLDivElement>): void => {
     event.preventDefault();
     event.stopPropagation();
     setOver(false);
-    const file = event.dataTransfer.files[0];
-    if (file) onFile(file);
+    if (event.dataTransfer.files.length > 0) onFiles([...event.dataTransfer.files]);
   };
 
   return (
@@ -46,26 +49,46 @@ export function DropZone({ onFile, onSample, loadingSample, dragging }: DropZone
         <UploadIcon size={28} className="dropzone__icon" />
         <p className="dropzone__title">Drop your sliced file here</p>
         <p className="dropzone__hint">
-          A <code>.gcode</code> or <code>.gcode.3mf</code> file from Snapmaker Orca
+          A <code>.gcode</code> or <code>.gcode.3mf</code> file from Snapmaker Orca, or several
         </p>
         <div className="dropzone__actions">
           <button type="button" className="button button--light button--large" onClick={() => input.current?.click()}>
             Choose a file
           </button>
+          {canUseFolders() ? (
+            <button type="button" className="button button--glass" onClick={onFolder}>
+              Watch a folder
+            </button>
+          ) : null}
         </div>
         <input
           ref={input}
           type="file"
+          multiple
           hidden
           accept=".gcode,.3mf"
           onChange={(event) => {
-            const file = event.target.files?.[0];
+            const files = [...(event.target.files ?? [])];
             // Cleared so that picking the same file again still fires a change.
             event.target.value = '';
-            if (file) onFile(file);
+            if (files.length > 0) onFiles(files);
           }}
         />
       </div>
+
+      {canUseFolders() || install ? (
+        <p className="file-start__note">
+          {canUseFolders() ? 'In a watched folder, every file your slicer exports gets a quiet copy next to it. ' : ''}
+          {install ? (
+            <>
+              <button type="button" className="link-button" onClick={install}>
+                Install Hush as an app
+              </button>{' '}
+              to open print files with it, also without a connection.
+            </>
+          ) : null}
+        </p>
+      ) : null}
 
       <div className="samples" role="group" aria-labelledby="samples-title" aria-describedby="samples-note">
         <p id="samples-title" className="samples__title">

@@ -20,4 +20,4 @@ export type {
   TimingOptions,
 } from './types';
 export { CancelledError, EngineError, isCancelled, levelsOf, limitsKey, timingKey } from './types';
-export { openDesk, runHush, warmUp } from './client';
+export { isQuietFile, openDesk, runHush, warmUp } from './client';

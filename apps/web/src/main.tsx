@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
 import { App, loadOtherPages } from './App';
+import { keepInstallOffer } from './lib/install';
 import { parseHash, PATHS } from './lib/route';
 import { LOCAL_MODE } from './printer/local';
 import './styles/tokens.css';
@@ -8,6 +9,7 @@ import './styles/base.css';
 import './styles/components.css';
 import './styles/pages.css';
 
+keepInstallOffer();
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 const app = (

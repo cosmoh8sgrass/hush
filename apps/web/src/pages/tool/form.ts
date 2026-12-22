@@ -132,6 +132,11 @@ export function buildOptions(form: FormState, now: number): BuildResult {
   return { ok: true, options };
 }
 
+/** A file Hush gave its name to, which a watched folder is full of. */
+export function hasQuietName(name: string): boolean {
+  return /_hush( ?\(\d+\))?(\.gcode|\.gcode\.3mf|\.3mf)$/i.test(name);
+}
+
 /** True when a file name looks like something the engine can open. */
 export function acceptsFileName(name: string): boolean {
   const lower = name.toLowerCase();

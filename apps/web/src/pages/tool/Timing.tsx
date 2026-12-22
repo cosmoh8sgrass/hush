@@ -1,5 +1,5 @@
 import type { Preview } from '@u1-hush/core';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { CloseIcon, PlusIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
 import type { QuietLevelId } from '../../engine';
@@ -26,10 +26,19 @@ interface TimingProps {
   fullSpeedAt: number | null;
 }
 
-/** When the print runs and when it must be quiet: on a clock to drag, and as fields for exact minutes. */
-export function Timing({ form, patch, options, previews, preview, sliced, now, held, onHold, fullSpeedAt }: TimingProps) {
+const startPatch = (at: number | null): Partial<FormState> => (at === null ? { startMode: 'now' } : { startMode: 'at', startValue: toDateTimeInputValue(at) });
+
+interface TimingFieldsProps extends Pick<TimingProps, 'form' | 'patch' | 'options' | 'now'> {
+  /** Between when and which hours. */
+  clock?: ReactNode;
+  /** Below the hours. */
+  children?: ReactNode;
+}
+
+/** When the print runs and when it must be quiet, as fields for exact minutes. */
+export function TimingFields({ form, patch, options, now, clock, children }: TimingFieldsProps) {
   const name = useId();
-  const startAt = (at: number | null): void => patch(at === null ? { startMode: 'now' } : { startMode: 'at', startValue: toDateTimeInputValue(at) });
+  const startAt = (at: number | null): void => patch(startPatch(at));
   const setWindow = (index: number, change: Partial<FormState['windows'][number]>): void =>
     patch({ windows: form.windows.map((window, i) => (i === index ? { ...window, ...change } : window)) });
   const hours = form.when === 'hours' && !form.abTest;
@@ -64,23 +73,7 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
         </div>
       </div>
 
-      <Timeline
-        previews={previews}
-        level={form.level}
-        preview={preview}
-        sliced={sliced}
-        options={options}
-        now={now}
-        startsNow={form.startMode === 'now'}
-        windows={options.quietHours ?? NONE}
-        held={held}
-        onHold={onHold}
-        onLevel={(level: LevelPick) => patch({ level })}
-        onStart={startAt}
-        onWindows={(hours) => patch({ windows: form.windows.map((window, i) => ({ ...window, ...hours[i] })) })}
-        onFinishBy={(at) => patch({ finishByValue: toDateTimeInputValue(at) })}
-      />
-
+      {clock}
       {form.abTest ? <p className="timing__note">A/B test mode is on: normal and quiet take turns for the whole print, so quiet hours are not used.</p> : null}
       {hours ? (
         <div className="timing__windows">
@@ -114,6 +107,35 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
           ) : null}
         </div>
       ) : null}
+      {children}
+    </section>
+  );
+}
+
+/** The fields, and a clock with the print on it to drag. */
+export function Timing({ form, patch, options, previews, preview, sliced, now, held, onHold, fullSpeedAt }: TimingProps) {
+  const startAt = (at: number | null): void => patch(startPatch(at));
+  const hours = form.when === 'hours' && !form.abTest;
+  const clock = (
+    <Timeline
+      previews={previews}
+      level={form.level}
+      preview={preview}
+      sliced={sliced}
+      options={options}
+      now={now}
+      startsNow={form.startMode === 'now'}
+      windows={options.quietHours ?? NONE}
+      held={held}
+      onHold={onHold}
+      onLevel={(level: LevelPick) => patch({ level })}
+      onStart={startAt}
+      onWindows={(hours) => patch({ windows: form.windows.map((window, i) => ({ ...window, ...hours[i] })) })}
+      onFinishBy={(at) => patch({ finishByValue: toDateTimeInputValue(at) })}
+    />
+  );
+  return (
+    <TimingFields form={form} patch={patch} options={options} now={now} clock={clock}>
       {hours && fullSpeedAt === null ? <p className="timing__note">Drag the white bars to try another start or other hours. Quiet begins {MARGIN_MINUTES} minutes early and ends {MARGIN_MINUTES} minutes late, in case the print runs off the plan.</p> : null}
       {fullSpeedAt !== null ? (
         <p className="timing__note">
@@ -123,7 +145,7 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
           </button>
         </p>
       ) : null}
-    </section>
+    </TimingFields>
   );
 }
 

@@ -801,3 +801,93 @@ label.timeline__name:hover {
 .reuse__problem:empty {
   display: none;
 }
+
+/* ---------- Several files ---------- */
+
+.file-start__note {
+  color: #cdd4ff;
+  font-size: 0.875rem;
+}
+
+.dropzone__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.many th,
+.many td {
+  vertical-align: middle;
+}
+
+.many__name {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.many__problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+
+.many__problem svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.many__get {
+  color: var(--text-2);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.many__get svg {
+  vertical-align: -3px;
+}
+
+@media (max-width: 720px) {
+  /* Each file is a card of its own: its name, what it costs, and the button. */
+  .many thead {
+    display: none;
+  }
+
+  .many tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .many th,
+  .many td {
+    padding: 0;
+    border: 0;
+  }
+
+  .many th {
+    flex-basis: 100%;
+  }
+
+  .many td:empty {
+    display: none;
+  }
+
+  .many .num::before {
+    content: attr(data-label) ' ';
+    color: var(--text-2);
+    font-family: var(--font-sans);
+  }
+
+  .many__get {
+    margin-left: auto;
+  }
+}

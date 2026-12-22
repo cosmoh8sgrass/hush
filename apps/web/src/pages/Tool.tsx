@@ -6,7 +6,9 @@ import { DownloadIcon } from '../components/icons';
 import { EngineError, isCancelled, levelsOf, warmUp, type EngineOptions, type HushErrorCode, type MeasureRequest } from '../engine';
 import { saveBlob } from '../lib/download';
 import { formatBytes, formatClock, formatDuration } from '../lib/format';
+import { pickFolder } from '../lib/folder';
 import { useNow, useOnScreen } from '../lib/hooks';
+import { onOpenedWith, takeShared } from '../lib/incoming';
 import { QUIET_LEVELS } from '../lib/levels';
 import { LOCAL_MODE } from '../printer/local';
 import { SendToPrinter } from '../printer/SendToPrinter';
@@ -17,12 +19,15 @@ import { Details, PlainGcode } from './tool/Details';
 import { DropZone, FileCard } from './tool/DropZone';
 import { acceptsFileName, buildOptions, defaultForm, levelOf, type FormState, type LevelPick } from './tool/form';
 import { Extras, LevelPicker, type LevelCosts } from './tool/Options';
+import { ManyFiles } from './tool/ManyFiles';
 import { Reuse } from './tool/Reuse';
 import { readSettings, remember, rememberedForm } from './tool/settings';
 import { SlicerPresets } from './tool/SlicerPresets';
 import { fetchSample, type SamplePrint } from './tool/samples';
 import { Timing } from './tool/Timing';
 import { useDesk, useQuietFile } from './tool/useDesk';
+import type { Many } from './tool/useMany';
+import { PATHS } from '../lib/route';
 import '../styles/tool.css';
 
 /** The engine's code for a file that was not sliced for a U1. It refuses those unless told to go on. */
@@ -38,6 +43,9 @@ function messageOf(error: unknown): string {
   return error instanceof Error && error.message !== '' ? error.message : String(error);
 }
 
+/** Another pile starts afresh. */
+const manyKey = (many: Many): string => ('files' in many ? many.files.map((file) => `${file.name}-${file.lastModified}`).join() : many.folder.name);
+
 interface ToolPageProps {
   active: boolean;
   /** What stands after "?" in the address: settings, when a link brought the visitor here. */
@@ -47,6 +55,7 @@ interface ToolPageProps {
 export function ToolPage({ active, query }: ToolPageProps) {
   const [form, setForm] = useState<FormState>(() => (query && readSettings(query, Date.now())) ?? rememberedForm(Date.now()) ?? defaultForm());
   const [picked, setPicked] = useState<Picked | null>(null);
+  const [many, setMany] = useState<Many | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -78,6 +87,31 @@ export function ToolPage({ active, query }: ToolPageProps) {
         : `"${file.name}" is not a sliced file. Hush reads .gcode and .gcode.3mf files. In Snapmaker Orca, slice the plate and export the G-code.`,
     );
   }, []);
+
+  const selectFiles = useCallback(
+    (files: File[]) => {
+      const accepted = files.filter((file) => acceptsFileName(file.name));
+      const [first] = accepted.length > 0 ? accepted : files;
+      setMany(accepted.length > 1 ? { files: accepted } : null);
+      if (accepted.length > 1) setPicked(null);
+      else if (first) selectFile(first);
+    },
+    [selectFile],
+  );
+  const selectFolder = useCallback(() => {
+    pickFolder().then(
+      (folder) => folder && setMany({ folder }),
+      (error: unknown) => setProblem(messageOf(error)),
+    );
+  }, []);
+
+  useEffect(() => onOpenedWith(selectFiles), [selectFiles]);
+  const shared = query !== null && 'shared' in query;
+  useEffect(() => {
+    if (!shared) return;
+    history.replaceState(null, '', `#${PATHS.quiet}`);
+    takeShared().then((files) => files.length > 0 && selectFiles(files), () => {});
+  }, [shared, selectFiles]);
 
   const loadSample = useCallback(
     (sample: SamplePrint) => {
@@ -114,8 +148,8 @@ export function ToolPage({ active, query }: ToolPageProps) {
       if (!hasFiles(event)) return;
       event.preventDefault();
       setDragging(false);
-      const file = event.dataTransfer?.files[0];
-      if (file) selectFile(file);
+      const files = [...(event.dataTransfer?.files ?? [])];
+      if (files.length > 0) selectFiles(files);
     };
     window.addEventListener('dragover', onOver);
     window.addEventListener('dragleave', onLeave);
@@ -125,14 +159,15 @@ export function ToolPage({ active, query }: ToolPageProps) {
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('drop', onDrop);
     };
-  }, [active, selectFile]);
+  }, [active, selectFiles]);
 
+  if (many) return <ManyFiles key={manyKey(many)} many={many} form={form} patch={patch} onClose={() => setMany(null)} />;
   if (picked) return <OpenFile key={`${picked.file.name}-${picked.file.lastModified}`} picked={picked} form={form} patch={patch} onReplace={() => setPicked(null)} />;
   return (
     <section className="tool">
       <PageTop title="Quiet a file" lede="Drop a sliced file and see at once what a quiet print costs in time. Your file never leaves this browser.">
         <section aria-label="Your file" className="tool__file">
-          <DropZone onFile={selectFile} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
+          <DropZone onFiles={selectFiles} onFolder={selectFolder} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
           {problem ? <Notice tone="error">{problem}</Notice> : null}
         </section>
       </PageTop>

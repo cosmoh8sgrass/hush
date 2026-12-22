@@ -110,6 +110,22 @@ export function openDesk(file: File, listener: DeskListener = {}): Desk {
   };
 }
 
+/** Whether Hush made a file. False for one the engine cannot open. */
+export function isQuietFile(file: File): Promise<boolean> {
+  return new Promise((resolve) => {
+    const desk = openDesk(file, {
+      onOpen: (info) => {
+        desk.close();
+        resolve(info.sliced !== null);
+      },
+      onFail: () => {
+        desk.close();
+        resolve(false);
+      },
+    });
+  });
+}
+
 /** Make every plate of one file quiet and be done with the original. */
 export async function runHush(file: File, options: EngineOptions, signal: AbortSignal): Promise<HushRun> {
   let desk: Desk | null = null;
