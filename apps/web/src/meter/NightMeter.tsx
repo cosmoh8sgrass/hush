@@ -153,7 +153,7 @@ export function NightMeter({ plan, resume, mic, onBusy }: { plan: PlanTimeline |
                   </button>
                 </div>
               ) : null}
-              <LevelMeter db={live.db} clipping={clippingNow(live)} />
+              <LevelMeter db={live.db} clipping={clippingNow(live)} knocks={live.knocks} />
               <dl className="hm-facts hm-facts--live">
                 <div>
                   <dt>Listening for</dt>

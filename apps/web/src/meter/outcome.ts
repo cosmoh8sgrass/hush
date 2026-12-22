@@ -5,6 +5,7 @@
 import {
   abOptionsForPlan,
   analyzeAB,
+  compareKnocks,
   compareTwoRecordings,
   encodeResult,
   exportRecording,
@@ -19,6 +20,7 @@ import {
   type ABResult,
   type ComparisonResult,
   type KindSplit,
+  type KnockComparison,
   type PlanTimeline,
   type Recording,
   type SharedResult,
@@ -35,6 +37,8 @@ export interface Outcome {
   plan: PlanTimeline | null;
   /** What the sound was made of. Null when there is no figure, or too little sound to split. */
   kinds: { normal: KindSplit; quiet: KindSplit } | null;
+  /** Null when there is no figure, and for two separate recordings, which have no blocks to compare. */
+  knocks: KnockComparison | null;
   /** Made up by the page or a script, not heard by a microphone. */
   simulated: boolean;
   shared: SharedResult;
@@ -58,6 +62,7 @@ function finish(result: ABResult | ComparisonResult, recordings: Recording[], pl
     recordings,
     plan,
     kinds: verdict.figure ? kindsOf(result, recordings) : null,
+    knocks: verdict.figure && result.kind === 'ab' ? compareKnocks(recordings[0]!, result) : null,
     simulated: recordings.some((r) => r.processor === SYNTHETIC_PROCESSOR),
     shared,
     code: encodeResult(shared),

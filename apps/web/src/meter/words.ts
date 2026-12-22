@@ -205,7 +205,7 @@ export function copyText(outcome: Outcome): string {
       lines.push(`${byHand ? 'Stretches' : 'Blocks'} used: ${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)`);
     }
     lines.push(`Level on this phone: normal ${level(shared.normal.leqDb, true)}, quiet ${level(shared.quiet.leqDb, true)} dBFS(A)`);
-    lines.push(`Thumps per minute: normal ${perMinute(shared.normal.thumpsPerMinute)}, quiet ${perMinute(shared.quiet.thumpsPerMinute)}`);
+    lines.push(`Knocks per minute: normal ${perMinute(shared.normal.thumpsPerMinute)}, quiet ${perMinute(shared.quiet.thumpsPerMinute)}`);
   }
   if (shared.kind === 'ab' && shared.alignment) lines.push(`Timing: ${byHand ? 'switched by hand during one print' : timedByTap(outcome) ? 'tapped by the owner' : 'found in the sound'}`);
   if (shared.plan) lines.push(`Quiet side: ${shared.plan.quietLevel}`);

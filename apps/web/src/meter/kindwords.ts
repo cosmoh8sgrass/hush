@@ -1,14 +1,14 @@
 /** What the page says about the kinds of sound. Kept apart from the components so the claims can be read, and tested, in one place. */
-import { speedsOfTone, type KindSplit, type MomentSound, type SoundKind, type ToneRange } from '@u1-hush/acoustics';
+import { speedsOfTone, type KindSplit, type KnockComparison, type MomentSound, type SoundKind, type ToneRange } from '@u1-hush/acoustics';
 
 export const KINDS: readonly SoundKind[] = ['steady', 'movement', 'knocks'];
 
 export const KIND_NAME: Record<SoundKind, string> = { steady: 'Steady', movement: 'Movement', knocks: 'Knocks' };
 
 export const KIND_WHAT: Record<SoundKind, string> = {
-  steady: 'there all the time: fans, and the room',
-  movement: 'comes and goes with the moves: motors, belts and what they shake',
-  knocks: 'gone within half a second: Z-hops, tool changes',
+  steady: 'There all the time: fans, and the room.',
+  movement: 'Comes and goes with the moves: motors, belts and what they shake.',
+  knocks: 'Gone within half a second: Z-hops, tool changes.',
 };
 
 /** From this share on, one kind is most of the sound. */
@@ -50,6 +50,27 @@ export function toneSentence(normal: ToneRange | null, quiet: ToneRange | null):
   }
   const speeds = (tone: ToneRange): string => speedsOfTone(tone.fromHz, tone.toHz).map((v) => Math.round(v / 10) * 10).join(' to ');
   return `${heard}, in quiet mode at ${range(quiet)}. The U1's X and Y motors make a full step at that rate when the head moves at ${speeds(normal)} and at ${speeds(quiet)} mm/s, so the tone can be theirs.`;
+}
+
+/** Fewer knocks than this in a whole test say nothing about a change. */
+const FEW_KNOCKS = 10;
+
+/** What the two counts mean, and what they do not. */
+export function knockSentences({ normal, quiet, difference, loudDifference }: KnockComparison): string[] {
+  if (normal.count + quiet.count === 0) return ['None stood out in either.'];
+  if (normal.count + quiet.count < FEW_KNOCKS || !difference) return [`Too few to compare: ${normal.count} heard in normal and ${quiet.count} in quiet printing.`];
+  const [lo, hi] = difference.ci95;
+  const lines: string[] = [];
+  if (hi < 0) lines.push(`${(-difference.perMinute).toFixed(1)} fewer a minute in quiet mode (95 % interval ${(-hi).toFixed(1)} to ${(-lo).toFixed(1)} fewer).`);
+  else if (lo > 0) lines.push(`${difference.perMinute.toFixed(1)} more a minute in quiet mode (95 % interval ${lo.toFixed(1)} to ${hi.toFixed(1)} more). A knock stands out more when it is quiet around it.`);
+  else lines.push(`No clear difference in number: the 95 % interval runs from ${(-lo).toFixed(1)} fewer to ${hi.toFixed(1)} more a minute.`);
+  if (loudDifference) {
+    lines.push(`Counting only those loud enough to stand out in normal printing: normal ${normal.loudPerMinute.toFixed(1)}, quiet ${quiet.loudPerMinute.toFixed(1)} a minute.`);
+  }
+  const softer = normal.typicalPeakDb !== null && quiet.typicalPeakDb !== null ? Math.round(normal.typicalPeakDb - quiet.typicalPeakDb) : null;
+  const each = softer === null ? '' : softer > 0 ? ` The typical knock was about ${softer} dB softer.` : softer < 0 ? ` The typical knock was about ${-softer} dB louder.` : ' The typical knock was as loud as before.';
+  lines.push(`Quiet mode prints slower, so there are fewer Z-hops and tool changes in a minute even if each knock stays the same.${each}`);
+  return lines;
 }
 
 /** What a loud moment of the night sounded like. */

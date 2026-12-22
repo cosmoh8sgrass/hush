@@ -159,7 +159,7 @@ export function QuickMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
                 </Notice>
               ) : null}
               <Stretches levels={levels} current={quick.switchedAt === null ? null : quick.done.length} />
-              <LevelMeter db={live.db} clipping={clippingNow(live)} />
+              <LevelMeter db={live.db} clipping={clippingNow(live)} knocks={live.knocks} />
               {wakeLock === false ? <p className="small muted">This browser does not keep the screen on. Keep it on yourself.</p> : null}
               <LiveNotices live={live} gapAdvice="The screen locked, or this page went to the background. Keep the screen on and this page open." />
               <div className="hm-actions">

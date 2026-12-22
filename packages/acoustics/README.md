@@ -241,6 +241,16 @@ How close the split comes, on made-up printers whose parts are known (`bun scrip
 
 The shares carry no interval, and the page says so. They are there to choose what to try next, and the quick test then shows whether it helped.
 
+### Knocks
+
+`compareKnocks(trace, abResult)` counts knocks a minute in every block and compares neighbouring blocks, as the level is compared, with a 95 % interval. In 300 simulated tests per case (random knocks, blocks that differ in how many they have) that interval held the truth in 95 to 98 %, and "fewer" was said for no change in 1 to 4 %.
+
+- **Two counts.** A knock is found by how far it stands above the sound around it, and in quiet mode there is less sound around it: the same knock can go unnoticed at full speed and stand out at Night. The second count holds both to one line, the loudness from which a knock stands out in normal printing.
+- **Fewer than ten knocks in the whole test compare nothing**, and the page says so.
+- **Fewer a minute is not softer.** Quiet mode prints slower, so there are fewer Z-hops and tool changes in a minute even if every knock is the same. The page says that, and gives the change of the typical knock's level next to it, without an interval.
+- **Loud knocks are not in the figure.** A knock that lifts a whole second 10 dB above its minute is set aside by the outlier rule. It is counted here all the same.
+- While the meter listens, `KnockCounter` shows the knocks of the last minute.
+
 ## Measured accuracy
 
 This section is about finding the plan by sound alone, without a tap. From `bun scripts/accuracy.ts`: synthetic traces built from a plan with a known difference, random offset (−60 to 240 s) and stretch (0.92 to 1.12). Plans have 22 blocks of 90 to 240 s (about an hour) unless stated. "Realistic" noise is 2 dB of frame noise correlated over 5 s, plus a 1 dB random level offset per block, plus 3 dB per hour of drift.
@@ -383,7 +393,7 @@ bun scripts/quick-study.ts      # the quick test's table, about a minute
 bun scripts/kinds-study.ts      # how well the kinds of sound are told apart, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -429,6 +439,8 @@ planOfStretches(stretches, quietLevel): { plan: PlanTimeline; sync: SyncPoint[] 
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
 summariseNight(trace: LevelTrace, plan?: PlanTimeline): NightSummary
 soundKinds(trace, include?): { seconds; leqDb; shares: { steady; movement; knocks }; tone } | null
+compareKnocks(trace, result: ABResult): { normal; quiet; difference: { perMinute; ci95 } | null; loudDifference } | null
+class KnockCounter { constructor(frameSeconds); push(levelDb): void; count(): number }   // the last minute, live
 kindsOfConditions(trace, result: ABResult): { normal: KindSplit; quiet: KindSplit } | null
 speedsOfTone(fromHz, toHz): [number, number]    // mm/s at which the U1's motors step at this rate
 compareTwoRecordings(normal: LevelTrace, quiet: LevelTrace, options?: CompareOptions): ComparisonResult

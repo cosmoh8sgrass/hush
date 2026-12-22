@@ -5,13 +5,14 @@ import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
 import { downloadRecording } from './files';
 import { Kinds } from './Kinds';
+import { Knocks } from './Knocks';
 import type { Outcome } from './outcome';
 import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
 const BAR_FLOOR_DB = -90;
 
-export function LevelMeter({ db, clipping }: { db: number | null; clipping: boolean }) {
+export function LevelMeter({ db, clipping, knocks = null }: { db: number | null; clipping: boolean; knocks?: number | null }) {
   const fraction = db === null ? 0 : Math.min(1, Math.max(0, (db - BAR_FLOOR_DB) / -BAR_FLOOR_DB));
   return (
     <div className="hm-level">
@@ -31,6 +32,11 @@ export function LevelMeter({ db, clipping }: { db: number | null; clipping: bool
         <div className="hm-level__fill" style={{ width: `${fraction * 100}%` }} />
       </div>
       <p className="hm-level__note">Relative to this phone, not a true sound level. Only differences count.</p>
+      {knocks === null ? null : (
+        <p className="hm-level__knocks">
+          Knocks in the last minute: <span className="hm-num">{knocks}</span>
+        </p>
+      )}
       {clipping ? (
         <p className="hm-level__clip" role="alert">
           Too loud for the microphone. Move the phone further from the printer.
@@ -75,8 +81,8 @@ function Facts({ outcome }: { outcome: Outcome }) {
       rows.push({ term: byHand ? 'Stretches used' : 'Blocks used', value: `${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)` });
     }
     rows.push({ term: 'Level on this phone', value: `normal ${level(shared.normal.leqDb)}, quiet ${level(shared.quiet.leqDb)} dBFS(A)` });
-    if (shared.normal.thumpsPerMinute !== null && shared.quiet.thumpsPerMinute !== null) {
-      rows.push({ term: 'Thumps per minute', value: `normal ${shared.normal.thumpsPerMinute.toFixed(1)}, quiet ${shared.quiet.thumpsPerMinute.toFixed(1)}` });
+    if (!outcome.knocks && shared.normal.thumpsPerMinute !== null && shared.quiet.thumpsPerMinute !== null) {
+      rows.push({ term: 'Knocks a minute', value: `normal ${shared.normal.thumpsPerMinute.toFixed(1)}, quiet ${shared.quiet.thumpsPerMinute.toFixed(1)}` });
     }
     if (byHand && plan) {
       const first = planBlocks(plan)[0];
@@ -162,6 +168,7 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
       )}
       <Facts outcome={outcome} />
       {outcome.kinds ? <Kinds {...outcome.kinds} /> : null}
+      {outcome.knocks ? <Knocks knocks={outcome.knocks} /> : null}
       {figure && result.spectra ? <BandChart spectra={result.spectra} /> : null}
       {figure && summary.cautions.length > 0 ? (
         <div className="hm-cautions">

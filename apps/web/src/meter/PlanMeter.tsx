@@ -71,7 +71,7 @@ export function PlanMeter({ plan, mic, onBusy }: { plan: PlanTimeline; mic: MicI
           {state.phase === 'recording' ? (
             <div className="hm-live">
               <MarkPanel plan={plan} planNow={planNow} marks={marks} onMark={mark} onUndo={() => dispatch({ type: 'undo-mark' })} />
-              <LevelMeter db={live.db} clipping={clippingNow(live)} />
+              <LevelMeter db={live.db} clipping={clippingNow(live)} knocks={live.knocks} />
               <PlanStrip plan={plan} atSeconds={planNow} />
               <dl className="hm-facts hm-facts--live">
                 <div>

@@ -38,11 +38,11 @@ export function Kinds({ normal, quiet }: { normal: KindSplit; quiet: KindSplit }
           <div key={kind}>
             <dt>
               <span className={`hm-kinds__swatch hm-kinds__part--${kind}`} aria-hidden="true" />
-              {KIND_NAME[kind]} <span className="hm-kinds__what">{KIND_WHAT[kind]}</span>
+              {KIND_NAME[kind]}
             </dt>
             <dd>
-              normal {percent(normal.shares[kind])}, quiet {percent(quiet.shares[kind])}
-              {change(kind)}
+              Normal {percent(normal.shares[kind])}, quiet {percent(quiet.shares[kind])}
+              {change(kind)}. <span className="hm-kinds__what">{KIND_WHAT[kind]}</span>
             </dd>
           </div>
         ))}

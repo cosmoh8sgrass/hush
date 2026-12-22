@@ -109,8 +109,8 @@ function percentileLine(d: { l10Db: number; l50Db: number; l90Db: number }): str
 
 function impulseLine(normal: ConditionStats, quiet: ConditionStats): string | null {
   if (!normal.impulses || !quiet.impulses) return null;
-  if (normal.impulses.count + quiet.impulses.count === 0) return 'No thumps or clunks stood out in either condition.';
-  return `Thumps and clunks: ${one(normal.impulses.perMinute)} per minute in normal printing (${normal.impulses.count} counted) and ${one(quiet.impulses.perMinute)} per minute in quiet printing (${quiet.impulses.count} counted).`;
+  if (normal.impulses.count + quiet.impulses.count === 0) return 'No knocks stood out in either condition.';
+  return `Knocks: ${one(normal.impulses.perMinute)} per minute in normal printing (${normal.impulses.count} counted) and ${one(quiet.impulses.perMinute)} per minute in quiet printing (${quiet.impulses.count} counted).`;
 }
 
 function toneLine(normal: ConditionStats, quiet: ConditionStats): string | null {

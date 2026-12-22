@@ -408,7 +408,32 @@ p + .hm-actions {
 
 /* ---------- Band chart ---------- */
 
-/* ---------- Kinds of sound ---------- */
+/* ---------- Kinds of sound, knocks ---------- */
+
+.hm-knocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hm-knocks__pair {
+  display: flex;
+  gap: 32px;
+}
+
+.hm-knocks__pair dt {
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.hm-knocks__pair strong {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.hm-level__knocks {
+  color: var(--text-2);
+}
 
 .hm-kinds {
   display: flex;
@@ -464,6 +489,18 @@ p + .hm-actions {
   border-radius: 3px;
 }
 
+.hm-kinds__list,
+.hm-knocks__pair,
+.hm-save__columns {
+  margin: 0;
+}
+
+.hm-kinds__list dd,
+.hm-knocks__pair dd,
+.hm-save__columns dd {
+  margin: 0;
+}
+
 .hm-kinds__list {
   display: flex;
   flex-direction: column;
@@ -475,12 +512,11 @@ p + .hm-actions {
 }
 
 .hm-kinds__list dd {
-  margin-left: 18px;
+  padding-left: 18px;
 }
 
 .hm-kinds__what {
   color: var(--text-2);
-  font-weight: 400;
 }
 
 .hm-bands {
@@ -767,7 +803,8 @@ p + .hm-actions {
 }
 
 .hm-moments h3,
-.hm-kinds h3 {
+.hm-kinds h3,
+.hm-knocks h3 {
   margin-bottom: 8px;
   color: var(--text);
   font-size: 1rem;

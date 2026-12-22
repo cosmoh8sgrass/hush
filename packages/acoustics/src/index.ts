@@ -112,6 +112,8 @@ export { clockError, planPlace, planProgress, type PlanPlace } from './progress.
 export { joinRecordings, sliceRecording } from './join.js';
 export { MIN_KIND_SECONDS, kindsOfConditions, soundKinds, speedsOfTone, type KindSplit, type SoundKind, type ToneRange } from './kinds.js';
 
+export { KnockCounter, compareKnocks, type KnockComparison, type KnockRate } from './knocks.js';
+
 export { NIGHT_HEAD_SECONDS, NIGHT_TAIL_SECONDS, summariseNight, type Moment, type MomentSound, type NightMinute, type NightPart, type NightSummary } from './night.js';
 
 export {
