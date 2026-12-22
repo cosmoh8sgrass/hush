@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { isIP } from 'node:net';
 import { posix } from 'node:path';
+import { finished } from 'node:stream/promises';
 import { reasonFor } from './errors.js';
 import { page, escapeHtml } from './page.js';
 
@@ -90,6 +91,15 @@ async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>
   const parts: Buffer[] = [];
   for await (const part of request) parts.push(part as Buffer);
   return new Uint8Array(Buffer.concat(parts));
+}
+
+/** An upload that is turned away is read to its end for this long, in milliseconds. */
+const PATIENCE = 60_000;
+
+/** A sender that is still writing when the connection closes reports a broken line, and its owner never sees the reason. */
+async function heardOut(request: IncomingMessage): Promise<void> {
+  request.resume();
+  await finished(request, { signal: AbortSignal.timeout(PATIENCE) }).catch(() => undefined);
 }
 
 async function uploadOf(request: IncomingMessage): Promise<Incoming & { start: boolean }> {
@@ -219,11 +229,12 @@ ${
   };
 
   const server = createServer((request, response) => {
-    answer(request, response).catch((error: unknown) => {
+    answer(request, response).catch(async (error: unknown) => {
       const status = error instanceof Answer ? error.status : 502;
       const text = error instanceof Answer ? error.message : reasonFor(error);
       if (status !== 404) note(text);
-      // What is left of a large upload is not read, so the connection cannot be used again.
+      await heardOut(request);
+      // After an upload that took longer than that, the connection cannot be used again.
       if (!response.headersSent) response.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', Connection: 'close' });
       response.end(text);
     });

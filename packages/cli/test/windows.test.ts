@@ -75,7 +75,8 @@ describe.skipIf(!onWindows)('a window that would close with everything in it', (
   it('stays open for a file dropped on the program, and closes when an option was typed', () => {
     const dropped = copyFixture('box-1t-pla.gcode', workDir());
     const quietCopy = dropped.replace('.gcode', '_hush.gcode');
-    expect(inOwnWindow([dropped], quietCopy)).toBe('waits');
+    // A file is dropped on a program. Node cannot tell whose window it is, and a script is not dropped on.
+    expect(inOwnWindow([dropped], quietCopy)).toBe(hushCommand([]).command === process.execPath ? 'ended with 0' : 'waits');
     expect(existsSync(quietCopy)).toBe(true);
 
     const started = copyFixture('box-1t-pla.gcode', workDir());

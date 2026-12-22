@@ -168,7 +168,9 @@ describe('hush relay', () => {
 
   it('a web page cannot use it, and a name with folders in it stays inside', async () => {
     const before = printer.files.length;
-    expect((await octoprint(one.url, 'box.gcode', box, {}, { Origin: 'https://example.com' })).status).toBe(403);
+    // Large, so it is still on its way when the relay has made up its mind: the reason must arrive all the same.
+    const large = new Uint8Array(40 * 1024 * 1024);
+    for (let i = 0; i < 3; i++) expect((await octoprint(one.url, 'box.gcode', large, {}, { Origin: 'https://example.com' })).status).toBe(403);
     expect(printer.files).toHaveLength(before);
     expect((await octoprint(one.url, 'box.gcode', box, { path: '../../config' })).status).toBe(201);
     expect(printer.files.at(-1)).toMatchObject({ name: 'box_hush.gcode', folder: 'config' });

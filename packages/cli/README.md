@@ -21,7 +21,7 @@ Check the download against `SHA256SUMS` from the same release: `sha256sum -c SHA
 
 On Windows you can also use it without a command line: drop a print file on the program, or let [`hush explorer install`](#hush-explorer-install-a-right-click-on-windows) add it to the right-click menu. The quiet copy appears next to the file, and the window stays open until you press Enter.
 
-The programs are about 60 to 115 MB because each carries the Bun runtime. `hush.mjs` is 2 MB.
+The programs are about 60 to 115 MB because each carries the Bun runtime. `hush.mjs` is 3 MB.
 
 **From the source.** With [Bun](https://bun.sh) and pnpm: `pnpm install` in the repository, then `bun packages/cli/src/main.ts <arguments>`.
 
@@ -466,7 +466,7 @@ So the script route is only for "Export G-code file" (and plain G-code uploads).
 | Code | Meaning |
 |---|---|
 | 0 | Done, including "nothing needed changing" |
-| 1 | Bad input or file refused: missing file, not a print file, not for a U1 without `--force`, printer not reachable |
+| 1 | Bad input or file refused: missing file, not a print file, a print that breaks off before its end or is not for a U1 (without `--force`), printer not reachable. With several files: any of them refused |
 | 2 | Wrong command line: unknown option, bad time, options that exclude each other |
 
 An expected error is one line on stderr starting with `hush:`, with what to do next, and never a stack trace. `--json` prints one JSON document: `hush` (version), `command`, `input`, `kind`, `output` (null when nothing was written), `inPlace`, `changed`, `settings` (what came from your settings), `plates` (each with `name`, `changed`, `planCode`, `meterLink` and the engine's full `report`) and `sent`.
@@ -477,8 +477,8 @@ An expected error is one line on stderr starting with `hush:`, with what to do n
 |---|---|
 | `pnpm --filter u1-hush test` | The command from source (bundled once per run), as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
-| `pnpm --filter u1-hush test:rig` | `hush send` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
-| `pnpm --filter u1-hush test:live` | `hush night` against three live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
+| `pnpm --filter u1-hush test:rig` | `hush send` and `hush relay` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
+| `pnpm --filter u1-hush test:live` | `hush night` and `hush doctor` against three live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 
