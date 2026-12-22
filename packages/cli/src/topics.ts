@@ -43,6 +43,21 @@ never works on its own copies. A file it cannot use is named with the reason, an
 the folder itself is watched, not the folders in it. --json prints one line of JSON per file.
 Starting the print stays with you, on the touchscreen.
 `,
+  compare: `hush compare: two prints side by side
+
+  hush compare box.gcode box_hush.gcode
+  hush compare box_hush.gcode               a file from Hush, next to the sliced file it was made from
+  hush compare box.gcode                    a sliced file, next to its quiet copy in the same folder
+  hush compare a.gcode b.gcode --speeds "150,250"
+
+Shows time, top speeds, accelerations, tool changes, hard starts and stops, and the time in motion
+above given speeds (100, 200 and 300 mm/s when --speeds is left out). PowerShell needs the quotes.
+
+A hard start or stop changes the speed by 20 mm/s or more at above 5,000 mm/s². The numbers come from
+a model of the firmware's motion planner. They say how the machine moves, not how loud it is.
+
+--plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
+`,
   relay: `hush relay: a print host on this computer that makes every print quiet on its way to the printer
 
   hush relay --printer 192.168.1.50     or set the printer once: hush config printer 192.168.1.50

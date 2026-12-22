@@ -1,4 +1,5 @@
 import { HUSH_VERSION } from '@u1-hush/core';
+import { compareCommand } from './commands/compare.js';
 import { configCommand } from './commands/config.js';
 import { infoCommand } from './commands/info.js';
 import { nightCommand } from './commands/night.js';
@@ -47,6 +48,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return uiCommand(rest);
     case 'config':
       return configCommand(rest);
+    case 'compare':
+      return compareCommand(rest);
     case 'relay':
       return relayCommand(rest);
     case 'watch':

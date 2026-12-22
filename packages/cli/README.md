@@ -195,6 +195,33 @@ https://u1-hush.cosmocodm2518.workers.dev/#/meter?plan=hp2~cv2~38o~normal%2Cnigh
 
 The QR code is drawn only when the output is a terminal. Opening the link is the only time anything goes to the web site, and it is the phone that opens it.
 
+### `hush compare <file> [<file>]`: two prints side by side
+
+```
+$ hush compare quad-4t-pla.gcode
+                           quad-4t-pla.gcode  quad-4t-pla_hush.gcode            Difference
+Time                              1 h 16 min              1 h 26 min       +11 min (+14 %)
+  printing                            35 min                  44 min        +9 min (+25 %)
+  travelling                          15 min                  21 min        +6 min (+43 %)
+  tool changes                         8 min                  11 min        +2 min (+26 %)
+  waiting                             17 min                  11 min        -7 min (-37 %)
+Layers                                    40                      40                  same
+Tool changes                             120                     120                  same
+Top speed, printing                 225 mm/s                140 mm/s      -85 mm/s (-38 %)
+Top speed, travelling               500 mm/s                200 mm/s     -300 mm/s (-60 %)
+  printer's own moves               400 mm/s                200 mm/s     -200 mm/s (-50 %)
+Highest acceleration            10,000 mm/s²             2,500 mm/s²  -7,500 mm/s² (-75 %)
+  printer's own moves           10,000 mm/s²            10,000 mm/s²                  same
+Highest Z acceleration             500 mm/s²               200 mm/s²    -300 mm/s² (-60 %)
+Hard starts and stops                 53,221                     150     -53,071 (-99.7 %)
+Time above 100 mm/s                   16 min                  20 min        +4 min (+28 %)
+Time above 200 mm/s                    6 min                    none       -6 min (-100 %)
+Time above 300 mm/s                    4 min                    none       -4 min (-100 %)
+...
+```
+
+Any two files, sliced or quiet. With one file, Hush finds the other: a quiet file is set against the sliced print inside it, and a sliced file against its `_hush` copy in the same folder. `--speeds "150,250"` picks other speeds, `--plate N` a plate, `--json` prints the exact numbers. A hard start or stop changes the speed by 20 mm/s or more at above 5,000 mm/s². The numbers are predictions of the motion and not a measurement of noise.
+
 ### `hush info <file>`: what a file is
 
 ```
