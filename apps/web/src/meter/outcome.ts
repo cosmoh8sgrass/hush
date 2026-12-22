@@ -7,7 +7,9 @@ import {
   analyzeAB,
   compareTwoRecordings,
   encodeResult,
+  exportRecording,
   HUSH_VERSION,
+  importRecording,
   judge,
   shareResult,
   summarise,
@@ -50,11 +52,20 @@ function finish(result: ABResult | ComparisonResult, recordings: Recording[], pl
   };
 }
 
-export function abOutcome(recording: Recording, plan: PlanTimeline): Outcome {
+/**
+ * The recording as its file holds it. The file rounds levels and times, so a figure worked out
+ * from anything finer could differ from the one its reader gets.
+ */
+const asSaved = (recording: Recording): Recording => importRecording(exportRecording(recording));
+
+export function abOutcome(live: Recording, plan: PlanTimeline): Outcome {
+  const recording = asSaved(live);
   return finish(analyzeAB(recording, plan, abOptionsForPlan(plan)), [recording], plan);
 }
 
-export function compareOutcome(normal: Recording, quiet: Recording, backgroundDb: number | null): Outcome {
+export function compareOutcome(liveNormal: Recording, liveQuiet: Recording, backgroundDb: number | null): Outcome {
+  const normal = asSaved(liveNormal);
+  const quiet = asSaved(liveQuiet);
   const result = compareTwoRecordings(normal, quiet, backgroundDb === null ? {} : { backgroundDb });
   return finish(result, [normal, quiet], null);
 }

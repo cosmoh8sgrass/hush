@@ -370,7 +370,7 @@ async function runCase(chrome: string, name: string, wav: string, url: string, p
     // The fallback would measure too, so only this shows that the site's security policy lets the audio-thread tap load.
     check(recording.processor === 'worklet', `captured through the AudioWorklet tap (processor: ${recording.processor})`);
     check(recording.agcActive === false && recording.noiseSuppressionActive === false, 'browser confirmed gain control and noise suppression off');
-    check(recording.gaps.length === 0, `no gaps in the capture (${recording.gaps.length})`);
+    check(recording.gaps.length === 0, `no gaps in the capture (${recording.gaps.map((g) => `${g.seconds.toFixed(1)} s at ${g.atSeconds.toFixed(0)} s`).join(', ') || 'none'})`);
 
     const input = await page.send('DOM.getDocument', { depth: 0 }).then(({ root }) =>
       page.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'input[type=file]' }),

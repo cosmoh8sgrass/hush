@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assessCheck, decodeResult, makeTestPlan, syntheticRecording, type Recording } from '@u1-hush/acoustics';
+import { assessCheck, decodeResult, exportRecording, importRecording, makeTestPlan, syntheticRecording, type Recording } from '@u1-hush/acoustics';
 import { abOutcome } from './outcome';
 import { sampleOutcome } from './sample';
 import { checkAdvice, copyText } from './words';
@@ -44,6 +44,19 @@ describe('copy text', () => {
     expect(sample.simulated).toBe(true);
     expect(copyText(sample).startsWith('SIMULATED RECORDING. NOT A PRINTER.')).toBe(true);
     expect(decodeResult(sample.code).capture.source).toBe('not-microphone');
+  });
+});
+
+describe('a saved recording', () => {
+  it('opens again to the result the owner was shown', () => {
+    for (let seed = 1; seed <= 5; seed++) {
+      const r = syntheticRecording({ plan, offsetSeconds: 40, stretch: 1, normalDb: -40, quietDb: -45, backgroundDb: -62, noiseDb: 1, seed });
+      r.sync = [{ planSeconds: plan.firstLayerSeconds!, recordingSeconds: 40 + plan.firstLayerSeconds! + seed / 7 }];
+      const shown = abOutcome(r, plan);
+      const reopened = abOutcome(importRecording(exportRecording(shown.recordings[0]!)), plan);
+      expect(shown.verdict.figure).not.toBeNull();
+      expect(reopened.verdict.figure, `seed ${seed}`).toEqual(shown.verdict.figure);
+    }
   });
 });
 
