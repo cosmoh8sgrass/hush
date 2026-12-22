@@ -551,6 +551,14 @@ label.timeline__name:hover {
   background: var(--surface);
 }
 
+/* ---------- Presets for the slicer ---------- */
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
 /* ---------- The bar that keeps the answer in sight ---------- */
 
 .tool-bar {
@@ -629,6 +637,10 @@ label.timeline__name:hover {
 }
 
 @media (max-width: 640px) {
+  .presets .button {
+    flex: 1 1 100%;
+  }
+
   .file-card {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

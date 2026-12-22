@@ -54,11 +54,12 @@ Nobody has measured a U1 running Hush yet, so this is physics, not a decibel cla
 
 Whether that sounds quieter is what the A/B test in [Help measure it](#help-measure-it) settles. The full derivation, with every source line: [docs/WHY-QUIETER.md](docs/WHY-QUIETER.md).
 
-## Three ways to use it
+## Four ways to use it
 
 1. **Web app**: https://u1-hush.cosmocodm2518.workers.dev. Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. After the first visit it also works with no connection, and a browser can install it as an app. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
 2. **Command line**: `hush my-print.gcode.3mf --level night --quiet-hours 22:00-07:00`. Also `hush undo`, `hush info`, `hush send` (upload to the printer on your network) and `hush ui` (the web app on your own computer, with printer upload). Single-file programs for Windows, macOS and Linux. See [packages/cli](packages/cli/README.md).
 3. **Night hours on the printer itself**: `hush night 22:00-07:00 --printer 192.168.1.42`, or the button on the "On the printer" page of `hush ui`. After that every print between those hours runs quiet, straight from the slicer, with no file to process and nothing to type. It works on stock firmware with Advanced Mode on (no root), survives restarts, takes new hours during a print, and puts everything back if Klipper refuses the file. The same macros switch a running print by hand (`HUSH LEVEL=night`). An optional extra softens the tool change itself (its acceleration, 5,000 → 2,500 mm/s²), which no print file can do. See [firmware](firmware/README.md).
+4. **Presets for Snapmaker Orca**: a quiet twin of each of the 18 U1 presets the slicer ships, at every level. Import one ZIP and slice as always. A preset slows the toolhead for the whole print; the bed, the tool changes and quiet hours need one of the other three. See [presets](presets/README.md).
 
 To print the quiet file: upload it in Fluidd (or with `hush send`) and start it from the touchscreen. Starting a multi-colour print from Fluidd skips the U1's automatic filament-to-toolhead mapping (a known limitation, forum t/43291), so the touchscreen is the safe route.
 
@@ -143,6 +144,7 @@ The simulator ports Klipper's look-ahead planner and replays the U1's tool-chang
 | [`packages/cli`](packages/cli) | `hush` command line tool |
 | [`apps/web`](apps/web) | Web app (static, on Cloudflare) |
 | [`packages/printer`](packages/printer) | Puts night hours on a printer over the network, and takes them off again |
+| [`presets`](presets) | Quiet process presets for Snapmaker Orca |
 | [`firmware`](firmware) | Klipper macros: night hours, live mode, and softer tool changes |
 | [`verify`](verify) | Snapmaker's firmware code in Docker: acceptance, caps, timing |
 | [`tools/slice`](tools/slice) | Headless Snapmaker Orca 2.4.3 that makes the test prints |

@@ -25,6 +25,7 @@ const TYPES: Readonly<Record<string, string>> = {
   woff2: 'font/woff2',
   wasm: 'application/wasm',
   '3mf': 'model/3mf',
+  zip: 'application/zip',
 };
 
 interface HeaderRule {

@@ -50,6 +50,7 @@ The G-code is byte-identical on every run: the slicer's clock is pinned (see "Fi
 | `models/*.stl` | The models, 18 files, 317 kB together. |
 | `probe/` | The post-processing script experiment (below). |
 | `CORPUS.md` | Written by `check.py --write`. |
+| `quiet-presets.ts`, `check-presets.ts`, `preset-jobs.json` | Write the [quiet presets](../../presets/README.md), and hold the files sliced with them to their level. |
 
 ## Job format
 

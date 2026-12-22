@@ -16,6 +16,7 @@ import { Details, PlainGcode } from './tool/Details';
 import { DropZone, FileCard } from './tool/DropZone';
 import { acceptsFileName, buildOptions, defaultForm, protectsSurface, type FormState } from './tool/form';
 import { Extras, LevelPicker, type LevelCost } from './tool/Options';
+import { SlicerPresets } from './tool/SlicerPresets';
 import { fetchSample, type SamplePrint } from './tool/samples';
 import { Timing } from './tool/Timing';
 import { useDesk, useQuietFile } from './tool/useDesk';
@@ -119,6 +120,7 @@ export function ToolPage({ active }: { active: boolean }) {
           <h2 id="step-level">Three levels of quiet</h2>
           <LevelPicker level={form.level} patch={patch} costs={null} />
         </section>
+        <SlicerPresets />
       </div>
     </section>
   );

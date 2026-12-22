@@ -130,6 +130,10 @@ export function PrinterPage() {
                 <strong>A quiet file</strong> when you want to know the finish time first, slow print moves and travel separately, or install nothing.
               </li>
               <li>
+                <strong><a href={`#${PATHS.quiet}`}>Presets for Snapmaker Orca</a></strong> when you want a quiet print straight from the slicer, all the way through. They slow the
+                toolhead, and leave the bed and the tool changes mostly as they are.
+              </li>
+              <li>
                 <strong>The console lines</strong> when a print is already running and it is later than you planned. They cap
                 speed and soften the bed, but not XY acceleration.
               </li>
