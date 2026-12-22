@@ -1,10 +1,9 @@
 import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 import { HUSH_VERSION, isHushed, unhush } from '@u1-hush/core';
-import type { Plate } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
-import { choosePlates, openInput, plateNumber, quietPath } from '../files.js';
+import { onePlate, openInput, quietPath } from '../files.js';
 import type { Opened } from '../files.js';
 import { duration, percent, table, whole } from '../format.js';
 import { HARD_ACCEL, HARD_STEP, profileOf } from '../profile.js';
@@ -20,14 +19,6 @@ interface Side {
   gcode: Uint8Array;
 }
 
-function onePlate(input: Opened, plate: string | undefined): Plate {
-  const chosen = input.file.kind === 'gcode' ? input.file.plates : choosePlates(input.file, plate);
-  if (chosen.length !== 1) {
-    throw new UsageError(`${input.file.fileName} has plates ${chosen.map((p) => plateNumber(p)).join(', ')}. Say which one to compare with --plate N.`);
-  }
-  return chosen[0] as Plate;
-}
-
 /** Two files as named. One file alone is compared with what Hush made of it, or with what it was made from. */
 function sidesOf(paths: readonly string[], plate: string | undefined): [Side, Side] {
   const inputs = paths.map((path) => openInput(path));
@@ -35,10 +26,12 @@ function sidesOf(paths: readonly string[], plate: string | undefined): [Side, Si
     throw new UsageError('--plate is for .gcode.3mf files with several plates.');
   }
   const [first, second] = inputs as [Opened, Opened | undefined];
-  const side = (input: Opened): Side => ({ label: basename(input.path), gcode: onePlate(input, plate).gcode });
+  // The plate number is for the packages among them.
+  const gcodeOf = ({ file }: Opened): Uint8Array => onePlate(file, file.kind === 'gcode' ? undefined : plate, 'compare').gcode;
+  const side = (input: Opened): Side => ({ label: basename(input.path), gcode: gcodeOf(input) });
   if (second !== undefined) return [side(first), side(second)];
 
-  const { gcode } = onePlate(first, plate);
+  const gcode = gcodeOf(first);
   if (isHushed(gcode)) {
     try {
       return [{ label: 'As sliced', gcode: unhush(gcode) }, { label: 'With Hush', gcode }];

@@ -13,6 +13,7 @@ Usage
                                a print host for OrcaSlicer: what it sends goes to the printer quiet
   hush undo <file>             give back the sliced file from a Hush file; folders and wildcards too
   hush compare <file> [<file>] two files side by side, or a file and its quiet copy
+  hush plan <file>             when to start it: every hour of the next day, and the best start
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>
                                upload a file to the printer; you start it on the touchscreen

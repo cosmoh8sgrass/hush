@@ -9,6 +9,7 @@ import { SPEC as COMPARE } from './compare.js';
 import { SPEC as CONFIG } from './config.js';
 import { SPEC as DOCTOR } from './doctor.js';
 import { SPEC as INFO } from './info.js';
+import { SPEC as PLAN } from './plan.js';
 import { SPEC as QUIET } from './quiet.js';
 import { SPEC as RELAY } from './relay.js';
 import { SPEC as SEND } from './send.js';
@@ -27,6 +28,7 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   watch: { about: 'quiet every file exported to a folder', options: WATCH, files: true },
   relay: { about: 'a print host for OrcaSlicer', options: RELAY },
   compare: { about: 'two prints side by side', options: COMPARE, files: true },
+  plan: { about: 'when to start a print', options: PLAN, files: true },
   info: { about: 'what a file is', options: INFO, files: true },
   send: { about: 'upload a file to the printer', options: SEND, files: true },
   night: {

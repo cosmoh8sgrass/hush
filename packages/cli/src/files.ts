@@ -126,6 +126,13 @@ export function choosePlates(file: PrintFile, plate: string | undefined): Plate[
   return [found];
 }
 
+/** The plate of a command that works on one: the only one, or the one `--plate N` names. `verb` is for the question. */
+export function onePlate(file: PrintFile, plate: string | undefined, verb: string): Plate {
+  const chosen = choosePlates(file, plate);
+  if (chosen.length !== 1) throw new UsageError(`${file.fileName} has plates ${chosen.map(plateNumber).join(', ')}. Say which one to ${verb} with --plate N.`);
+  return chosen[0] as Plate;
+}
+
 /** Extensions a print file can end in, longest first. `.g` and `.gco` are the other names Moonraker takes for G-code. */
 const EXTENSIONS = ['.gcode.3mf', '.gcode', '.3mf', '.gco', '.g'];
 

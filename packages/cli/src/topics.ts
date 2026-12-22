@@ -43,6 +43,22 @@ never works on its own copies. A file it cannot use is named with the reason, an
 the folder itself is watched, not the folders in it. --json prints one line of JSON per file.
 Starting the print stays with you, on the touchscreen.
 `,
+  plan: `hush plan <file>: when to start a print
+
+  hush plan box.gcode --quiet-hours 22:00-07:00     or your quiet hours from hush config
+  hush plan box.gcode --finish-by 07:30             and the latest start that still makes it
+  hush plan box.gcode --start 18:00                 the day from 18:00 on, not from now
+
+A table of starts, one for every hour of the next day: when the print is done, how long it takes,
+how much longer than as sliced, and how much of it is quiet. Below it is the best start: the one
+that is done first with the printer's start routine outside your quiet hours. Heating, homing and
+calibration are the printer's own, and Hush cannot make them quiet. The layers are never a problem:
+each one that touches the quiet hours gets its level. With --finish-by, later starts that miss it
+are left out of the table.
+
+It takes the options of hush <file> that say how to quiet, and your settings. It writes nothing.
+--plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
+`,
   completions: `hush completions <shell>: finish Hush commands with the Tab key
 
 Put one line into the file your shell reads when it starts, then open a new window.

@@ -5,6 +5,7 @@ import { configCommand } from './commands/config.js';
 import { doctorCommand } from './commands/doctor.js';
 import { infoCommand } from './commands/info.js';
 import { nightCommand } from './commands/night.js';
+import { planCommand } from './commands/plan.js';
 import { quietCommand } from './commands/quiet.js';
 import { relayCommand } from './commands/relay.js';
 import { sendCommand } from './commands/send.js';
@@ -60,6 +61,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return doctorCommand(rest);
     case 'slicer':
       return slicerCommand(rest);
+    case 'plan':
+      return planCommand(rest);
     case 'relay':
       return relayCommand(rest);
     case 'watch':
