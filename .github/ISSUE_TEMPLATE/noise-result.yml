@@ -29,6 +29,12 @@ body:
     attributes:
       label: Printer firmware version
       placeholder: "2.2.0"
+  - type: dropdown
+    id: vibration
+    attributes:
+      label: Motor Vibration Compensation
+      description: "New in firmware 2.2.0. On the touchscreen: Settings, Device Calibration."
+      options: [Calibrated, Not calibrated, I don't know]
   - type: input
     id: phone
     attributes:

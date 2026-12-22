@@ -58,6 +58,20 @@ export interface NightStatus {
   level: NightLevel;
   /** HUSH_OFF was typed tonight. */
   skipped: boolean;
+  vibration: Vibration | null;
+}
+
+/**
+ * Snapmaker's Motor Vibration Compensation, new in firmware 2.2.0. "uncalibrated" is how a printer
+ * is until its owner runs the calibration on the touchscreen; it does nothing until then.
+ */
+export type Vibration = 'on' | 'off' | 'uncalibrated';
+
+/** From the status object of `klippy/extras/phase_stepping_calibrate.py`. Null when the firmware has no such thing. */
+export function vibrationOf(status: Record<string, unknown> | undefined): Vibration | null {
+  if (status?.['calibration_valid'] === undefined) return null;
+  if (status['calibration_valid'] !== true) return 'uncalibrated';
+  return status['auto_enable'] === true ? 'on' : 'off';
 }
 
 export interface NightChange {
@@ -77,7 +91,7 @@ function sleep(ms: number): Promise<void> {
 }
 
 export async function nightStatus(base: string): Promise<NightStatus> {
-  const got = await queryObjects(base, ['gcode_macro _HUSH', 'gcode_macro _HUSH_NIGHT']);
+  const got = await queryObjects(base, ['gcode_macro _HUSH', 'gcode_macro _HUSH_NIGHT', 'phase_stepping_calibrate']);
   const hush = got['gcode_macro _HUSH'];
   const night = got['gcode_macro _HUSH_NIGHT'];
   const mode = hush?.['mode'];
@@ -91,6 +105,7 @@ export async function nightStatus(base: string): Promise<NightStatus> {
     mode: mode === 'on' || mode === 'armed' ? mode : 'off',
     level: (hush?.['level'] ?? 'night') as NightLevel,
     skipped: night?.['skip'] === true && night['inside'] === true,
+    vibration: vibrationOf(got['phase_stepping_calibrate']),
   };
 }
 

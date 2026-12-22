@@ -65,7 +65,7 @@ def bare(text):
 make_base_config = rt.make_config
 
 
-def make_config(dst, variant, sd_dir, extra=""):
+def make_config(dst, variant, sd_dir, extra="", vibration=None):
     """variant: words joined by '+'.
     ext       the Extended Firmware's layout: extended/klipper/*.cfg included at the end of
               printer.cfg, above the SAVE_CONFIG block, as its 01-add-klipper-includes.patch does
@@ -76,7 +76,7 @@ def make_config(dst, variant, sd_dir, extra=""):
     hush      hush.cfg installed as firmware/README.md says
     bare      with hush: hush.cfg without its HUSH_DOCK lines (every hush run gets this under --undo)"""
     words = set(variant.split("+"))
-    make_base_config(dst, "hush" if "hush" in words else "stock", sd_dir, extra)
+    make_base_config(dst, "hush" if "hush" in words else "stock", sd_dir, extra, vibration)
     path = os.path.join(dst, "printer.cfg")
     with open(path) as f:
         lines = f.read().split("\n")

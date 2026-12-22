@@ -11,6 +11,8 @@ import { NightHoursCard } from '../printer/NightHours';
 import { UntestedTag } from '../printer/PrinterAddress';
 
 const MACRO_NOTES_URL = `${REPO_URL}/blob/main/firmware/README.md`;
+const RELEASE_NOTES_URL = 'https://wiki.snapmaker.com/en/snapmaker_u1/firmware/release_notes/v220';
+const RANGE_URL = `${REPO_URL}/blob/main/docs/WHY-QUIETER.md#snapmakers-own-compensation-and-the-speeds-it-is-tuned-at`;
 const CLI_URL = `${REPO_URL}/tree/main/packages/cli`;
 
 const CONSOLE_LINES = ['SET_VELOCITY_LIMIT VELOCITY=200', 'SET_MAX_Z_ACCEL A=200', 'SET_MAX_Z_VELOCITY V=15'];
@@ -51,7 +53,7 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
   },
   {
     command: 'HUSH_STATUS',
-    does: 'Says what quiet mode is doing, why it is waiting if it is, and which night hours are set.',
+    does: 'Says what quiet mode is doing, why it is waiting if it is, which night hours are set, and whether Motor Vibration Compensation is calibrated.',
   },
   {
     command: 'HUSH_CANCEL_TIMERS',
@@ -118,6 +120,25 @@ export function PrinterPage() {
               The installation, the clock and a quiet print were run on Snapmaker's own Klipper and Moonraker software in a simulated printer. No motor has moved yet. For the
               first night, stay near the printer until the first layers are down.
             </Notice>
+          </section>
+
+          <section>
+            <h2>Run Snapmaker's own calibration too</h2>
+            <p>
+              Firmware 2.2.0 added <strong>Motor Vibration Compensation</strong>, which corrects the timing of the X and Y motors' steps to shake the printer less. It{' '}
+              <a href={RELEASE_NOTES_URL} rel="noreferrer">
+                stays off until you calibrate it
+              </a>
+              : on the touchscreen, <strong>Settings</strong>, then <strong>Device Calibration</strong>. Once is enough.
+            </p>
+            <p>
+              It and Hush help each other. The calibration tests the motors at up to 290 mm/s. A stock four-colour print covers a third of its distance with a motor turning
+              faster than that. At Night and Silent, none of it.{' '}
+              <a href={RANGE_URL} rel="noreferrer">
+                Where these figures come from
+              </a>
+              . What either one does to the sound of a real U1 is not measured yet.
+            </p>
           </section>
 
           <section>

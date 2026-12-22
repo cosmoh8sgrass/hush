@@ -53,7 +53,7 @@ and needs nothing installed on the printer.
 | `HUSH LEVEL=evening` | Also `night` or `silent`. Typing it again with another level changes level. |
 | `HUSH NOW=1` | Do not wait for the first layer. Only for files with no layer counter. Only accepted while a print is running. |
 | `HUSH_OFF` | Quiet mode off. Limits go back to what the print last asked for. |
-| `HUSH_STATUS` | What is in force, what the print asked for, and why quiet mode is waiting if it is. |
+| `HUSH_STATUS` | What is in force, what the print asked for, and why quiet mode is waiting if it is. On firmware 2.2.0 also whether Snapmaker's Motor Vibration Compensation is calibrated. |
 | `HUSH_NIGHT START=22:00 END=07:00` | Night hours, until Klipper restarts. Add `LEVEL=` for another level than `night`. To keep them, put them in the file: see [Night hours](#night-hours). |
 | `HUSH_NIGHT` | Says which night hours are set. `HUSH_NIGHT OFF=1` ends them. |
 | `HUSH_CLOCK` | The time night hours go by. `HUSH_CLOCK NOW=21:45` corrects it. |
@@ -206,6 +206,9 @@ you want it.
    it and please report the message.
 2. `HUSH_STATUS` answers, for a freshly started printer:
    `Hush: off. 500 mm/s top speed, 20000 mm/s2 acceleration and 8 mm/s corner speed are in force.`
+   On firmware 2.2.0 a line about Motor Vibration Compensation follows. If it says "not
+   calibrated", run it once on the touchscreen (Settings, Device Calibration): it is Snapmaker's
+   own correction of the X and Y motors' steps, and it works together with Hush.
 3. `SET_VELOCITY_LIMIT` with nothing after it still prints the stock report: `max_velocity`,
    `max_accel`, `minimum_cruise_ratio`, `square_corner_velocity`.
 
@@ -327,11 +330,11 @@ sqrt( (bed accel with Hush / stock bed accel)
 | evening, always | 1.00 | never faster (ring file and fixture) |
 | night, in the few seconds after a firmware routine | 1.26 | bed file: 48 moves, at most 34.56 against 27.53 mm/s |
 | silent, in the few seconds after a firmware routine | 1.58 | helado file: 4 moves, at most 2.83 against 1.79 mm/s |
+| evening, a wipe that pulls filament back | 1.41 | not seen in the files here; 8.00 against 5.66 mm/s by the formula |
+| night, a wipe that pulls filament back | 1.06 | bed file: 2 moves, 6.00 against 5.66 mm/s |
 | `HUSH_OFF` typed during a pause, until the file's next limit line | 2.00 | fixture: 2 moves, 3.58 against 1.79 mm/s |
 
 "After a firmware routine": Hush hands the corner speed back to the routine so that its
-| evening, a wipe that pulls filament back | 1.41 | not seen in the files here; 8.00 against 5.66 mm/s by the formula |
-| night, a wipe that pulls filament back | 1.06 | bed file: 2 moves, 6.00 against 5.66 mm/s |
 strokes are exactly stock, and gets it back at the next check (2 s at most) or at the file's
 next `SET_VELOCITY_LIMIT` line, whichever comes first.
 
@@ -547,7 +550,7 @@ byte as it was.
 | O1 to O3 | Installed and off, the print is the same print. | 205 planned moves, all limits and the console output identical. 11,284 commands to the motor controllers in 252 streams identical, 10,760 of them step commands. |
 | N1 to N5 | `HUSH` in the middle of a print, each level, through two tool changes. | Night: 62 sliced moves, all at or under 2500 mm/s² and 200 mm/s. 44 of them are above that in stock. 50 purge, cut-off and wipe strokes identical to stock. 28 tool-change moves keep 5000 mm/s². |
 | R1 to R7 | `HUSH_OFF`, cancel, error stop. | After `HUSH_OFF` every later move is identical to stock. After a cancelled and an error-stopped print the limits are back at what stock leaves (500 mm/s, 10000 mm/s², corner 8, bed 30 mm/s and 500 mm/s²) and quiet mode is off. |
-| S1 to S6 | Waiting. | Armed before the print: the start runs at stock limits and quiet mode comes on at layer 1. A second print started straight after the first is not caught in quiet mode. `HUSH_STATUS` gives the reason for waiting, and on a freshly started printer prints the line under "Check that it loaded". |
+| S1 to S7 | Waiting and status. | Armed before the print: the start runs at stock limits and quiet mode comes on at layer 1. A second print started straight after the first is not caught in quiet mode. `HUSH_STATUS` gives the reason for waiting, and on a freshly started printer prints the line under "Check that it loaded". S7 loads the firmware's own Motor Vibration Compensation and reads its state before a calibration, after one, and switched off. |
 | K1, C1 | `variable_keep`, changing level while on. | As described above. |
 | W1 to W3, E1 | 18 odd console lines and 5 rejected ones through the wrappers. | The limit in force is always the lower of stock's and the ceiling. The stock command gets the text exactly as typed. Rejected lines give the stock message and the print carries on. |
 | A1, B1 | A firmware routine that announces itself. A broken level table. | Hush steps aside. A level with a missing or bad value is refused, nothing is half applied. |
@@ -585,7 +588,7 @@ Two things about the comparison itself:
 - **The real start sequence.** The start block of each file is reduced for batch mode. Homing,
   probing, the bed shake and nozzle cleaning did not run.
 - **Hardware-bound parts of the firmware**, which are switched off in the test config: homing,
-  phase stepping, power-loss check, timelapse, filament detection and RFID, accelerometers and
+  phase stepping (except in S7, where no motor moves), power-loss check, timelapse, filament detection and RFID, accelerometers and
   resonance testing, the cloud link. Commands that belong to them are skipped.
 - **Filament runout, auto feed, defect detection.** They need sensors.
 - **Power-loss recovery.**

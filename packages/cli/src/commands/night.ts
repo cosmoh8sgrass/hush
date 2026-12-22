@@ -2,7 +2,7 @@ import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { HUSH_VERSION } from '@u1-hush/core';
 import { NIGHT_LEVELS, PrinterError, minuteOf, clockOf, nightStatus, printerBase, removeNight, setNight, withSettings } from '@u1-hush/printer';
-import type { NightHours, NightLevel, NightStatus } from '@u1-hush/printer';
+import type { NightHours, NightLevel, NightStatus, Vibration } from '@u1-hush/printer';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { MACRO_PACK } from '../macro-pack.js';
@@ -34,6 +34,12 @@ function jobOf(words: readonly string[], level: string | undefined): Job {
   return { do: 'set', start, end: clockOf(minuteOf(end) ?? 0), level: levelOf(level) };
 }
 
+const VIBRATION: Record<Vibration, string> = {
+  on: "Snapmaker's Motor Vibration Compensation is calibrated and on.",
+  off: "Snapmaker's Motor Vibration Compensation is calibrated but switched off. PHASE_STEPPING_AUTO_ENABLE ENABLE=1 in the printer's console switches it on.",
+  uncalibrated: "Snapmaker's Motor Vibration Compensation is not calibrated, so it is off. Run it once on the touchscreen: Settings, Device Calibration.",
+};
+
 /** The status in words, one fact per line. */
 export function statusText(status: NightStatus): string[] {
   if (!status.installed) return ['Hush is not on this printer yet. Put it there with: hush night 22:00-07:00 --printer <address>'];
@@ -49,6 +55,7 @@ export function statusText(status: NightStatus): string[] {
   ];
   if (status.clock !== null) lines.push(`The clock Hush goes by on the printer: ${status.clock}.`);
   else if (status.night) lines.push("The printer's clock is not set, so the night hours wait. Connect the printer to the internet once, or run this command again with the hours.");
+  if (status.vibration !== null) lines.push(VIBRATION[status.vibration]);
   return lines;
 }
 

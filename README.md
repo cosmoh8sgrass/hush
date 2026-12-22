@@ -42,6 +42,7 @@ Nobody has measured a U1 running Hush yet, so this is physics, not a decibel cla
 - **Pitch.** An X or Y motor turn is 40 mm of belt in 200 full steps, so a motor makes 5 full steps per mm. At the stock 500 mm/s that is 2.5 to 3.5 kHz (a CoreXY diagonal turns one motor √2 times faster), inside the 1 to 5 kHz band where hearing is most sensitive (ISO 226). Night moves it to 1.0 to 1.4 kHz.
 - **Push.** Every start and stop pushes the frame with mass × acceleration. The mass is not published, but it cancels: Night's 2,500 mm/s² pushes a quarter as hard as the sliced 10,000.
 - **Corners and Z.** The kick at a corner scales with the square corner velocity. The Z "thump", which Snapmaker's wiki puts down to the Z motor's reverse force, scales with Z acceleration.
+- **Snapmaker's own compensation.** Firmware 2.2.0 added Motor Vibration Compensation, off until its owner calibrates it (Settings, Device Calibration). Use it with Hush: the calibration tests motor speeds up to 290 mm/s, a stock four-colour print covers 34 % of its distance faster than that, and at Night and Silent none of it. `HUSH_STATUS` says whether yours is calibrated.
 - **Limits.** The dock's acceleration (`switch_accel 5000`) and the 10,000 mm/s² inside each toolhead's first purge are set in the printer's config, so no print file can change them. Owners with Advanced Mode can lower the dock's acceleration with an optional config file: see [Softer tool changes](firmware/README.md#softer-tool-changes-optional).
 
 | | Stock | Evening | Night | Silent |

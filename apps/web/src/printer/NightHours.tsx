@@ -225,6 +225,19 @@ function OnThePrinter({ night, problem, onLoaded }: { night: NightHours; problem
                   : 'Puts hush.cfg on the printer, adds one line to printer.cfg and restarts its firmware. If the firmware does not accept it, everything is put back.'))}
         </p>
       </div>
+      {status?.vibration === 'uncalibrated' || status?.vibration === 'off' ? (
+        <Notice tone="info" title="Your printer has its own fix for motor vibration, and it is off.">
+          {status.vibration === 'uncalibrated' ? (
+            <>
+              On the touchscreen, open <strong>Settings</strong>, then <strong>Device Calibration</strong>, and run Motor Vibration Compensation once. It works together with Hush.
+            </>
+          ) : (
+            <>
+              Motor Vibration Compensation is calibrated but switched off. <code>PHASE_STEPPING_AUTO_ENABLE ENABLE=1</code> in the printer's console switches it on.
+            </>
+          )}
+        </Notice>
+      ) : null}
       {job.state === 'done' ? (
         <Notice tone="good" title={job.title} live>
           {job.text}

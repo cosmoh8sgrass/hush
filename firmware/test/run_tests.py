@@ -99,24 +99,44 @@ EPS = 1e-6
 
 # ---- building a run ---------------------------------------------------------------------------
 
-def strip_sections(text):
+def strip_sections(text, keep_vibration=False):
     out, skipping = [], False
     for line in text.splitlines():
         m = re.match(r"^\[([^\]]+)\]", line)
         if m:
-            skipping = bool(REMOVED_SECTIONS.match(m.group(1)))
+            skipping = bool(REMOVED_SECTIONS.match(m.group(1))) and not (
+                keep_vibration and m.group(1).startswith("phase_stepping"))
         out.append("#HUSHTEST " + line if skipping else line)
     return "\n".join(out) + "\n"
 
 
-def make_config(dst, variant, sd_dir, extra=""):
-    """variant: 'stock', 'hush' or 'hush+fan'."""
+def write_vibration_tables(folder):
+    """The two files Snapmaker's Motor Vibration Compensation has after its calibration, as the
+    firmware's own code would save them, with a correction of zero everywhere."""
+    sys.path.insert(0, os.path.join(KLIPPER, "klippy"))
+    from extras.phase_stepping import PHASE_TABLE_SIZE, table_checksum
+    with open(os.path.join(KLIPPER, "lava", "printer.cfg")) as f:
+        shipped = f.read()
+    for stepper in ("stepper_x", "stepper_y"):
+        section = re.search(r"^\[%s\]\n(.*?)^\[" % stepper, shipped, re.M | re.S).group(1)
+        document = {"version": 1, "stepper": stepper, "full_steps_per_rotation": 200,
+                    "microsteps": int(re.search(r"^microsteps:\s*(\d+)", section, re.M).group(1)),
+                    "dir_inverted": re.search(r"^dir_pin:\s*!", section, re.M) is not None,
+                    "fwd": [0] * PHASE_TABLE_SIZE, "rev": [0] * PHASE_TABLE_SIZE}
+        document["sha256"] = table_checksum(document)
+        with open(os.path.join(folder, "phase_compensation_step_%s.json" % stepper), "w") as f:
+            json.dump(document, f)
+
+
+def make_config(dst, variant, sd_dir, extra="", vibration=None):
+    """variant: 'stock', 'hush' or 'hush+fan'. vibration: None leaves the sections of Motor Vibration
+    Compensation out; 'fresh', 'on' and 'off' keep them, as before and after the calibration."""
     os.makedirs(dst)
     src = os.path.join(KLIPPER, "lava")
     for name in os.listdir(src):
         if name.endswith(".cfg"):
             with open(os.path.join(src, name)) as f:
-                text = strip_sections(f.read())
+                text = strip_sections(f.read(), vibration is not None)
             with open(os.path.join(dst, name), "w") as f:
                 f.write(text)
     path = os.path.join(dst, "printer.cfg")
@@ -140,6 +160,10 @@ def make_config(dst, variant, sd_dir, extra=""):
     # A U1 in use has a saved bed mesh, loaded at boot; without one that load is an error and
     # batch mode stops. A flat mesh on the shipped probe grid: zero Z correction.
     os.makedirs(os.path.join(dst, "snapmaker"))
+    if vibration in ("on", "off"):
+        write_vibration_tables(os.path.join(dst, "snapmaker"))
+        with open(os.path.join(dst, "snapmaker", "phase_stepping.json"), "w") as f:
+            json.dump({"auto_enable": vibration == "on"}, f)
     with open(os.path.join(dst, "snapmaker", "bed_mesh_default.json"), "w") as f:
         json.dump({"version": 1, "profile": {
             "points": [[0.0] * 13 for _ in range(13)],
@@ -152,10 +176,11 @@ class Run:
     """One klippy process: a config variant, files on its sd card, and a console script."""
 
     def __init__(self, name, variant, script, files=(), extra="", jinja="new", timeout=900,
-                 env=None, digest=False, kinds=None):
+                 env=None, digest=False, kinds=None, vibration=None):
         self.name, self.variant, self.script, self.files = name, variant, script, files
         self.extra, self.jinja, self.timeout = extra, jinja, timeout
         self.env, self.digest, self.kinds = env or {}, digest, kinds
+        self.vibration = vibration
         self.dir = os.path.join(WORK, "%s.%s" % (name, jinja))
         self.rc = None
         self.seconds = 0.0
@@ -168,7 +193,7 @@ class Run:
         os.makedirs(sd)
         for path in self.files:
             shutil.copy(path, sd)
-        make_config(os.path.join(self.dir, "cfg"), self.variant, sd, self.extra)
+        make_config(os.path.join(self.dir, "cfg"), self.variant, sd, self.extra, self.vibration)
         with open(os.path.join(self.dir, "script.txt"), "w") as f:
             f.write("\n".join(self.script) + "\n")
         env = dict(os.environ, HUSH_TRACE=os.path.join(self.dir, "trace.jsonl"),
@@ -547,6 +572,9 @@ def fixture_runs(derived):
             "LAYER_1": ["SET_ACTION_CODE ACTION=PRINT_REPLENISHING", "HUSH", "@mark routine",
                         "SET_ACTION_CODE ACTION=IDLE", "HUSH_STATUS", "@mark idle", "_HUSH_TICK"],
             "A": ["HUSH_STATUS"]})),
+        "vibration_fresh": dict(variant="hush", vibration="fresh", script=["HUSH_STATUS", "@mark said"]),
+        "vibration_on": dict(variant="hush", vibration="on", script=["HUSH_STATUS", "@mark said"]),
+        "vibration_off": dict(variant="hush", vibration="off", script=["HUSH_STATUS", "@mark said"]),
         # -- two prints in a row
         "twice_stock": dict(variant="stock", script=(
             ["@mark boot"] + one_print() + WATCHDOG_WAIT + ["@mark between"] + one_print(":2")
@@ -1451,6 +1479,21 @@ def t_status(t, R):
            "ceiling is 2500." in shown and "Bed ceiling: 15 mm/s and 200 mm/s2." in shown,
            "HUSH_STATUS while on said: %r" % shown[:400])
     t.note("while on, HUSH_STATUS printed: %s" % " / ".join(line.lstrip("/ ") for line in shown.split("\n")))
+
+
+@test("S7", "HUSH_STATUS says whether Snapmaker's Motor Vibration Compensation is calibrated",
+      "Firmware 2.2.0 has its own compensation against motor vibration, and it does nothing until "
+      "its owner has run the calibration once. With the firmware's own code for it loaded, "
+      "HUSH_STATUS tells a printer that never ran it from one that did, and from one where it is "
+      "switched off.", "vibration_fresh vibration_on vibration_off")
+def t_vibration(t, R):
+    for name, words in (("fresh", "is not calibrated, so it is off. Run it once on the touchscreen"),
+                        ("on", "is calibrated and on."), ("off", "is calibrated but switched off.")):
+        run = R("vibration_" + name)
+        t.clean(run)
+        said = typed_output(run, "HUSH_STATUS").split("\n")[-1].lstrip("/ ")
+        t.need(said.startswith("Motor Vibration Compensation " + words), "%s: %r" % (name, said[:300]))
+        t.note("%s: %s" % (name, said))
 
 
 def back_to_back(run, how):

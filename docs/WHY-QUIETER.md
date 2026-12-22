@@ -73,7 +73,7 @@ The speed limit applies to the nozzle, not to each motor: every move is built wi
 
 Fine microstepping is quiet because it pushes the pulse rate out of the audio band: a stepper's step frequency and its harmonics show up as peaks in its sound spectrum, and a microstep level that puts the step frequency beyond the audio band gives quiet operation ([TI SLVAES8][ti], section 3.3.4). What is left in the audible band are things that repeat once per coil cycle or once per full step. Each is a fixed fraction of a motor turn, so its frequency rises and falls with speed.
 
-Snapmaker's own firmware looks for the motors' vibration at exactly these frequencies. Its phase-stepping calibration measures the toolhead's accelerometer at 1, 2 and 4 times the coil-cycle rate (`klippy/extras/phase_stepping_calibrate.py:10`, `DEFAULT_HARMONICS = "1,2,4"`, and `:639`, `frequencies = n × motor turns per second × full_steps / 4`). Four times the coil-cycle rate is the full-step rate. The calibration scans speeds from 5 to 205 mm/s (`:306–308`). We have not checked whether that compensation is active on shipped printers, or how much it removes.
+Snapmaker's own firmware looks for the motors' vibration at exactly these frequencies. Its phase-stepping calibration measures the toolhead's accelerometer at 1, 2 and 4 times the coil-cycle rate (`klippy/extras/phase_stepping_calibrate.py:10`, `DEFAULT_HARMONICS = "1,2,4"`, and `:639`, `frequencies = n × motor turns per second × full_steps / 4`). Four times the coil-cycle rate is the full-step rate. The calibration scans speeds from 5 to 205 mm/s (`:306–308`). More on it [below](#snapmakers-own-compensation-and-the-speeds-it-is-tuned-at).
 
 ### Where each speed puts the full-step rate
 
@@ -109,6 +109,23 @@ What this does **not** say:
 - Which of these lines is the loudest part of the whine owners describe. Nobody has recorded a U1's spectrum for this project.
 - That the tone gets weaker. At the same sound pressure, a tone near 3 to 4 kHz sounds louder than one near 1 kHz; that is what the dip in the contours means. Whether the pressure itself also falls needs a measurement.
 - Anything about tones that do not come from the motors turning: fans, the drivers' switching, a panel that rattles.
+
+### Snapmaker's own compensation, and the speeds it is tuned at
+
+Firmware 2.2.0 added Motor Vibration Compensation, which Snapmaker's notes say is ["enabled after calibration in Settings > Device Calibration"][notes-220]. It shifts the time of each X and Y motor step by a small amount from a table, to cancel the motors' own vibration. The code agrees with the notes: with no calibration on the printer there is no table and nothing is corrected, and after one it switches itself on at every homing (`klippy/extras/phase_stepping.py:12` and `:679`). [`HUSH_STATUS`](../firmware/README.md) says which of the two your printer is.
+
+The calibration looks for the speeds where the motors shake most, between 5 and 205 mm/s (`phase_stepping_calibrate.py:306–308`), on the 45° diagonals (`:494`), where one motor does all the work at √2 times the speed. So it tests a motor at up to 205 × √2 = **290 mm/s** of belt. The one table it makes is then used at every speed (`src/stepper.c:117`).
+
+How much of a print runs a motor faster than the calibration ever tested, from the second layer on:
+
+| Sample | | As sliced | Evening | Night | Silent |
+|---|---|---:|---:|---:|---:|
+| One colour | share of the XY distance | 8.4 % | 4.2 % | 0 | 0 |
+| | fastest motor, mm/s | 707 | 424 | 283 | 170 |
+| Four colours | share of the XY distance | 34.4 % | 31.5 % | 0 | 0 |
+| | fastest motor, mm/s | 707 | 424 | 283 | 170 |
+
+`packages/core/test/motor-range.test.ts` works these out from the planned moves and fails if they change. So the two belong together: Night and Silent keep every move at speeds the calibration has tested. This does not say that the compensation fails above them, only that nobody tuned it there. The community's ["unlocked" calibration][ps-unlocked] for owners with root access raises the scan to 300 mm/s; Hush does not need it at Night or Silent.
 
 ## 2. Acceleration sets how hard the frame is pushed
 
@@ -245,7 +262,7 @@ Three predictions a measurement can prove wrong:
 - Any decibel figure or percentage of loudness.
 - The mass of the toolhead, the gantry or the bed. Only ratios are given; the mass cancels from each of them.
 - Which frequency is the loudest part of the U1's whine.
-- Whether Snapmaker's phase-stepping compensation is active on shipped printers, and how much vibration it removes at each speed.
+- How much vibration Snapmaker's Motor Vibration Compensation removes, at any speed, and what that does to the sound.
 - The motors' make, step angle and current curves. The 0.2 mm full step follows from the config whatever the motor (section 1).
 
 ## Sources
@@ -282,6 +299,8 @@ This project:
 [tmc-py]: https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/tmc.py#L348-L349
 [kin-corexy]: https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/chelper/kin_corexy.c#L14-L26
 [shaper-defs]: https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/shaper_defs.py#L33-L44
+[notes-220]: https://wiki.snapmaker.com/en/snapmaker_u1/firmware/release_notes/v220
+[ps-unlocked]: https://github.com/SNAPMAKERU1PS/SnapmakerU1-Unlocked-PhaseStepping-Calibration
 [phase-cal]: https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/extras/phase_stepping_calibrate.py#L638-L640
 [corexy-py]: https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/kinematics/corexy.py#L18-L19
 [toolhead-py]: https://github.com/Snapmaker/u1-klipper/blob/ec74215dee209a47fcde0f5db42894fd1d4f2532/klippy/toolhead.py#L104-L124

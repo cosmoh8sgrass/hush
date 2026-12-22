@@ -35,6 +35,15 @@ const QUESTIONS: ReadonlyArray<{ question: string; answer: ReactNode }> = [
     answer: 'No. Hush rewrites the sliced file, using commands the stock U1 firmware already has. If you would rather set it once, the printer can also keep night hours itself: see "On the printer".',
   },
   {
+    question: 'Firmware 2.2.0 has Motor Vibration Compensation. Do I still need Hush?',
+    answer: (
+      <>
+        Use both. Snapmaker's feature corrects the motors' steps, and it is off until you calibrate it. Hush slows the motors, and also softens starts, stops, corners, the bed and
+        tool changes. At Night, a print also stays within the speeds the calibration tests. <a href={`#${PATHS.printer}`}>How to switch it on</a>.
+      </>
+    ),
+  },
+  {
     question: 'Is my file uploaded?',
     answer:
       "No. It is read and rewritten inside your browser. The site has no server code that could take a file, and its security policy makes your browser block connections to anywhere else.",
