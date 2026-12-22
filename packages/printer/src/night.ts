@@ -121,9 +121,10 @@ function nextOf(night: MacroState): NightStatus['next'] {
   return { at: `${far ? `${DAY_NAMES[Math.floor(change / 1440)]} ` : ''}${clockOf(change)}`, level: (night['change_to'] || null) as NightLevel | null };
 }
 
-const STATUS_OBJECTS = ['gcode_macro _HUSH', 'gcode_macro _HUSH_NIGHT', 'gcode_macro _HUSH_SETTINGS', 'phase_stepping_calibrate'];
+/** Klipper objects that `statusOf` reads. */
+export const STATUS_OBJECTS = ['gcode_macro _HUSH', 'gcode_macro _HUSH_NIGHT', 'gcode_macro _HUSH_SETTINGS', 'phase_stepping_calibrate'];
 
-/** The state of the macros as one thing, from the status objects above. */
+/** The state of the macros as one thing, from those status objects. */
 export function statusOf(got: Record<string, MacroState>): NightStatus {
   const [hush = {}, night = {}, settings = {}, vibration] = STATUS_OBJECTS.map((name) => got[name]);
   const { mode } = hush;
@@ -254,7 +255,7 @@ function minutesNow(now: Date): number {
 const clockCommand = (week: number): string => `HUSH_CLOCK NOW=${clockOf(week)} DAY=${(DAY_NAMES[Math.floor(week / 1440)] as string).toLowerCase()}`;
 
 /** Compare the printer's clock with the owner's and correct Hush, not the printer, if they differ. */
-async function setClock(base: string, now: () => Date): Promise<{ corrected: number; offset: number; keep: boolean }> {
+export async function matchClock(base: string, now: () => Date): Promise<{ corrected: number; offset: number; keep: boolean }> {
   const read = async (): Promise<Record<string, unknown>> => {
     const got = await queryObjects(base, ['gcode_macro _HUSH_NIGHT']);
     return got['gcode_macro _HUSH_NIGHT'] ?? {};
@@ -353,7 +354,7 @@ export async function setNight(base: string, pack: string, wish: NightWish, opti
   for (let i = 0; restarted && hours !== null && i < 20 && (await nightStatus(base)).hours === null; i++) await sleep(POLL_MS);
 
   options.onStep?.("Checking the printer's clock");
-  const clock = await setClock(base, now);
+  const clock = await matchClock(base, now);
   if (clock.keep && clock.offset !== settings.clockOffset) await writeConfig(base, place.pack, withSettings(pack, { ...settings, clockOffset: clock.offset }));
   return { layout: place.layout, written, backup, restarted, status: await nightStatus(base), clockCorrected: clock.corrected };
 }

@@ -14,9 +14,9 @@ import {
   runCommand,
   setNight,
   settingsIn,
-  uploadGcode,
   writeConfig,
 } from '../../src/index.js';
+import { cancelPrint, limits, ready, startPrint, until, wait } from './rig.js';
 
 /**
  * Night hours, end to end: Snapmaker's Klipper and Moonraker running live in Docker (see
@@ -28,29 +28,6 @@ const LOCKED = 'http://127.0.0.1:17226';
 const EXTENDED = 'http://127.0.0.1:17227';
 const PACK = readFileSync(new URL('../../../../firmware/hush.cfg', import.meta.url), 'utf8');
 
-const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
-
-async function until<T>(what: string, ask: () => Promise<T | null>): Promise<T> {
-  for (let i = 0; i < 120; i++) {
-    const got = await ask().catch(() => null);
-    if (got !== null) return got;
-    await wait(250);
-  }
-  throw new Error(`Never happened: ${what}`);
-}
-
-/** Klipper is ready a moment before Moonraker has taken note of it, and Moonraker starts no print until it has. */
-const ready = (base: string) =>
-  until('ready', async () => {
-    const { result } = (await (await fetch(`${base}/server/info`)).json()) as { result: { klippy_state: string } };
-    return result.klippy_state === 'ready' ? true : null;
-  });
-
-async function limits(base: string): Promise<{ v: number; a: number; state: string }> {
-  const got = await queryObjects(base, ['toolhead', 'print_stats']);
-  return { v: Number(got['toolhead']?.['max_velocity']), a: Number(got['toolhead']?.['max_accel']), state: String(got['print_stats']?.['state']) };
-}
-
 /** The printer's own clock, as minutes after its midnight. Its time zone is the container's, not this computer's. */
 let printerMinute = 0;
 let printerDay = new Date();
@@ -60,33 +37,6 @@ const dayName = (ahead = 0): string => printerClock(ahead)().toLocaleDateString(
 /** Night hours that cover the printer's "now", or start two hours from it. */
 let around = '';
 let later = '';
-
-const PRINT = [
-  'G1 X10 Y10 F6000',
-  'SET_PRINT_STATS_INFO TOTAL_LAYER=400 CURRENT_LAYER=0',
-  'G4 P4000',
-  ...Array.from({ length: 400 }, (_, i) => [
-    `SET_PRINT_STATS_INFO CURRENT_LAYER=${i + 1}`,
-    'SET_VELOCITY_LIMIT ACCEL=10000',
-    `G1 X${i % 2 ? 10 : 200} F30000`,
-    'G4 P100',
-  ]).flat(),
-].join('\n');
-
-async function startPrint(base: string): Promise<void> {
-  await ready(base);
-  await uploadGcode(base, new Blob([PRINT]), 'rig.gcode');
-  const answer = await fetch(`${base}/printer/print/start?filename=rig.gcode`, { method: 'POST' });
-  // Snapmaker's Moonraker refuses a print with status 200 and the reason in the body.
-  const { result } = (await answer.json()) as { result?: unknown };
-  if (result !== 'ok') throw new Error(`The print was refused: ${JSON.stringify(result)}`);
-  await until('printing', async () => ((await limits(base)).state === 'printing' ? true : null));
-}
-
-async function cancelPrint(base: string): Promise<void> {
-  await fetch(`${base}/printer/print/cancel`, { method: 'POST' });
-  await until('cancelled', async () => ((await limits(base)).state === 'cancelled' ? true : null));
-}
 
 beforeAll(async () => {
   await Promise.all([STOCK, LOCKED, EXTENDED].map(ready));

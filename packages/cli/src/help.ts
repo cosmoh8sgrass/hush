@@ -11,6 +11,10 @@ Usage
                                upload a file to the printer; you start it on the touchscreen
   hush night 22:00-07:00 --printer <address>
                                make the printer itself quiet every night (Klipper macros)
+  hush on [level] [--until 07:00] --printer <address>
+  hush off [--until 22:00] --printer <address>
+  hush status --printer <address>
+                               quiet mode of a running printer, once hush night put it there
   hush ui [--port N]           open the Hush page from this computer
 
 Options for hush <file>
@@ -50,7 +54,7 @@ Forms of hush night (the printer needs Advanced Mode on; prints need no processi
   hush night 22:00-07:00 -o hush.cfg      write the macro file here instead
 
 undo takes -o, --in-place, --json, --quiet. info takes --json. send takes --plate, --json, --quiet.
-night takes --json, --quiet. ui takes --port (default 4874) and --no-open.
+night, on, off and status take --json, --quiet. ui takes --port (default 4874) and --no-open.
 
 Exit codes: 0 done, 1 bad input or file refused, 2 wrong command line.
 Web app: ${SITE_URL}

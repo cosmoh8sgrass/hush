@@ -190,17 +190,29 @@ These runs went to Snapmaker's own Klipper and Moonraker, live in Docker (`packa
 
 ```
 $ hush night 22:00-07:00 --printer 127.0.0.1:17225
-Night hours: 22:00 to 07:00, level night. Prints run quiet in those hours with nothing to type.
-Right now: not quiet.
-The clock Hush goes by on the printer: 15:52.
+Night hours: every day 22:00 to 07:00 night. Prints run quiet in those hours with nothing to type.
+Right now: waiting for the first layer of a print, then quiet at level night.
+The night hours end at 07:00.
+The clock Hush goes by on the printer: Wed 00:13.
 The printer's own clock is 4 h behind this computer's. Hush allows for that; the printer's clock was not changed.
 Changed on the printer: hush.cfg, printer.cfg. The file as it was is kept there as printer.cfg.before-hush.
 To print loud for one night, type HUSH_OFF in the printer's console. To undo all of this: hush night remove --printer <address>
 
 $ hush night --printer 127.0.0.1:17225
-Night hours: 22:00 to 07:00, level night. Prints run quiet in those hours with nothing to type.
-Right now: not quiet.
-The clock Hush goes by on the printer: 15:52.
+Night hours: every day 22:00 to 07:00 night. Prints run quiet in those hours with nothing to type.
+Right now: waiting for the first layer of a print, then quiet at level night.
+The night hours end at 07:00.
+The clock Hush goes by on the printer: Wed 00:13.
+
+$ hush night "19:00-22:00=evening,22:00-07:00=own fri-sat 23:00-09:00=own" --travel 250 --accel 3000 --light-off --printer 127.0.0.1:17225
+Night hours: Sun to Thu 19:00 to 22:00 evening, 22:00 to 07:00 own. Fri and Sat 23:00 to 09:00 own. Prints run quiet in those hours with nothing to type.
+Right now: waiting for the first layer of a print, then quiet at level own.
+Your own limits: 250 mm/s top speed, 3000 mm/s² acceleration, the rest as night.
+The chamber light goes off while a print runs quiet. The camera then sees nothing: a timelapse stays dark, and the check for failed prints is blind.
+The night hours end at 07:00.
+The clock Hush goes by on the printer: Wed 00:14.
+Changed on the printer: hush.cfg.
+To print loud for one night, type HUSH_OFF in the printer's console. To undo all of this: hush night remove --printer <address>
 
 $ hush night remove --printer 127.0.0.1:17225
 Taken off the printer: the include line in printer.cfg, hush.cfg. Its firmware restarted without errors.
@@ -216,6 +228,36 @@ Taken off the printer: the include line in printer.cfg, hush.cfg. Its firmware r
 - `hush night off` ends the night hours and leaves the macros for use by hand. `hush night remove` takes everything off.
 - `hush night 22:00-07:00 -o hush.cfg` writes the file here instead, to install by hand.
 - On the Extended Firmware the file goes into `extended/klipper/`, which that firmware loads by itself and keeps across updates. On stock firmware a Snapmaker update rewrites `printer.cfg`; run the command again afterwards.
+
+### `hush on`, `hush off`, `hush status`: a printer that is running
+
+Once `hush night` has put the macros on the printer, these switch quiet mode from your computer, in the middle of a print too. `hush night off` keeps the macros and sets no hours, if you only want to switch by hand. The print below ran on the same live setup as above, with no machine behind it.
+
+```
+$ hush status --printer 127.0.0.1:17228
+Quiet mode: off. No night hours are set.
+Printing: lamp-shade.gcode, layer 12 of 240, about 12 min left at the pace so far.
+Limits in force: 500 mm/s and 10,000 mm/s².
+Chamber 31 °C. Top cover fan at 60 %. Chamber light on.
+
+$ hush on --until 07:00 --printer 127.0.0.1:17228
+Quiet mode: on, level night. It lasts until 07:00, for every print.
+Printing: lamp-shade.gcode, layer 15 of 240, about 12 min left at the pace so far.
+Limits in force: 200 mm/s and 2,500 mm/s². The print asked for 500 mm/s and 10,000 mm/s².
+Chamber 31 °C. Top cover fan at 30 %. Chamber light on.
+
+$ hush off --until 22:00 --printer 127.0.0.1:17228
+Quiet mode: off. Loud until 22:00. Then quiet mode comes back on.
+Printing: lamp-shade.gcode, layer 17 of 240, about 12 min left at the pace so far.
+Limits in force: 500 mm/s and 10,000 mm/s².
+Chamber 31 °C. Top cover fan at 60 %. Chamber light on.
+```
+
+- `hush on silent` picks the level: evening, night, silent, or own once there are limits of your own. Without one it is night, or the level that is in force.
+- Without `--until`, `hush on` lasts until the print ends, and `hush off` until you switch it on or the next night begins.
+- `--until` goes by this computer's clock, whatever the printer's own says.
+- `hush status` works on a printer without the macros as well and changes nothing. The time left is the time so far, stretched over the rest of the file.
+- They exit with 1 and say why when the printer did not do it.
 
 ### `hush ui [--port N]`: the web app from this computer
 
@@ -267,7 +309,7 @@ An expected error is one line on stderr starting with `hush:`, with what to do n
 | `pnpm --filter u1-hush test` | The command from source, as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
 | `pnpm --filter u1-hush test:rig` | `hush send` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
-| `pnpm --filter u1-hush test:live` | `hush night` against three live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
+| `pnpm --filter u1-hush test:live` | `hush night` and `hush on`, `off`, `status` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 

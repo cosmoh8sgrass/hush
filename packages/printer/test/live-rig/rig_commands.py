@@ -4,6 +4,15 @@ MISSING = ("SHAPER_CALIBRATE",)
 
 
 def load_config(config):
-    gcode = config.get_printer().lookup_object("gcode")
+    printer = config.get_printer()
+    gcode = printer.lookup_object("gcode")
     for name in MISSING:
         gcode.register_command(name, lambda gcmd: None)
+
+    # Without a toolhead Klipper refuses to extrude, and then its print clock never starts.
+    def allow_extrusion():
+        nobody = printer.lookup_object("toolhead").get_extruder()
+        nobody.check_move = lambda move: None
+        nobody.move = lambda print_time, move: None
+
+    printer.register_event_handler("klippy:ready", allow_extrusion)

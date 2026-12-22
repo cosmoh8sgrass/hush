@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start three live printers in Docker and run a command against them, in the folder it was called from.
+# Start four live printers in Docker and run a command against them, in the folder it was called from.
 #   bash test/live-rig/run.sh pnpm exec vitest run --config vitest.live.config.ts     (or: pnpm test:live)
 set -euo pipefail
 
@@ -16,11 +16,11 @@ start() { # name, port, extra docker options
   docker run -d --rm --name "$1-$$" -p "127.0.0.1:$2:7125" "${@:3}" u1-hush-live >/dev/null
 }
 trap 'docker rm -f "${names[@]}" >/dev/null 2>&1 || true' EXIT
-start hush-stock 17225 & start hush-locked 17226 -e HUSH_RIG_WRITABLE=0 & start hush-extended 17227 -e HUSH_RIG_EXTENDED=1 &
-names=("hush-stock-$$" "hush-locked-$$" "hush-extended-$$")
+start hush-stock 17225 & start hush-locked 17226 -e HUSH_RIG_WRITABLE=0 & start hush-extended 17227 -e HUSH_RIG_EXTENDED=1 & start hush-now 17228 &
+names=("hush-stock-$$" "hush-locked-$$" "hush-extended-$$" "hush-now-$$")
 wait
 
-for port in 17225 17226 17227; do
+for port in 17225 17226 17227 17228; do
   for _ in $(seq 60); do
     curl -fsS "http://127.0.0.1:$port/server/info" 2>/dev/null | grep -q '"klippy_state": "ready"' && break
     sleep 0.5
