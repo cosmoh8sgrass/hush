@@ -110,7 +110,7 @@ describe('in the shells', () => {
 
   it.skipIf(!has('fish'))('fish', () => {
     const { dir } = scriptIn('fish');
-    const tries = [...CASES.map(([line]) => line), 'hush box.gcode --level=si'].map((line) => `string join ' ' (complete -C '${line}' | string split -f1 \\t)\necho .`);
+    const tries = [...CASES.map(([line]) => line), 'hush box.gcode --level=si'].map((line) => `string join -- ' ' (complete -C '${line}' | string split -f1 \\t)\necho .`);
     const run = spawnSync('fish', ['--no-config', '-c', `source ../hush-completions.fish\n${tries.join('\n')}`], { cwd: dir, encoding: 'utf8' });
     expect(run.stderr).toBe('');
     const sorted = (words: readonly string[]): string => [...words].sort().join(' ');
