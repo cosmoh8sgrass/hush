@@ -92,9 +92,22 @@ const round = (value: number, digits: number) => {
   return Math.round(value * f) / f;
 };
 
-/** The JSON text of a recording. */
-export function exportRecording(recording: Recording): string {
+/** What the parts of the file are, for whoever opens it without this package. */
+const ABOUT = {
+  file: 'What a phone heard, measured by the Hush noise meter. Levels only, never audio. The meter can also save the same numbers as a plain table (CSV).',
+  levels: 'One level per 125 ms, dBFS(A): decibels below the loudest this phone can record, weighted like hearing. Not a true sound level; only differences count. Base64 of signed 16-bit integers, low byte first, in hundredths of a dB; -32768 means nothing was heard.',
+  bands: 'Third-octave levels, one row per second, a value for each of centresHz, dBFS without weighting. Base64 of bytes: 0 means no data, n means -120 + (n - 1) / 2 dB.',
+  tones: 'Per second, the tone that stood out most. hz: base64 of unsigned 16-bit integers, low byte first, 0 for none. prominence: base64 of bytes, quarters of a dB above the noise around it.',
+  gaps: 'When the phone did not listen: [seconds from the start, seconds long].',
+  clippedSeconds: 'Seconds in which the sound was too loud for the microphone.',
+  sync: 'Times the owner marked: [seconds of the print, seconds of the recording].',
+  plan: 'What the print does when, in seconds from its start.',
+};
+
+/** The JSON text of a recording. `about` adds a description of every part, for a file that an owner keeps. */
+export function exportRecording(recording: Recording, options: { about?: boolean } = {}): string {
   const out: Record<string, unknown> = {
+    ...(options.about ? { about: ABOUT } : {}),
     format: 'hush-recording',
     version: 1,
     startedAt: recording.startedAt,

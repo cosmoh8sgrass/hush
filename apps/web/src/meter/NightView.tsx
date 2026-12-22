@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { decodePlan, summariseNight, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
-import { DownloadIcon } from '../components/icons';
 import { Notice } from '../components/Notice';
 import { formatDuration } from '../lib/format';
-import { downloadRecording } from './files';
 import { NightChart } from './NightChart';
 import { momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, partName, placeText } from './nightwords';
 import { clockOfMark, marksFromClock } from './printclock';
+import { SaveData } from './SaveData';
 
 const db = (value: number): string => `${Math.max(0, Math.round(value))} dB`;
 
@@ -100,10 +99,8 @@ export function NightView({ recording, onChange, onAgain }: { recording: Recordi
         A knock is an eighth of a second at least 6 dB above the two seconds before it. The first {formatDuration(from)} and the last {formatDuration(recording.durationSeconds - to)} are
         left out: that is you, putting the phone down and picking it up.
       </p>
+      <SaveData recordings={[recording]} labels={['night']} />
       <div className="hm-actions">
-        <button type="button" className="button button--large" onClick={() => downloadRecording(recording, 'night')}>
-          <DownloadIcon size={18} /> Download data
-        </button>
         {onAgain ? (
           <button type="button" className="button button--quiet button--large" onClick={onAgain}>
             Log another night

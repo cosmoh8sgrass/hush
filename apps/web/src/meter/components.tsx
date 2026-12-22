@@ -1,12 +1,12 @@
 import { THIRD_OCTAVE_A_WEIGHTS_DB, planBlocks, type ABSpectra, type PlanTimeline } from '@u1-hush/acoustics';
-import { CheckIcon, CopyIcon, DownloadIcon, InfoIcon, WarningIcon } from '../components/icons';
+import { CheckIcon, CopyIcon, InfoIcon, WarningIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
 import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
-import { downloadRecording } from './files';
 import { Kinds } from './Kinds';
 import { Knocks } from './Knocks';
 import type { Outcome } from './outcome';
+import { SaveData } from './SaveData';
 import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, switchedByHand, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
@@ -192,16 +192,9 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
       ) : null}
       <div className="hm-actions">
         {sample ? null : (
-          <>
-            <button type="button" className="button button--primary button--large" onClick={() => copy(copyText(outcome))}>
-              <CopyIcon size={18} /> Copy result
-            </button>
-            {outcome.recordings.map((recording, i) => (
-              <button key={i} type="button" className="button button--large" onClick={() => downloadRecording(recording, fileLabels[i] ?? 'recording')}>
-                <DownloadIcon size={18} /> {outcome.recordings.length > 1 ? `Download ${fileLabels[i] ?? 'recording'} data` : 'Download data'}
-              </button>
-            ))}
-          </>
+          <button type="button" className="button button--primary button--large" onClick={() => copy(copyText(outcome))}>
+            <CopyIcon size={18} /> Copy result
+          </button>
         )}
         {onAgain ? (
           <button type="button" className="button button--quiet button--large" onClick={onAgain}>
@@ -214,10 +207,11 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
       </p>
       {sample ? null : (
         <p className="small muted">
-          Copy result puts a short text on the clipboard: the figures and a result code, ready to paste into the project's forum
-          thread. Download data saves the levels as a file on this phone. Neither holds any audio, and nothing is sent anywhere.
+          Copy result puts a short text on the clipboard: the figures and a result code, ready to paste into the project's forum thread.
+          It holds no audio, and nothing is sent anywhere.
         </p>
       )}
+      {sample ? null : <SaveData recordings={outcome.recordings} labels={fileLabels} />}
     </div>
   );
 }

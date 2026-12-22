@@ -213,7 +213,7 @@ export async function tap(page: Cdp, text: string): Promise<void> {
   const box = await evaluate<{ x: number; y: number } | null>(
     page,
     `(() => {
-      const el = [...document.querySelectorAll('button, label, a')].find((b) => (b.querySelector(':scope > strong') ?? b).textContent.trim() === ${JSON.stringify(text)} && !b.disabled);
+      const el = [...document.querySelectorAll('button, label, a, summary')].find((b) => (b.querySelector(':scope > strong') ?? b).textContent.trim() === ${JSON.stringify(text)} && !b.disabled);
       if (!el) return null;
       el.scrollIntoView({ block: 'center' });
       const r = el.getBoundingClientRect();

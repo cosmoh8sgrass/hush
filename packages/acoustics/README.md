@@ -22,6 +22,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [Measured accuracy](#measured-accuracy)
 - [Limits](#limits)
 - [Privacy](#privacy)
+- [Files](#files)
 - [Demo page](#demo-page)
 - [Tests](#tests)
 - [API summary](#api-summary)
@@ -350,6 +351,29 @@ That is about 60 characters per second: 0.7 MB for a three-hour print, 1.7 MB fo
 
 The meter page keeps recordings in the browser's own database on that device (IndexedDB, `hush-meter`), and nowhere else. Deleting the site's data deletes them, a private window may refuse to keep them, and some browsers delete the data of a site that was not opened for a while (Safari after seven days of use without a visit). Download what you want to keep.
 
+## Files
+
+A recording can be saved in two forms. They hold the same numbers, both open on the meter page again, and a test holds them to the same result.
+
+**JSON** (`exportRecording`, `importRecording`): small, with the levels packed. An `about` part at the top says in words how to unpack every field without this package.
+
+**CSV** (`recordingToCsv`, `recordingFromCsv`): one row per second. The lines at the top, which begin with `#`, describe the columns (in pandas: `read_csv(file, comment='#')`):
+
+| Column | What it holds |
+| --- | --- |
+| `second` | Seconds since the recording began |
+| `time_utc` | Clock time of that second, in UTC |
+| `printing` | What the plan had printing then: normal, or the name of the quiet level. Empty without a plan and a marked time |
+| `level_dba` | Mean level of the second, dBFS(A) |
+| `loudest_dba` | The loudest eighth of the second, dBFS(A) |
+| `knocks` | Knocks that began in this second |
+| `tone_hz`, `tone_db` | Pitch of the tone that stood out most, and how far it stood above the noise around it. Empty when none did |
+| `overloaded` | 1 when the sound was too loud for the microphone |
+| `dba_1` to `dba_8` | The eight eighths of the second, dBFS(A). Empty when the phone did not listen |
+| `hz_50` to `hz_10000` | Third-octave levels, dBFS without weighting |
+
+The line `# settings` carries what a table has no place for (start time, microphone settings, plan, marks), packed into one word so that a spreadsheet can save the file without breaking it. A table that lost a row, or whose numbers a spreadsheet rewrote with decimal commas, is refused with the reason instead of read wrongly.
+
 ## Demo page
 
 `demo/` is one HTML file and one TypeScript entry, no framework. It runs the self-test, shows the live level and spectrum, records, takes a pasted plan or a built-in one, and shows the result with the fitted plan drawn over the trace. It can save and reload recordings.
@@ -369,7 +393,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 
 | Case | What must come out |
 | --- | --- |
-| `difference` | A 12-block plan with quiet blocks exactly 5 dB below normal: the 5 dB within 0.5 dB, timed by two taps, a copied result code that reads back to the shown figure, a downloaded file that opens again to the same result |
+| `difference` | A 12-block plan with quiet blocks exactly 5 dB below normal: the 5 dB within 0.5 dB, timed by two taps, a copied result code that reads back to the shown figure, both downloaded files, and the table opened again to the same result |
 | `none` | The same plan with no difference: "no clear difference" |
 | `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
 | `night` | A night of three minutes: the page is thrown away after its first save and opened again, the log is taken up where it was, the loud burst is named with its layer, the hole shows as missing, and a finished log is not offered again |
@@ -393,7 +417,7 @@ bun scripts/quick-study.ts      # the quick test's table, about a minute
 bun scripts/kinds-study.ts      # how well the kinds of sound are told apart, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each); the night log (moments found and placed in the print, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -488,8 +512,10 @@ acquireCheck(options?: { seconds?; stream?; audioContext?; deviceId?; workletUrl
 installMeterTap(name, chunkSamples): void
 
 // Recordings
-exportRecording(recording: Recording): string
+exportRecording(recording: Recording, options?: { about?: boolean }): string
 importRecording(input: string | object): Recording
+recordingToCsv(recording): string              // one row per second; CSV_COLUMNS describes them
+recordingFromCsv(text): Recording
 sliceRecording(recording, from, to): Recording
 joinRecordings(parts: Recording[]): Recording    // placed by the time each began, with gaps between
 ```

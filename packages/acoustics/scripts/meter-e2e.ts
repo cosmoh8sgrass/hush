@@ -34,7 +34,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { decodeResult, encodePlan, importRecording, makeTestPlan, planAmbiguity, planProgress, QUICK_STRETCHES, type PlanTimeline } from '../src/index.js';
+import { decodeResult, encodePlan, exportRecording, importRecording, makeTestPlan, planAmbiguity, planProgress, QUICK_STRETCHES, recordingFromCsv, type PlanTimeline } from '../src/index.js';
 import { arg, closeBrowser, evaluate, findChrome, hasText, launch, out, PORT, repo, scrollTo, serve, shot, shots, sleep, tap, waitFor, writeWav, type Report } from './meter-browser.js';
 
 const TRUE_DIFFERENCE_DB = -5;
@@ -121,15 +121,21 @@ async function runCase(chrome: string, name: string, wav: string, url: string, p
     const downloads = join(out, `downloads-${name}`);
     mkdirSync(downloads, { recursive: true });
     await b.browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-    await tap(page, 'Download data');
-    let saved: string | undefined;
-    for (let i = 0; i < 40 && !saved; i++) {
-      await sleep(250);
-      saved = readdirSync(downloads).find((f) => f.endsWith('.json'));
-    }
-    if (!saved) throw new Error('no file was downloaded');
+    const download = async (button: string, ending: string): Promise<string> => {
+      await tap(page, button);
+      for (let i = 0; i < 40; i++) {
+        await sleep(250);
+        const saved = readdirSync(downloads).find((f) => f.endsWith(ending));
+        if (saved) return saved;
+      }
+      throw new Error(`no ${ending} file was downloaded`);
+    };
+    await tap(page, 'Save the data');
+    const saved = await download('Small file (JSON)', '.json');
     const text = readFileSync(join(downloads, saved), 'utf8');
     const recording = importRecording(text);
+    const table = await download('Table for a spreadsheet (CSV)', '.csv');
+    check(exportRecording(recordingFromCsv(readFileSync(join(downloads, table), 'utf8'))) === exportRecording(recording), `the table ${table} holds the same recording`);
     check(!/"samples"|"pcm"|"audio"/i.test(text) && recording.levels.length > 1000, `download ${saved} holds ${recording.levels.length} levels and no audio (${Math.round(text.length / 1024)} kB)`);
     // The fallback would measure too, so only this shows that the site's security policy lets the audio-thread tap load.
     check(recording.processor === 'worklet', `captured through the AudioWorklet tap (processor: ${recording.processor})`);
@@ -139,10 +145,10 @@ async function runCase(chrome: string, name: string, wav: string, url: string, p
     const input = await page.send('DOM.getDocument', { depth: 0 }).then(({ root }) =>
       page.send('DOM.querySelectorAll', { nodeId: root.nodeId, selector: 'input[type=file]' }),
     );
-    await page.send('DOM.setFileInputFiles', { nodeId: input.nodeIds[input.nodeIds.length - 1], files: [join(downloads, saved)] });
+    await page.send('DOM.setFileInputFiles', { nodeId: input.nodeIds[input.nodeIds.length - 1], files: [join(downloads, table)] });
     await waitFor(page, `document.querySelectorAll('[data-trust]').length === 2`, 'the reopened recording', 10_000);
     const reopenedFigure = await evaluate<string>(page, `document.querySelector('[data-trust]').dataset.figure`);
-    check(reopenedFigure === figureText, `reopened file gives the same result (${reopenedFigure || 'no figure'})`);
+    check(reopenedFigure === figureText, `reopened table gives the same result (${reopenedFigure || 'no figure'})`);
     await scrollTo(page, '.hm-panel');
     await shot(page, `${name}-6-reopened`, false);
 

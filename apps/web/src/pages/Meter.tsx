@@ -10,7 +10,7 @@ import { MicInput, microphoneAvailable } from '../meter/audio';
 import { CompareMeter } from '../meter/CompareMeter';
 import { PlanStrip, ResultView, blockLabel } from '../meter/components';
 import { Drafts, type OpenDraft } from '../meter/Drafts';
-import { readRecordingFile } from '../meter/files';
+import { readRecordingFile, RECORDING_FILES } from '../meter/files';
 import { ModeCards } from '../meter/ModeCards';
 import { modeFromRoute, modeLink } from '../meter/modes';
 import { NightMeter } from '../meter/NightMeter';
@@ -195,12 +195,12 @@ export function MeterPage({ route }: { route: Route }) {
               </button>
               <label className="button button--large hm-file">
                 <UploadIcon size={18} /> Open a saved recording
-                <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void openFile(e.currentTarget.files?.[0])} />
+                <input type="file" accept={RECORDING_FILES} className="sr-only" onChange={(e) => void openFile(e.currentTarget.files?.[0])} />
               </label>
             </div>
             <p className="small muted">
               The sample is a simulated recording, not a printer, put through the real analysis. A saved recording is a file from
-              "Download data".
+              "Save the data".
             </p>
             {fileError ? <Notice tone="error">{fileError}</Notice> : null}
           </section>

@@ -5,7 +5,7 @@ import { CheckIcon, MicIcon, UploadIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
 import { describeMicrophoneError, type MicInput } from './audio';
 import { LevelMeter, ResultView } from './components';
-import { readRecordingFile } from './files';
+import { readRecordingFile, RECORDING_FILES } from './files';
 import { useLive } from './live';
 import { compareOutcome, type Outcome } from './outcome';
 
@@ -200,7 +200,7 @@ export function CompareMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bo
                     {name === 'room' ? null : (
                       <label className="button button--large button--quiet hm-file">
                         <UploadIcon size={18} /> Open a saved file
-                        <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void load(name, e.currentTarget.files?.[0])} />
+                        <input type="file" accept={RECORDING_FILES} className="sr-only" onChange={(e) => void load(name, e.currentTarget.files?.[0])} />
                       </label>
                     )}
                   </div>

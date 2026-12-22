@@ -408,6 +408,32 @@ p + .hm-actions {
 
 /* ---------- Band chart ---------- */
 
+/* ---------- Saving the data ---------- */
+
+.hm-save h4 {
+  margin: 14px 0 6px;
+  font-size: 0.95rem;
+}
+
+.hm-save h4::first-letter {
+  text-transform: uppercase;
+}
+
+.hm-save__columns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.hm-save__columns dt {
+  font-size: 0.85rem;
+}
+
+.hm-save__columns dd {
+  color: var(--text-2);
+}
+
 /* ---------- Kinds of sound, knocks ---------- */
 
 .hm-knocks {
