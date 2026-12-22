@@ -250,6 +250,27 @@ class Simulator {
   private lastToolChange: ToolChangeResult | null = null;
   private readonly warnings: SimWarning[] = [];
   private readonly warned = new Set<string>();
+  /** One record for every move told to `moveHook`: a print has millions, and collecting them took longer than planning them. */
+  private readonly told: PlannedMove = {
+    line: 0,
+    layer: -1,
+    feature: 'other',
+    origin: 'file',
+    // Fractions, so the engine stores these as doubles from the first move on.
+    startTime: 0.5,
+    distance: 0.5,
+    from: [0.5, 0.5, 0.5],
+    delta: [0.5, 0.5, 0.5, 0.5],
+    startV: 0.5,
+    cruiseV: 0.5,
+    endV: 0.5,
+    accel: 0.5,
+    accelT: 0.5,
+    cruiseT: 0.5,
+    decelT: 0.5,
+    partFan: 0.5,
+    auxFan: 0.5,
+  };
 
   constructor(
     private readonly src: Uint8Array,
@@ -368,28 +389,36 @@ class Simulator {
   private onMove(move: Move): void {
     const bucket = this.buckets[move.owner] as StatsAccumulator;
     bucket.addMove(move, this.runState);
-    if (this.moveHook) {
-      this.moveHook({
-        line: move.line,
-        layer: move.owner >= 1 && move.owner <= this.index.layers.length ? move.owner - 1 : -1,
-        feature: move.kind === KIND_TOOL_CHANGE ? 'tool-change' : (FEATURES[move.kind] as FeatureKind),
-        origin: ORIGINS[move.origin] as MoveOrigin,
-        startTime: this.clock,
-        distance: move.moveD,
-        from: [move.startX, move.startY, move.startZ],
-        delta: [move.axesD0, move.axesD1, move.axesD2, move.axesD3],
-        startV: move.startV,
-        cruiseV: move.cruiseV,
-        endV: move.endV,
-        accel: move.accel,
-        accelT: move.accelT,
-        cruiseT: move.cruiseT,
-        decelT: move.decelT,
-        partFan: move.partFan,
-        auxFan: move.auxFan,
-      });
-    }
+    if (this.moveHook) this.moveHook(this.tell(move));
     this.clock += move.accelT + move.cruiseT + move.decelT;
+  }
+
+  private tell(move: Move): PlannedMove {
+    const told = this.told;
+    const { from, delta } = told;
+    told.line = move.line;
+    told.layer = move.owner >= 1 && move.owner <= this.index.layers.length ? move.owner - 1 : -1;
+    told.feature = move.kind === KIND_TOOL_CHANGE ? 'tool-change' : (FEATURES[move.kind] as FeatureKind);
+    told.origin = ORIGINS[move.origin] as MoveOrigin;
+    told.startTime = this.clock;
+    told.distance = move.moveD;
+    from[0] = move.startX;
+    from[1] = move.startY;
+    from[2] = move.startZ;
+    delta[0] = move.axesD0;
+    delta[1] = move.axesD1;
+    delta[2] = move.axesD2;
+    delta[3] = move.axesD3;
+    told.startV = move.startV;
+    told.cruiseV = move.cruiseV;
+    told.endV = move.endV;
+    told.accel = move.accel;
+    told.accelT = move.accelT;
+    told.cruiseT = move.cruiseT;
+    told.decelT = move.decelT;
+    told.partFan = move.partFan;
+    told.auxFan = move.auxFan;
+    return told;
   }
 
   private addIdle(seconds: number): void {

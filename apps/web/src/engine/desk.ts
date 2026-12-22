@@ -1,10 +1,11 @@
 import { encodePlan } from '@u1-hush/acoustics';
 import { HushError, HushSession, openPrintFile, planTimeline, QUIET_ORDER, savePrintFile } from '@u1-hush/core';
-import type { HushResult, PrintFile } from '@u1-hush/core';
-import { traceLayer } from '@u1-hush/sim';
+import type { HushResult, PrintFile, WholeRun } from '@u1-hush/core';
+import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-hush/sim';
 import { quietFileName } from '../lib/format';
+import { crewFor, type Helper, type QuietJob } from './crew';
 import type { DeskEvent, DeskRequest } from './protocol';
-import type { MeasureRequest, PlateOutcome, QuietLevelId, RunRequest } from './types';
+import type { MeasureRequest, PlateOutcome, RunRequest } from './types';
 
 const GCODE_TYPE = 'text/x.gcode';
 
@@ -14,29 +15,44 @@ interface Making extends RunRequest {
 }
 
 type Request<T extends DeskRequest['type']> = Extract<DeskRequest, { type: T }>;
+type Work = () => void | Promise<void>;
+
+const keyOf = ({ plate, level, protectSurface, limitAuxFan }: QuietJob): string => JSON.stringify([plate, level, protectSurface, limitAuxFan]);
 
 /**
  * The work on one file, cut into steps of one simulation or less, so that a newer question never
  * waits for more than one of them. What the owner is looking at comes first, then the file they
  * may download, then a layer to replay, then everything they may ask next.
+ *
+ * Planning the whole print at a level needs nothing but the plate, so that part goes to `crew`
+ * while the desk plans the print as sliced. Without a crew the desk does all of it.
  */
 export class DeskWork {
   private bytes = new Uint8Array();
   private file: PrintFile | null = null;
   private readonly sessions = new Map<string, HushSession>();
+  /** Plates that passed the check, and plates and jobs whose times the page has. */
+  private readonly checked = new Set<string>();
   private readonly told = new Set<string>();
+  private readonly away = new Map<Helper, string>();
   private measuring: MeasureRequest | null = null;
   private making: Making | null = null;
   private tracing: Request<'trace'> | null = null;
-  /** The quiet plate read last, because a dragged layer slider asks for the same one many times. */
-  private replayed: { run: number; plate: string; bytes: Uint8Array } | null = null;
+  private readonly replays = { before: new Replay(), after: new Replay() };
 
-  constructor(private readonly post: (event: DeskEvent, transfer?: Transferable[]) => void) {}
+  /** `wake` is called when a helper comes back, which is when `step` may have something to do again. */
+  constructor(
+    private readonly post: (event: DeskEvent, transfer?: Transferable[]) => void,
+    private readonly crew: Helper[] = [],
+    private readonly wake: () => void = () => {},
+  ) {}
 
   async open(file: File): Promise<void> {
     await this.guard(null, async () => {
       this.bytes = new Uint8Array(await file.arrayBuffer());
       this.file = openPrintFile(this.bytes, file.name);
+      const keep = crewFor(Math.max(...this.file.plates.map((plate) => plate.gcode.byteLength)));
+      for (const helper of this.crew.splice(keep)) helper.dismiss();
       this.post({
         type: 'opened',
         info: {
@@ -55,63 +71,122 @@ export class DeskWork {
     else this.tracing = request;
   }
 
-  /** Do one piece of work. False when there is none left. */
+  /** Do one piece of work. False when there is none left, or none until a helper comes back. */
   async step(): Promise<boolean> {
     if (!this.file) return false;
+    this.handOut();
     const work = this.next();
     if (!work) return false;
     await work();
     return true;
   }
 
-  private next(): (() => Promise<void>) | null {
+  private next(): Work | null {
     const { measuring, making, tracing } = this;
-    if (measuring) {
-      const first = this.unmeasured(measuring, [measuring.level], [measuring.protectSurface], true);
-      if (first) return first;
+    for (const plate of measuring?.plates ?? []) {
+      if (!this.checked.has(plate)) return () => this.guard(null, () => this.check(plate, measuring?.force === true));
+      if (!this.told.has(plate)) return () => this.guard(null, () => this.planSliced(plate));
+      const job = this.chosen(plate);
+      if (job && this.crew.length === 0 && !this.told.has(keyOf(job))) return () => this.guard(null, () => this.planQuiet(job, true));
     }
-    if (making) return () => this.guard(making.id, () => this.makeSome(making));
+    if (making) {
+      const plate = making.plates[making.done.length];
+      if (plate !== undefined && !this.checked.has(plate)) return () => this.guard(making.id, () => this.check(plate, making.options.force === true));
+      if (plate !== undefined && !this.told.has(plate)) return () => this.guard(making.id, () => this.planSliced(plate));
+      const job = plate === undefined ? null : makeNeeds(plate, making.options);
+      if (!job || ![...this.away.values()].includes(keyOf(job))) return () => this.guard(making.id, () => this.makeSome(making, job));
+    }
     if (tracing) return () => this.guard(tracing.id, () => this.traceOne(tracing));
-    if (measuring) return this.unmeasured(measuring, QUIET_ORDER, [measuring.protectSurface, !measuring.protectSurface], false);
-    return null;
-  }
-
-  /** The first simulation of `measuring` that has not been told to the page. */
-  private unmeasured(measuring: MeasureRequest, levels: readonly QuietLevelId[], protects: readonly boolean[], awaited: boolean): (() => Promise<void>) | null {
-    const { limitAuxFan, force } = measuring;
-    const report = (base: number, stage: string) => (awaited ? (f: number) => this.post({ type: 'progress', fraction: base + f / 2, stage }) : undefined);
-    for (const plate of measuring.plates) {
-      if (!this.told.has(plate)) {
-        return () =>
-          this.guard(null, () => {
-            if (awaited) this.post({ type: 'progress', fraction: 0, stage: 'Planning the print as sliced' });
-            const session = this.session(plate);
-            session.check(force);
-            const sliced = session.slicedTimes(report(0, 'Planning the print as sliced'));
-            this.told.add(plate);
-            this.post({ type: 'measured', measured: { plate, sliced } });
-          });
-      }
-      for (const protectSurface of protects) {
-        for (const level of levels) {
-          const key = JSON.stringify([plate, level, protectSurface, limitAuxFan]);
-          if (this.told.has(key)) continue;
-          return () =>
-            this.guard(null, () => {
-              const quiet = this.session(plate).quietTimes(level, { protectSurface, limitAuxFan }, report(0.5, 'Planning it again, quiet'));
-              this.told.add(key);
-              this.post({ type: 'measured', measured: { plate, level, protectSurface, limitAuxFan, quiet } });
-            });
-        }
-      }
+    if (this.crew.length === 0) {
+      const [job] = this.wanted();
+      if (job) return () => this.guard(null, () => this.planQuiet(job, false));
     }
     return null;
   }
 
-  private async makeSome(making: Making): Promise<void> {
+  private chosen(plate: string): QuietJob | null {
+    const { measuring } = this;
+    return measuring && { plate, level: measuring.level, protectSurface: measuring.protectSurface, limitAuxFan: measuring.limitAuxFan };
+  }
+
+  /** Quiet jobs nobody has done or taken, the most pressing first. */
+  private *wanted(): Generator<QuietJob> {
+    const { measuring, making } = this;
+    const all: QuietJob[] = [];
+    if (measuring) for (const plate of measuring.plates) all.push(this.chosen(plate) as QuietJob);
+    if (making) for (const plate of making.plates.slice(making.done.length)) all.push(makeNeeds(plate, making.options));
+    if (measuring) {
+      const { limitAuxFan } = measuring;
+      for (const protectSurface of [measuring.protectSurface, !measuring.protectSurface]) {
+        for (const plate of measuring.plates) for (const level of QUIET_ORDER) all.push({ plate, level, protectSurface, limitAuxFan });
+      }
+    }
+    const taken = new Set(this.away.values());
+    for (const job of all) if (this.checked.has(job.plate) && !this.told.has(keyOf(job)) && !taken.has(keyOf(job))) yield job;
+  }
+
+  private handOut(): void {
+    for (const helper of [...this.crew]) {
+      if (this.away.has(helper)) continue;
+      const [job] = this.wanted();
+      if (!job) return;
+      this.away.set(helper, keyOf(job));
+      const back = (): void => {
+        this.away.delete(helper);
+        this.wake();
+      };
+      helper.run(job, () => this.plate(job.plate), this.reporting(job, 0.5)).then(
+        (run) => {
+          this.takeOver(job, run);
+          back();
+        },
+        () => {
+          // A helper that breaks is let go. Its job is still wanted, so someone else does it, the desk itself if need be.
+          this.crew.splice(this.crew.indexOf(helper), 1);
+          helper.dismiss();
+          back();
+        },
+      );
+    }
+  }
+
+  private takeOver(job: QuietJob, run: WholeRun | null): void {
+    if (run) this.session(job.plate).learn(job.level, job, run);
+    this.planQuiet(job, false);
+  }
+
+  /** Progress of a job counts only while the page waits for it. */
+  private reporting(job: QuietJob, base: number): (fraction: number) => void {
+    return (fraction) => {
+      const chosen = this.chosen(job.plate);
+      if (chosen && keyOf(chosen) === keyOf(job)) this.post({ type: 'progress', fraction: base + fraction / 2, stage: 'Planning it again, quiet' });
+    };
+  }
+
+  private check(plate: string, force: boolean): void {
+    this.post({ type: 'progress', fraction: 0, stage: 'Planning the print as sliced' });
+    this.session(plate).check(force);
+    this.checked.add(plate);
+  }
+
+  private planSliced(plate: string): void {
+    const sliced = this.session(plate).slicedTimes((f) => this.post({ type: 'progress', fraction: f / 2, stage: 'Planning the print as sliced' }));
+    this.told.add(plate);
+    this.post({ type: 'measured', measured: { plate, sliced } });
+  }
+
+  private planQuiet(job: QuietJob, awaited: boolean): void {
+    const { plate, level, protectSurface, limitAuxFan } = job;
+    const quiet = this.session(plate).quietTimes(level, job, awaited ? this.reporting(job, 0.5) : undefined);
+    this.told.add(keyOf(job));
+    this.post({ type: 'measured', measured: { plate, level, protectSurface, limitAuxFan, quiet } });
+  }
+
+  /** One plate, or the finished file when there is no `job` left. */
+  private async makeSome(making: Making, job: QuietJob | null): Promise<void> {
     const file = this.file as PrintFile;
-    const name = making.plates[making.done.length];
-    if (name !== undefined) {
+    if (job) {
+      const name = job.plate;
       const result = this.session(name).run(making.options);
       making.done.push({ outcome: summarise(making.id, name, result), output: result.output });
       return;
@@ -130,10 +205,12 @@ export class DeskWork {
 
   private async traceOne({ id, run, plate, quiet, layer }: Request<'trace'>): Promise<void> {
     this.tracing = null;
-    if (this.replayed?.run !== run || this.replayed.plate !== plate) this.replayed = { run, plate, bytes: new Uint8Array(await quiet.arrayBuffer()) };
-    const before = traceLayer(this.plate(plate), layer);
-    const after = traceLayer(this.replayed.bytes, layer);
-    this.post({ type: 'traced', id, pair: { before, after } }, [before.moves.buffer, after.moves.buffer]);
+    const { before, after } = this.replays;
+    const pair = {
+      before: await before.layer(plate, () => this.plate(plate), layer),
+      after: await after.layer(`${run} ${plate}`, async () => new Uint8Array(await quiet.arrayBuffer()), layer),
+    };
+    this.post({ type: 'traced', id, pair }, [pair.before.moves.buffer, pair.after.moves.buffer]);
   }
 
   private plate(name: string): Uint8Array {
@@ -162,6 +239,59 @@ export class DeskWork {
         code: error instanceof HushError ? error.code : null,
       });
     }
+  }
+}
+
+/** The whole-print run a file with these options is made from. */
+function makeNeeds(plate: string, options: RunRequest['options']): QuietJob {
+  return {
+    plate,
+    level: options.level,
+    protectSurface: options.protectSurface ?? (options.quietHours !== undefined && !options.abTest),
+    limitAuxFan: options.limitAuxFan !== false,
+  };
+}
+
+/** G-code whose moves are kept at once: all of an ordinary print, some layers of a very large one. */
+const REPLAY_BYTES = 24 * 1024 * 1024;
+
+/**
+ * The moves of one plate, layer by layer. One simulation gives them for every layer near the one
+ * asked for, so dragging through a print does not simulate it again at each layer.
+ */
+class Replay {
+  private of: string | null = null;
+  private gcode: Uint8Array = new Uint8Array();
+  private index: GcodeIndex | null = null;
+  private first = 0;
+  private traces: MotionTrace[] = [];
+
+  /** `of` names the plate; `read` is called when it is another one than last time. */
+  async layer(of: string, read: () => Uint8Array | Promise<Uint8Array>, layer: number): Promise<MotionTrace> {
+    if (this.of !== of || !this.index) {
+      this.of = null;
+      this.traces = [];
+      this.gcode = await read();
+      this.index = indexGcode(this.gcode);
+      this.of = of;
+    }
+    if (!this.traces[layer - this.first]) this.plan(this.index, layer);
+    const { moves, duration } = this.traces[layer - this.first] as MotionTrace;
+    return { moves: moves.slice(), duration };
+  }
+
+  private plan(index: GcodeIndex, layer: number): void {
+    const { layers } = index;
+    const bytes = (from: number, to: number): number => (layers[to]?.byteEnd ?? 0) - (layers[from]?.byteStart ?? 0);
+    let first = layer;
+    let last = layer;
+    for (let grown = true; grown; ) {
+      grown = false;
+      if (first > 0 && bytes(first - 1, last) <= REPLAY_BYTES) (first--, (grown = true));
+      if (last < layers.length - 1 && bytes(first, last + 1) <= REPLAY_BYTES) (last++, (grown = true));
+    }
+    this.traces = traceLayers(this.gcode, first, last, { index });
+    this.first = first;
   }
 }
 

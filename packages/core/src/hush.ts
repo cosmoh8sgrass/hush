@@ -5,7 +5,8 @@
 import { indexGcode, mergeStats, simulate } from '@u1-hush/sim';
 import type { GcodeIndex, MotionStats, PlannedMove, Simulation } from '@u1-hush/sim';
 import { HushError } from './errors.js';
-import { MoveSorter } from './exposure.js';
+import { MoveSorter, aboveCaps as movesAboveCaps } from './exposure.js';
+import type { SortedMoves } from './exposure.js';
 import { LEVELS, QUIET_ORDER, isIdentityPolicy, validatePolicy } from './levels.js';
 import { isHushed } from './marker.js';
 import { ProgressClock, retime } from './retime.js';
@@ -165,7 +166,7 @@ interface Final {
   /** Outer walls protected in this file. */
   protect: boolean;
   /** Null for the file as sliced. */
-  sorter: MoveSorter | null;
+  sorted: SortedMoves | null;
   /** When each `M73` line is reached, in seconds from print start. Null for the file as sliced. */
   progress: number[] | null;
 }
@@ -178,8 +179,11 @@ interface Sliced {
   tail: number;
 }
 
-/** The whole print at one level. Everything but the bytes is kept; `output` only for a file of ordinary size. */
-interface WholeRun {
+/**
+ * The whole print at one level: plain data, so a session on another thread can work it out.
+ * Everything but the bytes is kept; `output` only for a file of ordinary size.
+ */
+export interface WholeRun {
   final: Omit<Final, 'rewrite'> & { edits: RewriteResult['edits']; endQuiet: boolean };
   quietSeconds: number[];
   headerNotes: string[];
@@ -188,6 +192,10 @@ interface WholeRun {
 
 /** Above this size the rewritten copies of a file are made again when needed, not kept: six of them can exist. */
 const KEEP_OUTPUT_BYTES = 16 * 1024 * 1024;
+
+function wholeKey(policy: QuietPolicy, protect: boolean): string {
+  return JSON.stringify([protect, policy]);
+}
 
 /** The same run, had the header at the top of the file been `added` lines longer. */
 function shiftLines(sim: Simulation, added: number): Simulation {
@@ -225,6 +233,8 @@ type MoveHook = (move: PlannedMove) => void;
 type RunSimulation = (deps: HushDeps, bytes: Uint8Array, stage: string, hooks: MoveHook[], index?: GcodeIndex) => Simulation;
 
 type Progress = (fraction: number) => void;
+/** What decides, with the level, how the whole print at that level comes out. */
+type WholeOptions = Pick<HushOptions, 'protectSurface' | 'limitAuxFan'>;
 
 const reporting =
   (onProgress?: Progress): RunSimulation =>
@@ -264,7 +274,7 @@ export class HushSession {
   private readonly index: GcodeIndex;
   private readonly wholes = new Map<string, WholeRun>();
   /** The moves Hush controls, counted in the print as sliced, for each way of protecting outer walls asked for so far. */
-  private readonly beforeSorters = new Map<boolean, MoveSorter>();
+  private readonly beforeSorted = new Map<boolean, SortedMoves>();
   private slicedRun: Sliced | null = null;
 
   constructor(
@@ -312,16 +322,46 @@ export class HushSession {
   }
 
   /** Predicted seconds of every layer with the whole print at `level`. With `slicedTimes`, this is all a plan is made from. */
-  quietTimes(level: HushOptions['level'], options: Pick<HushOptions, 'protectSurface' | 'limitAuxFan'> = {}, onProgress?: Progress): Required<Pick<LayerTimes, 'quiet' | 'quietTail'>> {
-    const { policy } = candidates(level, this.index.meta, options.limitAuxFan !== false)[0] as Candidate;
-    const { normalSeconds, tail } = this.sliced([false, true], simulateQuietly);
-    if (isIdentityPolicy(policy) || normalSeconds.length === 0) return { quiet: normalSeconds, quietTail: tail };
+  quietTimes(level: HushOptions['level'], options: WholeOptions = {}, onProgress?: Progress): Required<Pick<LayerTimes, 'quiet' | 'quietTail'>> {
+    const policy = this.policyOf(level, options);
+    if (this.changesNothing(policy)) {
+      const { normalSeconds, tail } = this.sliced([false, true], simulateQuietly);
+      return { quiet: normalSeconds, quietTail: tail };
+    }
     const whole = this.whole(policy, options.protectSurface ?? false, WHOLE_PRINT_NOTES, reporting(onProgress));
     return { quiet: whole.quietSeconds, quietTail: tailSeconds(whole.final.after) };
   }
 
+  /**
+   * Work out the whole print at `level` for a session of the same file on another thread, which
+   * takes it with `learn`. This session forgets it, so its bytes can be moved there and not copied.
+   * The print as sliced is not simulated for it. Null when `level` changes nothing.
+   */
+  handOver(level: HushOptions['level'], options: WholeOptions = {}, onProgress?: Progress): WholeRun | null {
+    const policy = this.policyOf(level, options);
+    if (this.changesNothing(policy)) return null;
+    const protect = options.protectSurface ?? false;
+    const run = this.whole(policy, protect, WHOLE_PRINT_NOTES, reporting(onProgress));
+    this.wholes.delete(wholeKey(policy, protect));
+    return run;
+  }
+
+  /** Take what `handOver` gave for the same arguments. */
+  learn(level: HushOptions['level'], options: WholeOptions, run: WholeRun): void {
+    if (this.original.length > KEEP_OUTPUT_BYTES) run.output = null;
+    this.wholes.set(wholeKey(this.policyOf(level, options), options.protectSurface ?? false), run);
+  }
+
+  private changesNothing(policy: QuietPolicy): boolean {
+    return isIdentityPolicy(policy) || this.index.layers.length === 0;
+  }
+
+  private policyOf(level: HushOptions['level'], options: WholeOptions): QuietPolicy {
+    return (candidates(level, this.index.meta, options.limitAuxFan !== false)[0] as Candidate).policy;
+  }
+
   private sliced(protects: readonly boolean[], run: RunSimulation): Sliced {
-    const missing = [...new Set(protects)].filter((protect) => !this.beforeSorters.has(protect));
+    const missing = [...new Set(protects)].filter((protect) => !this.beforeSorted.has(protect));
     if (this.slicedRun && missing.length === 0) return this.slicedRun;
     const { index } = this;
     const layerCount = index.layers.length;
@@ -333,7 +373,7 @@ export class HushSession {
       sorters.map(([, sorter]) => sorter.onMove),
       index,
     );
-    for (const [protect, sorter] of sorters) this.beforeSorters.set(protect, sorter);
+    for (const [protect, sorter] of sorters) this.beforeSorted.set(protect, sorter.finish());
     if (this.slicedRun) return this.slicedRun;
     if (before.layers.length !== layerCount) {
       throw new Error(`The simulator returned ${before.layers.length} layers for a file with ${layerCount}.`);
@@ -353,7 +393,7 @@ export class HushSession {
     const result = rewrite(this.original, this.index, levels, { protectSurface: protect, headerNotes });
     if (result.output === this.original) {
       const { before } = this.slicedRun as Sliced;
-      return { rewrite: result, after: before, protect, sorter: null, progress: null };
+      return { rewrite: result, after: before, protect, sorted: null, progress: null };
     }
     const sorter = new MoveSorter(layerCount, protect, policy);
     const clock = new ProgressClock(result.output);
@@ -361,11 +401,11 @@ export class HushSession {
     if (after.layers.length !== layerCount) {
       throw new Error(`The rewritten file has ${after.layers.length} layers and the sliced file has ${layerCount}.`);
     }
-    return { rewrite: result, after, protect, sorter, progress: clock.times(after.total.time) };
+    return { rewrite: result, after, protect, sorted: sorter.finish(), progress: clock.times(after.total.time) };
   }
 
   private whole(policy: QuietPolicy, protect: boolean, headerNotes: string[], run: RunSimulation): WholeRun {
-    const key = JSON.stringify([protect, policy]);
+    const key = wholeKey(policy, protect);
     const known = this.wholes.get(key);
     if (known) return known;
     const { rewrite: made, ...final } = this.build(policy, allLayers(this.index, policy), protect, headerNotes, `Simulating the whole print at ${policy.label}`, run);
@@ -463,7 +503,7 @@ export class HushSession {
         rewrite: { output: original, edits: emptyEdits(), endQuiet: false },
         after: before,
         protect: options.protectSurface ?? false,
-        sorter: null,
+        sorted: null,
         progress: null,
       },
       finishAt: startAt + before.total.time * 1000,
@@ -641,12 +681,12 @@ export class HushSession {
     let quietControlled: HushReport['quietControlled'] = null;
     let aboveCaps: HushReport['aboveCaps'] = [];
     if (anyQuiet) {
-      const beforeSorter = this.beforeSorters.get(final.protect) as MoveSorter;
+      const controlled = (sorted: SortedMoves): MotionStats => deps.mergeStats(quietSlots.map((slot) => sorted.controlled[slot] as MotionStats));
       quietControlled = {
-        before: deps.mergeStats(beforeSorter.controlledStats(quietSlots)),
-        after: deps.mergeStats(final.sorter ? final.sorter.controlledStats(quietSlots) : []),
+        before: controlled(this.beforeSorted.get(final.protect) as SortedMoves),
+        after: final.sorted ? controlled(final.sorted) : deps.mergeStats([]),
       };
-      aboveCaps = final.sorter ? final.sorter.aboveCaps(quietSlots) : [];
+      aboveCaps = final.sorted ? movesAboveCaps(final.sorted, quietSlots) : [];
     }
 
     let abBlocks: AbBlock[] | null = null;

@@ -35,6 +35,9 @@ importers:
       '@u1-hush/sim':
         specifier: workspace:*
         version: link:../../packages/sim
+      fflate:
+        specifier: ^0.8.4
+        version: 0.8.4
       qrcode-generator:
         specifier: ^1.4.4
         version: 1.5.2

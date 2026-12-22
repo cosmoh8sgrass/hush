@@ -1,9 +1,11 @@
+import { hireCrew } from './crew';
 import { DeskWork } from './desk';
+import { practise } from './practice';
 import type { DeskRequest } from './protocol';
 
 declare const self: DedicatedWorkerGlobalScope;
 
-const desk = new DeskWork((event, transfer = []) => self.postMessage(event, transfer));
+const desk = new DeskWork((event, transfer = []) => self.postMessage(event, transfer), hireCrew(), wake);
 
 /** Wakes the loop after the messages that are already waiting. */
 const turn = new MessageChannel();
@@ -25,3 +27,5 @@ self.onmessage = async ({ data }: MessageEvent<DeskRequest>) => {
   else desk.take(data);
   wake();
 };
+
+practise();

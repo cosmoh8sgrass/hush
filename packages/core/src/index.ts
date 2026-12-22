@@ -2,6 +2,7 @@ export type * from './types.js';
 
 export { LEVELS, QUIET_ORDER, STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
 export { hush, HushSession, DEFAULT_MARGIN_MINUTES } from './hush.js';
+export type { WholeRun } from './hush.js';
 export { HushError } from './errors.js';
 export { rewrite, allLayers } from './rewrite.js';
 export { unhush, readHushHeader } from './unhush.js';

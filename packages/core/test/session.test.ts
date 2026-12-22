@@ -59,12 +59,34 @@ describe.each(['box-1t-pla.gcode', 'quad-4t-pla.gcode'])('a session on %s', (nam
     };
     const session = new HushSession(bytes, counting);
     for (const level of QUIET_ORDER) session.quietTimes(level);
+    expect(runs).toBe(3);
+    session.slicedTimes();
     expect(runs).toBe(4);
     for (const level of QUIET_ORDER) session.run({ ...base, level });
     expect(runs).toBe(4);
     const { report } = session.run({ ...base, level: 'night', protectSurface: false, marginMinutes: 0, quietHours: [{ start: '12:10', end: '12:40' }] });
     expect(report.switches.length).toBeGreaterThan(0);
     expect(runs).toBe(5);
+  });
+
+  it('takes over what a session on another thread worked out', () => {
+    let runs = 0;
+    const session = new HushSession(bytes, { indexGcode, mergeStats, simulate: (source, options) => (runs++, simulate(source, options)) });
+    session.slicedTimes();
+    for (const [question, simulations] of [
+      [{ ...base, level: 'night' }, 0],
+      [{ ...base, level: 'silent', protectSurface: true, marginMinutes: 0, quietHours: [{ start: '12:10', end: '12:40' }] }, 1],
+    ] as Array<[HushOptions, number]>) {
+      // A structured clone is what crossing between threads does to it.
+      session.learn(question.level, question, structuredClone(new HushSession(bytes).handOver(question.level, question)!));
+      runs = 0;
+      const again = session.run(question);
+      expect(runs).toBe(simulations);
+      const fresh = hush(bytes, question);
+      expect(Buffer.compare(again.output, fresh.output)).toBe(0);
+      expect(again.report).toEqual(fresh.report);
+      expect(again.after).toEqual(fresh.after);
+    }
   });
 
   it('is previewed to within seconds, with the same quiet layers', { timeout: 120_000 }, () => {

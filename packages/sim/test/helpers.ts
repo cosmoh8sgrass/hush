@@ -74,7 +74,7 @@ export interface Run {
 /** Simulate with the firmware's batch-mode clock (no heating waits, no buffer restarts) unless told otherwise. */
 export function run(text: string, machine: MachineModel = U1_MACHINE_BATCH): Run {
   const moves: PlannedMove[] = [];
-  const sim = simulate(encode(text), { machine, onMove: (move) => moves.push(move) });
+  const sim = simulate(encode(text), { machine, onMove: (move) => moves.push({ ...move, from: [...move.from], delta: [...move.delta] }) });
   return { sim, moves };
 }
 

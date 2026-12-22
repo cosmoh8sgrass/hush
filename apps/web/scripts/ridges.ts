@@ -19,7 +19,7 @@ function movesByLayer(gcode: Uint8Array): Move[][] {
   const layers: Move[][] = [];
   simulate(gcode, {
     onMove: (move) => {
-      if (move.layer >= 0) (layers[move.layer] ??= []).push(move);
+      if (move.layer >= 0) (layers[move.layer] ??= []).push({ ...move, delta: [...move.delta] });
     },
   });
   return layers;

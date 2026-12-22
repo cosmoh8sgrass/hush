@@ -22,18 +22,14 @@ export function LayerReplay({ trace, outcome, level, swatch }: LayerReplayProps)
 
   useEffect(() => {
     let live = true;
-    // A dragged slider passes many layers; only the one it rests on is planned.
-    const timer = setTimeout(() => {
-      trace(outcome, layer).then(
-        (pair) => live && setState({ layer, pair }),
-        (error: unknown) => {
-          if (live && !isCancelled(error)) setState({ layer, failed: error instanceof Error ? error.message : String(error) });
-        },
-      );
-    }, 150);
+    trace(outcome, layer).then(
+      (pair) => live && setState({ layer, pair }),
+      (error: unknown) => {
+        if (live && !isCancelled(error)) setState({ layer, failed: error instanceof Error ? error.message : String(error) });
+      },
+    );
     return () => {
       live = false;
-      clearTimeout(timer);
     };
   }, [trace, outcome, layer]);
 

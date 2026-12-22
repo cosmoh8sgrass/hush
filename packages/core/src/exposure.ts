@@ -119,33 +119,42 @@ export class MoveSorter {
     if (accel > (g[at + 3] as number)) g[at + 3] = accel;
   };
 
-  /** Stats of the controlled moves in each of `slots`. */
-  controlledStats(slots: ReadonlyArray<number>): MotionStats[] {
-    return slots.map((slot) => this.controlled.finish(slot));
+  /** What was sorted, as plain data that can cross to another thread. */
+  finish(): SortedMoves {
+    const controlled: MotionStats[] = [];
+    for (let slot = 0; slot <= this.layerCount; slot++) controlled.push(this.controlled.finish(slot));
+    return { controlled, above: this.groups };
   }
+}
 
-  /** Moves above a cap in `slots`, one group per reason that has any, in a fixed order. */
-  aboveCaps(slots: ReadonlyArray<number>): AboveCapGroup[] {
-    const out: AboveCapGroup[] = [];
-    if (!this.caps) return out;
-    const g = this.groups;
-    for (let r = 0; r < REASONS.length; r++) {
-      let moves = 0;
-      let seconds = 0;
-      let peakVelocity = 0;
-      let peakAccel = 0;
-      for (const slot of slots) {
-        const at = (slot * REASONS.length + r) * FIELDS;
-        moves += g[at] as number;
-        seconds += g[at + 1] as number;
-        peakVelocity = Math.max(peakVelocity, g[at + 2] as number);
-        peakAccel = Math.max(peakAccel, g[at + 3] as number);
-      }
-      if (moves > 0) {
-        const reason = REASONS[r] as AboveCapReason;
-        out.push({ reason, note: NOTES[reason], moves, seconds, peakVelocity, peakAccel });
-      }
+/** The moves of one simulation, sorted. Slot `i` is layer `i`; the last slot is the end block. */
+export interface SortedMoves {
+  /** Stats of the moves Hush controls, by slot. */
+  controlled: MotionStats[];
+  /** Moves above a cap by slot and reason, `FIELDS` numbers each. Empty for the print as sliced. */
+  above: Float64Array;
+}
+
+/** Moves above a cap in `slots`, one group per reason that has any, in a fixed order. */
+export function aboveCaps({ above: g }: SortedMoves, slots: ReadonlyArray<number>): AboveCapGroup[] {
+  const out: AboveCapGroup[] = [];
+  if (g.length === 0) return out;
+  for (let r = 0; r < REASONS.length; r++) {
+    let moves = 0;
+    let seconds = 0;
+    let peakVelocity = 0;
+    let peakAccel = 0;
+    for (const slot of slots) {
+      const at = (slot * REASONS.length + r) * FIELDS;
+      moves += g[at] as number;
+      seconds += g[at + 1] as number;
+      peakVelocity = Math.max(peakVelocity, g[at + 2] as number);
+      peakAccel = Math.max(peakAccel, g[at + 3] as number);
     }
-    return out;
+    if (moves > 0) {
+      const reason = REASONS[r] as AboveCapReason;
+      out.push({ reason, note: NOTES[reason], moves, seconds, peakVelocity, peakAccel });
+    }
   }
+  return out;
 }

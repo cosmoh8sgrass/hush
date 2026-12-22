@@ -16,6 +16,7 @@
     "@u1-hush/core": "workspace:*",
     "@u1-hush/printer": "workspace:*",
     "@u1-hush/sim": "workspace:*",
+    "fflate": "^0.8.4",
     "qrcode-generator": "^1.4.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"

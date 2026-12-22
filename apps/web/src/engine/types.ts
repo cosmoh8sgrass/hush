@@ -9,7 +9,7 @@ export type { HushErrorCode };
  * Options as they cross to the worker. `onProgress` is a function and cannot be posted;
  * progress comes back as messages instead.
  */
-export type EngineOptions = Omit<HushOptions, 'onProgress'>;
+export type EngineOptions = Omit<HushOptions, 'onProgress' | 'level'> & { level: QuietLevelId };
 
 export interface PlateInfo {
   name: string;

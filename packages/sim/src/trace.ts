@@ -26,32 +26,72 @@ export interface MotionTrace {
   duration: number;
 }
 
-/** The moves of layer `layer` (0-based) of a print, planned in the context of the whole file. */
-export function traceLayer(source: Uint8Array, layer: number, options: Pick<SimOptions, 'machine' | 'index'> = {}): MotionTrace {
-  const flat: number[] = [];
-  let origin = NaN;
+/**
+ * The moves of layers `first` to `last` (0-based, `last` included) of a print, one trace per layer,
+ * planned in the context of the whole file. It is one simulation however many layers are asked for.
+ */
+export function traceLayers(source: Uint8Array, first: number, last: number, options: Pick<SimOptions, 'machine' | 'index'> = {}): MotionTrace[] {
+  let flat = new Float32Array(TRACE_STRIDE * 4096);
+  let used = 0;
+  let current = -1;
+  let origin = 0;
+  const startOf: number[] = [];
   const sim = simulate(source, {
     ...options,
     onMove: (move) => {
-      if (move.layer !== layer) return;
-      if (origin !== origin) origin = move.startTime;
-      const [dx, dy, dz, de] = move.delta;
-      const still = dx === 0 && dy === 0 && dz === 0;
-      const kind = still
-        ? TRACE_KIND.filament
-        : move.origin !== 'file'
-          ? TRACE_KIND.firmware
-          : de > 0 && (dx !== 0 || dy !== 0)
-            ? TRACE_KIND.extrude
-            : TRACE_KIND.travel;
-      flat.push(
-        move.startTime - origin, move.from[0], move.from[1], move.from[2], dx, dy, dz,
-        move.startV, move.cruiseV, move.endV, move.accelT, move.cruiseT, move.decelT, kind,
-      );
+      const { layer } = move;
+      if (layer < first || layer > last) return;
+      if (layer !== current) {
+        current = layer;
+        origin = move.startTime;
+        startOf[layer - first] = used;
+      }
+      if (used + TRACE_STRIDE > flat.length) {
+        const more = new Float32Array(flat.length * 2);
+        more.set(flat);
+        flat = more;
+      }
+      const { from, delta } = move;
+      const dx = delta[0];
+      const dy = delta[1];
+      const dz = delta[2];
+      flat[used] = move.startTime - origin;
+      flat[used + 1] = from[0];
+      flat[used + 2] = from[1];
+      flat[used + 3] = from[2];
+      flat[used + 4] = dx;
+      flat[used + 5] = dy;
+      flat[used + 6] = dz;
+      flat[used + 7] = move.startV;
+      flat[used + 8] = move.cruiseV;
+      flat[used + 9] = move.endV;
+      flat[used + 10] = move.accelT;
+      flat[used + 11] = move.cruiseT;
+      flat[used + 12] = move.decelT;
+      flat[used + 13] =
+        dx === 0 && dy === 0 && dz === 0
+          ? TRACE_KIND.filament
+          : move.origin !== 'file'
+            ? TRACE_KIND.firmware
+            : delta[3] > 0 && (dx !== 0 || dy !== 0)
+              ? TRACE_KIND.extrude
+              : TRACE_KIND.travel;
+      used += TRACE_STRIDE;
     },
   });
-  const result = sim.layers[layer];
-  if (!result) throw new RangeError(`This print has no layer ${layer + 1}.`);
-  return { moves: Float32Array.from(flat), duration: result.stats.time };
+  if (!sim.layers[first] || !sim.layers[last]) throw new RangeError(`This print has no layer ${(sim.layers[first] ? last : first) + 1}.`);
+  const out: MotionTrace[] = [];
+  let end = used;
+  for (let layer = last; layer >= first; layer--) {
+    const start = startOf[layer - first] ?? end;
+    out.unshift({ moves: flat.subarray(start, end), duration: (sim.layers[layer] as (typeof sim.layers)[number]).stats.time });
+    end = start;
+  }
+  return out;
 }
 
+/** The moves of layer `layer` (0-based) of a print, planned in the context of the whole file. */
+export function traceLayer(source: Uint8Array, layer: number, options: Pick<SimOptions, 'machine' | 'index'> = {}): MotionTrace {
+  const { moves, duration } = traceLayers(source, layer, layer, options)[0] as MotionTrace;
+  return { moves: moves.slice(), duration };
+}

@@ -313,6 +313,9 @@ export interface SimOptions {
   index?: GcodeIndex;
   /** Called with 0..1 as the file is processed. */
   onProgress?: (fraction: number) => void;
-  /** Called for every planned move of the layers and the end block, in the order the head makes them. */
+  /**
+   * Called for every planned move of the layers and the end block, in the order the head makes
+   * them. The same object is filled in again for the next move, so copy what you want to keep.
+   */
   onMove?: (move: PlannedMove) => void;
 }
