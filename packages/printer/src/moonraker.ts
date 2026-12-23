@@ -9,6 +9,7 @@
  *   GET  /server/files/roots, /directory        components/file_manager/file_manager.py
  *   GET, DELETE /server/files/config/…          the same
  *   POST /printer/restart                       klippy_apis.py, Klipper's RESTART
+ *   GET  /server/files/list, /metadata, /gcodes/…  file_manager.py, for the files that are on the printer
  *
  * test/live runs all of it against Snapmaker's Klipper and Moonraker, live, in Docker. None of it
  * has been run against a real printer yet; the UI says so wherever it is used.
@@ -29,7 +30,7 @@ export class PrinterError extends Error {
   }
 }
 
-function noAnswer(base: string): PrinterError {
+export function noAnswer(base: string): PrinterError {
   // A browser hides the reason (refused, timed out, blocked by the printer's origin list), so all three are named.
   return new PrinterError(
     `No answer from ${base}. Check the address, that the printer is on, and that this computer is on the same network.`,
@@ -98,6 +99,13 @@ function resultOf(body: unknown, base: string): Record<string, unknown> {
     throw new PrinterError(`${base} answered, but not like a printer. Check the address.`);
   }
   return result as Record<string, unknown>;
+}
+
+/** What a GET answers, taken out of Moonraker's wrapper. The caller checks what is in it. */
+export async function getResult(base: string, path: string): Promise<unknown> {
+  const body = (await request(base, path, { method: 'GET', cache: 'no-store' }, REQUEST_TIMEOUT_MS)) as { result?: unknown } | null;
+  if (body?.result === undefined || body.result === null) throw new PrinterError(`${base} answered, but not like a printer. Check the address.`);
+  return body.result;
 }
 
 export interface PrinterInfo {
@@ -263,9 +271,10 @@ export async function restartKlipper(base: string): Promise<void> {
  * left to the touchscreen on purpose: a print started over this interface gets no
  * filament-to-toolhead mapping (Snapmaker forum, topic 43291).
  */
-export async function uploadGcode(base: string, body: Blob, fileName: string): Promise<string> {
+export async function uploadGcode(base: string, body: Blob, fileName: string, folder = ''): Promise<string> {
   const form = new FormData();
   form.append('root', 'gcodes');
+  if (folder !== '') form.append('path', folder);
   form.append('print', 'false');
   form.append('file', body, fileName);
   // No time limit: a large file over Wi-Fi can take minutes.

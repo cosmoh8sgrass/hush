@@ -13,8 +13,8 @@ export const TOPICS: Readonly<Record<string, string>> = {
 
 Settings carry the names of the options: level, quiet-hours, printer, light-off, travel,
 print-speed, accel, aux-fan, part-fan, cover-fan, add-at-most, protect-surface, keep-aux-fan,
-keep-cover-fan. They hold for hush <file>; printer also for send, relay, night,
-on, off and status.
+keep-cover-fan. They hold for hush <file> and hush printer quiet;
+printer for every command that talks to one.
 
   hush config quiet-hours 22:00-07:00
   hush config printer 192.168.1.50
@@ -128,6 +128,20 @@ Close the slicer and open it again to see the change.
 --folder <folder> names the data folder of a portable copy; in the slicer, Help, Show Configuration
 Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works too, when it has
 the U1 presets of the same names.
+`,
+  printer: `hush printer: the prints that are on the printer already
+
+  hush printer files                        the newest 20: time, when they came, which are quiet
+  hush printer files --all                  every one
+  hush printer quiet lamp.gcode             put a quiet copy, lamp_hush.gcode, next to it
+  hush printer quiet lamp                   a part of the name will do when only one print has it
+
+For a print you sent there before you thought of the night. quiet fetches the file from the printer,
+makes it quiet on this computer with the options of hush <file> and your settings, and uploads the
+copy. The sliced file stays as it is, and no print is started: start the copy on the touchscreen.
+
+--printer <address> names the printer, or set it once: hush config printer 192.168.1.50. A copy of a
+file on a USB stick goes into the printer. --json prints exact numbers.
 `,
   explorer: `hush explorer: Hush in the right-click menu of Windows
 

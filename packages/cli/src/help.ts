@@ -17,6 +17,9 @@ Usage
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>
                                upload a file to the printer; you start it on the touchscreen
+  hush printer files --printer <address>
+  hush printer quiet <name> --printer <address>
+                               the prints that are on the printer already, and a quiet copy of one
   hush night 22:00-07:00 --printer <address>
                                make the printer itself quiet every night (Klipper macros)
   hush on [level] [--until 07:00] --printer <address>

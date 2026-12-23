@@ -16,16 +16,16 @@ import {
   settingsIn,
   writeConfig,
 } from '../../src/index.js';
-import { cancelPrint, limits, ready, startPrint, until, wait } from './rig.js';
+import { cancelPrint, limits, printer, ready, startPrint, until, wait } from './rig.js';
 
 /**
  * Night hours, end to end: Snapmaker's Klipper and Moonraker running live in Docker (see
  * test/live-rig/Dockerfile), the shipped fluidd.cfg and moonraker.conf, the real hush.cfg and the
  * real clock. The printers are started by test/live-rig/run.sh. What is missing is the machine.
  */
-const STOCK = 'http://127.0.0.1:17225';
-const LOCKED = 'http://127.0.0.1:17226';
-const EXTENDED = 'http://127.0.0.1:17227';
+const STOCK = printer('stock');
+const LOCKED = printer('locked');
+const EXTENDED = printer('extended');
 const PACK = readFileSync(new URL('../../../../firmware/hush.cfg', import.meta.url), 'utf8');
 
 /** The printer's own clock, as minutes after its midnight. Its time zone is the container's, not this computer's. */

@@ -269,3 +269,101 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* The files on the printer. */
+.print-files {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.print-files ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.print-files p {
+  margin: 0;
+}
+
+.print-file {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  align-items: center;
+  margin: 0;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.print-file__picture {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-2);
+  color: var(--text-3);
+}
+
+.print-file__picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.print-file__about strong {
+  font-weight: 550;
+  overflow-wrap: anywhere;
+}
+
+.print-file .tag--quiet {
+  background: var(--good-surface);
+  color: var(--good);
+}
+
+.print-file__work {
+  grid-column: 2 / -1;
+}
+
+.print-file__work progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+
+.print-file__done {
+  display: flex;
+  gap: 6px;
+  color: var(--good);
+  overflow-wrap: anywhere;
+}
+
+.print-file__done svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+.print-file__failed {
+  color: var(--danger);
+}
+
+.print-files__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .print-file {
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .print-file > .button,
+  .print-file > .tag {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

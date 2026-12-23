@@ -316,6 +316,32 @@ hush: No printer answered at http://127.0.0.1:1. Check the address, and that thi
 - `--printer` takes an IP address or host name, with or without a port (default 7125, Moonraker's). An address that starts with `http://` or `https://` is used exactly as written, port included.
 - `hush <file> --send <address>` processes the file and then sends it the same way.
 
+### `hush printer files`, `hush printer quiet <name>`: prints that are on the printer already
+
+For a print you sent there before you thought of the night. These runs went to Snapmaker's own Klipper and Moonraker, live in Docker (`packages/printer/test/live-rig/`).
+
+```
+$ hush printer files --printer 127.0.0.1:17229
+File                         Its own estimate  Put there  Quiet
+lamps/duo-2t-pla-petg.gcode            34 min  13:10
+box-1t-pla.gcode                       19 min  13:09
+
+Make a quiet copy of one: hush printer quiet <file>
+
+$ hush printer quiet duo --level silent --printer 127.0.0.1:17229
+On the printer as lamps/duo-2t-pla-petg_hush.gcode, next to the sliced file.
+Silent for the whole print
+  Time       1 h 3 min with Hush, 42 min as sliced: 22 min longer (+52 %)
+...
+Start it on the printer's touchscreen. Hush does not start prints: a print started over the network does not get the U1's automatic filament-to-toolhead mapping.
+```
+
+- `quiet` fetches the file from the printer, does what `hush <file>` does with the same options and settings, and uploads the copy next to the sliced file, which stays as it is. A copy of a file on a USB stick goes into the printer.
+- The name can be the whole path, the file's name, or a part of it that only one print has.
+- "Its own estimate" is what the file says: the slicer's estimate, or Hush's in a file from Hush. The report counts both ways with Hush's model, so its "as sliced" can differ from the slicer's.
+- `files` lists the newest 20, `--all` every one. Which are quiet is read from the first lines of each file, not from its name.
+- It never starts a print.
+
 ### `hush night 22:00-07:00 --printer <address>`: quiet every night, on the printer itself
 
 This puts [Hush's Klipper macros](../../firmware/README.md) on the printer with your hours in them. After that, every print that runs in those hours is quiet from its first layer on, whatever file it is, and nothing has to be processed or typed. The printer needs Advanced Mode on (Settings, Maintenance).
@@ -540,7 +566,7 @@ An expected error is one line on stderr starting with `hush:`, with what to do n
 | `pnpm --filter u1-hush test` | The command from source (bundled once per run), as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
 | `pnpm --filter u1-hush test:rig` | `hush send` and `hush relay` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
-| `pnpm --filter u1-hush test:live` | `hush night`, `hush on`, `off`, `status` and `hush doctor` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
+| `pnpm --filter u1-hush test:live` | `hush night`, `hush on`, `off`, `status`, `hush printer` and `hush doctor` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 

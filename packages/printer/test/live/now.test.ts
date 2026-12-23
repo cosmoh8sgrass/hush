@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { beforeAll, expect, it } from 'vitest';
 import { printerNow, runCommand, setNight, switchQuiet } from '../../src/index.js';
-import { cancelPrint, ready, startPrint, until, wait } from './rig.js';
+import { cancelPrint, printer, ready, startPrint, until, wait } from './rig.js';
 
 /** Quiet mode of a printer that is running, on Snapmaker's Klipper and Moonraker live in Docker. */
-const PRINTER = 'http://127.0.0.1:17228';
+const PRINTER = printer('now');
 const PACK = readFileSync(new URL('../../../../firmware/hush.cfg', import.meta.url), 'utf8');
 
 beforeAll(() => ready(PRINTER));

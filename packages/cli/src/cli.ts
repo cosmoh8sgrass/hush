@@ -8,6 +8,7 @@ import { infoCommand } from './commands/info.js';
 import { offCommand, onCommand, statusCommand } from './commands/live.js';
 import { nightCommand } from './commands/night.js';
 import { planCommand } from './commands/plan.js';
+import { printerCommand } from './commands/printer.js';
 import { quietCommand } from './commands/quiet.js';
 import { relayCommand } from './commands/relay.js';
 import { sendCommand } from './commands/send.js';
@@ -59,6 +60,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return statusCommand(withPrinter(rest));
     case 'send':
       return sendCommand(withPrinter(rest));
+    case 'printer':
+      return printerCommand(withPrinter(rest));
     case 'ui':
       return uiCommand(rest);
     case 'config':

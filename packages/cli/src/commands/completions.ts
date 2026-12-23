@@ -14,6 +14,7 @@ import { SPEC as INFO } from './info.js';
 import { SPEC as LIVE } from './live.js';
 import { ONLY_IN_FILES, SPEC as NIGHT } from './night.js';
 import { SPEC as PLAN } from './plan.js';
+import { SPEC as PRINTER } from './printer.js';
 import { SPEC as QUIET } from './quiet.js';
 import { SPEC as RELAY } from './relay.js';
 import { SPEC as SEND } from './send.js';
@@ -36,6 +37,7 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   plan: { about: 'when to start a print', options: PLAN, files: true },
   info: { about: 'what a file is', options: INFO, files: true },
   send: { about: 'upload a file to the printer', options: SEND, files: true },
+  printer: { about: 'the prints on the printer, and a quiet copy of one', options: PRINTER, words: { files: [], quiet: [] } },
   night: {
     about: 'make the printer itself quiet every night',
     options: { ...NIGHT, values: NIGHT.values.filter((name) => !(name in ONLY_IN_FILES)) },

@@ -5,6 +5,7 @@ import { Contents } from '../components/Contents';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { PATHS } from '../lib/route';
+import { FilesOnPrinter } from '../printer/FilesOnPrinter';
 import { LOCAL_MODE } from '../printer/local';
 import { NightHoursCard } from '../printer/NightHours';
 import { NowSection } from '../printer/NowPanel';
@@ -122,6 +123,19 @@ export function PrinterPage() {
               </h2>
               <p>What the printer is doing, and a switch for quiet mode. It never starts or stops a print.</p>
               <NowSection />
+            </section>
+          ) : null}
+
+          {LOCAL_MODE ? (
+            <section aria-labelledby="files-title">
+              <h2 id="files-title">
+                Quiet a file that is on the printer <UntestedTag />
+              </h2>
+              <p>
+                For a print you sent there already. Hush fetches it, makes it quiet in this browser and puts the copy next to it. Starting it stays with you, on the
+                touchscreen.
+              </p>
+              <FilesOnPrinter />
             </section>
           ) : null}
 

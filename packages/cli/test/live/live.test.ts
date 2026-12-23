@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
+import { printer } from '../../../printer/test/live/rig.js';
 import { hush } from '../run.js';
 
 /** A printer started by packages/printer/test/live-rig/run.sh. What the commands do to a print is tested there. */
-const PRINTER = '127.0.0.1:17228';
+const PRINTER = printer('now').slice('http://'.length);
 
 it('switches quiet mode of a running printer on and off, and says what it does', () => {
   const bare = hush(['status', '--printer', PRINTER]);

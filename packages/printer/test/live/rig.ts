@@ -2,6 +2,11 @@ import { queryObjects, uploadGcode } from '../../src/index.js';
 
 /** What the live tests need from the printers of test/live-rig. */
 
+/** The printers run.sh starts, in its order. Each has one test file to itself, because the order within a file matters. */
+const PRINTERS = ['stock', 'locked', 'extended', 'now', 'prints'] as const;
+
+export const printer = (which: (typeof PRINTERS)[number]): string => `http://127.0.0.1:${Number(process.env['HUSH_LIVE_PORT'] ?? 17225) + PRINTERS.indexOf(which)}`;
+
 export const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
 export async function until<T>(what: string, ask: () => Promise<T | null>): Promise<T> {

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { printer } from '../../../printer/test/live/rig.js';
 import { hush, workDir } from '../run.js';
 
 /** Printers started by packages/printer/test/live-rig/run.sh. */
-const STOCK = process.env['HUSH_LIVE_STOCK'] ?? '127.0.0.1:17225';
-const LOCKED = process.env['HUSH_LIVE_LOCKED'] ?? '127.0.0.1:17226';
+const STOCK = printer('stock').slice('http://'.length);
+const LOCKED = printer('locked').slice('http://'.length);
 
 interface Finding {
   about: string;
