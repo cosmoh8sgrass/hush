@@ -112,3 +112,57 @@ describe('settings in a run', () => {
     expect(run([PRINT, '--quiet']).code).toBe(0);
   });
 });
+
+describe('settings with a name', () => {
+  const BEDROOM = ['--level', 'silent', '--quiet-hours', '22:40-07:00', '--light-off'];
+
+  it('--as puts them in the place of the usual ones, and what is typed still wins', () => {
+    const { dir, run } = withSettings({ level: 'evening', travel: '150' });
+    expect(run(['config', 'save', 'Bedroom', '--no-settings', ...BEDROOM])).toMatchObject({ code: 0, stderr: '', stdout: expect.stringContaining('Saved bedroom: level silent, quiet-hours 22:40-07:00, light-off yes.\n') });
+    const CASES: Array<[string[], HushOptions]> = [
+      [[], { level: 'silent', quietHours: HOURS, lightOff: true }],
+      [['--level', 'night', '--no-light-off'], { level: 'night', quietHours: HOURS }],
+    ];
+    for (const [typed, options] of CASES) {
+      const result = run([PRINT, '--as', 'bedroom', ...typed, '--start', START, '-o', 'out.gcode', '--json']);
+      expect(result).toMatchObject({ code: 0, stderr: '' });
+      expect(same(read(join(dir, 'out.gcode')), library(fixture(PRINT), PRINT, { ...options, startAt: Date.parse(START) }).saved)).toBe(true);
+      expect(JSON.parse(result.stdout)).toMatchObject({ as: 'bedroom' });
+    }
+    expect(run([PRINT, '--as', 'bedroom', '--start', START]).stdout).toContain('\nAs "bedroom": level silent, quiet-hours 22:40-07:00, light-off yes.');
+  });
+
+  it('save starts from the usual settings and changes what is typed', () => {
+    const { run } = withSettings(NIGHTLY);
+    expect(run(['config', 'save', 'day', '--quiet-hours', 'off', '--no-light-off']).stdout).toContain('Saved day: level silent, light-off no, travel 150.');
+    // Own limits belong to the level they were set with.
+    expect(run(['config', 'save', 'day', '--level', 'evening']).stdout).toContain('Replaced day: level evening, quiet-hours 22:40-07:00, light-off yes.');
+    expect(run(['config']).stdout).toMatch(/^day +level evening, quiet-hours 22:40-07:00, light-off yes$/m);
+    expect(run(['completions', 'bash']).stdout).toContain("--as) COMPREPLY=($(compgen -W 'day'");
+    expect(run(['config', 'remove', 'day']).code).toBe(0);
+    expect(run(['config']).stdout).not.toMatch(/^day /m);
+  });
+
+  it('never falls back to the usual settings: a print that was meant to be silent must not come out as something else', () => {
+    const { dir, run } = withSettings({ level: 'evening' });
+    expect(run(['config', 'save', 'bedroom', '--level', 'silent']).code).toBe(0);
+    expect(run([PRINT, '--as', 'bedrom'])).toMatchObject({ code: 2, stdout: '', stderr: expect.stringContaining('There are no settings called "bedrom". You have bedroom.') });
+    expect(run([PRINT, '--as', '../settings']).code).toBe(2);
+    expect(run([PRINT, '--as', 'bedroom', '--no-settings']).code).toBe(2);
+    writeFileSync(join(dir, 'sets', 'bedroom.json'), '{ "level": "loud" }');
+    expect(run([PRINT, '--as', 'bedroom'])).toMatchObject({ code: 1, stderr: expect.stringContaining('take it out with "hush config remove bedroom"') });
+    expect(existsSync(join(dir, 'box-1t-pla_hush.gcode'))).toBe(false);
+  });
+
+  it.each([
+    ['a name with a path in it', ['save', '../bedroom', '--level', 'silent']],
+    ['no name', ['save', '--level', 'silent']],
+    ['a level there is none of', ['save', 'bedroom', '--level', 'loud']],
+    ['removing one that is not there', ['remove', 'bedroom']],
+    ['an option where a default is set', ['level', 'silent', '--travel', '150']],
+  ])('refuses %s and writes nothing', (_label, words) => {
+    const { dir, run } = withSettings({});
+    expect(run(['config', ...words]).code).toBe(2);
+    expect(existsSync(join(dir, 'sets'))).toBe(false);
+  });
+});

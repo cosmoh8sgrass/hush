@@ -8,6 +8,7 @@ import { namedPrinters } from '../printers.js';
 import { selfCommand } from '../self.js';
 import { PRINTER_PREFIX, SETTINGS, readSettings } from '../settings.js';
 import type { Settings } from '../settings.js';
+import { setNames } from '../sets.js';
 import { SPEC as COMPARE } from './compare.js';
 import { SPEC as CONFIG } from './config.js';
 import { SPEC as DOCTOR } from './doctor.js';
@@ -58,7 +59,7 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   config: {
     about: 'your defaults',
     options: CONFIG,
-    words: { ...Object.fromEntries(Object.entries(SETTINGS).map(([name, { choices }]) => [name, [...(choices ?? []), 'default']])), clear: [] },
+    words: { ...Object.fromEntries(Object.entries(SETTINGS).map(([name, { choices }]) => [name, [...(choices ?? []), 'default']])), save: [], remove: [], clear: [] },
   },
   version: { about: 'which Hush this is', options: VERSION },
   completions: { about: 'complete commands with the Tab key', options: SPEC, words: Object.fromEntries(SHELLS.map((shell) => [shell, []])) },
@@ -77,10 +78,14 @@ function ownNames(): { own: Record<string, readonly string[]>; config: Record<st
   } catch {
     // "hush config" says what is wrong with them.
   }
+  const sets = setNames();
   const printers = namedPrinters(settings).map(({ name }) => name as string);
   return {
-    own: { printer: printers, send: printers },
-    config: printers.length === 0 ? {} : { printer: [...printers, 'default'], ...Object.fromEntries(printers.map((name) => [`${PRINTER_PREFIX}${name}`, ['default']])) },
+    own: { printer: printers, send: printers, as: sets },
+    config: {
+      remove: sets,
+      ...(printers.length === 0 ? {} : { printer: [...printers, 'default'], ...Object.fromEntries(printers.map((name) => [`${PRINTER_PREFIX}${name}`, ['default']])) }),
+    },
   };
 }
 

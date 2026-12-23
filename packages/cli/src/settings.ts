@@ -57,12 +57,15 @@ export const SETTINGS: Readonly<Record<string, Setting>> = {
 /** One of several printers: `printer.bedroom`. */
 export const PRINTER_PREFIX = 'printer.';
 
-/** Words that mean something else where a printer's name can stand. */
+/** Words that mean something else where a name can stand. */
 const TAKEN = ['default', 'off', 'all', 'localhost'];
+
+/** Whether a word can be the name of a printer or of a set of settings. */
+export const isPlainName = (name: string): boolean => /^[a-z][a-z0-9_-]{0,31}$/.test(name) && !TAKEN.includes(name);
 
 function printerName(key: string): void {
   const name = key.slice(PRINTER_PREFIX.length);
-  if (!/^[a-z][a-z0-9_-]{0,31}$/.test(name) || TAKEN.includes(name)) {
+  if (!isPlainName(name)) {
     throw new UsageError(`"${name}" cannot be a printer's name. Use a word that starts with a letter, for example printer.bedroom.`);
   }
 }
@@ -92,9 +95,9 @@ export function settingsPath(): string {
 }
 
 /** Checked in full, because a default that is skipped without a word would print loud at night. */
-export function readSettings(path = settingsPath()): Settings {
+export function readSettings(path = settingsPath(), otherwise = 'start again with "hush config clear"'): Settings {
   if (!existsSync(path)) return {};
-  const wrong = (why: string): RefusedError => new RefusedError(`Your settings file ${path} ${why} Correct it, or start again with "hush config clear".`);
+  const wrong = (why: string): RefusedError => new RefusedError(`Your settings file ${path} ${why} Correct it, or ${otherwise}.`);
   let data: unknown;
   try {
     data = JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
@@ -130,7 +133,7 @@ export function writeSettings(settings: Settings, path = settingsPath()): void {
 }
 
 /** Names that say how to make a file quiet; the printer's address is not one of them. */
-const HOW = Object.keys(SETTINGS).filter((name) => name !== 'printer');
+export const HOW = Object.keys(SETTINGS).filter((name) => name !== 'printer');
 
 /**
  * Fill in what the command line left open. Options that were typed always win, and so do the
@@ -161,8 +164,19 @@ export function fillIn(args: ParsedArgs, settings: Settings): Record<string, str
   return used;
 }
 
+/** Where the values came from that were not typed. */
+export interface FromSettings {
+  fromSettings: Record<string, string>;
+  /** Name of the settings that `--as` asked for, or null for the usual ones. */
+  as: string | null;
+}
+
 /** "From your settings: level silent, quiet-hours 22:00-07:00 (hush config)", or nothing. */
-export function usedText(used: Record<string, string>): string[] {
-  const names = Object.entries(used).map(([name, value]) => `${name} ${value}`);
+export function usedText({ fromSettings, as }: FromSettings): string[] {
+  const names = Object.entries(fromSettings).map(([name, value]) => `${name} ${value}`);
+  if (as !== null) return [`As "${as}": ${names.length === 0 ? 'nothing beyond what you typed' : names.join(', ')}. "hush config" shows what you saved under a name.`];
   return names.length === 0 ? [] : [`From your settings: ${names.join(', ')}. "hush config" shows and changes them.`];
 }
+
+/** The same for `--json`. */
+export const usedJson = ({ fromSettings, as }: FromSettings): Record<string, unknown> => ({ settings: fromSettings, ...(as === null ? {} : { as }) });

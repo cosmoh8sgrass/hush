@@ -8,7 +8,7 @@ import { duration, percent, table } from '../format.js';
 import { HOW_OPTIONS, jobFrom } from '../job.js';
 import { progressLine } from '../progress.js';
 import { PREDICTED } from '../report.js';
-import { usedText } from '../settings.js';
+import { usedJson, usedText } from '../settings.js';
 import { bestStart, daysStarts, latestStart, startFinder } from '../starts.js';
 import type { Start, StartFinder } from '../starts.js';
 
@@ -71,7 +71,8 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
 export function planCommand(argv: readonly string[]): number {
   const args = parseArgs(argv, SPEC);
   if (args.positionals.length !== 1) throw new UsageError('hush plan takes one file: hush plan <file> --quiet-hours 22:00-07:00');
-  const { options, quietHours, startIsNow, fromSettings } = jobFrom(args, Date.now());
+  const job = jobFrom(args, Date.now());
+  const { options, quietHours, startIsNow } = job;
   if (quietHours === null) {
     throw new UsageError('hush plan needs your quiet hours: --quiet-hours 22:00-07:00, or once for all with hush config quiet-hours 22:00-07:00.');
   }
@@ -99,7 +100,7 @@ export function planCommand(argv: readonly string[]): number {
   if (json) {
     const { sliced, lead } = finder;
     process.stdout.write(
-      `${JSON.stringify({ hush: HUSH_VERSION, command: 'plan', input: input.path, plate: plate.name, quietHours, slicedSeconds: sliced, startRoutineSeconds: lead, starts: hourly, best, latest, settings: fromSettings }, null, 2)}\n`,
+      `${JSON.stringify({ hush: HUSH_VERSION, command: 'plan', input: input.path, plate: plate.name, quietHours, slicedSeconds: sliced, startRoutineSeconds: lead, starts: hourly, best, latest, ...usedJson(job) }, null, 2)}\n`,
     );
     return EXIT.ok;
   }
@@ -113,7 +114,7 @@ export function planCommand(argv: readonly string[]): number {
     ...rows,
     '',
     ...advice(best, latest, hourly[0] as Start, finder.lead, startIsNow, options.finishBy),
-    ...usedText(fromSettings),
+    ...usedText(job),
     PREDICTED,
   ];
   process.stdout.write(`${lines.join('\n')}\n`);

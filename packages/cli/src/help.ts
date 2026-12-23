@@ -34,7 +34,8 @@ Usage
   hush slicer                  the post-processing line for your slicer; "hush slicer install" adds
                                the quiet presets to it, "hush slicer remove" takes them out
   hush doctor [<file> …]       look for what usually goes wrong, and say what to do; changes nothing
-  hush config [<name> <value>] your defaults: level, quiet hours, printer, light, own limits
+  hush config [<name> <value>] your defaults: level, quiet hours, printer, light, own limits;
+                               "hush config save bedroom --level silent" keeps a set for --as bedroom
   hush explorer install        "Make quiet with Hush" in Explorer's right-click menu; "remove" ends it
   hush version [--check]       which Hush this is; --check asks GitHub whether there is a newer one
   hush completions <shell>     finish commands with the Tab key: powershell, bash, zsh or fish
@@ -63,6 +64,7 @@ Options for hush <file>
   --force                        process a file that was not sliced for a Snapmaker U1, or breaks off
   --send <address>               upload the result to the printer afterwards
   --to-printer                   the same, to the printer in your settings
+  --as <name>                    the settings you saved under this name, in place of the usual ones
   --no-settings                  leave your settings out of this run; --no-light-off,
                                  --no-keep-aux-fan and --no-keep-cover-fan leave out one of them
   --report plan.html             write the plan as a page to keep, send or print

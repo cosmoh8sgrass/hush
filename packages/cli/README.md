@@ -543,6 +543,24 @@ travel           the level's own                      Hush
 - With a printer set, `hush send` and `hush night` need no `--printer`, and `hush <file> --to-printer` uploads the result there.
 - The file is plain text on this computer (Windows `%APPDATA%\hush\settings.json`, macOS `~/Library/Application Support/hush/`, Linux `~/.config/hush/`; `HUSH_CONFIG` names another). Hush refuses to keep an address with a login in it. A settings file with a mistake in it stops the run, because a default that is skipped without a word would print loud at night.
 
+#### Settings with a name
+
+For more than one room, or for a print that may be a little louder. `--as` puts a saved set in the place of your settings for one run.
+
+```
+$ hush config save bedroom --level silent --quiet-hours 22:00-07:00 --light-off
+Saved bedroom: level silent, quiet-hours 22:00-07:00, light-off yes.
+Use it with: hush <file> --as bedroom
+
+$ hush box-1t-pla.gcode --as bedroom --start 22:30
+...
+As "bedroom": level silent, quiet-hours 22:00-07:00, light-off yes. "hush config" shows what you saved under a name.
+```
+
+- `hush config save` starts from your settings and changes what you type; with `--no-settings` it keeps only what you type. Saving under the same name again replaces the set.
+- `--as` works wherever a file is made quiet: `hush <file>`, `watch`, `relay`, `plan`, `printer quiet`, and in the line for the slicer. A name that is not there is an error, not your usual settings.
+- `hush config` lists them, `hush config remove bedroom` takes one out. Each is a small file in the folder `sets` next to your settings.
+
 #### More than one printer
 
 Give each a name, and use the name wherever an address goes: `--printer bedroom`, `--send bedroom`.

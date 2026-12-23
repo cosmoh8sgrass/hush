@@ -25,6 +25,15 @@ With more than one printer, give each a name. The name then goes wherever an add
 example --printer bedroom or --send bedroom. hush status shows them all. hush config printer bedroom
 makes one the usual printer; without a usual one, Hush asks you to say which.
 
+Different rooms need different quiet. Save a set of options under a name and use it for one run:
+
+  hush config save bedroom --level silent --quiet-hours 22:00-07:00
+  hush lamp.gcode --as bedroom
+  hush config remove bedroom
+
+save keeps your settings with what you type changed; with --no-settings, only what you type. --as
+puts a set in place of your settings, and works for watch, relay, plan and printer quiet too.
+
 What you type wins. For one run: --quiet-hours off quiets the whole print, --no-light-off (and
 --no-keep-aux-fan, --no-keep-cover-fan) turns a yes off, and --no-settings leaves all of them out.
 Own limits belong to the level they were set with: with --level typed, they are left out.

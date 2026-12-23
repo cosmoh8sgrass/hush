@@ -3,11 +3,14 @@ import { HUSH_VERSION } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, UsageError } from '../errors.js';
 import { table } from '../format.js';
+import { HOW_OPTIONS } from '../job.js';
 import { addressOf, namedPrinters } from '../printers.js';
-import { PRINTER_PREFIX, SETTINGS, readSettings, settingOf, settingsPath, writeSettings } from '../settings.js';
+import { HOW, PRINTER_PREFIX, SETTINGS, readSettings, settingOf, settingsPath, writeSettings } from '../settings.js';
 import type { Settings } from '../settings.js';
+import { readSet, removeSet, saveSet, setNames, setWords } from '../sets.js';
 
-export const SPEC = { flags: ['json'], values: [] } as const;
+export const SPEC = { flags: ['json', ...HOW_OPTIONS.flags.filter((name) => name !== 'force')], values: HOW_OPTIONS.values.filter((name) => HOW.includes(name)) } as const;
+
 
 /** "off" puts back a setting that is about having one at all. For a fan it could mean 0 %, so there it is refused as a value. */
 const CAN_BE_OFF = new Set(['quiet-hours', 'printer', 'add-at-most']);
@@ -20,12 +23,15 @@ function show(path: string): string[] {
     const none = printers.length === 1 ? `${printers[0]?.[1]}, the only one` : printers.length > 1 ? 'none, so say --printer <name>' : without;
     return [[name, own ?? none, own === undefined ? 'Hush' : 'your settings'], ...printers];
   });
+  const sets = setNames().map((name) => [name, setWords(readSet(name))]);
   return [
     ...table([['Setting', 'Value', 'From'], ...rows]),
+    ...(sets.length === 0 ? [] : ['', ...table([['Saved under a name', 'Used with --as <name>'], ...sets])]),
     '',
     `Your settings are in ${path}${existsSync(path) ? '' : ', which does not exist yet'}.`,
     'Change one:       hush config level silent',
     'Put it back:      hush config level default',
+    'Save a set:       hush config save bedroom --level silent, then: hush <file> --as bedroom',
     'Anything typed on the command line wins over a setting; --no-settings leaves them all out.',
   ];
 }
@@ -42,19 +48,33 @@ export function configCommand(argv: readonly string[]): number {
   const [typed, ...words] = args.positionals;
   const name = typed?.toLowerCase();
   const path = settingsPath();
+  if (name !== 'save' && (args.values.size > 0 || [...args.flags].some((flag) => flag !== 'json'))) {
+    throw new UsageError('Options go with hush config save <name>. A default is set without the dashes: hush config level silent');
+  }
   const say = (lines: readonly string[]): void => {
-    if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'config', path, settings: readSettings(path) }, null, 2)}\n`);
+    const saved = (): Record<string, Settings> => Object.fromEntries(setNames().map((one) => [one, readSet(one)]));
+    if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'config', path, settings: readSettings(path), saved: saved() }, null, 2)}\n`);
     else process.stdout.write(`${lines.join('\n')}\n`);
   };
   if (name === undefined) {
     say(show(path));
     return EXIT.ok;
   }
+  if (name === 'save' || name === 'remove') {
+    const [typedName, ...more] = words;
+    if (typedName === undefined || more.length > 0) throw new UsageError(`hush config ${name} takes one name: hush config ${name} bedroom${name === 'save' ? ' --level silent --quiet-hours 22:00-07:00' : ''}`);
+    if (name === 'remove') say([`${removeSet(typedName)} is no longer saved.`]);
+    else {
+      const { name: kept, settings, replaced } = saveSet(typedName, args);
+      say([`${replaced ? 'Replaced' : 'Saved'} ${kept}: ${setWords(settings)}.`, `Use it with: hush <file> --as ${kept}`]);
+    }
+    return EXIT.ok;
+  }
   if (name === 'clear') {
     if (words.length > 0) throw new UsageError('hush config clear takes nothing after it.');
     // Works on a file that cannot be read, which is when it is needed most.
     rmSync(path, { force: true });
-    say(['Your settings are cleared. Hush does what it does by itself again.']);
+    say(['Your settings are cleared. Hush does what it does by itself again. What you saved under a name is still there.']);
     return EXIT.ok;
   }
 

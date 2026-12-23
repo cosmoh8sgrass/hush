@@ -16,7 +16,7 @@ import { addressOf, usualPrinter } from '../printers.js';
 import { terminalQr } from '../qr.js';
 import { reportPage } from '../report-page.js';
 import { reportText } from '../report.js';
-import { readSettings, usedText } from '../settings.js';
+import { readSettings, usedJson, usedText } from '../settings.js';
 import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
 
@@ -99,7 +99,7 @@ function reportOf(done: Done, how: How): string[] {
     lines.push(`Wrote ${output}`);
   }
   lines.push(...reportText({ plates: outcomes, showPlateNames: outcomes.length > 1, quietHours: how.job.quietHours, startIsNow: how.job.startIsNow }));
-  lines.push(...usedText(how.job.fromSettings));
+  lines.push(...usedText(how.job));
 
   if (how.job.options.abTest === true) {
     for (const outcome of outcomes) {
@@ -196,7 +196,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   const code = refused > 0 ? EXIT.refused : EXIT.ok;
   if (json) {
     const files = results.map((result) => ('error' in result ? result : resultOf(result, how.inPlace)));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, files, refused, skipped }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), files, refused, skipped }, null, 2)}\n`);
     return code;
   }
   if (silent) {
@@ -222,7 +222,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
     lines.push(`Uploaded ${sent} to the printer. Start each on its touchscreen.`);
   }
   if (skipped.length > 0) lines.push(`Left out, because Hush made ${skipped.length === 1 ? 'it' : 'them'}: ${skipped.map((path) => basename(path)).join(', ')}.`);
-  lines.push(...usedText(how.job.fromSettings), ...page);
+  lines.push(...usedText(how.job), ...page);
   process.stdout.write(`${lines.join('\n')}\n`);
   return code;
 }
@@ -247,7 +247,7 @@ async function quietPiped(words: readonly string[], how: How, json: boolean, sil
   const done: Done = { input: input.path, kind: input.file.kind, output: piped ? '-' : (how.explicit as string), outcomes, sent: null };
   const page = writePage([done], how);
   const say = (text: string): void => void (piped ? process.stderr : process.stdout).write(`${text}\n`);
-  if (json) say(JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, ...resultOf(done, false), changed: bytes !== null }, null, 2));
+  if (json) say(JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, false), changed: bytes !== null }, null, 2));
   else if (!silent) {
     const [head, ...rest] = reportOf(done, how).filter((line) => !line.startsWith('To get the sliced file back'));
     say([bytes === null ? 'Nothing needed changing. The print was passed on as it came.' : piped ? 'The quiet print went to the standard output.' : head, ...rest, ...page].join('\n'));
@@ -291,7 +291,7 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   const done = await quietOne(openInput(path), { ...how, explicit: outputPath(explicit, path) });
   const page = writePage([done], how);
   if (json) {
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', settings: how.job.fromSettings, ...resultOf(done, inPlace) }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, inPlace) }, null, 2)}\n`);
   } else if (!silent) {
     process.stdout.write(`${[...reportOf(done, how), ...page].join('\n')}\n`);
   }

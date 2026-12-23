@@ -10,6 +10,7 @@ import { clock, duration, percent } from '../format.js';
 import { isPrintName, isQuietName } from '../inputs.js';
 import { HOW_OPTIONS, jobFrom } from '../job.js';
 import { usedText } from '../settings.js';
+import type { FromSettings } from '../settings.js';
 import { quietOne, resultOf, sendAddress } from './quiet.js';
 import type { Done } from './quiet.js';
 
@@ -156,7 +157,7 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
   };
 
   // A mistake in the options is found now, not when the first file comes.
-  let settings = jobFrom(args, Date.now()).fromSettings;
+  let settings: FromSettings = jobFrom(args, Date.now());
   let left = 0;
   for (const { path, stamp } of folder.prints()) {
     if (args.flags.has('all') && (inPlace || !isNewer(target(path), path))) continue;
@@ -186,8 +187,8 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
         return;
       }
       const job = jobFrom(args, Date.now());
-      if (JSON.stringify(job.fromSettings) !== JSON.stringify(settings)) {
-        settings = job.fromSettings;
+      if (JSON.stringify(job.fromSettings) !== JSON.stringify(settings.fromSettings)) {
+        settings = job;
         for (const line of usedText(settings)) say(line);
       }
       const done = await quietOne(input, { job, inPlace, explicit: out, plate: undefined, sendTo, showProgress: false }, (to, bytes) => {

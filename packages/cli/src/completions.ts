@@ -27,6 +27,7 @@ export interface Commands {
 }
 
 const OPTION_ABOUT: Readonly<Record<string, string>> = {
+  as: 'the settings you saved under this name',
   level: 'how far to slow down: evening, night or silent',
   travel: 'highest travel speed, mm/s',
   'print-speed': 'highest print speed, mm/s',

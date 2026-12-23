@@ -9,7 +9,7 @@ import { clock, duration, table } from '../format.js';
 import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
 import { stepLine } from '../progress.js';
 import { reportText } from '../report.js';
-import { usedText } from '../settings.js';
+import { usedJson, usedText } from '../settings.js';
 
 /** `hush printer`: the prints that are on the printer already, and a quiet copy of one of them. */
 
@@ -114,12 +114,12 @@ async function quietCopy(base: string, typed: string, args: ParsedArgs): Promise
   }
   if (json) {
     const plates = outcomes.map(({ changed, report }) => ({ changed, report }));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'printer quiet', printer: base, input: file.path, output: path, changed: path !== null, settings: job.fromSettings, plates }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'printer quiet', printer: base, input: file.path, output: path, changed: path !== null, ...usedJson(job), plates }, null, 2)}\n`);
   } else if (loud) {
     const lines = [
       path === null ? `Nothing needed changing in ${file.path}, so there is no quiet copy.` : `On the printer as ${path}${onUsbStick(file) ? ', not on the USB stick' : ', next to the sliced file'}.`,
       ...reportText({ plates: outcomes, showPlateNames: false, quietHours: job.quietHours, startIsNow: job.startIsNow }),
-      ...usedText(job.fromSettings),
+      ...usedText(job),
       ...(path === null ? [] : ["Start it on the printer's touchscreen. Hush does not start prints: a print started over the network does not get the U1's automatic filament-to-toolhead mapping."]),
     ];
     process.stdout.write(`${lines.join('\n')}\n`);

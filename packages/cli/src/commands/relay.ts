@@ -48,7 +48,7 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
   const silent = args.flags.has('quiet');
   const say = (text: string): void => void (silent || process.stdout.write(`${text}\n`));
   // A mistake in the options is found now, not when the first file comes.
-  const { fromSettings } = jobFrom(args, Date.now());
+  const usual = jobFrom(args, Date.now());
 
   const passOn = async ({ fileName, folder, bytes, plate }: Incoming): Promise<PassedOn> => {
     let file: PrintFile;
@@ -92,7 +92,7 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
       say(`In OrcaSlicer, open the printer's connection settings: Host Type "Octo/Klipper", Hostname ${hosts.map((host) => `http://${host}:${open}`).join(' or ')}, no API key.`);
       say("Snapmaker Orca does not send U1 prints to such an address: use \"hush watch\" there.");
       if (lan) say('It is open to your whole network: anyone on it can send files to the printer through this computer.');
-      for (const line of usedText(fromSettings)) say(line);
+      for (const line of usedText(usual)) say(line);
       say('Press Ctrl+C to stop.');
       // The printer may be off now and on when the first file comes.
       greet(base).catch((error: unknown) => say(`Note: ${error instanceof Error ? error.message : String(error)}`));

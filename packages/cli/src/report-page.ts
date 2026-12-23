@@ -225,7 +225,7 @@ export function reportPage(results: ReadonlyArray<Done | Failed>, job: Job): str
       body.push(`<section>${names.length === 0 ? '' : `<h2>${h(names.join(', '))}</h2>`}\n${plateBody(outcome, job)}\n</section>`);
     }
   }
-  const settings = Object.entries(job.fromSettings).map(([name, value]) => `${name} ${value}`);
+  const settings = [...(job.as === null ? [] : [`as "${job.as}"`]), ...Object.entries(job.fromSettings).map(([name, value]) => `${name} ${value}`)];
   const now = Date.now();
   body.push(`<footer>
 ${settings.length === 0 ? '' : `<p>From the owner's settings: ${h(settings.join(', '))}.</p>\n`}<p>${PREDICTED} They say how the machine moves, not how loud it is.</p>

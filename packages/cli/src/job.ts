@@ -9,6 +9,8 @@ import { LIMIT_OPTIONS, levelFrom } from './limits.js';
 import { progressLine } from './progress.js';
 import type { PlateReport } from './report.js';
 import { fillIn, readSettings } from './settings.js';
+import type { FromSettings } from './settings.js';
+import { readSet } from './sets.js';
 import { meterLink } from './site.js';
 import { parseLength, parseQuietHours, parseWhen } from './time.js';
 
@@ -20,15 +22,13 @@ const SWITCHES = ['light-off', 'keep-aux-fan', 'keep-cover-fan', 'protect-surfac
 /** The options that say how to quiet a file. */
 export const HOW_OPTIONS = {
   flags: [...SWITCHES, ...SWITCHES.map((name) => `no-${name}`), 'force', 'no-settings'],
-  values: ['level', ...Object.keys(LIMIT_OPTIONS), 'quiet-hours', 'start', 'finish-by', 'add-at-most'],
+  values: ['as', 'level', ...Object.keys(LIMIT_OPTIONS), 'quiet-hours', 'start', 'finish-by', 'add-at-most'],
 } as const;
 
-export interface Job {
+export interface Job extends FromSettings {
   options: HushOptions;
   quietHours: QuietWindow[] | null;
   startIsNow: boolean;
-  /** What came from the settings file and not from the command line. */
-  fromSettings: Record<string, string>;
 }
 
 /**
@@ -48,7 +48,9 @@ export function jobFrom(typed: ParsedArgs, now: number): Job {
   }
   if (finishText !== undefined && args.values.has('add-at-most')) throw new UsageError('Use either --finish-by or --add-at-most, not both.');
 
-  const fromSettings = args.flags.has('no-settings') ? {} : fillIn(args, readSettings());
+  const as = args.values.get('as');
+  if (as !== undefined && args.flags.has('no-settings')) throw new UsageError('Use either --as or --no-settings, not both.');
+  const fromSettings = args.flags.has('no-settings') ? {} : fillIn(args, as === undefined ? readSettings() : readSet(as));
   const level = levelFrom(args);
   const hoursText = args.values.get('quiet-hours');
   const mostText = args.values.get('add-at-most');
@@ -73,7 +75,7 @@ export function jobFrom(typed: ParsedArgs, now: number): Job {
   if (args.flags.has('keep-cover-fan')) options.limitCoverFan = false;
   if (args.flags.has('force')) options.force = true;
   if (ab) options.abTest = true;
-  return { options, quietHours, startIsNow: startText === undefined, fromSettings };
+  return { options, quietHours, startIsNow: startText === undefined, fromSettings, as: as?.trim().toLowerCase() ?? null };
 }
 
 export interface PlateOutcome extends PlateReport {
