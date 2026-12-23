@@ -82,6 +82,7 @@ describe('hush <file>', () => {
       ['--level', 'silent', '--travel', '240', '--accel=3000', '--aux-fan', '40%', '--cover-fan', 'sliced'],
       { level: ownLimits('silent', { travelSpeed: 240, accel: 3000, auxFanMax: 0.4, coverFanMax: null }) },
     ],
+    ['speeds to avoid', ['--avoid', '120-180,60-80'], { level: ownLimits('night', { avoidSpeeds: [{ from: 60, to: 80 }, { from: 120, to: 180 }] }) }],
   ];
 
   it.each(OPTION_CASES)('%s gives the library output for the same options', (_label, args, options) => {
@@ -103,7 +104,7 @@ describe('hush <file>', () => {
     const run = hush(['quad-4t-pla.gcode.3mf', '--quiet-hours', '23:00-06:00', '--start', START, '--json'], dir);
     expect(run.code).toBe(0);
     const json = JSON.parse(run.stdout) as Record<string, unknown>;
-    expect(Object.keys(json).sort()).toEqual(['changed', 'command', 'hush', 'inPlace', 'input', 'kind', 'output', 'plates', 'sent', 'settings'].sort());
+    expect(Object.keys(json).sort()).toEqual(['changed', 'command', 'hush', 'inPlace', 'input', 'kind', 'output', 'plates', 'sent', 'settings', 'waitSeconds'].sort());
     expect(json).toMatchObject({
       hush: HUSH_VERSION,
       command: 'quiet',

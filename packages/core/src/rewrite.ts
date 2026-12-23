@@ -86,10 +86,10 @@ import {
 } from './gline.js';
 import { HushError } from './errors.js';
 import { LIGHT_OFF, LIGHT_ON, lightAfter } from './light.js';
-import { COVER_FAN_DEFAULT, STOCK, isIdentityPolicy, validatePolicy } from './levels.js';
+import { COVER_FAN_DEFAULT, STOCK, isIdentityPolicy, steerSpeed, validatePolicy } from './levels.js';
 import { CHANGE_MARK, HEADER_PREFIX, HUSH_FORMAT, HUSH_VERSION, INSERT_SUFFIX, findHeaderSlot, hasHushMarks } from './marker.js';
 import { estimateHeaderLines, readEstimates } from './retime.js';
-import type { EditCounts, LayerLevel, QuietPolicy, RewriteOptions, RewriteResult } from './types.js';
+import type { EditCounts, LayerLevel, QuietPolicy, RewriteOptions, RewriteResult, SpeedBand } from './types.js';
 
 function samePolicy(a: QuietPolicy | null, b: QuietPolicy | null): boolean {
   if (a === b) return true;
@@ -105,7 +105,8 @@ function samePolicy(a: QuietPolicy | null, b: QuietPolicy | null): boolean {
     a.dockSpeed === b.dockSpeed &&
     a.auxFanMax === b.auxFanMax &&
     a.partFanMax === b.partFanMax &&
-    a.coverFanMax === b.coverFanMax
+    a.coverFanMax === b.coverFanMax &&
+    avoidText(a) === avoidText(b)
   );
 }
 
@@ -118,13 +119,17 @@ function capText(value: number | null): string {
   return value === null ? 'sliced' : fmt(value);
 }
 
+function avoidText(p: QuietPolicy): string {
+  return (p.avoidSpeeds ?? []).map(({ from, to }) => `${fmt(from)}-${fmt(to)}`).join(',');
+}
+
 /** One `; hush:` line per policy in use, spelling out every cap. */
 function policyLine(p: QuietPolicy): string {
   return (
     `policy id=${p.id} travel=${capText(p.travelSpeed)} print=${capText(p.printSpeed)} accel=${capText(p.accel)}` +
     ` corner=${capText(p.squareCornerVelocity)} z_accel=${capText(p.zAccel)} z_velocity=${capText(p.zVelocity)}` +
     ` dock=${capText(p.dockSpeed)} aux_fan=${capText(p.auxFanMax)} part_fan=${capText(p.partFanMax)}` +
-    ` cover_fan=${capText(p.coverFanMax)}`
+    ` cover_fan=${capText(p.coverFanMax)}${p.avoidSpeeds?.length ? ` avoid=${avoidText(p)}` : ''}`
   );
 }
 
@@ -325,6 +330,7 @@ export function rewrite(
   let cur = null as QuietPolicy | null;
   let travelCap = 0;
   let printCap = 0;
+  let avoid = null as SpeedBand[] | null;
   let accelCap = 0;
   let dockCap = 0;
   let auxCap = -1;
@@ -369,13 +375,19 @@ export function rewrite(
   let srcLight = dark && lightAfter(source, 0, layers[0]?.byteStart ?? 0, false);
   let darkened = false;
 
+  /** The feed rate for a move that Hush may slow: the sliced one, under a cap and out of the speeds to avoid. */
+  const feedUnder = (cap: number): number => {
+    const feed = cap > 0 && srcF > cap ? cap : srcF;
+    return avoid ? steerSpeed(feed, avoid) : feed;
+  };
+
   const lineEndAt = (from: number): number => {
     const nl = source.indexOf(LF, from);
     return nl < 0 ? n : nl;
   };
 
   /** Cap, in mm/min, wanted by the next move that inherits the modal feed rate; 0 for none. */
-  const peekFeedCap = (from: number): number => {
+  const peekFeed = (from: number): number => {
     const limit = segEnd < n ? segEnd : n;
     modal2.copyFrom(modal);
     let p = from;
@@ -387,18 +399,18 @@ export function rewrite(
       if (kind === K_MOVE) {
         const mk = modal2.move(P2);
         // A move with its own F, or another bare F, means nothing inherits this one.
-        if (P2.axes & AX_F) return 0;
-        if (mk === MV_TRAVEL) return travelCap;
-        if (mk === MV_PRINT) return protect && modal2.outerWall ? 0 : printCap;
-        if (mk !== MV_BARE && mk !== MV_NOOP) return 0;
+        if (P2.axes & AX_F) return srcF;
+        if (mk === MV_TRAVEL) return feedUnder(travelCap);
+        if (mk === MV_PRINT) return protect && modal2.outerWall ? srcF : feedUnder(printCap);
+        if (mk !== MV_BARE && mk !== MV_NOOP) return srcF;
       } else if (kind === K_PRINT_END) {
-        return 0;
+        return srcF;
       } else {
         modal2.apply(P2);
       }
       p = nl + 1;
     }
-    return 0;
+    return srcF;
   };
 
   /** True when the next XY move is protected outer-wall extrusion and no other acceleration line comes first. */
@@ -545,6 +557,7 @@ export function rewrite(
     cur = policy;
     travelCap = policy && policy.travelSpeed !== null ? policy.travelSpeed * 60 : 0;
     printCap = policy && policy.printSpeed !== null ? policy.printSpeed * 60 : 0;
+    avoid = policy?.avoidSpeeds?.length ? policy.avoidSpeeds.map(({ from, to }) => ({ from: from * 60, to: to * 60 })) : null;
     accelCap = policy && policy.accel !== null ? policy.accel : 0;
     dockCap = policy && policy.dockSpeed !== null ? policy.dockSpeed : 0;
     auxCap = policy ? fanCeiling(policy.auxFanMax) : -1;
@@ -609,8 +622,7 @@ export function rewrite(
         }
         if (mk === MV_BARE) {
           if (!hasF) break;
-          const cap = peekFeedCap(next);
-          const want = cap > 0 && srcF > cap ? cap : srcF;
+          const want = peekFeed(next);
           if (want !== srcF && want === want) {
             edit(srcFs, srcFe, fmt(want));
             note(`F=${asciiText(source, srcFs, srcFe)}`);
@@ -627,8 +639,7 @@ export function rewrite(
         const guarded = protect && modal.outerWall && mk === MV_PRINT;
         if (accelCap > 0 && (mk === MV_PRINT || mk === MV_WIPE || mk === MV_TRAVEL)) wantAccel(pos, guarded);
         if (mk === MV_PRINT || mk === MV_WIPE || mk === MV_TRAVEL || mk === MV_Z) wantCorner(pos, mk, (P.axes & AX_Z) !== 0);
-        const cap = mk === MV_TRAVEL ? travelCap : mk === MV_PRINT && !guarded ? printCap : 0;
-        const want = cap > 0 && srcF > cap ? cap : srcF;
+        const want = mk === MV_TRAVEL ? feedUnder(travelCap) : mk === MV_PRINT && !guarded ? feedUnder(printCap) : srcF;
         if (hasF) {
           if (want !== srcF && want === want) {
             edit(srcFs, srcFe, fmt(want));

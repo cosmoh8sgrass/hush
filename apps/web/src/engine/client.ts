@@ -1,5 +1,8 @@
 import type { DeskEvent, DeskRequest } from './protocol';
-import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type LayerTrace, type MeasureRequest, type RunRequest } from './types';
+import type { FileProof } from '@u1-hush/core';
+import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type LayerTrace, type Measured, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
+import type { ProofAnswer, ProofQuestion } from './proof-worker';
+import type { WaitingAnswer } from './waiting-worker';
 
 const startWorker = (): Worker => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
@@ -127,8 +130,8 @@ export function isQuietFile(file: File): Promise<boolean> {
   });
 }
 
-/** Make every plate of one file quiet and be done with the original. */
-export async function runHush(file: File, options: EngineOptions, signal: AbortSignal): Promise<HushRun> {
+/** Make every plate of one file quiet and be done with the original. `onMeasured` hears the layer times on the way. */
+export async function runHush(file: File, options: EngineOptions, signal: AbortSignal, onMeasured?: (measured: Measured) => void): Promise<HushRun> {
   let desk: Desk | null = null;
   try {
     return await new Promise<HushRun>((resolve, reject) => {
@@ -136,10 +139,41 @@ export async function runHush(file: File, options: EngineOptions, signal: AbortS
       signal.addEventListener('abort', () => reject(new CancelledError()), { once: true });
       desk = openDesk(file, {
         onFail: reject,
-        onOpen: (info) => desk?.make({ plates: info.plates.map((plate) => plate.name), options }).then(resolve, reject),
+        ...(onMeasured ? { onMeasured } : {}),
+        onOpen: (info) => desk?.make({ plates: info.plates.map((plate) => plate.name), options, times: onMeasured !== undefined }).then(resolve, reject),
       });
     });
   } finally {
     (desk as Desk | null)?.close();
   }
+}
+
+/** The same quiet file for a printer that is started now and is to begin in `seconds`. */
+export async function waitingRun(run: HushRun, seconds: number): Promise<HushRun> {
+  const worker = new Worker(new URL('./waiting-worker.ts', import.meta.url), { type: 'module' });
+  const answer = await askOnce<WaitingAnswer>(worker, { run, seconds });
+  if ('problem' in answer) throw new Error(answer.problem);
+  return answer.run;
+}
+
+/** Whether a quiet plate is still the print in `sliced`, the file it was made from. */
+export async function proveRun(sliced: Blob, { name, gcode, report }: PlateOutcome, signal: AbortSignal): Promise<FileProof> {
+  const worker = new Worker(new URL('./proof-worker.ts', import.meta.url), { type: 'module' });
+  const question: ProofQuestion = { sliced, plate: name, quiet: gcode, quietLayers: report.layers.map((layer) => layer.level !== 'normal') };
+  const answer = await askOnce<ProofAnswer>(worker, question, signal);
+  if ('problem' in answer) throw new Error(answer.problem);
+  return answer.proof;
+}
+
+/** One question to a worker of its own, which ends with the answer. */
+function askOnce<T>(worker: Worker, question: unknown, signal?: AbortSignal): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<T>) => resolve(data);
+    worker.onerror = (event) => {
+      event.preventDefault();
+      reject(new Error(event.message || 'The engine could not be started.'));
+    };
+    signal?.addEventListener('abort', () => reject(new CancelledError()), { once: true });
+    worker.postMessage(question);
+  }).finally(() => worker.terminate());
 }

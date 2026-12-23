@@ -1,11 +1,11 @@
 import { encodePlan } from '@u1-hush/acoustics';
-import { hush, HushError, joltSources, planTimeline, presetsFor, savePrintFile, sliceAdvice } from '@u1-hush/core';
+import { hush, HushError, joltSources, LONGEST_WAIT, planTimeline, presetsFor, savePrintFile, sliceAdvice, withWait } from '@u1-hush/core';
 import type { HushOptions, HushResult, OwnPresets, Plate, PrintFile, QuietWindow } from '@u1-hush/core';
 import type { ParsedArgs } from './args.js';
 import { RefusedError, UsageError } from './errors.js';
 import { choosePlates } from './files.js';
 import type { Opened } from './files.js';
-import { LIMIT_OPTIONS, levelFrom } from './limits.js';
+import { OWN_OPTIONS, levelFrom } from './limits.js';
 import { progressLine } from './progress.js';
 import type { PlateReport } from './report.js';
 import { fillIn, readSettings } from './settings.js';
@@ -22,13 +22,21 @@ const SWITCHES = ['light-off', 'keep-aux-fan', 'keep-cover-fan', 'protect-surfac
 /** The options that say how to quiet a file. */
 export const HOW_OPTIONS = {
   flags: [...SWITCHES, ...SWITCHES.map((name) => `no-${name}`), 'force', 'no-settings'],
-  values: ['as', 'level', ...Object.keys(LIMIT_OPTIONS), 'quiet-hours', 'start', 'finish-by', 'add-at-most'],
+  values: ['as', 'level', ...OWN_OPTIONS, 'quiet-hours', 'start', 'wait-until', 'finish-by', 'add-at-most'],
 } as const;
+
+export interface Wait {
+  seconds: number;
+  /** When start is pressed, epoch milliseconds. */
+  pressedAt: number;
+}
 
 export interface Job extends FromSettings {
   options: HushOptions;
   quietHours: QuietWindow[] | null;
   startIsNow: boolean;
+  /** The printer stands still this long after somebody pressed start, and the print begins at `options.startAt`. */
+  wait: Wait | null;
 }
 
 /**
@@ -43,8 +51,8 @@ export function jobFrom(typed: ParsedArgs, now: number): Job {
   }
   const ab = args.flags.has('ab');
   const finishText = args.values.get('finish-by');
-  if (ab && ['quiet-hours', 'finish-by', 'add-at-most'].some((name) => args.values.has(name))) {
-    throw new UsageError('--ab makes a test print that switches between normal and quiet blocks. It cannot be combined with --quiet-hours, --finish-by or --add-at-most.');
+  if (ab && ['quiet-hours', 'finish-by', 'add-at-most', 'wait-until'].some((name) => args.values.has(name))) {
+    throw new UsageError('--ab makes a test print that switches between normal and quiet blocks. It cannot be combined with --quiet-hours, --finish-by, --add-at-most or --wait-until.');
   }
   if (finishText !== undefined && args.values.has('add-at-most')) throw new UsageError('Use either --finish-by or --add-at-most, not both.');
 
@@ -55,7 +63,12 @@ export function jobFrom(typed: ParsedArgs, now: number): Job {
   const hoursText = args.values.get('quiet-hours');
   const mostText = args.values.get('add-at-most');
   const startText = args.values.get('start');
-  const startAt = startText === undefined ? now : parseWhen(startText, now, '--start');
+  const pressedAt = startText === undefined ? now : parseWhen(startText, now, '--start');
+  const waitText = args.values.get('wait-until');
+  const startAt = waitText === undefined ? pressedAt : parseWhen(waitText, pressedAt, '--wait-until');
+  const wait = waitText === undefined ? null : { seconds: Math.round((startAt - pressedAt) / 1000), pressedAt };
+  if (wait !== null && wait.seconds <= 0) throw new UsageError('--wait-until is not after the time start is pressed.');
+  if (wait !== null && wait.seconds > LONGEST_WAIT) throw new UsageError(`--wait-until is more than ${LONGEST_WAIT / 3600} hours after the time start is pressed.`);
   const options: HushOptions = { level, startAt };
 
   // "off" is how one run gets a quiet print from end to end when the settings have quiet hours.
@@ -75,7 +88,7 @@ export function jobFrom(typed: ParsedArgs, now: number): Job {
   if (args.flags.has('keep-cover-fan')) options.limitCoverFan = false;
   if (args.flags.has('force')) options.force = true;
   if (ab) options.abTest = true;
-  return { options, quietHours, startIsNow: startText === undefined, fromSettings, as: as?.trim().toLowerCase() ?? null };
+  return { options, quietHours, startIsNow: startText === undefined, wait, fromSettings, as: as?.trim().toLowerCase() ?? null };
 }
 
 export interface PlateOutcome extends PlateReport {
@@ -97,7 +110,7 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
   return a.length === b.length && Buffer.compare(a, b) === 0;
 }
 
-function quietPlate(file: PrintFile, plate: Plate, options: HushOptions, showProgress: boolean, label: string): PlateOutcome {
+function quietPlate(file: PrintFile, plate: Plate, { options, wait }: Job, showProgress: boolean, label: string): PlateOutcome {
   const progress = progressLine(showProgress);
   let result: HushResult;
   try {
@@ -112,7 +125,8 @@ function quietPlate(file: PrintFile, plate: Plate, options: HushOptions, showPro
   } finally {
     progress.clear();
   }
-  const { report, output, before } = result;
+  const { report, before } = result;
+  const output = wait === null ? result.output : withWait(result.output, wait.seconds, report.after.time);
   const planCode = encodePlan(planTimeline(report));
   const advice = sliceAdvice(before.index.meta, before.total);
   return {
@@ -131,14 +145,14 @@ function quietPlate(file: PrintFile, plate: Plate, options: HushOptions, showPro
 /** Make the chosen plates of a file quiet. Writes nothing. */
 export function quiet(input: Pick<Opened, 'bytes' | 'file'>, plate: string | undefined, job: Job, showProgress: boolean): Quieted {
   const chosen = choosePlates(input.file, plate);
-  const outcomes = chosen.map((one) => quietPlate(input.file, one, job.options, showProgress, chosen.length > 1 ? ` (${one.name})` : ''));
+  const outcomes = chosen.map((one) => quietPlate(input.file, one, job, showProgress, chosen.length > 1 ? ` (${one.name})` : ''));
   const replaced = new Map<string, Uint8Array>();
   // Written into a package's slice info so the printer's screen shows the new time, not the slicer's.
   const predictedSeconds = new Map<string, number>();
   for (const outcome of outcomes) {
     if (!outcome.changed) continue;
     replaced.set(outcome.name, outcome.output);
-    predictedSeconds.set(outcome.name, outcome.report.after.time);
+    predictedSeconds.set(outcome.name, outcome.report.after.time + (job.wait?.seconds ?? 0));
   }
   return { outcomes, bytes: replaced.size === 0 ? null : savePrintFile(input.bytes, input.file, replaced, { predictedSeconds }) };
 }

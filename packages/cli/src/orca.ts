@@ -7,7 +7,8 @@ import { loadPresetFiles } from './preset-assets.js';
 
 /**
  * Where Snapmaker Orca, and the OrcaSlicer it comes from, keep the owner's presets. Read in the
- * slicer's source (Snapmaker Orca 2.4.3: AppConfig.cpp, PresetBundle.cpp, Preset.cpp).
+ * slicers' source (Snapmaker Orca 2.4.3 and OrcaSlicer 2.5.4: AppConfig.cpp, PresetBundle.cpp,
+ * Preset.cpp, PresetCacheFormat.cpp).
  */
 
 export interface Slicer {
@@ -16,8 +17,8 @@ export interface Slicer {
   data: string;
   /** The owner's own process presets. The folder may not be there yet. */
   processes: string;
-  /** Names of the process presets that came with the slicer for Snapmaker printers. Empty before a Snapmaker printer is set up. */
-  stock: Set<string>;
+  /** Hush's presets for this slicer: those whose parent came with it, and how many of the same set have none there. */
+  presets(level?: string): { usable: HushPreset[]; without: number };
 }
 
 /** Name of the data folder and of the settings file in it, and what the program is called. */
@@ -42,14 +43,43 @@ function readJson(path: string): Record<string, unknown> | null {
   }
 }
 
+/**
+ * Whether a preset came with the slicer, for its Snapmaker printers. From version 2.5 on OrcaSlicer
+ * packs them all into one file, where each text has its length in front, eight bytes long.
+ */
+function stockOf(data: string): (name: string) => boolean {
+  const vendor = join(data, 'system', 'Snapmaker');
+  const list = readJson(`${vendor}.json`)?.['process_list'];
+  if (Array.isArray(list)) {
+    const names = new Set((list as Array<{ name?: unknown }>).map(({ name }) => name));
+    return (name) => names.has(name);
+  }
+  if (!existsSync(`${vendor}.opc`)) return () => false;
+  const packed = readFileSync(`${vendor}.opc`);
+  return (name) => {
+    const text = Buffer.from(name);
+    const length = Buffer.alloc(8);
+    length.writeUInt32LE(text.length);
+    return packed.includes(Buffer.concat([length, text]));
+  };
+}
+
 function slicerAt(data: string, key: string | undefined, program: string): Slicer {
   const app = key === undefined ? undefined : (readJson(join(data, `${key}.conf`))?.['app'] as Record<string, unknown> | undefined);
   const signedIn = app?.['preset_folder'];
   // The folder of a signed-in account has the account's number for a name.
   const user = typeof signedIn === 'string' && signedIn !== '' ? signedIn : 'default';
-  const vendor = readJson(join(data, 'system', 'Snapmaker.json'));
-  const list = Array.isArray(vendor?.['process_list']) ? (vendor['process_list'] as Array<{ name?: unknown }>) : [];
-  return { program, data, processes: join(data, 'user', user, 'process'), stock: new Set(list.flatMap(({ name }) => (typeof name === 'string' ? [name] : []))) };
+  const isStock = stockOf(data);
+  return {
+    program,
+    data,
+    processes: join(data, 'user', user, 'process'),
+    presets(level) {
+      const all = hushPresets(level);
+      const usable = all.filter(({ parent }) => isStock(parent));
+      return { usable, without: usable[0] === undefined ? 0 : all.filter(({ set }) => set === usable[0]?.set).length - usable.length };
+    },
+  };
 }
 
 /** The slicers of this computer, Snapmaker's first, or the one whose data folder is named (a portable copy keeps it next to the program). */
@@ -89,6 +119,8 @@ export function ownPresets(slicer: Slicer): OwnPreset[] {
 }
 
 export interface HushPreset {
+  /** The slicer it was made for. */
+  set: string;
   level: string;
   /** File name, which is the preset's name with ".json". */
   file: string;
@@ -100,8 +132,8 @@ export interface HushPreset {
 export function hushPresets(level?: string): HushPreset[] {
   return [...loadPresetFiles()]
     .map(([path, text]) => {
-      const [folder, file] = path.split('/') as [string, string];
-      return { level: folder, file, text, parent: (JSON.parse(text) as { inherits: string }).inherits };
+      const [set, folder, file] = path.split('/') as [string, string, string];
+      return { set, level: folder, file, text, parent: (JSON.parse(text) as { inherits: string }).inherits };
     })
     .filter((preset) => level === undefined || preset.level === level);
 }

@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { ParsedArgs } from './args.js';
 import { RefusedError, UsageError } from './errors.js';
-import { LEVEL_IDS, LIMIT_OPTIONS, limitValue, parseLevel } from './limits.js';
+import { LEVEL_IDS, LIMIT_OPTIONS, OWN_OPTIONS, avoidedSpeeds, limitValue, parseLevel } from './limits.js';
 import { printerUrl } from './moonraker.js';
 import { parseLength, parseQuietHours } from './time.js';
 
@@ -48,6 +48,7 @@ export const SETTINGS: Readonly<Record<string, Setting>> = {
       { without: "the level's own", about: `${min} to ${max} ${unit}, or sliced`, check: (text, shown) => void limitValue(name, text, shown) },
     ]),
   ),
+  avoid: { without: 'none', about: 'speeds your printer is loud at, for example 120-180', check: (text, shown) => void avoidedSpeeds(text, shown) },
   'add-at-most': { without: 'no limit', about: 'the most time a print may gain, for example 45m', check: (text, shown) => void parseLength(text, shown) },
   'protect-surface': { without: 'only when some layers stay as sliced', about: 'yes leaves outer walls as sliced, no slows them', ...YES_NO },
   'keep-aux-fan': { without: 'no', about: 'yes leaves the auxiliary fan as sliced', ...YES_NO },
@@ -153,7 +154,7 @@ export function fillIn(args: ParsedArgs, settings: Settings): Record<string, str
   for (const name of HOW) {
     const value = settings[name];
     if (value === undefined || typed(name)) continue;
-    if (name in LIMIT_OPTIONS && levelTyped) continue;
+    if (OWN_OPTIONS.includes(name) && levelTyped) continue;
     if ((name === 'quiet-hours' || name === 'add-at-most') && ab) continue;
     if (name === 'add-at-most' && timed) continue;
     if (value === 'yes') args.flags.add(name);

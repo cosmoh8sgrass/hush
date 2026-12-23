@@ -11,6 +11,7 @@ import { DeadlineSearch, chooseLevels, isQuiet, planPrint, secondsAllowed } from
 import type { PlanSettings, SlicedTimes } from './choice.js';
 import { LEVELS } from './levels.js';
 import { AS_SLICED } from './schedule.js';
+import type { PrintPause } from './pauses.js';
 import type { LevelTimes } from './schedule.js';
 import type { HushOptions, QuietPolicy } from './types.js';
 
@@ -22,6 +23,8 @@ export interface HardStarts {
 
 /** Layer times of one file: as sliced, and at each quiet level worked out so far, by the id of its policy. */
 export interface PrintTimes extends SlicedTimes, HardStarts {
+  /** Layers in which the file pauses the print, one entry for each pause. */
+  pauses?: readonly number[];
   quiet: Partial<Record<string, LevelTimes & HardStarts>>;
 }
 
@@ -49,6 +52,7 @@ export interface Preview {
   quietSeconds: number;
   /** Hard starts and stops in the quiet layers, as sliced and with the plan. Null for limits loosened here: how many they leave takes a simulation. */
   hardStarts: { before: number; after: number } | null;
+  pauses: PrintPause[];
   /** Null without a deadline. */
   deadlineMet: boolean | null;
 }
@@ -79,6 +83,7 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
   let at = times.lead;
   let quietSeconds = 0;
   const hardStarts = { before: 0, after: 0 };
+  const pauses: PrintPause[] = [];
   // Times of the plan's own limits: loosened ones take a share of the time gained.
   plan.level.forEach((level, i) => {
     const seconds = plan.seconds[i] as number;
@@ -90,6 +95,7 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
     } else {
       stretches.push({ quiet: level !== AS_SLICED, level: id, firstLayer: i, lastLayer: i, start: at, end: at + seconds });
     }
+    for (const layer of times.pauses ?? []) if (layer === i) pauses.push({ layer, at, quiet: level !== AS_SLICED });
     at += seconds;
     if (level === AS_SLICED) return;
     quietSeconds += seconds;
@@ -105,6 +111,7 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
     after: plan.totalSeconds,
     quietSeconds,
     hardStarts: loosened ? null : hardStarts,
+    pauses,
     deadlineMet: abTest || options.finishBy === undefined ? null : plan.totalSeconds <= limit,
   };
 }

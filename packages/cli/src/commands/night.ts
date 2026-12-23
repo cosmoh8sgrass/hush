@@ -33,6 +33,7 @@ const LIMITS: Readonly<Record<string, LimitName>> = { travel: 'velocity', accel:
 export const ONLY_IN_FILES: Readonly<Record<string, string>> = {
   'print-speed': 'the printer has one top speed for print moves and travel. Set it with --travel.',
   'part-fan': 'Hush leaves the part fan alone on the printer.',
+  avoid: 'the printer has a top speed and no way around single speeds.',
 };
 
 export const SPEC = {

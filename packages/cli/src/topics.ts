@@ -13,8 +13,8 @@ export const TOPICS: Readonly<Record<string, string>> = {
   hush config printer.bedroom 192.168.1.50      one of several printers, by a name
 
 Settings carry the names of the options: level, quiet-hours, printer, light-off, travel,
-print-speed, accel, aux-fan, part-fan, cover-fan, add-at-most, protect-surface, keep-aux-fan,
-keep-cover-fan. They hold for hush <file> and hush printer quiet;
+print-speed, accel, aux-fan, part-fan, cover-fan, avoid, add-at-most, protect-surface,
+keep-aux-fan, keep-cover-fan. They hold for hush <file> and hush printer quiet;
 printer for every command that talks to one.
 
   hush config quiet-hours 22:00-07:00
@@ -71,8 +71,17 @@ calibration are the printer's own, and Hush cannot make them quiet. The layers a
 each one that touches the quiet hours gets its level. With --finish-by, later starts that miss it
 are left out of the table.
 
-It takes the options of hush <file> that say how to quiet, and your settings. It writes nothing.
---plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
+With several files (names, a folder, wildcards; up to 12 prints) it says which one to print first:
+
+  hush plan *.gcode --quiet-hours 22:00-07:00       the order in which everything is done soonest
+  hush plan *.gcode --make                          and the quiet files, each for its own start
+
+Nobody changes a plate in the quiet hours, so a print that ends in them stands on the plate until
+morning. That is why a long one belongs into the night. --between 15m is the time you take to
+change the plate; 15 minutes unless you say so.
+
+It takes the options of hush <file> that say how to quiet, and your settings. Without --make it
+writes nothing. --plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
 `,
   completions: `hush completions <shell>: finish Hush commands with the Tab key
 
@@ -124,7 +133,7 @@ The script line is looked for in your saved process presets. One that is only in
 not found. --no-printer leaves the printer out. --json is for programs.
 Exit code 0 when nothing is wrong, 1 when something is.
 `,
-  slicer: `hush slicer: Hush in Snapmaker Orca
+  slicer: `hush slicer: Hush in Snapmaker Orca or OrcaSlicer
 
   hush slicer                               the post-processing line for this computer, ready to paste
   hush slicer --level silent --light-off    the same with your options in it
@@ -140,8 +149,8 @@ copy all your process presets to a folder of Hush's and say where. Your own pres
 Close the slicer and open it again to see the change.
 
 --folder <folder> names the data folder of a portable copy; in the slicer, Help, Show Configuration
-Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works too, when it has
-the U1 presets of the same names.
+Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works the same: its U1
+presets have other names, and Hush has a set of twins for those too.
 `,
   find: `hush find: look for the printer in your network
 

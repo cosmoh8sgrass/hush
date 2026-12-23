@@ -366,14 +366,12 @@ describe('exposure numbers', () => {
   });
 
   it('spreads time over the velocity and acceleration bins', () => {
-    // 100 mm at 100 mm/s, 1000 mm/s^2. Ramps: 0.1 s each, crossing the 25/50/75/100 bins evenly.
+    // 100 mm at 100 mm/s, 1000 mm/s^2. Ramps: 0.1 s each, crossing the ten bins of 10 mm/s evenly.
     const { sim } = run(oneLayer(['M204 S1000', 'G1 X100 F6000']));
     const stats = sim.layers[0]!.stats;
-    expect(sim.bins.velocity.slice(0, 4)).toEqual([25, 50, 75, 100]);
-    expect(stats.secondsAtVelocity[0]).toBeCloseTo(0.05, 9);
-    expect(stats.secondsAtVelocity[1]).toBeCloseTo(0.05, 9);
-    expect(stats.secondsAtVelocity[2]).toBeCloseTo(0.05, 9);
-    expect(stats.secondsAtVelocity[3]).toBeCloseTo(0.05 + 0.9, 9);
+    expect(sim.bins.velocity.slice(0, 10)).toEqual([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    for (let bin = 0; bin < 9; bin++) expect(stats.secondsAtVelocity[bin]).toBeCloseTo(0.02, 9);
+    expect(stats.secondsAtVelocity[9]).toBeCloseTo(0.02 + 0.9, 9);
     expect(stats.secondsAtVelocity.reduce((sum, seconds) => sum + seconds, 0)).toBeCloseTo(1.1, 9);
     // 1000 mm/s^2 is the upper edge of the second acceleration bin.
     expect(sim.bins.accel.slice(0, 2)).toEqual([500, 1000]);

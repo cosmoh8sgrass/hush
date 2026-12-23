@@ -1,4 +1,4 @@
-import { OWN_LIMITS, ownLimits, windowsOf, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
+import { LONGEST_WAIT, OWN_LIMITS, ownLimits, windowsOf, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
 import type { EngineOptions, Level, QuietLevelId } from '../../engine';
 import { fromDateTimeInputValue, parseClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 
@@ -16,6 +16,8 @@ export interface FormState {
   startMode: 'now' | 'at';
   /** `datetime-local` value, used when `startMode` is "at". */
   startValue: string;
+  /** The printer is started now and stands still until `startValue`. Counts only while `startMode` is "at". */
+  wait: boolean;
   timeLimit: 'none' | 'finishBy' | 'addAtMost';
   finishByValue: string;
   /** Minutes the print may take longer than as sliced. */
@@ -39,6 +41,7 @@ export function defaultForm(): FormState {
     otherDays: null,
     startMode: 'now',
     startValue: '',
+    wait: false,
     timeLimit: 'none',
     finishByValue: '',
     addAtMost: 30,
@@ -77,6 +80,9 @@ export type BuildResult =
 
 export const MARGIN_MINUTES = 10;
 
+/** Whether the file is to hold the printer until the start, which an A/B test has no use for. */
+export const waits = ({ startMode, wait, abTest }: Pick<FormState, 'startMode' | 'wait' | 'abTest'>): boolean => startMode === 'at' && wait && !abTest;
+
 /** The quiet hours as entries by day. */
 export function dayHours({ windows, otherDays }: Pick<FormState, 'windows' | 'otherDays'>): DayHours[] {
   const spans = (list: readonly QuietWindow[]): DayHours['spans'] => list.map(({ start, end, level }) => ({ start, end, level }));
@@ -92,6 +98,10 @@ export function buildOptions(form: FormState, now: number): BuildResult {
     const chosen = fromDateTimeInputValue(form.startValue);
     if (chosen === null) errors.push('Choose the date and time the print starts.');
     else startAt = chosen;
+    if (chosen !== null && waits(form)) {
+      if (chosen <= now) errors.push('That start has passed. Choose a later one, or start now.');
+      else if (chosen - now > LONGEST_WAIT * 1000) errors.push(`The printer can wait for up to ${LONGEST_WAIT / 3600} hours. Choose an earlier start, or press start yourself.`);
+    }
   }
 
   // The engine ignores quiet hours and finish-by in A/B test mode, so neither is sent or checked.

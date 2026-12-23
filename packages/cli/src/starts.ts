@@ -1,24 +1,5 @@
-import { AS_SLICED, DEFAULT_MARGIN_MINUTES, levelDuring, parseWindows, previewPlan } from '@u1-hush/core';
-import type { HushOptions, HushSession, Preview, PrintTimes } from '@u1-hush/core';
-
-/** One print, started at one time. */
-export interface Start {
-  at: number;
-  finish: number;
-  /** What it takes, start to end, and how much longer that is than as sliced. */
-  seconds: number;
-  added: number;
-  quietSeconds: number;
-  /**
-   * The printer's start routine, which Hush leaves as it is, would run in the quiet hours. The
-   * layers never do: every one that touches them gets their level.
-   */
-  loudStart: boolean;
-  /** Limits loosened to be done in time. */
-  loosened: boolean;
-  /** Not done by the finish time asked for, not even as sliced. */
-  late: boolean;
-}
+import { DEFAULT_MARGIN_MINUTES, previewPlan, startOf } from '@u1-hush/core';
+import type { HushOptions, HushSession, Preview, PrintTimes, Start } from '@u1-hush/core';
 
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -46,7 +27,6 @@ export function startFinder(session: HushSession, options: HushOptions, onProgre
   const sliced = session.slicedTimes((f) => onProgress(f / 3));
   const partly = timesAt(session, options, options.protectSurface ?? true, (f) => onProgress((1 + f) / 3));
   const wholly = options.protectSurface === undefined ? timesAt(session, options, false, (f) => onProgress((2 + f) / 3)) : partly;
-  const windows = parseWindows(options.quietHours ?? [], () => 0);
 
   const at = (startAt: number): Start => {
     const utcOffsetMinutes = -new Date(startAt).getTimezoneOffset();
@@ -54,19 +34,7 @@ export function startFinder(session: HushSession, options: HushOptions, onProgre
     const plan = (times: PrintTimes): Preview => previewPlan(times, settings) as Preview;
     let preview = plan(partly);
     if (preview.stretches.length === 1 && preview.stretches[0]?.quiet) preview = plan(wholly);
-    // After a quiet last layer the end of the print is quiet too, and the engine's report counts it.
-    const last = preview.stretches.at(-1);
-    const end = last?.quiet ? preview.after - last.end : 0;
-    return {
-      at: startAt,
-      finish: startAt + preview.after * 1000,
-      seconds: preview.after,
-      added: preview.after - preview.before,
-      quietSeconds: preview.quietSeconds + end,
-      loudStart: sliced.lead > 0 && levelDuring(startAt, startAt + sliced.lead * 1000, windows, utcOffsetMinutes, DEFAULT_MARGIN_MINUTES) !== AS_SLICED,
-      loosened: preview.loosened,
-      late: preview.deadlineMet === false,
-    };
+    return startOf(preview, sliced.lead, startAt, { quietHours: options.quietHours ?? [], utcOffsetMinutes, marginMinutes: DEFAULT_MARGIN_MINUTES });
   };
   return { sliced: sliced.lead + sliced.normal.reduce((sum, seconds) => sum + seconds, 0) + sliced.tail, lead: sliced.lead, at };
 }
@@ -78,11 +46,6 @@ export function daysStarts(from: number, minutes: number): number[] {
   const starts = [from];
   for (let at = first.getTime(); at <= from + DAY; at += minutes * MINUTE) starts.push(at);
   return starts;
-}
-
-/** The start that is done first, among those that keep the start routine out of the quiet hours and make the finish time. */
-export function bestStart(starts: readonly Start[]): Start | null {
-  return starts.filter((start) => !start.loudStart && !start.late).reduce<Start | null>((best, start) => (best === null || start.finish < best.finish ? start : best), null);
 }
 
 /** The last start that makes the finish time with the limits as they were asked for; one with the start routine in the quiet hours only when there is no other. */

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { beforeAll, expect, it } from 'vitest';
-import { printerNow, runCommand, setNight, switchQuiet } from '../../src/index.js';
+import { withWait } from '@u1-hush/core';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { printerNow, queryObjects, runCommand, setNight, switchQuiet, uploadGcode } from '../../src/index.js';
 import { cancelPrint, printer, ready, startPrint, until, wait } from './rig.js';
 
 /** Quiet mode of a printer that is running, on Snapmaker's Klipper and Moonraker live in Docker. */
@@ -78,4 +79,44 @@ it('answers the addresses in docs/SMART-HOME.md, as they are written there', asy
     await send(template.replace('{{ command | urlencode }}', encodeURIComponent(command)));
     expect(await mode(), command).toMatchObject({ mode: command.startsWith('HUSH_OFF') ? 'off' : 'armed', ...(command.includes('silent') ? { level: 'silent' } : {}) });
   }
+});
+
+describe('a print made to wait', () => {
+  /** Two moves that are easy to see, behind a wait of so many seconds. */
+  const startWaiting = async (seconds: number): Promise<void> => {
+    const file = withWait(new TextEncoder().encode('G90\nG1 X50 Y50 F6000\nG4 P20000\nG1 X60 Y60 F6000\n'), seconds, 60);
+    await uploadGcode(PRINTER, new Blob([file as Uint8Array<ArrayBuffer>]), 'waiting.gcode');
+    await runCommand(PRINTER, 'G90\nG1 X10 Y10 F6000');
+    expect(await (await fetch(`${PRINTER}/printer/print/start?filename=waiting.gcode`, { method: 'POST' })).json()).toEqual({ result: 'ok' });
+  };
+  const look = async () => {
+    const got = await queryObjects(PRINTER, ['print_stats', 'display_status', 'idle_timeout', 'gcode_move']);
+    return {
+      state: got['print_stats']?.['state'],
+      says: got['display_status']?.['message'],
+      busy: got['idle_timeout']?.['state'],
+      x: Math.round((got['gcode_move']?.['gcode_position'] as number[])[0] as number),
+    };
+  };
+
+  it('stands still until the time has come, then begins by itself', async () => {
+    const pressed = Date.now();
+    await startWaiting(20);
+    await wait(8000);
+    expect(await look()).toEqual({ state: 'printing', says: 'Hush: the print begins in 1 min', busy: 'Printing', x: 10 });
+    await until('the first move', async () => ((await look()).x === 50 ? true : null));
+    // Klipper reads up to two seconds ahead of what the printer does.
+    expect(Date.now() - pressed).toBeGreaterThan(17_000);
+    expect(await look()).toMatchObject({ state: 'printing', says: null });
+    await cancelPrint(PRINTER);
+  });
+
+  it('can be cancelled at any time in a wait of hours', async () => {
+    await startWaiting(8 * 3600);
+    await wait(12_000);
+    expect(await look()).toMatchObject({ state: 'printing', says: 'Hush: the print begins in 8 h', x: 10 });
+    const asked = Date.now();
+    await cancelPrint(PRINTER);
+    expect(Date.now() - asked).toBeLessThan(10_000);
+  });
 });

@@ -5,15 +5,16 @@ import { saveBlob } from '../../lib/download';
 import { canUseFolders, pickFolder, writeInto } from '../../lib/folder';
 import { formatDuration, formatNumber } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
-import { levelName } from '../../lib/levels';
+import { levelKey, levelName } from '../../lib/levels';
 import { canAskToTell } from '../../lib/notify';
 import { Landscape } from '../../scene/Landscape';
 import { joltsOf, OWN_LIMITS } from '@u1-hush/core';
-import { buildOptions, levelOf, type FormState } from './form';
+import { buildOptions, levelOf, waits, type FormState } from './form';
 import { Extras, LevelPicker, type Patch } from './Options';
+import { Queue } from './Queue';
 import { TimingFields } from './Timing';
 import { useMany, type Many, type Row } from './useMany';
-import type { EngineOptions, HushRun } from '../../engine';
+import { waitingRun, type EngineOptions, type HushRun } from '../../engine';
 
 const HILLS = { horizon: 0.86, front: 1.02, tall: [0.1, 0.24] } as const;
 const BETWEEN_DOWNLOADS_MS = 400;
@@ -55,7 +56,16 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
   const complete = useRef<EngineOptions>({ level: levelOf(form), startAt: now });
   if (built.ok) complete.current = built.options;
   const options = complete.current;
-  const { rows, working, earlier, takeEarlier, problem } = useMany(many, options, form.startMode === 'now');
+  /** With the wait in it when the printer is to wait, counted from this moment. A start that has passed is now. */
+  const give = async (run: HushRun): Promise<HushRun> => {
+    const seconds = ((options.startAt ?? 0) - Date.now()) / 1000;
+    return waits(form) && seconds > 0 ? waitingRun(run, seconds) : run;
+  };
+  const [starts, setStarts] = useState<ReadonlyMap<string, number> | null>(null);
+  // Other settings make another order.
+  const asked = JSON.stringify({ ...options, startAt: null });
+  useEffect(() => setStarts(null), [asked]);
+  const { rows, working, earlier, takeEarlier, problem } = useMany(many, options, form.startMode === 'now', starts, give);
   const [asking, setAsking] = useState(canAskToTell);
   const [saving, setSaving] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
@@ -70,10 +80,15 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
     try {
       const target = canUseFolders() ? await pickFolder() : null;
       if (canUseFolders() && !target) return;
-      for (const { run } of made) {
-        if (target) await writeInto(target, run.fileName, run.output);
+      const order = starts && [...starts.keys()];
+      for (const { key, run: finished } of made) {
+        // A file for a start of its own is not one that waits.
+        const run = order ? finished : await give(finished);
+        const place = order ? order.indexOf(key) + 1 : 0;
+        const name = place > 0 ? `${place}_${run.fileName}` : run.fileName;
+        if (target) await writeInto(target, name, run.output);
         else {
-          saveBlob(run.output, run.fileName);
+          saveBlob(run.output, name);
           await new Promise((resolve) => setTimeout(resolve, BETWEEN_DOWNLOADS_MS));
         }
       }
@@ -82,6 +97,12 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
       setSaving(`Not everything could be saved: ${error instanceof Error ? error.message : String(error)}`);
     }
   };
+
+  const saveOne = (finished: HushRun): void =>
+    void give(finished).then(
+      (run) => saveBlob(run.output, run.fileName),
+      (error: unknown) => setSaving(`${finished.fileName} could not be saved: ${error instanceof Error ? error.message : String(error)}`),
+    );
 
   return (
     <section className="tool">
@@ -165,7 +186,7 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
                 </thead>
                 <tbody>
                   {rows.map((row) => (
-                    <FileRow key={row.key} row={row} working={row.key === working} inFolder={folder !== null} />
+                    <FileRow key={row.key} row={row} working={row.key === working} inFolder={folder !== null} onSave={saveOne} />
                   ))}
                 </tbody>
               </table>
@@ -182,6 +203,12 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
             </p>
           ) : null}
         </section>
+        {!folder && options.quietHours && options.finishBy === undefined && made.length > 1 && made.length === rows.length ? (
+          <section className="step" aria-labelledby="step-order">
+            <h2 id="step-order">Which one first</h2>
+            <Queue rows={rows} options={options} swatch={levelKey(form.level)} starts={starts} onStarts={setStarts} />
+          </section>
+        ) : null}
         <section className="step" aria-labelledby="step-level">
           <h2 id="step-level">How quiet</h2>
           <LevelPicker form={form} patch={patch} costs={null} />
@@ -196,7 +223,7 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
   );
 }
 
-function FileRow({ row, working, inFolder }: { row: Row; working: boolean; inFolder: boolean }) {
+function FileRow({ row, working, inFolder, onSave }: { row: Row; working: boolean; inFolder: boolean; onSave: (run: HushRun) => void }) {
   const { run, problem, file } = row;
   const totals = run ? totalsOf(run) : null;
   return (
@@ -226,7 +253,7 @@ function FileRow({ row, working, inFolder }: { row: Row; working: boolean; inFol
             <CheckIcon size={16} /> Saved
           </>
         ) : run ? (
-          <button type="button" className="button button--small" onClick={() => saveBlob(run.output, run.fileName)}>
+          <button type="button" className="button button--small" onClick={() => onSave(run)}>
             <DownloadIcon size={16} /> Save
           </button>
         ) : problem ? null : (

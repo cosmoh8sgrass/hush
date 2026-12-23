@@ -1,5 +1,6 @@
 import type { Preview } from '@u1-hush/core';
-import { snap } from '../../lib/axis';
+import type { EngineOptions } from '../../engine';
+import { nextOccurrence, snap } from '../../lib/axis';
 import { shownDelay } from './answer';
 
 /** What a print that starts at `at` costs. Times in epoch milliseconds. */
@@ -28,6 +29,27 @@ export function startChoices(planAt: (startAt: number) => Preview | null, now: n
     choices.push({ at, done: at + preview.after * 1000, added: shownDelay(preview, at), late: preview.deadlineMet === false });
   }
   return choices;
+}
+
+const FEW_MINUTES = 5;
+const MOST_IN_A_ROW = 8;
+
+/**
+ * When the quiet hours that a start falls into are over, on a round five minutes and past the
+ * margin, so that nothing of the print is slowed. Null for a start outside them.
+ */
+export function quietOver({ quietHours = [], startAt = 0, utcOffsetMinutes = 0, marginMinutes = 0 }: EngineOptions): number | null {
+  const margin = marginMinutes * MINUTE;
+  let at = startAt;
+  // Hours can follow each other: a softer evening, then the night.
+  for (let i = 0; i < MOST_IN_A_ROW; i++) {
+    const inside = quietHours.map((window) => nextOccurrence(window, at, utcOffsetMinutes)).find((next) => next && next.start - margin <= at);
+    if (!inside) break;
+    at = inside.end + margin;
+  }
+  if (at === startAt) return null;
+  const nearest = snap(at, FEW_MINUTES, utcOffsetMinutes);
+  return nearest >= at ? nearest : nearest + FEW_MINUTES * MINUTE;
 }
 
 export interface FreeStarts {

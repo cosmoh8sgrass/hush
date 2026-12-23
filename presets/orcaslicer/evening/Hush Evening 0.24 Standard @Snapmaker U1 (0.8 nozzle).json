@@ -1,0 +1,53 @@
+{
+    "type": "process",
+    "name": "Hush Evening 0.24 Standard @Snapmaker U1 (0.8 nozzle)",
+    "inherits": "0.24 Standard @Snapmaker U1 (0.8 nozzle)",
+    "from": "User",
+    "version": "02.04.00.23",
+    "print_settings_id": "Hush Evening 0.24 Standard @Snapmaker U1 (0.8 nozzle)",
+    "travel_speed_z": "20",
+    "travel_speed": "300",
+    "outer_wall_speed": [
+        "120",
+        "200",
+        "120",
+        "200",
+        "120",
+        "200",
+        "120",
+        "200"
+    ],
+    "inner_wall_speed": [
+        "150",
+        "200",
+        "150",
+        "200",
+        "150",
+        "200",
+        "150",
+        "200"
+    ],
+    "sparse_infill_speed": [
+        "100",
+        "200",
+        "100",
+        "200",
+        "100",
+        "200",
+        "100",
+        "200"
+    ],
+    "internal_solid_infill_speed": [
+        "150",
+        "200",
+        "150",
+        "200",
+        "150",
+        "200",
+        "150",
+        "200"
+    ],
+    "default_acceleration": "5000",
+    "inner_wall_acceleration": "5000",
+    "travel_acceleration": "5000"
+}

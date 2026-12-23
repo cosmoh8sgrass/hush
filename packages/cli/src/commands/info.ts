@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { HUSH_VERSION, isHushed, readHushHeader, unhush } from '@u1-hush/core';
+import { HUSH_VERSION, isHushed, readHushHeader, unhush, waitOf } from '@u1-hush/core';
 import { simulate } from '@u1-hush/sim';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
@@ -21,6 +21,8 @@ interface PlateInfo {
   slicerEstimateSeconds: number | null;
   /** Hush's prediction for the file as it is, seconds. */
   predictedSeconds: number;
+  /** The print stands still this long after start is pressed, because Hush made it wait. */
+  waitSeconds: number;
   hush: null | {
     version: string;
     /** The `; hush:` lines of the file, as written. */
@@ -58,6 +60,7 @@ function inspect(name: string, gcode: Uint8Array): PlateInfo {
     toolChanges: sim.total.toolChanges,
     slicerEstimateSeconds,
     predictedSeconds: sim.total.time,
+    waitSeconds: waitOf(gcode) ?? 0,
     hush,
   };
 }
@@ -73,6 +76,7 @@ function plateText(plate: PlateInfo, heading: string | null): string[] {
       ? 'the slicer gave no estimate'
       : `the slicer's estimate${plate.hush === null ? '' : ' for the sliced file'} was ${duration(plate.slicerEstimateSeconds)}`;
   lines.push(row('Time', `Hush predicts ${duration(plate.predictedSeconds)}; ${slicer}`));
+  if (plate.waitSeconds > 0) lines.push(row('Waits', `${duration(plate.waitSeconds)} after start is pressed, before anything heats up or moves; not counted in the time above`));
   if (plate.hush === null) {
     lines.push(row('Hush', 'not processed: the file is as the slicer wrote it'));
   } else {

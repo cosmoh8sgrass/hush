@@ -76,7 +76,7 @@ export class DeskWork {
   /** Take a request. Nothing is worked out here; `step` does that. */
   take(request: Exclude<DeskRequest, { type: 'open' }>): void {
     if (request.type === 'measure') this.measuring = request;
-    else if (request.type === 'make') this.making = { id: request.id, plates: request.plates, options: request.options, done: [] };
+    else if (request.type === 'make') this.making = { id: request.id, plates: request.plates, options: request.options, times: request.times === true, done: [] };
     else this.tracing = request;
   }
 
@@ -103,7 +103,10 @@ export class DeskWork {
       if (plate !== undefined && !this.checked.has(plate)) return () => this.guard(making.id, () => this.check(plate, making.options.force === true));
       if (plate !== undefined && !this.told.has(plate)) return () => this.guard(making.id, () => this.planSliced(plate));
       const away = new Set(this.away.values());
-      if (plate === undefined || !makeNeeds(plate, making.options).some((job) => away.has(keyOf(job)))) return () => this.guard(making.id, () => this.makeSome(making, plate));
+      const needs = plate === undefined ? [] : makeNeeds(plate, making.options);
+      const untold = making.times ? needs.find((job) => !this.told.has(keyOf(job))) : undefined;
+      if (untold && this.crew.length === 0) return () => this.guard(making.id, () => this.planQuiet(untold, false));
+      if (!untold && !needs.some((job) => away.has(keyOf(job)))) return () => this.guard(making.id, () => this.makeSome(making, plate));
     }
     if (tracing) return () => this.guard(tracing.id, () => this.traceOne(tracing));
     const plate = measuring?.plates.find((name) => this.told.has(name) && !this.shown.has(name));

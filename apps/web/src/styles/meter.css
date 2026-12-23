@@ -1033,3 +1033,94 @@ p + .hm-actions {
 .hm-times__link {
   flex: 1 1 240px;
 }
+
+/* ---------- Speed check ---------- */
+
+.hm-bars {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--text);
+}
+
+.hm-bars caption {
+  padding-bottom: 8px;
+  text-align: left;
+  font-weight: 550;
+}
+
+.hm-bars th,
+.hm-bars td {
+  padding: 4px 0;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.hm-bars th {
+  width: 1%;
+  padding-right: 14px;
+  font-weight: 450;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.hm-bars th span,
+.hm-bars__note {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.hm-bars__level {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 56px;
+  white-space: nowrap;
+}
+
+/* The number stands right behind its bar, over the room the padding leaves for the longest one. */
+.hm-bars__level > .hm-num {
+  width: 0;
+}
+
+.hm-bars__bar {
+  flex: none;
+  min-width: 3px;
+  height: 16px;
+  border-radius: 0 4px 4px 0;
+  background: var(--level-normal);
+}
+
+.hm-bars--loud .hm-bars__bar {
+  background: var(--warning);
+}
+
+.hm-bars--picked .hm-bars__bar {
+  background: var(--accent);
+}
+
+.hm-bars td.hm-bars__note {
+  width: 150px;
+  white-space: nowrap;
+}
+
+.hm-bars--loud .hm-bars__note {
+  color: var(--warning);
+}
+
+.hm-bars--picked .hm-bars__note {
+  color: var(--accent);
+  font-weight: 550;
+}
+
+@media (max-width: 559px) {
+  .hm-bars th > span {
+    display: none;
+  }
+
+  .hm-bars td.hm-bars__note {
+    width: 84px;
+    font-size: 0.8125rem;
+    line-height: 1.2;
+    white-space: normal;
+  }
+}

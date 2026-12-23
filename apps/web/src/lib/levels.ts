@@ -1,4 +1,4 @@
-import { OWN_LIMITS, type QuietPolicy } from '@u1-hush/core';
+import { bandsText, OWN_LIMITS, type QuietPolicy } from '@u1-hush/core';
 import type { QuietLevelId } from '../engine/types';
 import { formatNumber } from './format';
 
@@ -43,6 +43,7 @@ export function limitsLine(policy: QuietPolicy): string {
   if (policy.travelSpeed !== null) parts.push(`travel ${formatNumber(policy.travelSpeed)} mm/s`);
   if (policy.printSpeed !== null) parts.push(`print ${formatNumber(policy.printSpeed)} mm/s`);
   if (policy.accel !== null) parts.push(`acceleration ${formatNumber(policy.accel)} mm/s²`);
+  if (policy.avoidSpeeds?.length) parts.push(`out of ${bandsText(policy.avoidSpeeds)} mm/s`);
   if (policy.auxFanMax !== null) parts.push(`auxiliary fan ${percent(policy.auxFanMax)}`);
   if (policy.partFanMax !== null) parts.push(`part fan ${percent(policy.partFanMax)}`);
   if (policy.coverFanMax !== null) parts.push(`top cover fan ${percent(policy.coverFanMax)}`);

@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
-import { HUSH_VERSION, isHushed, JOLT_NOTE, unhush } from '@u1-hush/core';
+import { HUSH_VERSION, isHushed, JOLT_NOTE, unhush, waitOf } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { onePlate, openInput, quietPath } from '../files.js';
@@ -127,6 +127,10 @@ export function compareCommand(argv: readonly string[]): number {
   sides.forEach((side, i) => {
     if (profiles[i]?.isU1 === false) lines.push(`${side.label} was not sliced for a Snapmaker U1. Its numbers are what a U1 would make of it.`);
   });
+  for (const side of sides) {
+    const wait = waitOf(side.gcode);
+    if (wait !== null) lines.push(`${side.label} waits ${duration(wait)} before it begins. That is not counted here.`);
+  }
   lines.push(JOLT_NOTE);
   lines.push("Speeds are of the layers and the end of the print; the start routine is in the time only. All of it is predicted with a model of the firmware's motion planner; it is not a measurement of noise.");
   process.stdout.write(`${lines.join('\n')}\n`);

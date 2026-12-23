@@ -15,7 +15,7 @@ import { printerUrl } from '../moonraker.js';
 import { addressOf, usualPrinter } from '../printers.js';
 import { terminalQr } from '../qr.js';
 import { reportPage } from '../report-page.js';
-import { reportText } from '../report.js';
+import { reportText, WAIT_NOTE } from '../report.js';
 import { readSettings, usedJson, usedText } from '../settings.js';
 import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
@@ -76,13 +76,14 @@ export async function quietOne(input: Opened, how: How, write: (path: string, by
 }
 
 /** One file's part of the `--json` document. */
-export function resultOf(done: Done, inPlace: boolean): Record<string, unknown> {
+export function resultOf(done: Done, { inPlace, job }: Pick<How, 'inPlace' | 'job'>): Record<string, unknown> {
   return {
     input: done.input,
     kind: done.kind,
     output: done.output,
     inPlace,
     changed: done.output !== null,
+    waitSeconds: job.wait?.seconds ?? 0,
     plates: done.outcomes.map(({ name, changed, planCode, meterLink, joltSources, advice, report }) => ({ name, changed, planCode, meterLink, joltSources, advice, report })),
     sent: done.sent,
   };
@@ -98,7 +99,7 @@ function reportOf(done: Done, how: How): string[] {
   } else {
     lines.push(`Wrote ${output}`);
   }
-  lines.push(...reportText({ plates: outcomes, showPlateNames: outcomes.length > 1, quietHours: how.job.quietHours, startIsNow: how.job.startIsNow }));
+  lines.push(...reportText({ plates: outcomes, showPlateNames: outcomes.length > 1, quietHours: how.job.quietHours, startIsNow: how.job.startIsNow, wait: how.job.wait }));
   lines.push(...usedText(how.job));
 
   if (how.job.options.abTest === true) {
@@ -195,7 +196,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   const refused = results.filter((result) => 'error' in result).length;
   const code = refused > 0 ? EXIT.refused : EXIT.ok;
   if (json) {
-    const files = results.map((result) => ('error' in result ? result : resultOf(result, how.inPlace)));
+    const files = results.map((result) => ('error' in result ? result : resultOf(result, how)));
     process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), files, refused, skipped }, null, 2)}\n`);
     return code;
   }
@@ -215,7 +216,8 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   const lines = [
     ...groupTable(results),
     '',
-    `${results.length === 1 ? '1 file' : `${results.length} files`}: ${counts.join(', ')}. Finish is for each print starting at ${clock(start, start, offset)}${how.job.startIsNow ? ' (now)' : ''}.`,
+    `${results.length === 1 ? '1 file' : `${results.length} files`}: ${counts.join(', ')}. Finish is for each print starting at ${clock(start, start, offset)}${how.job.startIsNow && how.job.wait === null ? ' (now)' : ''}.`,
+    ...(how.job.wait === null ? [] : [`Each waits ${duration(how.job.wait.seconds)} after you press start on the printer. ${WAIT_NOTE}`]),
   ];
   if (how.sendTo !== undefined) {
     const sent = results.filter((result) => !('error' in result) && result.sent !== null).length;
@@ -247,7 +249,7 @@ async function quietPiped(words: readonly string[], how: How, json: boolean, sil
   const done: Done = { input: input.path, kind: input.file.kind, output: piped ? '-' : (how.explicit as string), outcomes, sent: null };
   const page = writePage([done], how);
   const say = (text: string): void => void (piped ? process.stderr : process.stdout).write(`${text}\n`);
-  if (json) say(JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, false), changed: bytes !== null }, null, 2));
+  if (json) say(JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, { ...how, inPlace: false }), changed: bytes !== null }, null, 2));
   else if (!silent) {
     const [head, ...rest] = reportOf(done, how).filter((line) => !line.startsWith('To get the sliced file back'));
     say([bytes === null ? 'Nothing needed changing. The print was passed on as it came.' : piped ? 'The quiet print went to the standard output.' : head, ...rest, ...page].join('\n'));
@@ -291,7 +293,7 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   const done = await quietOne(openInput(path), { ...how, explicit: outputPath(explicit, path) });
   const page = writePage([done], how);
   if (json) {
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, inPlace) }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, how) }, null, 2)}\n`);
   } else if (!silent) {
     process.stdout.write(`${[...reportOf(done, how), ...page].join('\n')}\n`);
   }

@@ -1,36 +1,38 @@
 import { basename } from 'node:path';
-import { HUSH_VERSION, HushError, HushSession, LEVELS } from '@u1-hush/core';
-import type { HushOptions, QuietWindow } from '@u1-hush/core';
+import { HUSH_VERSION, HushError, HushSession, LEVELS, bestStart } from '@u1-hush/core';
+import type { HushOptions, QuietWindow, Start } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { onePlate, openInput } from '../files.js';
 import { duration, percent, table } from '../format.js';
+import { expandInputs } from '../inputs.js';
 import { HOW_OPTIONS, jobFrom } from '../job.js';
 import { progressLine } from '../progress.js';
 import { PREDICTED } from '../report.js';
 import { usedJson, usedText } from '../settings.js';
-import { bestStart, daysStarts, latestStart, startFinder } from '../starts.js';
-import type { Start, StartFinder } from '../starts.js';
+import { daysStarts, latestStart, startFinder } from '../starts.js';
+import type { StartFinder } from '../starts.js';
+import { queueCommand } from './queue.js';
 
-export const SPEC = { flags: [...HOW_OPTIONS.flags, 'json'], values: [...HOW_OPTIONS.values, 'plate'] } as const;
+export const SPEC = { flags: [...HOW_OPTIONS.flags, 'json', 'make'], values: [...HOW_OPTIONS.values, 'plate', 'between'] } as const;
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const two = (n: number): string => String(n).padStart(2, '0');
 
 /** "Thu 07:10", on this computer's clock. */
-function when(at: number): string {
+export function when(at: number): string {
   const d = new Date(at);
   return `${DAYS[d.getDay()]} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 /** The same moment the way `--start` takes it. */
-function typed(at: number): string {
+export function typed(at: number): string {
   const d = new Date(at);
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 /** "Night during quiet hours 22:00-07:00". A level that every window replaces with its own is not named. */
-function planText(level: HushOptions['level'], windows: readonly QuietWindow[]): string {
+export function planText(level: HushOptions['level'], windows: readonly QuietWindow[]): string {
   const { label } = typeof level === 'string' ? LEVELS[level] : level;
   const hours = windows.map(({ start, end, level: own }) => `${start}-${end}${own === undefined ? '' : ` at ${LEVELS[own].label}`}`).join(', ');
   return windows.every((window) => window.level !== undefined) ? `Quiet hours ${hours}` : `${label} during quiet hours ${hours}`;
@@ -39,7 +41,8 @@ function planText(level: HushOptions['level'], windows: readonly QuietWindow[]):
 function row(start: Start, now: boolean): string[] {
   const added = Math.abs(start.added) < 30 ? '' : `${start.added > 0 ? '+' : '-'}${duration(start.added)}`;
   const quiet = start.quietSeconds === 0 ? 'none' : `${duration(start.quietSeconds)} (${percent((100 * start.quietSeconds) / start.seconds)})`;
-  const notes = [start.loudStart ? 'start routine in quiet hours' : '', start.late ? 'too late' : '', start.loosened && !start.late ? 'limits loosened' : ''];
+  const [pause] = start.nightPauses;
+  const notes = [start.loudStart ? 'start routine in quiet hours' : '', pause === undefined ? '' : `pauses for you at ${when(pause)}`, start.late ? 'too late' : '', start.loosened && !start.late ? 'limits loosened' : ''];
   return [`${when(start.at)}${now ? ' (now)' : ''}`, when(start.finish), duration(start.seconds), added, quiet, notes.filter(Boolean).join(', ')];
 }
 
@@ -51,7 +54,8 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
     lines.push(`No start in the next day ${finishBy === undefined ? '' : `is done by ${when(finishBy)} and `}keeps ${routine} out of the quiet hours. Hush cannot make that part quiet.`);
   } else {
     const isFirst = best.at === first.at;
-    lines.push(`Best start: ${isFirst && startsNow ? 'now' : when(best.at)}, done ${when(best.finish)}. No other start with the start routine outside the quiet hours is done sooner.`);
+    lines.push(`Best start: ${isFirst && startsNow ? 'now' : when(best.at)}, done ${when(best.finish)}. No other start with the start routine${first.nightPauses.length > 0 && best.nightPauses.length === 0 ? ' and the pauses' : ''} outside the quiet hours is done sooner.`);
+    if (best.nightPauses.length > 0) lines.push('This print pauses for you, and every start that keeps the start routine out of the quiet hours has a pause in them.');
     if (!isFirst && first.loudStart) {
       lines.push(`Started ${startsNow ? 'now' : when(first.at)} it would be done ${when(first.finish)}, with ${routine} in the quiet hours. Hush cannot make that part quiet.`);
     }
@@ -63,20 +67,28 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
         : `Latest start to be done by ${when(finishBy)} without loosening the limits: ${when(latest.at)}${latest.loudStart ? ', with the start routine in the quiet hours' : ''}.`,
     );
   }
-  if (best !== null) lines.push(`Make the file${best.at === first.at && startsNow ? ': hush <file> with the same options.' : ` for the best start: hush <file> with the same options and --start ${typed(best.at)}`}`);
+  if (best !== null && best.at === first.at && startsNow) lines.push('Make the file: hush <file> with the same options.');
+  else if (best !== null) {
+    lines.push(`Make the file for the best start: hush <file> with the same options and --wait-until ${typed(best.at)}`);
+    lines.push('You then press start whenever you go to bed, and the printer begins by itself. To press start at that time yourself, use --start in its place.');
+  }
   return lines;
 }
 
-/** `hush plan <file>`: when to start a print, for the next day. Writes nothing. */
-export function planCommand(argv: readonly string[]): number {
+/** `hush plan <file>`: when to start a print, for the next day. With several files, in which order. */
+export async function planCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
-  if (args.positionals.length !== 1) throw new UsageError('hush plan takes one file: hush plan <file> --quiet-hours 22:00-07:00');
+  if (args.positionals.length === 0) throw new UsageError('hush plan needs a file, or several to put in order: hush plan <file> --quiet-hours 22:00-07:00');
+  if (args.values.has('wait-until')) throw new UsageError('hush plan looks for the best start, so it takes no --wait-until. Use it when you make the file.');
   const job = jobFrom(args, Date.now());
   const { options, quietHours, startIsNow } = job;
   if (quietHours === null) {
     throw new UsageError('hush plan needs your quiet hours: --quiet-hours 22:00-07:00, or once for all with hush config quiet-hours 22:00-07:00.');
   }
-  const input = openInput(args.positionals[0] as string);
+  const { paths } = expandInputs(args.positionals);
+  if (paths.length > 1) return queueCommand(paths, args, job);
+  for (const name of ['make', 'between']) if (args.flags.has(name) || args.values.has(name)) throw new UsageError(`--${name} goes with several prints: hush plan <file> <file>`);
+  const input = openInput(paths[0] as string);
   const plate = onePlate(input.file, args.values.get('plate'), 'plan');
   const json = args.flags.has('json');
   const progress = progressLine(!json);

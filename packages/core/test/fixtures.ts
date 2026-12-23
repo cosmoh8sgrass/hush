@@ -296,6 +296,7 @@ export function fakeSim(options: FakeSimOptions = {}): FakeSim {
       layers,
       end: emptyStats(tail),
       toolChanges: [],
+      pauses: [],
       warnings: [],
     };
   };

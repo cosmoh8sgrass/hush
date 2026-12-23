@@ -9,7 +9,8 @@ import { cleanWorkDirs, copyFixture, hush, read, testEnv, workDir } from './run.
 
 afterAll(cleanWorkDirs);
 
-const PARENTS = [...new Set(hushPresets().map(({ parent }) => parent))];
+const parentsOf = (set: string): string[] => [...new Set(hushPresets().filter((preset) => preset.set === set).map(({ parent }) => parent))];
+const PARENTS = parentsOf('snapmaker-orca');
 
 /** A slicer's data folder with the given stock presets, and one preset of the owner's own. */
 function slicerFolder(stock: readonly string[], own: Record<string, unknown> = {}): { data: string; processes: string } {
@@ -66,6 +67,25 @@ describe('hush slicer', () => {
 
     expect(hush(['slicer', 'remove', '--folder', data, '--yes'], undefined, env).stdout).toContain(`Took ${count} Hush presets out`);
     expect(readdirSync(processes)).toEqual(['Mine.json']);
+  });
+
+  it('puts in the twins of its own presets where OrcaSlicer keeps those packed in one file', () => {
+    const data = join(workDir(), 'OrcaSlicer');
+    mkdirSync(join(data, 'system'), { recursive: true });
+    writeFileSync(join(data, 'OrcaSlicer.conf'), '{"app":{}}');
+    // As PresetCacheFormat.cpp writes a text: eight bytes of length, then the text. One preset is not in this version.
+    const parents = parentsOf('orcaslicer');
+    const text = (value: string): Buffer => Buffer.concat([Buffer.from(new BigUint64Array([BigInt(Buffer.byteLength(value))]).buffer), Buffer.from(value)]);
+    writeFileSync(join(data, 'system', 'Snapmaker.opc'), Buffer.concat([Buffer.from('ZCRO'), ...parents.slice(1).map(text), text(`${parents[0]} and more`)]));
+    const env = { HUSH_CONFIG: join(workDir(), 'settings.json') };
+    const done = hush(['slicer', 'install', '--folder', data, '--level', 'night', '--yes'], undefined, env);
+    expect(done).toMatchObject({ code: 0, stderr: '' });
+    expect(done.stdout).toContain(`Put ${parents.length - 1} Hush presets into OrcaSlicer.\n1 were left out`);
+    expect(done.stdout).toContain('"Hush Night 0.20 Standard @Snapmaker U1 (0.4 nozzle)"');
+    const files = readdirSync(join(data, 'user', 'default', 'process'));
+    expect(files).toHaveLength(parents.length - 1);
+    expect(files).not.toContain(`Hush Night ${parents[0]}.json`);
+    expect(hush(['doctor', '--folder', data, '--no-printer'], undefined, env).stdout).toContain(`${parents.length - 1} in the slicer.`);
   });
 
   it("makes a preset of the owner's own profile from a print, and puts it into the slicer after a yes", () => {

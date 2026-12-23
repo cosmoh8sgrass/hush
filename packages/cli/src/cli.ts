@@ -4,6 +4,7 @@ import { completionsCommand } from './commands/completions.js';
 import { configCommand } from './commands/config.js';
 import { doctorCommand } from './commands/doctor.js';
 import { explorerCommand } from './commands/explorer.js';
+import { checkCommand } from './commands/check.js';
 import { findCommand } from './commands/find.js';
 import { infoCommand } from './commands/info.js';
 import { offCommand, onCommand, resetCommand, statusCommand } from './commands/live.js';
@@ -49,6 +50,8 @@ async function run(argv: readonly string[]): Promise<number> {
   switch (first) {
     case 'undo':
       return undoCommand(rest);
+    case 'check':
+      return checkCommand(rest);
     case 'info':
       return infoCommand(rest);
     case 'night':

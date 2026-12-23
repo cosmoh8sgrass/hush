@@ -251,6 +251,28 @@
   line-height: 40px;
 }
 
+.timing__wait {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #dfe3ff;
+}
+
+.timing__wait label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.timing__wait input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  accent-color: #ffffff;
+}
+
 .timing__windows {
   display: flex;
   flex-wrap: wrap;
@@ -502,6 +524,44 @@ label.timeline__name:hover {
   background: var(--level-silent);
 }
 
+/* A gap in the bar. */
+.timeline__pause {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  bottom: 3px;
+  width: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: #ffc65c;
+  box-shadow: 0 0 0 2px #0c1148;
+}
+
+/* The printer stands still: a line without a bar. */
+.timeline__still {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-right: 18px;
+  color: #dfe3ff;
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.timeline__still::before,
+.timeline__still::after {
+  content: '';
+  flex: 1;
+  border-top: 2px dotted rgb(255 255 255 / 0.55);
+}
+
+.timeline__still:empty::after {
+  display: none;
+}
+
 .timeline__lane--level:not(.is-used) .timeline__bar {
   opacity: 0.45;
 }
@@ -624,6 +684,11 @@ label.timeline__name:hover {
 }
 
 /* ---------- Presets for the slicer ---------- */
+
+/* The column of the step would stretch the switch over the page. */
+.step > .segments {
+  align-self: start;
+}
 
 .presets {
   display: flex;
@@ -971,6 +1036,53 @@ label.timeline__name:hover {
 
 .starts__hit {
   cursor: pointer;
+}
+
+.queue {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.queue__clock {
+  width: 100%;
+  min-height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.queue__clock svg {
+  display: block;
+}
+
+.queue__night {
+  fill: var(--text-3);
+  opacity: 0.28;
+}
+
+.chart svg .queue__number {
+  fill: var(--on-level, #0b1033);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.queue__list {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.queue__list li {
+  padding-left: 4px;
+}
+
+.queue__list li > span {
+  display: inline-block;
+  margin-right: 16px;
 }
 
 .preset {

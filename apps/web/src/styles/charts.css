@@ -124,6 +124,11 @@
   font-size: 11px;
 }
 
+.shade {
+  fill: var(--warning);
+  opacity: 0.16;
+}
+
 .hover-column {
   fill: var(--hover-wash);
 }

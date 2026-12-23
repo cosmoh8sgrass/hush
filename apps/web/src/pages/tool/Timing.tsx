@@ -1,15 +1,15 @@
-import { clockOf, daysIn, dayWords, minuteOf, type Preview, type QuietWindow } from '@u1-hush/core';
+import { clockOf, daysIn, dayWords, LONGEST_WAIT, minuteOf, type Preview, type QuietWindow } from '@u1-hush/core';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { DayPicker } from '../../components/DayPicker';
 import { CloseIcon, PlusIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
 import type { QuietLevelId } from '../../engine';
-import { formatClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
+import { formatClock, formatClockWithDay, formatDuration, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 import { levelKey, levelName, QUIET_LEVELS } from '../../lib/levels';
 import type { LevelPreviews } from './answer';
-import { DEFAULT_WINDOW, MARGIN_MINUTES, type FormState, type LevelPick } from './form';
+import { DEFAULT_WINDOW, MARGIN_MINUTES, waits, type FormState, type LevelPick } from './form';
 import type { Patch } from './Options';
-import { START_STEP, startChoices } from './starts';
+import { quietOver, START_STEP, startChoices } from './starts';
 import { StartStrip } from './StartStrip';
 import { Timeline } from './Timeline';
 
@@ -76,6 +76,7 @@ export function TimingFields({ form, patch, options, now, clock, children }: Tim
           ) : null}
         </div>
       </div>
+      {form.startMode === 'at' && !form.abTest ? <WaitUntil form={form} patch={patch} startAt={options.startAt ?? now} now={now} /> : null}
 
       {clock}
       {form.abTest ? <p className="timing__note">A/B test mode is on: normal and quiet take turns for the whole print, so quiet hours are not used.</p> : null}
@@ -106,6 +107,29 @@ export function TimingFields({ form, patch, options, now, clock, children }: Tim
       ) : null}
       {children}
     </section>
+  );
+}
+
+interface WaitUntilProps extends Pick<TimingProps, 'form' | 'patch' | 'now'> {
+  startAt: number;
+}
+
+/** Start pressed now for a print that begins later. */
+function WaitUntil({ form, patch, startAt, now }: WaitUntilProps) {
+  const at = formatClockWithDay(startAt, now, runtimeUtcOffset(startAt));
+  const seconds = (startAt - now) / 1000;
+  return (
+    <div className="timing__wait">
+      <label>
+        <input type="checkbox" checked={form.wait} onChange={(event) => patch({ wait: event.target.checked })} /> Press start now, and let the printer wait
+      </label>
+      {form.wait && seconds > 0 && seconds <= LONGEST_WAIT ? (
+        <p className="timing__note">
+          It stands still with its heaters off for {formatDuration(seconds)} and begins at {at} by itself. Press start as soon as the file is on the printer: each minute later moves the print by a minute. Nobody is there when it begins, so
+          clear the plate, check the filament and close the door first.
+        </p>
+      ) : null}
+    </div>
   );
 }
 
@@ -175,6 +199,8 @@ function withLateEnd(windows: readonly QuietWindow[]): QuietWindow[] {
 export function Timing({ form, patch, options, previews, preview, sliced, now, held, onHold, fullSpeedAt, planAt }: TimingProps) {
   const startAt = (at: number | null): void => patch(startPatch(at));
   const hours = form.when === 'hours' && !form.abTest;
+  const over = hours && !waits(form) ? quietOver(options) : null;
+  const morning = over !== null && over > now && over - now <= LONGEST_WAIT * 1000 ? over : null;
   const clock = (
     <Timeline
       previews={previews}
@@ -184,6 +210,7 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
       options={options}
       now={now}
       startsNow={form.startMode === 'now'}
+      waiting={waits(form)}
       windows={options.quietHours ?? NONE}
       held={held}
       onHold={onHold}
@@ -209,6 +236,14 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
           Start by {formatClock(fullSpeedAt, runtimeUtcOffset(fullSpeedAt))} and it is done before your quiet hours, at full speed.{' '}
           <button type="button" className="link-button" onClick={() => startAt(fullSpeedAt)}>
             Use that start
+          </button>
+        </p>
+      ) : null}
+      {morning !== null ? (
+        <p className="timing__note">
+          The printer's own start routine is loud, and Hush cannot soften it. You can press start now and let the print begin at {formatClock(morning, runtimeUtcOffset(morning))}, when your quiet hours are over.{' '}
+          <button type="button" className="link-button" onClick={() => patch({ ...startPatch(morning), wait: true })}>
+            Let it wait
           </button>
         </p>
       ) : null}

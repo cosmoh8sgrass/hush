@@ -51,6 +51,8 @@ describe('exit codes and messages', () => {
     ['a level without night hours', ['night', 'off', '--level', 'silent', '--printer', '192.168.1.50']],
     ['night hours on a day that is none', ['night', '22:00-07:00 day 23:00-09:00', '--printer', '192.168.1.50']],
     ['quiet hours on a day without any', ['print.gcode', '--quiet-hours', '22:00-07:00 fri']],
+    ['speeds to avoid that end before they begin', ['print.gcode', '--avoid', '180-120']],
+    ['speeds to avoid in a slicer preset, which has no setting for them', ['slicer', 'preset', 'print.gcode', '--avoid', '120-180']],
     ['ui with a port out of range', ['ui', '--port', '70000']],
   ];
 

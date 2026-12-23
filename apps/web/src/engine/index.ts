@@ -23,4 +23,4 @@ export type {
 } from './types';
 export type { PrintShape } from './shape';
 export { CancelledError, EngineError, isCancelled, levelsOf, limitsKey, timingKey } from './types';
-export { isQuietFile, openDesk, runHush, warmUp } from './client';
+export { isQuietFile, openDesk, proveRun, runHush, waitingRun, warmUp } from './client';

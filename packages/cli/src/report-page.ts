@@ -162,7 +162,7 @@ function plateBody(outcome: PlateOutcome, job: Job): string {
   const facts: Array<[string, string, string]> = outcome.changed
     ? [
         ['Print time', duration(report.after.time), cost],
-        ['Start', at(report.startAt), job.startIsNow ? 'when this was made' : 'as planned'],
+        ['Start', at(report.startAt), job.wait !== null ? `by itself, ${duration(job.wait.seconds)} after you press start` : job.startIsNow ? 'when this was made' : 'as planned'],
         ['Finish', at(report.after.finishAt), `as sliced ${at(report.before.finishAt)}`],
         ['Quiet for', duration(report.quietSeconds), `${report.layers.filter((layer) => layer.level !== 'normal').length} of ${report.layers.length} layers`],
         ...(jolts.before > 0 ? [['Jolts', jolts.after === 0 ? 'none' : whole(jolts.after), `${whole(jolts.before)} as sliced: hard starts and stops`] as [string, string, string]] : []),

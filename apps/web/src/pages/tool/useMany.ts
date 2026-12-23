@@ -3,6 +3,7 @@ import { isCancelled, isQuietFile, runHush, type EngineOptions, type HushRun } f
 import { FolderWatch, writeInto } from '../../lib/folder';
 import { formatDurationWords } from '../../lib/format';
 import { tell } from '../../lib/notify';
+import { learn, type KnownTimes } from './answer';
 import { acceptsFileName, hasQuietName } from './form';
 
 /** Several print files with the same settings: a pile of them, or whatever arrives in a folder. */
@@ -14,10 +15,12 @@ export interface Row {
   /** The settings `run` was made with, or null while it waits. */
   settings: string | null;
   run: HushRun | null;
+  /** Layer times of its plates, which say what any other start would do. */
+  times: KnownTimes;
   problem: string | null;
 }
 
-const rowOf = (file: File): Row => ({ key: `${file.name}-${file.size}-${file.lastModified}`, file, settings: null, run: null, problem: null });
+const rowOf = (file: File): Row => ({ key: `${file.name}-${file.size}-${file.lastModified}`, file, settings: null, run: null, times: {}, problem: null });
 
 const messageOf = (error: unknown): string => (error instanceof Error && error.message !== '' ? error.message : String(error));
 
@@ -34,35 +37,43 @@ export interface ManyState {
 /**
  * Makes one file after another, each at a desk of its own. New settings make a pile again; in a
  * folder they count from the next file on, because the earlier ones may be printing already.
+ * `give` makes a finished file ready for the folder it goes to. `starts` has a start of its own for
+ * each file of a pile that is printed in order.
  */
-export function useMany(many: Many, options: EngineOptions, startsNow: boolean): ManyState {
+export function useMany(many: Many, options: EngineOptions, startsNow: boolean, starts: ReadonlyMap<string, number> | null, give: (run: HushRun) => Promise<HushRun>): ManyState {
   const folder = 'folder' in many ? many.folder : null;
   const [rows, setRows] = useState<Row[]>(() => ('files' in many ? many.files.map(rowOf) : []));
   const [earlier, setEarlier] = useState<File[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
-  const settings = JSON.stringify({ ...options, startAt: startsNow ? null : options.startAt });
+  const shared = JSON.stringify({ ...options, startAt: startsNow ? null : options.startAt });
+  const settingsOf = ({ key }: Row): string => (starts?.has(key) ? `${starts.get(key)} ${JSON.stringify({ ...options, startAt: null })}` : shared);
   const latest = useRef(options);
   latest.current = options;
+  const giving = useRef(give);
+  giving.current = give;
 
   const add = (files: File[]): void => setRows((before) => [...files.map(rowOf), ...before.filter((row) => !files.some((file) => file.name === row.file.name))]);
 
-  const next = rows.find((row) => (folder ? row.settings === null : row.settings !== settings));
+  const next = rows.find((row) => (folder ? row.settings === null : row.settings !== settingsOf(row)));
   const key = next?.key ?? null;
+  const settings = next ? settingsOf(next) : shared;
   const during = folder ? null : settings;
   useEffect(() => {
     if (!next) return;
     const stop = new AbortController();
-    const done = (change: Pick<Row, 'run' | 'problem'>): void => {
+    const done = (change: Pick<Row, 'run' | 'problem'> & Partial<Pick<Row, 'times'>>): void => {
       if (!stop.signal.aborted) setRows((all) => all.map((row) => (row.key === next.key ? { ...row, ...change, settings } : row)));
     };
-    const { startAt: _, ...rest } = latest.current;
-    runHush(next.file, startsNow ? { ...rest, startAt: Date.now() } : latest.current, stop.signal)
+    const own = starts?.get(next.key);
+    const startAt = own ?? (startsNow ? Date.now() : latest.current.startAt);
+    let times: KnownTimes = {};
+    runHush(next.file, { ...latest.current, ...(startAt === undefined ? {} : { startAt }) }, stop.signal, folder || !latest.current.quietHours ? undefined : (measured) => (times = learn(times, measured)))
       .then(async (run) => {
         if (folder && !stop.signal.aborted) {
-          await deliver(folder, run);
+          await deliver(folder, await giving.current(run));
           tell(`${run.fileName} is ready`, laterThanSliced(run));
         }
-        done({ run, problem: null });
+        done({ run, times, problem: null });
       })
       .catch((error: unknown) => {
         if (!isCancelled(error)) done({ run: null, problem: messageOf(error) });

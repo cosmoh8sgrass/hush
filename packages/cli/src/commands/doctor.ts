@@ -79,8 +79,9 @@ export function scriptProblem(line: string): { text: string; todo: string } | nu
 
 function checkSlicer(slicer: Slicer): Finding[] {
   const findings: Finding[] = [ok(slicer.program, slicer.data)];
-  if (slicer.stock.size === 0) {
-    findings.push(note(slicer.program, 'no Snapmaker printer is set up in it.', 'Add the Snapmaker U1 in the slicer, if this is the one you slice with.'));
+  const { usable } = slicer.presets();
+  if (usable.length === 0) {
+    findings.push(note(slicer.program, 'the Snapmaker U1 is not set up in it.', 'Add the Snapmaker U1 in the slicer, if this is the one you slice with.'));
   }
   const presets = ownPresets(slicer);
   const lines = presets.flatMap(({ name, scripts }) => scripts.filter((line) => /hush/i.test(line)).map((line) => ({ name, line })));
@@ -94,9 +95,9 @@ function checkSlicer(slicer: Slicer): Finding[] {
 
   const names = new Set(installedPresets(slicer));
   if (names.size > 0) {
-    const shipped = hushPresets().filter(({ file }) => names.has(file));
-    const orphans = shipped.filter(({ parent }) => !slicer.stock.has(parent)).length;
-    if (orphans > 0) findings.push(wrong('Hush presets', `${orphans} of ${names.size} build on a preset this slicer does not have, so it leaves them out.`, 'Update the slicer, or take them out with: hush slicer remove'));
+    const loads = new Set(usable.map(({ file }) => file));
+    const orphans = hushPresets().filter(({ file }) => names.has(file) && !loads.has(file)).length;
+    if (orphans > 0) findings.push(wrong('Hush presets', `${orphans} of ${names.size} build on a preset this slicer does not have, so it leaves them out.`, 'Take them out with "hush slicer remove", then put in the ones made for this slicer: hush slicer install'));
     else findings.push(ok('Hush presets', `${names.size} in the slicer.`));
   }
   return findings;

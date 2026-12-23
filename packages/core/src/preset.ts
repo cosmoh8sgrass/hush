@@ -11,8 +11,12 @@ export const PRINT_SPEED_SETTINGS = [
 export const ACCELERATION_SETTINGS = [
   'default_acceleration', 'outer_wall_acceleration', 'inner_wall_acceleration', 'top_surface_acceleration', 'initial_layer_acceleration', 'travel_acceleration',
 ];
-/** Those the slicer states as a share of another setting, unless the owner typed a number. */
-const SHARES = ['small_perimeter_speed', 'internal_bridge_speed', 'sparse_infill_acceleration', 'internal_solid_infill_acceleration', 'bridge_acceleration', 'initial_layer_travel_speed', 'initial_layer_travel_acceleration'];
+/** The same three kinds, where most profiles state a share of another setting ("50%") and a few a number. */
+export const SHARE_SETTINGS = {
+  printSpeed: ['small_perimeter_speed', 'internal_bridge_speed'],
+  travelSpeed: ['initial_layer_travel_speed'],
+  accel: ['sparse_infill_acceleration', 'internal_solid_infill_acceleration', 'bridge_acceleration', 'initial_layer_travel_acceleration'],
+} as const;
 
 /** Settings of a filament. The slicer lists those that were changed right behind the ones of the process. */
 const OF_A_FILAMENT = /^(filament|fan|slow_down|close_fan|full_fan|overhang_fan|reduce_fan)_|_fan_speed$|_plate_temp|^(nozzle|chamber|idle)_temperature|pressure_advance/;
@@ -42,6 +46,19 @@ function capped(value: string | undefined, cap: number | null): string | null {
 }
 
 /**
+ * OrcaSlicer's presets hold a value for each toolhead and kind of nozzle, and its files only the one
+ * in use on each toolhead. A shorter list would be read from the wrong place, so the value of a
+ * toolhead is given for all its kinds.
+ */
+function perNozzle(config: Readonly<Record<string, string>>, value: string): string {
+  if (config['print_extruder_id'] === undefined) return value;
+  const kinds = (config['extruder_variant_list']?.match(/"[^"]*"/g) ?? []).map((list) => list.split(',').length);
+  const values = value.split(',');
+  if (values.length !== kinds.length || !values.every((one) => /^[\d.]+%?$/.test(one))) return value;
+  return values.flatMap((one, toolhead) => Array.from({ length: kinds[toolhead] as number }, () => one)).join(',');
+}
+
+/**
  * The process preset a file was sliced with, changed: the owner's own settings stay. `config` is
  * what the slicer wrote into the file. Null for a file that does not name its preset.
  */
@@ -54,24 +71,21 @@ export function slicerPreset(config: Readonly<Record<string, string>>, { name, l
   for (const key of config['different_settings_to_system']?.split(';') ?? []) {
     if (key === '') break;
     const value = config[key];
-    if (value !== undefined && !OF_A_FILAMENT.test(key)) preset[key] = value;
+    if (value !== undefined && !OF_A_FILAMENT.test(key)) preset[key] = perNozzle(config, value);
   }
   if (limits) {
     // 0 is "as fast as the travel speed".
-    const lift = Number(config['travel_speed_z'] ?? 0);
-    if (limits.zVelocity !== null && (lift === 0 || lift > limits.zVelocity)) preset['travel_speed_z'] = String(limits.zVelocity);
+    const lifts = (config['travel_speed_z'] ?? '0').split(',').map(Number);
+    if (limits.zVelocity !== null && lifts.some((lift) => lift === 0 || lift > (limits.zVelocity as number))) preset['travel_speed_z'] = String(limits.zVelocity);
     const cap = (keys: readonly string[], limit: number | null): void => {
       for (const key of keys) {
         const lower = capped(config[key], limit);
-        if (lower !== null) preset[key] = lower;
+        if (lower !== null) preset[key] = perNozzle(config, lower);
       }
     };
-    cap(['travel_speed'], limits.travelSpeed);
-    cap(PRINT_SPEED_SETTINGS, limits.printSpeed);
-    cap(ACCELERATION_SETTINGS, limits.accel);
-    cap(SHARES.filter((key) => key.endsWith('_acceleration')), limits.accel);
-    cap(['initial_layer_travel_speed'], limits.travelSpeed);
-    cap(['small_perimeter_speed', 'internal_bridge_speed'], limits.printSpeed);
+    cap(['travel_speed', ...SHARE_SETTINGS.travelSpeed], limits.travelSpeed);
+    cap([...PRINT_SPEED_SETTINGS, ...SHARE_SETTINGS.printSpeed], limits.printSpeed);
+    cap([...ACCELERATION_SETTINGS, ...SHARE_SETTINGS.accel], limits.accel);
   }
   for (const { set } of advice) Object.assign(preset, set);
   return { name, json: `${JSON.stringify(preset, null, 4)}\n` };

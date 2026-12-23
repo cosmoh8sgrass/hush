@@ -151,8 +151,10 @@ Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moon
 |---|---|
 | `--level evening\|night\|silent` | How far to slow down. Default `night`. |
 | `--travel`, `--print-speed <mm/s>`, `--accel <mm/s²>`, `--aux-fan`, `--part-fan`, `--cover-fan <%>` | Your own number in place of the level's. `sliced` leaves that one as sliced. |
+| `--avoid 120-180` | Speeds your printer is loud at. A move that would run in between runs at the slower end instead, so nothing gets faster. Several: `120-180,280-320`. The speed check of the meter finds them. In files only: a printer and a slicer have no setting for it. |
 | `--quiet-hours 22:00-07:00` | Only layers that fall in these hours (on this computer's clock) are changed; the rest print as sliced. Several windows, each with a level if you like: `"19:00-22:00=evening,22:00-07:00=silent"`. PowerShell needs the quotes. |
 | `--start <time>` | When the print will start: `22:30` (the next 22:30) or `2026-12-22T22:30`. Default now. Quiet hours are placed from this time. |
+| `--wait-until <time>` | Press start now, and the printer begins at this time by itself: [see below](#press-start-tonight-it-begins-in-the-morning). |
 | `--finish-by <time>` | Latest finish. When the level would be late, its limits are loosened just enough to finish 10 minutes before this time. |
 | `--add-at-most 45m` | The same for the time a print may gain: `45m`, `1h30m`. Not together with `--finish-by`. |
 | `--protect-surface`, `--no-protect-surface` | Keep outer walls at their sliced speed and acceleration, or slow them too. Default: protected only when some layers stay as sliced, because a change part-way up is what can show on the surface. |
@@ -208,6 +210,26 @@ Quiet hours 20:00-21:00 at Evening, 21:00-07:00 at Silent
   Switches   20:49, layer 52 at 10.45 mm: Evening to Silent
   ...
 ```
+
+#### Press start tonight, it begins in the morning
+
+```
+$ hush duo-2t-pla-petg.gcode --quiet-hours 22:00-07:00 --start 22:30 --wait-until 07:15
+Wrote duo-2t-pla-petg_hush.gcode
+Night during quiet hours 22:00-07:00
+  Waits      8 h 45 min after you press start, cold and still. Press it at 22:30 and the print begins at 07:15
+  Changed    nothing; every layer prints as sliced
+  Time       42 min, finishing at 07:56
+  ...
+It begins with nobody there: clear the plate, check the filament and close the door before you go. Every minute you press start later, it begins a minute later.
+```
+
+The printer's start routine (heating, homing, calibration: 7 minutes on this print) is the one part of a print Hush cannot make quiet. This moves it out of the night. You start the print on the touchscreen as always, so the filament mapping is kept, and the printer stands still with its heaters off until the time comes. `hush plan` finds that time.
+
+- What holds it is a row of five-second pauses in front of the first command, so a cancel on the printer is taken within five seconds. The time left is sent to the printer's display.
+- Up to 24 hours. The wait counts from the moment you press start, not from a clock.
+- `hush undo` takes it out again like everything else.
+- Run in Snapmaker's own Klipper and Moonraker in Docker, cancel included. What the touchscreen shows meanwhile has not been seen on a real U1.
 
 An A/B test print for the noise meter:
 
@@ -266,13 +288,49 @@ Thu 23:00  Thu 23:51  51 min  +9 min  44 min (86 %)  start routine in quiet hour
 
 Best start: Thu 07:15, done Thu 07:56. No other start with the start routine outside the quiet hours is done sooner.
 Started Wed 23:30 it would be done Thu 00:21, with the printer's start routine (heating, homing, calibration: 7 min) in the quiet hours. Hush cannot make that part quiet.
-Make the file for the best start: hush <file> with the same options and --start 2026-12-24T07:15
+Make the file for the best start: hush <file> with the same options and --wait-until 2026-12-24T07:15
+You then press start whenever you go to bed, and the printer begins by itself. To press start at that time yourself, use --start in its place.
 Times are predicted with a model of the firmware's motion planner. Heating and the start routine are estimates.
 ```
 
 One row for every hour of the next day, from now or from `--start`: when the print is done, how long it takes, how much longer than as sliced, and how much of it is quiet. The best start is the one that is done first with the printer's start routine outside the quiet hours. Heating, homing and calibration are the printer's own moves and Hush cannot make them quiet; the layers are never the problem, because each one that touches the quiet hours gets its level.
 
 With `--finish-by 07:30` it also gives the latest start that makes that time without loosening the limits, and leaves later starts that miss it out of the table. It takes the options that say how to quiet, and your settings; quiet hours from `hush config` are used when none are typed. The print is simulated once at each level, and every start is then worked out from the layer times, so a row can differ by a few seconds from the report of the finished file. It writes nothing. `--json` has all rows with exact seconds, `best` and `latest`.
+
+A print that pauses for its owner (`M600`: a colour change, a magnet to lay in) would stand still all night if the pause came in the quiet hours. The table says when it would come, the best start keeps it out of them where one can, and `hush <file>` names the layer and the time in its report.
+
+**Several prints: which one first?**
+
+```
+$ hush plan long-4t-pla.gcode box-1t-pla.gcode quad-4t-pla.gcode duo-2t-pla-petg.gcode --quiet-hours 22:00-07:00 --start 16:00
+4 prints. Night during quiet hours 22:00-07:00. 15 min to change the plate, and nobody does it in the quiet hours.
+
+   Print                  Start      Finish          Takes    Added  Quiet
+1  quad-4t-pla.gcode      Wed 16:00  Wed 17:15  1 h 16 min           none
+2  duo-2t-pla-petg.gcode  Wed 17:31  Wed 18:12      42 min           none
+3  box-1t-pla.gcode       Wed 18:28  Wed 18:53      25 min           none
+4  long-4t-pla.gcode      Wed 19:09  Thu 01:29  6 h 20 min  +40 min  3 h 41 min (58 %)
+
+Everything is done Thu 01:29. In the order you gave it would be Thu 10:08, 8 h 40 min later.
+```
+
+A print that ends in the quiet hours stands on the plate until morning, so the long one belongs into the night. Up to 12 prints, every plate of a `.gcode.3mf` counting as one. `--between 20m` is the time you take to change the plate. Every order is weighed, not a guess at a good one. `--make` writes the quiet files, each for its own start.
+
+### `hush check <file> [<sliced file>]`: is it still my print?
+
+```
+$ hush check box-1t-pla_hush.gcode box-1t-pla.gcode
+box-1t-pla_hush.gcode, held line by line against box-1t-pla.gcode: still the same print.
+  ok  The same path: all 26,801 moves go to the same places in the same order.
+  ok  The same plastic: each of them lays down as much as sliced.
+  ok  The same temperatures, flow, tools and pauses.
+  ok  Never faster: no speed, acceleration or fan is above what you sliced.
+  ok  After the print the printer has its own limits back.
+  ok  Undo gives your sliced file back, byte for byte. 7,428 of its 38,367 lines were changed and 2,768 added.
+Checked by a part of Hush that shares no code with the part that makes quiet files.
+```
+
+For whoever wants to know before a changed file goes near the printer. The checker reads both files from scratch and replays what the firmware would have in force at every move. A file that was edited after Hush made it, by hand or by another script, is named with the line and what is wrong, and the exit code is 1. Without the sliced file it is held against the one it gives back, and the SHA-256 of that one is printed. `--json` for programs. The page does the same check for every file it makes, under "Still your print".
 
 ### `hush info <file>`: what a file is
 
@@ -526,7 +584,7 @@ In the slicer: File, Import, Import Configs. Or let Hush put it there: the same 
 ```
 
 - `hush slicer` prints the post-processing line for this computer, with the options you give it checked and in it, and the same line for PowerShell and cmd to try by hand. It changes nothing.
-- `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
+- `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. Snapmaker Orca and OrcaSlicer each get the set made for them. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
 - `hush slicer preset <file>` reads your own process profile from a print you sliced and writes it as a preset with the settings that jolt less. `--level night`, or a limit such as `--travel 200`, puts those limits on top. `--install` puts it into the slicer in place of writing a file.
 - `install`, `remove` and `preset --install` ask first (`--yes` answers) and keep a copy of all your process presets. `remove` takes out Hush's presets only.
 - Nobody has yet looked in the slicer whether they show up; where they go and what makes the slicer skip one was read in its source.

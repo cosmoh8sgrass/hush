@@ -16,7 +16,7 @@ type Sending =
  * print. The printer lists plain G-code only, so a plate of a `.gcode.3mf` is sent as the
  * plain G-code the printer would unpack it to.
  */
-export function SendToPrinter({ run, outcome }: { run: HushRun; outcome: PlateOutcome }) {
+export function SendToPrinter({ run, outcome, gcode }: { run: HushRun; outcome: PlateOutcome; gcode: () => Promise<Blob> }) {
   const printer = usePrinter();
   const { arrive } = printer;
   useEffect(() => void arrive(), [arrive]);
@@ -41,7 +41,7 @@ export function SendToPrinter({ run, outcome }: { run: HushRun; outcome: PlateOu
     setSending({ status: 'sending' });
     let next: Sending;
     try {
-      next = { status: 'sent', path: await uploadGcode(parsed.base, outcome.gcode, name), base: parsed.base };
+      next = { status: 'sent', path: await uploadGcode(parsed.base, await gcode(), name), base: parsed.base };
     } catch (error) {
       next = {
         status: 'failed',

@@ -12,14 +12,18 @@ export const KIND_TITLE: Record<MeasurementKind, string> = {
   quick: 'Quick test',
   two: 'Two prints compared',
   night: 'Night log',
+  speeds: 'Speed check',
 };
+
+/** Whether it compares normal and quiet, so that two of them can be held against each other. */
+export const isComparison = (kind: MeasurementKind): boolean => kind !== 'night' && kind !== 'speeds';
 
 export function whenText(at: number): string {
   const offset = runtimeUtcOffset(at);
   return `${formatDay(at, offset)} ${new Date(at).getFullYear()}, ${formatClock(at, offset)}`;
 }
 
-/** The result of a kept measurement, worked out again from its recordings. Not for a night, which has none. */
+/** The result of a kept measurement, worked out again from its recordings. Only for one that compares. */
 export function outcomeOf(measurement: Measurement, recordings: Recording[]): Outcome {
   const [first, second] = recordings;
   if (measurement.kind === 'two' && first && second) return compareOutcome(first, second, measurement.roomDb);

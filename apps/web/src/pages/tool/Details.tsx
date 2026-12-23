@@ -1,6 +1,6 @@
-import { LEVELS, type HushReport } from '@u1-hush/core';
+import { bandsText, LEVELS, type HushReport } from '@u1-hush/core';
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import { BandChart, type CapLine } from '../../charts/BandChart';
+import { BandChart, type CapLine, type Shade } from '../../charts/BandChart';
 import { QrCode } from '../../components/QrCode';
 import { BellIcon, CheckIcon, CopyIcon, DownloadIcon, PhoneIcon, WarningIcon } from '../../components/icons';
 import type { Desk, HushRun, PlateOutcome, PrintShape } from '../../engine';
@@ -18,6 +18,7 @@ import { LayerReplay } from '../../player/LayerReplay';
 import { shareCard } from '../../player/shareCard';
 import type { Answer } from './answer';
 import { MARGIN_MINUTES } from './form';
+import { Proof } from './Proof';
 import { WhereFrom } from './WhereFrom';
 
 interface DetailsProps {
@@ -26,6 +27,8 @@ interface DetailsProps {
   trace: Desk['trace'];
   shape: PrintShape | undefined;
   answer: Answer;
+  /** The file as sliced. */
+  sliced: Blob;
   /** Name of the file as it was opened. */
   sourceName: string;
   /** True while a newer file is being made. */
@@ -33,7 +36,7 @@ interface DetailsProps {
 }
 
 /** Everything about the quiet file that is worked out move by move. */
-export const Details = memo(function Details({ run, outcome, trace, shape, answer, sourceName, stale }: DetailsProps) {
+export const Details = memo(function Details({ run, outcome, trace, shape, answer, sliced, sourceName, stale }: DetailsProps) {
   const [copyState, copy] = useCopy();
   const [following, setFollowing] = useState(false);
   const { report } = outcome;
@@ -82,6 +85,8 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
         </section>
       </div>
 
+      {changed ? <Proof sliced={sliced} outcome={outcome} /> : null}
+
       {report.switches.length > 0 ? <Switches report={report} /> : null}
 
       {report.abBlocks === null ? <NightHandOff encodedPlan={outcome.meterPlan} /> : null}
@@ -121,12 +126,12 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
 });
 
 /** The shown plate as a plain `.gcode` download, which is what the upload route needs. */
-export function PlainGcode({ run, outcome }: { run: HushRun; outcome: PlateOutcome }) {
+export function PlainGcode({ run, outcome, onSave }: { run: HushRun; outcome: PlateOutcome; onSave: () => void }) {
   if (run.kind === 'gcode') return <>Your quiet file is plain G-code already.</>;
   const name = plateFileName(run.fileName, outcome.name, run.plates.length);
   return (
     <span className="plain-gcode">
-      <button type="button" className="button button--small" onClick={() => saveBlob(outcome.gcode, name)}>
+      <button type="button" className="button button--small" onClick={onSave}>
         <DownloadIcon size={16} /> Save {run.plates.length > 1 ? outcome.name : 'the plate'} as plain G-code
       </button>
       <span className="muted small mono">{name}</span>
@@ -145,11 +150,12 @@ interface TileProps {
   value: ReactNode;
   unit?: string;
   sub: ReactNode;
+  wide?: boolean;
 }
 
-function Tile({ label, tag, value, unit, sub }: TileProps) {
+function Tile({ label, tag, value, unit, sub, wide = false }: TileProps) {
   return (
-    <div className="tile">
+    <div className={wide ? 'tile tile--wide' : 'tile'}>
       <p className="tile__label">
         {label} <Tag>{tag}</Tag>
       </p>
@@ -166,17 +172,17 @@ function sameNumber(a: number, b: number): boolean {
   return Math.round(a) === Math.round(b);
 }
 
-function Change({ from, to }: { from: number; to: number }) {
-  if (sameNumber(from, to)) return <>{formatNumber(to)}</>;
+function Change({ from, to, format = formatNumber }: { from: number; to: number; format?: (value: number) => string }) {
+  if (sameNumber(from, to)) return <>{format(to)}</>;
   return (
     <>
       <span className="sr-only">
-        from {formatNumber(from)} to {formatNumber(to)}
+        from {format(from)} to {format(to)}
       </span>
       <span aria-hidden="true">
-        <span className="tile__from">{formatNumber(from)}</span>
+        <span className="tile__from">{format(from)}</span>
         <span className="tile__arrow"> → </span>
-        {formatNumber(to)}
+        {format(to)}
       </span>
     </>
   );
@@ -240,6 +246,15 @@ function Tiles({ outcome }: { outcome: PlateOutcome }) {
               : 'This level leaves dock moves as sliced.'
         }
       />
+      {report.avoided ? (
+        <Tile
+          wide
+          label={`Time at ${bandsText(report.avoided.bands)} mm/s, where your printer is loud`}
+          tag="Simulated"
+          value={<Change from={report.avoided.before} to={report.avoided.after} format={formatDuration} />}
+          sub="In the quiet layers. What is left is the toolhead speeding up and slowing down through these speeds, and moves whose speed Hush does not set."
+        />
+      ) : null}
     </div>
   );
 }
@@ -290,6 +305,7 @@ function BandCharts({ outcome, level, swatch }: { outcome: PlateOutcome; level: 
     if (policy.travelSpeed !== null) caps.push({ value: policy.travelSpeed, label: `Travel cap ${formatNumber(policy.travelSpeed)}` });
     return caps;
   }, [policy.printSpeed, policy.travelSpeed]);
+  const loud = useMemo<Shade[]>(() => (report.avoided?.bands ?? []).map(({ from, to }) => ({ from, to, label: 'Loud here' })), [report.avoided]);
   const accelCaps = useMemo<CapLine[]>(
     () => (policy.accel !== null ? [{ value: policy.accel, label: `Cap ${formatNumber(policy.accel)}` }] : []),
     [policy.accel],
@@ -308,6 +324,7 @@ function BandCharts({ outcome, level, swatch }: { outcome: PlateOutcome; level: 
         afterLabel={afterLabel}
         afterSwatch={swatch}
         caps={speedCaps}
+        shades={loud}
       />
       <BandChart
         title="Time at each acceleration"

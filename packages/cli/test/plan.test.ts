@@ -1,9 +1,8 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { HushReport } from '@u1-hush/core';
+import type { HushReport, Start } from '@u1-hush/core';
 import { afterAll, describe, expect, it } from 'vitest';
-import type { Start } from '../src/starts.js';
-import { CORPUS, cleanWorkDirs, fixture, hush, workDir } from './run.js';
+import { CORPUS, cleanWorkDirs, copyFixture, fixture, hush, workDir } from './run.js';
 
 afterAll(cleanWorkDirs);
 
@@ -98,7 +97,7 @@ describe('hush plan', () => {
     expect(run.stdout).toContain('duo-2t-pla-petg.gcode: Silent during quiet hours 22:00-07:00.');
     expect(run.stdout).toMatch(/^Best start: Wed 07:\d\d, done Wed 0\d:\d\d\./m);
     expect(run.stdout).toContain('Started Tue 23:30 it would be done Wed 00:');
-    expect(run.stdout).toMatch(/with the same options and --start 2026-12-23T07:\d\d$/m);
+    expect(run.stdout).toMatch(/with the same options and --wait-until 2026-12-23T07:\d\d$/m);
     expect(run.stdout).toContain('From your settings: level silent, quiet-hours 22:00-07:00');
   });
 
@@ -118,5 +117,79 @@ describe('hush plan', () => {
     const refused = hush(['plan', cut, ...NIGHT]);
     expect(refused.code).toBe(1);
     expect(refused.stderr).toContain('This print is not complete');
+  });
+});
+
+describe('hush plan for a print that pauses for its owner', () => {
+  it('finds a start that keeps the pause out of the quiet hours, and says when it would come', () => {
+    const text = readFileSync(DUO, 'latin1').split(';LAYER_CHANGE\n');
+    const file = join(workDir(), 'paused.gcode');
+    writeFileSync(file, text.map((part, i) => (i === text.length - 5 ? `;PAUSE_PRINT\nM600\n${part}` : part)).join(';LAYER_CHANGE\n'), 'latin1');
+    const args = [file, ...NIGHT, '--start', '2026-12-22T21:20'];
+    const { starts, best } = JSON.parse(hush(['plan', ...args, '--json']).stdout) as Plan;
+    const [first] = starts as [Start];
+    expect(first.loudStart).toBe(false);
+    expect(first.nightPauses).toHaveLength(1);
+    expect(best!.nightPauses).toEqual([]);
+    expect(best!.at).toBeGreaterThan(first.at);
+
+    const run = hush(['plan', ...args]);
+    expect(run.stdout).toMatch(/^Tue 21:20 .*pauses for you at (Tue|Wed) \d\d:\d\d$/m);
+    expect(run.stdout).toContain('No other start with the start routine and the pauses outside the quiet hours is done sooner.');
+  });
+});
+
+describe('hush plan with several prints', () => {
+  const files = (dir: string): void => {
+    copyFixture('quad-4t-pla.gcode', dir, 'long.gcode');
+    copyFixture('box-1t-pla.gcode', dir, 'short.gcode');
+  };
+  interface Queue {
+    prints: Array<Start & { input: string; output?: string | null }>;
+    finish: number;
+    asGiven: number;
+  }
+
+  it('puts the print that can run into the night last, and --make writes each file for its own start', () => {
+    const dir = workDir();
+    files(dir);
+    // Either order ends in the quiet hours. With the short print last, that one has to wait until morning.
+    const run = hush(['plan', 'long.gcode', 'short.gcode', '--start', '2026-12-22T20:50', ...NIGHT, '--make', '--json'], dir);
+    expect(run).toMatchObject({ code: 0, stderr: '' });
+    const { prints, finish, asGiven } = JSON.parse(run.stdout) as Queue;
+    expect(prints.map(({ input }) => input)).toEqual(['short.gcode', 'long.gcode']);
+    expect(asGiven - finish).toBeGreaterThan(6 * 3600_000);
+    // Done before the quiet hours, so there is nothing to make of it.
+    expect(prints[0]).toMatchObject({ quietSeconds: 0, output: null });
+
+    const made = prints[1] as Queue['prints'][number];
+    expect(made.output).toBe('long_hush.gcode');
+    const alone = hush(['long.gcode', '--start', typed(made.at), ...NIGHT, '-o', 'alone.gcode', '--json'], dir);
+    expect(readFileSync(join(dir, 'long_hush.gcode')).equals(readFileSync(join(dir, 'alone.gcode')))).toBe(true);
+    const { report } = (JSON.parse(alone.stdout) as { plates: { report: HushReport }[] }).plates[0] as { report: HushReport };
+    expect(Math.abs(made.finish - report.after.finishAt)).toBeLessThan(5000);
+  });
+
+  it('says in words how much sooner everything is done, and writes nothing unless asked', () => {
+    const dir = workDir();
+    files(dir);
+    const run = hush(['plan', 'long.gcode', 'short.gcode', '--start', '2026-12-22T20:50', ...NIGHT, '--between', '20m'], dir);
+    expect(run.stdout).toContain('2 prints. Night during quiet hours 22:00-07:00. 20 min to change the plate, and nobody does it in the quiet hours.');
+    expect(run.stdout).toMatch(/^1  short\.gcode  Tue 20:50  Tue 21:\d\d/m);
+    expect(run.stdout).toMatch(/^2  long\.gcode   Tue 21:\d\d  Tue 2[23]:\d\d.*\+/m);
+    expect(run.stdout).toMatch(/Everything is done Tue 2[23]:\d\d\. In the order you gave it would be Wed 0[78]:\d\d, \d+ h/);
+    expect(run.stdout).toContain('hush short.gcode --start 2026-12-22T20:50');
+    expect(readdirSync(dir).sort()).toEqual(['long.gcode', 'short.gcode']);
+  });
+
+  it.each([
+    [['--finish-by', '08:00'], '--finish-by goes with one print'],
+    [['--between', 'soon'], 'is not a length of time'],
+  ])('refuses %j', (options, message) => {
+    const dir = workDir();
+    files(dir);
+    const run = hush(['plan', 'long.gcode', 'short.gcode', ...NIGHT, ...options], dir);
+    expect(run.code).toBe(2);
+    expect(run.stderr).toContain(message);
   });
 });

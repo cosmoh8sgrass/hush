@@ -19,6 +19,7 @@ It answers one question well: **by how many decibels did the level at the phone 
 - [Is the phone in the right place?](#is-the-phone-in-the-right-place)
 - [Does the phone hear right?](#does-the-phone-hear-right)
 - [The quick test](#the-quick-test)
+- [The speed check](#the-speed-check)
 - [The night log](#the-night-log)
 - [What kind of sound](#what-kind-of-sound)
 - [The picture to share](#the-picture-to-share)
@@ -248,6 +249,19 @@ How well it works, from `bun scripts/quick-study.ts` (1000 simulated tests per r
 | | 60 s | none | 99 % | 2.9 dB | 97 % | 2 % |
 
 So a large change shows up in seven minutes, and a change of 3 dB is missed about half the time. Missing it reads "no clear difference", which is why the page says that a small difference can hide in a test this short and points to the A/B test print.
+
+## The speed check
+
+Which speeds are loud is a matter of the single printer: belts, rails and the panels around them ring at speeds of their own, and a slower move can be louder than a faster one. `speedCheckFile()` in `@u1-hush/core` makes a file of four minutes that drives the empty toolhead in squares over the middle of the plate, at 14 speeds from 60 to 500 mm/s and then at four accelerations, with 1.5 s of standing still after each. No filament, no heat, and no move that is faster or harder than a stock travel move. `readSpeedCheck(trace, plan)` reads the recording.
+
+- **Nobody taps.** The recording is searched for the place where "moves" and "stands still" fit the schedule best, by correlation. The best of 600 made-up recordings of ordinary printing reached a fit of 0.39; the limit is 0.5; a clean recording fits at 0.8 to 1. While the check still runs, the schedule fits nearly as well one step too early, so a find has to lie 10 s behind the end of the recording.
+- **Each step twice,** the second time in reverse order, so that a fan that slowly speeds up weighs on slow and fast moves alike. A noise from outside makes one of two runs louder and never quieter: where they differ by more than 4 dB, the quieter one counts and the step is marked as unsure.
+- **Loud for its speed** is a speed that is at least 1.5 dB louder than a faster one.
+- **The pick** is the fastest speed at least 10 dB below 500 mm/s, about half as loud. Where the room or the fans hide that, it is the fastest of the quietest, and there is none when nothing is 3 dB quieter. Never below 100 mm/s, because of what that costs in time.
+- **What it finds goes into the file.** The button under the result opens the page with the pick as travel limit and the loud speeds as speeds to avoid (`avoidSpeeds` of a level in `@u1-hush/core`, `--avoid` on the command line): a move that would run between them runs at the slower end.
+- **Nothing is advised** when gain control was on or the phone was moved while it ran.
+
+The squares are planned as the firmware plans them: with Snapmaker's firmware code on a computer, every step began within a millionth of a second of the schedule. The check has not been run on a real U1. It hears the toolhead in the air: a print adds the extruder, the fans and the part.
 
 ## The night log
 
@@ -479,6 +493,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 | `difference` | A 12-block plan with quiet blocks exactly 5 dB below normal: the 5 dB within 0.5 dB, timed by two taps, a copied result code that reads back to the shown figure, both downloaded files, and the table opened again to the same result |
 | `none` | The same plan with no difference: "no clear difference". The phone is turned part-way, which the page notices, keeps in the file and names in the result |
 | `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
+| `speeds` | The speed check with its real schedule, a sound 30 dB louder for ten times the speed and one speed that rings: found without a tap, all 14 levels within 1 dB, that speed and no other marked, 230 mm/s picked, the same shown again when opened later, and a button that opens the page with that limit. Five and a half minutes |
 | `night` | A night of three minutes: the page is thrown away after its first save and opened again, the log is taken up where it was, the loud burst is named with its layer, the hole shows as missing, and a finished log is not offered again |
 | `earlier` | Two measurements kept from before, 4 and 7 dB: compared to 3 dB within 0.5 dB, one shown again, described, drawn as a picture, and deleted from the disk. No sound, half a minute |
 | `phone` | The phone hears its own speaker: 12 dB as 12 dB, and the answer is kept. Then through a compressor: it is found, the meter does not start, and a recording carries it. A minute and a half |
@@ -502,7 +517,7 @@ bun scripts/quick-study.ts      # the quick test's table, about a minute
 bun scripts/kinds-study.ts      # how well the kinds of sound are told apart, about a minute
 ```
 
-All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the quick test (the difference from its stretches alone, no figure from fewer than four of each, the true difference from a phone that was moved half-way); the watch for a moved phone (taps are not moves, with readings rounded as browsers round them); the print against the room; the speaker test (a phone that changes nothing, near and far; gain control from 0.05 to 20 s; noise suppression; a phone that hardly hears itself); the night log (moments found and placed in the print, none made of a hand on the phone, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); two measurements held against each other (no difference made up between equal ones, a cover found in the levels); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
+All tests use synthetic signals with known answers. They cover: the A-weighting curve against the IEC table at 44.1 and 48 kHz; level arithmetic (0 dBFS, −6.02 dB, +3.01 dB); FFT against a direct transform; third-octave band placement; tone detection and its absence in noise; impulse counting; the streaming analyzer against the one-shot functions; the audio-thread code, run with real buffer-transfer semantics; `analyzeAB` (6 dB recovered within 0.5 dB at offset +37 s and stretch 1.06, no-difference and too-short traces rejected, a 20 s burst survived, 1 dB under 2 dB of noise not trusted, quiet-louder, evenly spaced plans, drift, gaps, background, clipping, gain control); `compareTwoRecordings`; the publication rule (`judge`); the speed check (found without a tap, every level, the speed that rings, a voice in one of two runs, not found in ordinary printing nor before it has ended); the quick test (the difference from its stretches alone, no figure from fewer than four of each, the true difference from a phone that was moved half-way); the watch for a moved phone (taps are not moves, with readings rounded as browsers round them); the print against the room; the speaker test (a phone that changes nothing, near and far; gain control from 0.05 to 20 s; noise suppression; a phone that hardly hears itself); the night log (moments found and placed in the print, none made of a hand on the phone, no claim beyond what the clock allows, a steady loud print without moments, slices joined back to the same recording); the kinds of sound (fan, motors and knocks within 8 points of their true share, the pitch of the motors, what a loud moment sounded like); knocks (the interval holds the truth over simulated tests, softer knocks do not pass as more knocks, the live count of the last minute); two measurements held against each other (no difference made up between equal ones, a cover found in the levels); the result code (round trip, finding it in a pasted post, refusing a damaged code); simulated recordings and `planNoise`; `abOptionsForPlan`; export/import round trip, as JSON and as a table, also after a spreadsheet saved the table; plan text; the wording of summaries and self-test verdicts; Student's t against tabulated values.
 
 Checked once in headless desktop Chrome, through the demo page, and not part of the automated tests:
 
@@ -544,6 +559,7 @@ detectImpulses(levelsDb, frameSeconds, options?): { timeSeconds: number; peakDb:
 class StreamAnalyzer { constructor(sampleRate, options?); push(block: Float32Array, wallMs?: number): void; insertGap(seconds): void; toTrace(): LevelTrace }
 
 // A/B
+readSpeedCheck(trace, plan): { speeds; accels; loud; pick; stillDb; fit } | null      // the speed check
 planOfStretches(stretches, quietLevel): { plan: PlanTimeline; sync: SyncPoint[] }   // the quick test
 analyzeAB(trace: LevelTrace, plan: PlanTimeline, options?: ABOptions): ABResult
 stepTestSound(sampleRate): Float32Array                                         // the speaker test: what to play

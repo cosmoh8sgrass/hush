@@ -9,14 +9,15 @@ import type { PlanSettings, PrintPlan, SlicedTimes } from './choice.js';
 import { BREAKS_OFF, breaksOff } from './complete.js';
 import { HushError } from './errors.js';
 import { daysText } from './hours.js';
-import { MoveSorter, aboveCaps as movesAboveCaps } from './exposure.js';
+import { MoveSorter, aboveCaps as movesAboveCaps, secondsWithin } from './exposure.js';
 import type { SortedMoves } from './exposure.js';
-import { LEVELS, QUIET_ORDER, isIdentityPolicy, validatePolicy } from './levels.js';
+import { LEVELS, QUIET_ORDER, isIdentityPolicy, validatePolicy, joinBands } from './levels.js';
 import { isHushed } from './marker.js';
 import { ProgressClock, retime } from './retime.js';
 import { allLayers, emptyEdits, rewrite } from './rewrite.js';
 import { AS_SLICED, levelDuring } from './schedule.js';
-import type { HardStarts } from './preview.js';
+import { pauseNote, type PrintPause } from './pauses.js';
+import type { HardStarts, PrintTimes } from './preview.js';
 import type { LevelTimes } from './schedule.js';
 import type {
   AbBlock,
@@ -341,9 +342,9 @@ export class HushSession {
   }
 
   /** Predicted seconds of every layer as sliced. Also counts what every later question needs, so none of them simulates the sliced print again. */
-  slicedTimes(onProgress?: Progress): SlicedTimes & HardStarts {
+  slicedTimes(onProgress?: Progress): Omit<PrintTimes, 'quiet'> {
     const { lead, normal, tail, before } = this.sliced([false, true], reporting(onProgress));
-    return { lead, normal, tail, hardStarts: layerHardStarts(before) };
+    return { lead, normal, tail, hardStarts: layerHardStarts(before), pauses: before.pauses };
   }
 
   /** Predicted seconds of every layer with the whole print at `level`. With `slicedTimes`, this is all a plan is made from. */
@@ -610,7 +611,8 @@ export class HushSession {
             const seconds = made.after.total.time;
             const off = Math.abs(search.target - seconds);
             if (seconds <= limit && off < best.off) best = { plan: next.plan, final: made, off };
-            if (seconds <= limit && off <= nearEnough(seconds)) break;
+            // Near enough, unless what it gains is so little that a tighter try may be the difference to none.
+            if (seconds <= limit && off <= nearEnough(seconds) && seconds - before.total.time > WORTH_LOOSENING) break;
             search.tell(next.position, seconds);
           }
           // Limits that cost next to nothing are next to the print as sliced: better say so.
@@ -737,6 +739,18 @@ export class HushSession {
       quietSlots.push(layerCount);
     }
 
+    const pauses: PrintPause[] = before.pauses.map((layer) => {
+      const { startTime, level } = layers[layer] as LayerPlan;
+      return { layer, at: startTime, quiet: level !== 'normal' };
+    });
+    const paused = pauseNote(pauses, (seconds) => clockText(startAt + seconds * 1000, utcOffsetMinutes), windows.length > 0);
+    if (paused !== null) warnings.push({ code: 'pauses', message: paused });
+
+    const quietStretch: HushReport['quietStretch'] = quietBefore.length > 0 ? { before: deps.mergeStats(quietBefore), after: deps.mergeStats(quietAfter) } : null;
+    const bands = joinBands(used.flatMap(({ avoidSpeeds }) => avoidSpeeds ?? []));
+    const [inBefore, inAfter] = quietStretch ? [quietStretch.before, quietStretch.after].map((stats) => secondsWithin(bands, stats.secondsAtVelocity, before.bins.velocity)) : [];
+    const avoided: HushReport['avoided'] = typeof inBefore === 'number' && typeof inAfter === 'number' ? { bands, before: inBefore, after: inAfter } : null;
+
     let quietControlled: HushReport['quietControlled'] = null;
     let aboveCaps: HushReport['aboveCaps'] = [];
     if (anyQuiet) {
@@ -815,7 +829,8 @@ export class HushSession {
       timeAddedSeconds: afterSummary.time - beforeSummary.time,
       timeAddedPercent: beforeSummary.time > 0 ? ((afterSummary.time - beforeSummary.time) / beforeSummary.time) * 100 : 0,
       quietSeconds,
-      quietStretch: quietBefore.length > 0 ? { before: deps.mergeStats(quietBefore), after: deps.mergeStats(quietAfter) } : null,
+      quietStretch,
+      avoided,
       quietControlled,
       aboveCaps,
       endQuiet,
@@ -825,6 +840,7 @@ export class HushSession {
       lightOff: dark,
       layers,
       switches,
+      pauses,
       edits,
       finishBy,
       budget: budgetOutcome,

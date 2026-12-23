@@ -152,11 +152,12 @@ const UNMODELLED = new Set([
   'DEFECT_DETECTION_DETECT_BED',
   'DEFECT_DETECT_NOODLE_FIRST',
   'WAIT_CHAMBER_TEMP',
-  'PAUSE',
   'RESUME',
   'CANCEL_PRINT',
-  'M600',
 ]);
+
+/** Stop the print until its owner resumes it (`[gcode_macro M600]` in lava/fluidd.cfg, `cmd_M25` in klippy/extras/virtual_sdcard.py). */
+const PAUSES = new Set(['PAUSE', 'M600', 'M25']);
 
 interface SavedState {
   absoluteCoord: boolean;
@@ -247,6 +248,7 @@ class Simulator {
   private pn = 0;
 
   private readonly toolChanges: ToolChangeResult[] = [];
+  private readonly pauses: number[] = [];
   private lastToolChange: ToolChangeResult | null = null;
   private readonly warnings: SimWarning[] = [];
   private readonly warned = new Set<string>();
@@ -358,6 +360,7 @@ class Simulator {
       layers,
       end,
       toolChanges: this.toolChanges,
+      pauses: this.pauses,
       warnings: this.warnings,
     };
   }
@@ -719,7 +722,9 @@ class Simulator {
 
   private unknown(name: string): void {
     if (this.dry) return;
-    if (UNMODELLED.has(name)) {
+    if (PAUSES.has(name)) {
+      if (this.layerIndex >= 0) this.pauses.push(this.layerIndex);
+    } else if (UNMODELLED.has(name)) {
       this.warn('unmodelled-command', `${name} is a firmware routine the simulator does not time; it was counted as 0 s.`, name);
     } else {
       this.warn('unknown-command', `${name} is not a command the simulator knows; it was counted as 0 s.`, name);

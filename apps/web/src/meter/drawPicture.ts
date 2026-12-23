@@ -125,6 +125,25 @@ function drawMinutes(pen: Pen, block: Extract<Block, { kind: 'minutes' }>): void
   pen.y = bottom + 44;
 }
 
+const SPEED_ROW = 44;
+
+function drawSpeeds(pen: Pen, block: Extract<Block, { kind: 'speeds' }>): void {
+  const left = PAD + 150;
+  // Room for the number and the words behind the longest bar.
+  const width = INNER - 150 - 330;
+  const most = Math.max(10, ...block.bars.map((bar) => bar.db));
+  pen.y += 10;
+  for (const bar of block.bars) {
+    const length = Math.max(3, (bar.db / most) * width);
+    pen.font(26);
+    pen.put(`${bar.value} mm/s`, left - 18, pen.y + 28, COLOUR.soft, 'right');
+    pen.box(left, pen.y + 6, length, SPEED_ROW - 14, bar.picked ? COLOUR.text : bar.loud ? COLOUR.warn : COLOUR.bar, 6);
+    const note = [`${bar.db.toFixed(0)} dB`, bar.picked ? 'quiet pick' : '', bar.loud ? 'loud for its speed' : ''].filter(Boolean).join(', ');
+    pen.put(note, left + length + 14, pen.y + 28, bar.loud ? COLOUR.warn : COLOUR.text);
+    pen.y += SPEED_ROW;
+  }
+}
+
 const LABEL_WIDTH = 330;
 
 function drawBlock(pen: Pen, block: Block): void {
@@ -148,6 +167,8 @@ function drawBlock(pen: Pen, block: Block): void {
       return drawAxis(pen, block);
     case 'minutes':
       return drawMinutes(pen, block);
+    case 'speeds':
+      return drawSpeeds(pen, block);
     case 'text':
       return pen.paragraph(block.text, block.strong ? 34 : 28, block.strong ? COLOUR.text : COLOUR.soft, { weight: block.strong ? 600 : 400 });
     case 'facts':

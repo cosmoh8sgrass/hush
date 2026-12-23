@@ -59,7 +59,7 @@ describe('--report', () => {
     const bins = simulate(fixture('box-1t-pla.gcode')).total.secondsAtVelocity;
     const sum = (list: readonly number[]): number => list.reduce((a, b) => a + b, 0);
     expect(sum(secondsPerRow(bins))).toBeCloseTo(sum(bins), 6);
-    expect(secondsPerRow(bins.map((_, i) => (i === 3 ? 1 : 0)))).toEqual([1, 0, 0, 0, 0]);
-    expect(secondsPerRow(bins.map((_, i) => (i === 4 ? 1 : 0)))).toEqual([0, 1, 0, 0, 0]);
+    expect(secondsPerRow(bins.map((_, i) => (i === 9 ? 1 : 0)))).toEqual([1, 0, 0, 0, 0]);
+    expect(secondsPerRow(bins.map((_, i) => (i === 10 ? 1 : 0)))).toEqual([0, 1, 0, 0, 0]);
   });
 });

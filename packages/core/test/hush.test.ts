@@ -3,6 +3,7 @@ import { HushError } from '../src/errors.js';
 import { hush } from '../src/hush.js';
 import { LEVELS, ownLimits } from '../src/levels.js';
 import { checkInvariants } from '../src/invariants.js';
+import { loosen, positionOf } from '../src/tune.js';
 import { readHushHeader, unhush } from '../src/unhush.js';
 import type { HushOptions, HushResult } from '../src/types.js';
 import { bytes, COVER_LINE, END_BLOCK, START_BLOCK, crossingFile, endBlock, fakeSim, fixture, layer, lines, only, richFile, text } from './fixtures.js';
@@ -415,6 +416,24 @@ describe('hush, own limits', () => {
     const result = hush(file.bytes, { level: own }, sim());
     expect(result.report.after.time).toBeCloseTo(300 + 3 * 1200 + 20, 6);
     expectSafe(file, result);
+  });
+
+  it('joins speeds to avoid that touch, and keeps the dock moves out of them down to the speed of the nozzle wipe', () => {
+    const own = ownLimits('night', { avoidSpeeds: [{ from: 180, to: 230 }, { from: 90, to: 120 }, { from: 110, to: 140 }] });
+    expect(own.avoidSpeeds).toEqual([{ from: 90, to: 140 }, { from: 180, to: 230 }]);
+    expect(own.dockSpeed).toBe(180);
+    expect(ownLimits('night', { avoidSpeeds: [{ from: 120, to: 230 }] }).dockSpeed).toBe(170);
+    expect(() => ownLimits('night', { avoidSpeeds: [{ from: 180, to: 180 }] })).toThrow(/avoidSpeeds/);
+    expect(() => ownLimits('night', { avoidSpeeds: [{ from: 0, to: 180 }] })).toThrow(/avoidSpeeds/);
+  });
+
+  it('goes less far around speeds to avoid before it is late', () => {
+    const own = ownLimits('evening', { travelSpeed: null, printSpeed: null, accel: null, avoidSpeeds: [{ from: 100, to: 400 }] });
+    expect(positionOf(own)).toBe(2);
+    expect(loosen(own, 2).avoidSpeeds).toEqual(own.avoidSpeeds);
+    // Half-way by ratio, and gone where nothing is slowed.
+    expect(loosen(own, 2.5).avoidSpeeds).toEqual([{ from: 200, to: 400 }]);
+    expect(loosen(own, 3).avoidSpeeds).toEqual([]);
   });
 
   it('refuses numbers that would stall the print', () => {

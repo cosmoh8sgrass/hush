@@ -22,6 +22,12 @@ const CARDS: readonly Card[] = [
     text: 'The firmest answer. One print switches by itself, and its link opens this page with the schedule. Ready-made, or from a print of your own.',
   },
   {
+    mode: 'speeds',
+    title: 'Speed check',
+    takes: 'About 4 minutes, no filament',
+    text: 'The empty toolhead drives one speed after another. See which speeds are loud on your own printer, and take the best one along as your limit.',
+  },
+  {
     mode: 'night',
     title: 'Night log',
     takes: 'All night, phone by your bed',

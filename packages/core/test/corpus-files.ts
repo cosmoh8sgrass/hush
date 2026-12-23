@@ -1,6 +1,6 @@
 /**
- * Checks on real sliced files. `fixtures/corpus` (in git, our own prints) is always checked and
- * this file fails without it. The third-party prints in `corpus/dryrun` and our larger set in
+ * Checks on real sliced files. `fixtures` (in git, our own prints, from Snapmaker Orca and from
+ * OrcaSlicer) is always checked and this file fails without it. The third-party prints in `corpus/dryrun` and our larger set in
  * `corpus/hush` are kept outside git; they are checked too when they are there, so a run on a
  * machine that has them covers them, and CI covers the committed ones.
  *
@@ -26,7 +26,7 @@ import type { HushOptions, LayerLevel } from '../src/types.js';
 import { atMost, checkResult, fasterThanSliced, latin1, same, speeds, unsmoothed } from './check-result.js';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const SOURCES = ['fixtures/corpus/', 'corpus/dryrun/', 'corpus/hush/'];
+const SOURCES = ['fixtures/corpus/', 'fixtures/orcaslicer/', 'corpus/dryrun/', 'corpus/hush/'];
 const COMMITTED = SOURCES[0] as string;
 
 interface SampleFile {
@@ -239,8 +239,8 @@ export function corpusTests(part: number): void {
           const runs: Array<[string, HushOptions]> = [
             ['two levels', two],
             ['two levels, in time', { ...two, finishBy: START_AT + (total + cost / 3) * 1000 }],
-            ['own limits', { ...base, level: ownLimits('silent', { travelSpeed: 260, printSpeed: 70, accel: 3300, partFanMax: 0.5 }) }],
-            ['own limits, in time', { ...base, level: ownLimits('night', { travelSpeed: 150 }), finishBy: START_AT + (total + cost / 4) * 1000 }],
+            ['own limits', { ...base, level: ownLimits('silent', { travelSpeed: 260, printSpeed: 70, accel: 3300, partFanMax: 0.5, avoidSpeeds: [{ from: 45, to: 65 }, { from: 180, to: 280 }] }) }],
+            ['own limits, in time', { ...base, level: ownLimits('night', { travelSpeed: 150, avoidSpeeds: [{ from: 90, to: 160 }] }), finishBy: START_AT + (total + cost / 4) * 1000 }],
           ];
           for (const [what, options] of runs) {
             const result = hush(source, options);
