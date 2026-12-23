@@ -1,6 +1,6 @@
 import { LONGEST_WAIT, OWN_LIMITS, ownLimits, windowsOf, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
 import type { EngineOptions, Level, QuietLevelId } from '../../engine';
-import { ENGLISH, type ToolWords } from '../../i18n/tool';
+import type { ToolWords } from '../../i18n/tool';
 import { fromDateTimeInputValue, parseClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 import { QUIET_LEVELS } from '../../lib/levels';
 
@@ -94,8 +94,22 @@ export function dayHours({ windows, otherDays }: Pick<FormState, 'windows' | 'ot
   return [{ days: null, spans: spans(windows) }, ...(otherDays ? [{ days: otherDays.days, spans: spans(otherDays.windows) }] : [])];
 }
 
+/** What still has to be filled in. Here and not in the dictionary of the tool, so that the printer page need not load all of that. */
+export const MISSING = {
+  start: 'Choose the date and time the print starts.',
+  startPassed: 'That start has passed. Choose a later one, or start now.',
+  waitTooLong: (hours: number) => `The printer can wait for up to ${hours} hours. Choose an earlier start, or press start yourself.`,
+  /** The number of the window when there are several. */
+  windowTimes: (window: number | null) => `${window === null ? 'The quiet window' : `Quiet window ${window}`} needs a start and an end time.`,
+  windowEmpty: (window: number | null) => `${window === null ? 'The quiet window' : `Quiet window ${window}`} starts and ends at the same time. To quiet everything, choose "The whole print".`,
+  window: 'Add at least one quiet window.',
+  days: 'Pick at least one day for the other hours, or remove them.',
+  finish: 'Choose the time the print must finish by, or switch that option off.',
+  finishPassed: 'The finish-by time is before the print starts.',
+};
+
 /** Turn the form into engine options, or say what is missing. */
-export function buildOptions(form: FormState, now: number, { missing: t }: ToolWords = ENGLISH): BuildResult {
+export function buildOptions(form: FormState, now: number, { missing: t }: Pick<ToolWords, 'missing'> = { missing: MISSING }): BuildResult {
   const errors: string[] = [];
 
   let startAt = now;

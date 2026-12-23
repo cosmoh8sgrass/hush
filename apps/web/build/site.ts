@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { createServer, type Plugin, type ResolvedConfig, type Rollup } from 'vite';
+import { TRANSLATED } from '../src/i18n/pages';
 import { PATHS } from '../src/lib/route';
 import { evidence } from './evidence';
 import { presetZips } from './presets';
@@ -42,7 +43,10 @@ export function withBuiltNames(page: string, files: (Rollup.OutputAsset | Rollup
   });
 }
 
-/** For each address, and each language but English, the files needed besides the first script, so that `boot.js` can ask for them at once. */
+/**
+ * For each address, each language but English, and each page in one of those, the files needed besides the first
+ * script, so that `boot.js` can ask for them at once. A page and its texts are here together or the reader waits twice.
+ */
 function filesAhead(bundle: Rollup.OutputBundle): Record<string, string[]> {
   const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
   const needs = (chunk: Rollup.OutputChunk, seen = new Set<string>()): Set<string> => {
@@ -53,13 +57,25 @@ function filesAhead(bundle: Rollup.OutputBundle): Record<string, string[]> {
     for (const name of chunk.imports) needs(chunks.find((c) => c.fileName === name)!, seen);
     return seen;
   };
-  const modules = [...Object.entries(PAGES).map(([path, page]) => [path, `pages/${page}.tsx`] as const), ...(['de', 'zh'] as const).map((language) => [language, `i18n/${language}.tsx`] as const)];
+  const languages = ['de', 'zh'];
+  const pages = Object.entries(PAGES);
+  const parts = (path: string): readonly string[] => TRANSLATED[path === PATHS.home ? PATHS.quiet : path] ?? [];
+  const modules: [string, string[]][] = [
+    ...pages.map(([path, page]): [string, string[]] => [path, [`pages/${page}.tsx`]]),
+    ...languages.map((language): [string, string[]] => [language, [`i18n/${language}.tsx`]]),
+    ...languages.flatMap((language) => pages.map(([path]): [string, string[]] => [language + path, parts(path).map((part) => `i18n/${part}/${language}.tsx`)])),
+  ];
   return Object.fromEntries(
-    modules.map(([key, module]) => {
-      const chunk = chunks.find((c) => c.facadeModuleId?.endsWith(`/src/${module}`));
-      if (!chunk) throw new Error(`The build has no ${module}.`);
-      return [key, [...needs(chunk)]];
-    }),
+    modules
+      .filter(([, files]) => files.length > 0)
+      .map(([key, files]) => {
+        const found = files.map((module) => {
+          const chunk = chunks.find((c) => c.facadeModuleId?.endsWith(`/src/${module}`));
+          if (!chunk) throw new Error(`The build has no ${module}.`);
+          return [...needs(chunk)];
+        });
+        return [key, [...new Set(found.flat())]];
+      }),
   );
 }
 

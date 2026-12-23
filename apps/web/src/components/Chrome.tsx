@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { chooseLanguage, isTranslated, LANGUAGES, useLanguage, useLinkLanguage, useTexts, type Language } from '../i18n/language';
+import { chooseLanguage, LANGUAGES, useLanguage, useLinkLanguage, useTexts, type Language } from '../i18n/language';
+import { isTranslated } from '../i18n/pages';
 import { useTheme } from '../lib/hooks';
 import { LOCAL_MODE } from '../printer/local';
 import { PATHS } from '../lib/route';

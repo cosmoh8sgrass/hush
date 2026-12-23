@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { parseHash, PATHS } from '../lib/route';
+import { parseHash } from '../lib/route';
 import type { CommonTexts } from './common/en';
 import { en, type Texts } from './en';
+import { isTranslated, TRANSLATED, type Part } from './pages';
 import type { ToolTexts } from './tool/en';
 
 /** `html` is what the document's `lang` says. The names are each language's own. */
@@ -17,11 +18,10 @@ const STORAGE_KEY = 'hush-language';
 type Translated = Exclude<Language, 'en'>;
 
 /** The texts of the pages behind the start page, by part. */
-export interface Parts {
+export interface Parts extends Record<Part, unknown> {
   common: CommonTexts;
   tool: ToolTexts;
 }
-type Part = keyof Parts;
 
 const load: Record<Translated, { start: () => Promise<Texts>; parts: { [P in Part]: () => Promise<Parts[P]> } }> = {
   de: {
@@ -33,13 +33,6 @@ const load: Record<Translated, { start: () => Promise<Texts>; parts: { [P in Par
     parts: { common: () => import('./common/zh').then((m) => m.zh), tool: () => import('./tool/zh').then((m) => m.zh) },
   },
 };
-
-/** The pages there are in every language, with the parts they need. The others are in English only. */
-const TRANSLATED: Readonly<Record<string, readonly Part[]>> = {
-  [PATHS.home]: [],
-  [PATHS.quiet]: ['common', 'tool'],
-};
-export const isTranslated = (path: string): boolean => path in TRANSLATED;
 
 const isLanguage = (text: unknown): text is Language => typeof text === 'string' && Object.hasOwn(LANGUAGES, text);
 

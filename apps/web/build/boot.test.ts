@@ -7,8 +7,8 @@ import { chooseTheme } from '../src/lib/theme';
 
 const boot = readFileSync(new URL('./boot.js', import.meta.url), 'utf8');
 
-/** As the build fills it in, with one file for each page and language. */
-const FILES = { ...Object.fromEntries(Object.values(PATHS).map((path) => [path, [`page${path}.js`]])), de: ['de.js'], zh: ['zh.js'] };
+/** As the build fills it in, with one file for each page and language, one that two of them need, and the texts of a page. */
+const FILES = { ...Object.fromEntries(Object.values(PATHS).map((path) => [path, [`page${path}.js`]])), de: ['de.js', 'both.js'], zh: ['zh.js'], [`de${PATHS.quiet}`]: ['de-quiet.js', 'both.js'] };
 
 /** What `boot.js` leaves on the document at an address, and the files it asks for. */
 function start(hash: string, stored: Record<string, string>, languages: string[]): { dataset: DOMStringMap; asked: string[] } {
@@ -53,7 +53,7 @@ describe('boot.js', () => {
       const { path } = parseHash(hash);
       const page = path in FILES ? [`./page${path}.js`] : [];
       expect(start(hash, {}, ['en']).asked, hash).toEqual(page);
-      expect(start(hash, {}, ['de-AT']).asked, hash).toEqual([...page, './de.js']);
+      expect(start(hash, {}, ['de-AT']).asked, hash).toEqual([...page, './de.js', './both.js', ...(path === PATHS.quiet ? ['./de-quiet.js'] : [])]);
     }
   });
 

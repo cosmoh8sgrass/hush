@@ -3,6 +3,8 @@ import type { AboveCapReason, EditCounts, FileProof, HushReport, JoltSource, Pri
 import type { ReactNode } from 'react';
 import type { QuietLevelId } from '../../engine';
 import { formatNumber } from '../../lib/format';
+import { MISSING } from '../../pages/tool/form';
+import { sampleFailed } from '../../pages/tool/samples';
 import type { LinkTo } from '../en';
 
 const plural = (count: number, one: string, many: string): string => `${formatNumber(count)} ${count === 1 ? one : many}`;
@@ -21,7 +23,7 @@ export const en = {
     yours: 'Your file',
     levels: 'Three levels of quiet, or your own',
     notSliced: (name: string) => `"${name}" is not a sliced file. Hush reads .gcode and .gcode.3mf files. In Snapmaker Orca, slice the plate and export the G-code.`,
-    sampleFailed: (status: number) => `The sample could not be loaded (error ${status}).`,
+    sampleFailed,
   },
 
   drop: {
@@ -113,18 +115,7 @@ export const en = {
     pause: pauseNote as (pauses: readonly PrintPause[], clock: (seconds: number) => string, timed: boolean) => string | null,
   },
 
-  missing: {
-    start: 'Choose the date and time the print starts.',
-    startPassed: 'That start has passed. Choose a later one, or start now.',
-    waitTooLong: (hours: number) => `The printer can wait for up to ${hours} hours. Choose an earlier start, or press start yourself.`,
-    /** The number of the window when there are several. */
-    windowTimes: (window: number | null) => `${window === null ? 'The quiet window' : `Quiet window ${window}`} needs a start and an end time.`,
-    windowEmpty: (window: number | null) => `${window === null ? 'The quiet window' : `Quiet window ${window}`} starts and ends at the same time. To quiet everything, choose "The whole print".`,
-    window: 'Add at least one quiet window.',
-    days: 'Pick at least one day for the other hours, or remove them.',
-    finish: 'Choose the time the print must finish by, or switch that option off.',
-    finishPassed: 'The finish-by time is before the print starts.',
-  },
+  missing: MISSING,
 
   picker: {
     about: { evening: LEVELS.evening.description, night: LEVELS.night.description, silent: LEVELS.silent.description } as Record<QuietLevelId, string>,

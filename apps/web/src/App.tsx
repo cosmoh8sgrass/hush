@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Footer, Header } from './components/Chrome';
-import { fetchTexts, isTranslated, LANGUAGES, useLanguage, useTexts } from './i18n/language';
+import { fetchTexts, LANGUAGES, useLanguage, useTexts } from './i18n/language';
+import { isTranslated } from './i18n/pages';
 import { useRoute } from './lib/hooks';
 import { PATHS } from './lib/route';
 import { HomePage } from './pages/Home';
