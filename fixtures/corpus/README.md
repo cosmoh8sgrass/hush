@@ -15,6 +15,9 @@ Snapmaker Orca 2.4.3 with the stock U1 profiles, sliced headless by `tools/slice
 things another way: a value for each toolhead, and other preset names. `tools/slice/orcaslicer.Dockerfile` and
 `orcaslicer-jobs.json` make them again.
 
+`../settings` has the box sliced once more with two settings changed, concentric solid infill and infill combination
+(`tools/slice/pair-jobs.json`).
+
 `tools/slice/CORPUS.md` lists the exact slicer settings and how to slice them again. A larger set is
 made the same way into `corpus/`, which git ignores.
 

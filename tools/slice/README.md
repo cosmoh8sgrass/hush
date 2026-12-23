@@ -51,6 +51,7 @@ The G-code is byte-identical on every run: the slicer's clock is pinned (see "Fi
 | `probe/` | The post-processing script experiment (below). |
 | `CORPUS.md` | Written by `check.py --write`. |
 | `quiet-presets.ts`, `check-presets.ts`, `preset-jobs.json` | Write the [quiet presets](../../presets/README.md), and hold the files sliced with them to their level. |
+| `pair-jobs.json` | The box again with the two settings of [Slicing a quieter print](../../docs/SLICE-QUIETER.md), for the page that compares two files: `docker run --rm -v "$PWD:/work" u1-hush-slice --jobs /work/tools/slice/pair-jobs.json --out /work/corpus/pair` |
 | `orcaslicer.Dockerfile`, `orcaslicer-jobs.json` | The same with OrcaSlicer 2.5.4 and its own U1 profiles: `docker run --rm -v "$PWD:/work" u1-hush-orcaslicer --jobs /work/tools/slice/orcaslicer-jobs.json --out /work/corpus/orcaslicer` |
 
 ## Job format

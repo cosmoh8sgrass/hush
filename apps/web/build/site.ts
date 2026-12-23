@@ -18,9 +18,10 @@ const PAGES: Record<(typeof PATHS)[keyof typeof PATHS], string> = {
   [PATHS.how]: 'How',
   [PATHS.proof]: 'Proof',
   [PATHS.compare]: 'Compare',
+  [PATHS.twoFiles]: 'TwoFiles',
 };
-/** Not needed to run the page, or known to the worker as "./". It keeps the four-colour sample too, but only once that has been asked for. */
-const NOT_KEPT = /^(samples\/quad.*|og\.png|robots\.txt|_headers|sw\.js|index\.html)$/;
+/** Not needed to run the page, or known to the worker as "./". It keeps the four-colour sample and the second half of the pair too, but only once they have been asked for. */
+const NOT_KEPT = /^(samples\/(quad|box-1t-pla-quieter).*|og\.png|robots\.txt|_headers|sw\.js|index\.html)$/;
 
 /** The start page as HTML. The rest of the site has no address of its own that a server could see: routes come after the `#`. */
 async function startPage(root: string): Promise<string> {

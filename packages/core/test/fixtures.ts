@@ -235,6 +235,7 @@ export function fakeSim(options: FakeSimOptions = {}): FakeSim {
         nozzleDiameter: 0.4,
         declaredLayers: layers.length,
         slicerEstimateSec: null,
+        filamentGrams: null,
         isU1: model !== null && /snapmaker u1/i.test(model),
         config,
       },

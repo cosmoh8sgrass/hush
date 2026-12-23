@@ -36,6 +36,9 @@ export type { HardStarts, Preview, PreviewOptions, PreviewStretch, PrintTimes } 
 export { openPrintFile, savePrintFile } from './container.js';
 export * from './jolts.js';
 export { sliceAdvice, type SliceAdvice } from './advice.js';
+export { FAST_SPEED, profileOf, secondsAbove, type Profile } from './profile.js';
+export { calmerPrint, comparedNotes, comparedRows, settingsThatDiffer, type CalmerPrint, type ComparedRow, type SettingChange } from './compare.js';
+export { duration, percent, whole } from './words.js';
 export { presetsFor, slicerPreset, ACCELERATION_SETTINGS, PRINT_SPEED_SETTINGS, type OwnPresets, type SlicerPreset } from './preset.js';
 export { restorePrintFile, type RestoredFile } from './restore.js';
 export { proofLines, proveFile, type FileProof } from './proof.js';

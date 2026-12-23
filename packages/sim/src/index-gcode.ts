@@ -16,6 +16,7 @@ const P_TOTAL_LAYER_NUMBER = ascii('; total layer number:');
 const P_TOTAL_LAYERS_COUNT = ascii('; total layers count');
 const P_ESTIMATED = ascii('; estimated printing time');
 const P_MODEL_TIME = ascii('; model printing time:');
+const P_FILAMENT = ascii('; total filament used [g] =');
 const P_PRINT_END = ascii('PRINT_END');
 const P_PREEXTRUDE = ascii('SM_PRINT_PREEXTRUDE_FILAMENT');
 const P_SM_PRINT = ascii('SM_PRINT_');
@@ -60,6 +61,7 @@ export function indexGcode(source: Uint8Array): GcodeIndex {
   let slicer: string | null = null;
   let declaredLayers: number | null = null;
   let slicerEstimateSec: number | null = null;
+  let filamentGrams: number | null = null;
 
   let inConfig = false;
   let configStart = -1;
@@ -159,6 +161,10 @@ export function indexGcode(source: Uint8Array): GcodeIndex {
             const seconds = parseDuration(text.slice(eq + 1));
             if (seconds !== null) slicerEstimateSec = seconds;
           }
+        } else if (startsWith(source, s, end, P_FILAMENT)) {
+          const value = Number(decode(source, s + P_FILAMENT.length, end));
+          // A slicer that knows no density writes 0.
+          if (value > 0) filamentGrams = value;
         } else if (startsWith(source, s, end, P_MODEL_TIME)) {
           const text = decode(source, s, end);
           const at = text.indexOf('total estimated time:');
@@ -312,6 +318,7 @@ export function indexGcode(source: Uint8Array): GcodeIndex {
     nozzleDiameter: Number.isFinite(nozzle) ? nozzle : null,
     declaredLayers,
     slicerEstimateSec,
+    filamentGrams,
     // Without a CONFIG block the firmware's own SM_PRINT_* macros are the only evidence left;
     // no other printer's start G-code calls them.
     isU1: /snapmaker\s+u1/i.test(named) || (printerModel === null && printerPreset === null && sawFirmwareMacro),

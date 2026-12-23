@@ -17,6 +17,12 @@ export const SAMPLE_PRINTS: readonly SamplePrint[] = [
   { fileName: 'box-1t-pla.gcode.3mf', title: 'One-colour sample', layers: 130, toolChanges: 0, grams: 8 },
 ];
 
+/** The one-colour sample and the same box with the two settings of `docs/SLICE-QUIETER.md`, for the page that compares two files. From `fixtures/settings/`. */
+export const SLICED_TWICE: readonly [SamplePrint, SamplePrint] = [
+  SAMPLE_PRINTS[1] as SamplePrint,
+  { fileName: 'box-1t-pla-quieter.gcode.3mf', title: 'One-colour sample, sliced quieter', layers: 130, toolChanges: 0, grams: 8 },
+];
+
 /** Only for measuring: long enough for blocks at all three levels. From `fixtures/levels/`. */
 export const LEVELS_PRINT: SamplePrint = { fileName: 'boxes-1t-pla.gcode.3mf', title: 'Print for comparing levels', layers: 130, toolChanges: 0, grams: 16 };
 

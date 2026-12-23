@@ -13,6 +13,8 @@ Hush slows a print down after it is sliced. Two settings in Snapmaker Orca do so
 
 You do not have to remember this. Open a sliced file in Hush and it shows which part of your print makes the jolts and which of these settings are still off.
 
+To see what a setting does for your own model, slice it both ways and [compare the two files](https://u1-hush.cosmocodm2518.workers.dev/#/two-files). The page says in one sentence which print is calmer and what it costs, with the figures under it. `hush compare first.gcode.3mf second.gcode.3mf` does the same in a terminal.
+
 ## What we measured
 
 Seven test prints were sliced with Snapmaker Orca 2.4.3 at the stock 0.20 mm profile, each with one setting changed at a time, and planned move by move with the motion planner of the U1's firmware. A jolt is a start or stop that changes the head's speed by more than 100 mm/s at more than 5,000 mm/s². "Middle print" is the median of the seven.

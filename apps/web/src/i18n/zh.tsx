@@ -44,6 +44,7 @@ export const zh: Texts = {
     source: '源代码',
     check: '自己验证',
     compare: '其他静音办法',
+    twoFiles: '比较两个文件',
     help: '遇到问题时',
     documents: '文档',
     downloads: '下载',

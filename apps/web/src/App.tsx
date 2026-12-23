@@ -15,6 +15,7 @@ const pages = {
   [PATHS.how]: () => import('./pages/How'),
   [PATHS.proof]: () => import('./pages/Proof'),
   [PATHS.compare]: () => import('./pages/Compare'),
+  [PATHS.twoFiles]: () => import('./pages/TwoFiles'),
 };
 const ToolPage = lazy(() => pages['/quiet']().then((m) => ({ default: m.ToolPage })));
 const TestPage = lazy(() => pages['/test']().then((m) => ({ default: m.TestPage })));
@@ -24,6 +25,7 @@ const PrinterPage = lazy(() => pages['/printer']().then((m) => ({ default: m.Pri
 const HowPage = lazy(() => pages['/how']().then((m) => ({ default: m.HowPage })));
 const ProofPage = lazy(() => pages['/proof']().then((m) => ({ default: m.ProofPage })));
 const ComparePage = lazy(() => pages['/compare']().then((m) => ({ default: m.ComparePage })));
+const TwoFilesPage = lazy(() => pages['/two-files']().then((m) => ({ default: m.TwoFilesPage })));
 
 /**
  * The page at this address comes first: on a slow line the others would take their share of it.
@@ -44,6 +46,7 @@ const TITLES: Record<string, string> = {
   [PATHS.how]: 'How it works · Hush',
   [PATHS.proof]: 'Check it yourself · Hush',
   [PATHS.compare]: 'Other ways to print quietly · Hush',
+  [PATHS.twoFiles]: 'Compare two files · Hush',
 };
 
 export function App() {
@@ -101,6 +104,7 @@ export function App() {
           {route.path === PATHS.how ? <HowPage /> : null}
           {route.path === PATHS.proof ? <ProofPage /> : null}
           {route.path === PATHS.compare ? <ComparePage /> : null}
+          {route.path === PATHS.twoFiles ? <TwoFilesPage /> : null}
         </Suspense>
         {known ? null : (
           <section className="page page--narrow">

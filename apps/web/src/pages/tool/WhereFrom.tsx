@@ -1,12 +1,21 @@
 import { joltSources } from '@u1-hush/core';
 import { REPO_URL } from '../../components/Chrome';
-import { DownloadIcon } from '../../components/icons';
+import { ArrowRightIcon, DownloadIcon } from '../../components/icons';
 import type { PlateOutcome } from '../../engine';
 import { formatNumber } from '../../lib/format';
+import { PATHS } from '../../lib/route';
+import { keepPicks } from '../two/picks';
 import { PRESET_NOTE, savePreset } from './presets';
 
+interface WhereFromProps {
+  outcome: PlateOutcome;
+  /** The file as sliced. */
+  sliced: Blob;
+  sourceName: string;
+}
+
 /** What makes the print jolt, and what to change in the slicer so the next one does it less. */
-export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
+export function WhereFrom({ outcome, sliced, sourceName }: WhereFromProps) {
   const { report, advice, presets } = outcome;
   const sources = joltSources(report.before.stats.hardStartsByFeature);
   const [most] = sources;
@@ -65,6 +74,11 @@ export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
             </p>
           </>
         )}
+        <p>
+          <a className="more" href={`#${PATHS.twoFiles}`} onClick={() => keepPicks([{ file: new File([sliced], sourceName), plate: outcome.name }, null])}>
+            Sliced it again? Compare the two files <ArrowRightIcon size={16} />
+          </a>
+        </p>
       </section>
     </div>
   );

@@ -19,6 +19,7 @@ export const PATHS = {
   how: '/how',
   proof: '/proof',
   compare: '/compare',
+  twoFiles: '/two-files',
 } as const;
 
 function decode(text: string): string {

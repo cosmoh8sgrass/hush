@@ -209,6 +209,9 @@ export function ComparePage() {
                 <a className="more" href={`${REPO_URL}/blob/main/docs/SLICE-QUIETER.md`} rel="noreferrer">
                   Two slicer settings that go well with Hush <ArrowRightIcon size={16} />
                 </a>
+                <a className="more" href={`#${PATHS.twoFiles}`}>
+                  Compare two files of your own <ArrowRightIcon size={16} />
+                </a>
               </p>
             </div>
           </div>

@@ -69,6 +69,10 @@ Say when the print must be done, or how much longer it may take, and Hush loosen
 
 The result shows any layer of your own print both ways at once, with the motors' tones worked out from the planned steps. It is not a recording, and both sides play equally loud: pitch and rhythm are the plan's, loudness is for a real U1 to show.
 
+## Two files next to each other
+
+Sliced a model twice, or not sure which of two prints to run tonight? [Compare two files](https://u1-hush.cosmocodm2518.workers.dev/#/two-files) plans both and puts them side by side: jolts and what makes them, time at high speed, hops of the bed, tool changes, time and filament. One sentence says which is the calmer print and what it costs. When the two differ too little to choose by, it says that. `hush compare a.gcode.3mf b.gcode.3mf` gives the same figures in a terminal.
+
 ## Four ways to use it
 
 1. **[The web page](https://u1-hush.cosmocodm2518.workers.dev/#/quiet).** Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. Several files or a watched folder work too. After the first visit it also works with no connection, and a browser can install it as an app. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.

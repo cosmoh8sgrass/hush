@@ -60,11 +60,11 @@ Owners measure the result with the phone noise meter in the web page.
 | Path | Package | Job |
 |---|---|---|
 | `packages/sim` | `@u1-hush/sim` | G-code index, firmware-matched motion planner, tool-change model, time and exposure numbers, jolts |
-| `packages/core` | `@u1-hush/core` | Levels and own limits, rewriting and undoing, quiet hours by day and level, finish-by search, `.gcode.3mf` repack, advice and presets for the slicer |
+| `packages/core` | `@u1-hush/core` | Levels and own limits, rewriting and undoing, quiet hours by day and level, finish-by search, `.gcode.3mf` repack, what two files differ in, advice and presets for the slicer |
 | `packages/printer` | `@u1-hush/printer` | Talks to the printer's Moonraker: puts `hush.cfg` there with the owner's hours and takes it off again, reads what the printer does now, switches quiet mode |
 | `packages/acoustics` | `@u1-hush/acoustics` | Phone noise meter: capture, A-weighting, A/B analysis, quick test, night log, kinds of sound, plan and result codes |
 | `packages/cli` | `u1-hush` | The `hush` command. It holds no rule about quiet of its own: it reads options and files, and asks the packages above |
-| `apps/web` | | The site: the tool, the test print, the meter, following a print, the printer's page, and the pages that explain, prove and compare |
+| `apps/web` | | The site: the tool, the test print, the meter, following a print, the printer's page, two files side by side, and the pages that explain, prove and compare |
 | `firmware/` | | `hush.cfg`, the macros for the printer; `hush_aux_fan.cfg`; `hush_dock.cfg` and `extras/hush_dock.py` for softer tool changes |
 | `presets/` | | Quiet twins of the slicer's U1 presets, written by `tools/slice/quiet-presets.ts` |
 | `verify/` | | Runs Snapmaker's real firmware code in Klipper batch mode to check Hush's output and its time predictions |
@@ -156,7 +156,7 @@ The time of a layer at a level does not depend on the hours, so it is worked out
 
 ## The web page
 
-The page never asks the owner to run anything. Opening a file starts one worker, the desk (`apps/web/src/engine/desk.ts`), which does what is on the screen first: the print as sliced, the chosen level, the finished file, the replay of the shown layer, then the other levels. Up to three helper workers plan levels side by side, as many as the computer has cores and memory for; a helper that fails costs time, not the answer. While something is dragged the page draws previews and the desk makes no file. When the hand lets go, the file for that plan is made.
+The page never asks the owner to run anything. Opening a file starts one worker, the desk (`apps/web/src/engine/desk.ts`), which does what is on the screen first: the print as sliced, the chosen level, the finished file, the replay of the shown layer, then the other levels. Up to three helper workers plan levels side by side, as many as the computer has cores and memory for; a helper that fails costs time, not the answer. While something is dragged the page draws previews and the desk makes no file. When the hand lets go, the file for that plan is made. The page that compares two files has a worker for each, and takes its figures and its sentence from the same code as `hush compare` (`packages/core/src/compare.ts`).
 
 The start page is rendered into the HTML when the site is built, so it is on the screen before the script has loaded, and the other pages are fetched once it is idle. A service worker keeps the site for use without a connection. The page that `hush ui` serves is the same build without the service worker.
 

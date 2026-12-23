@@ -50,6 +50,7 @@ export const en = {
     source: 'Source',
     check: 'Check it yourself',
     compare: 'Other ways to print quietly',
+    twoFiles: 'Compare two files',
     documents: 'Documents',
     help: 'When something goes wrong',
     downloads: 'Downloads',
