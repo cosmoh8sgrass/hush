@@ -6,6 +6,7 @@ import type { Command } from '../completions.js';
 import { EXIT, UsageError } from '../errors.js';
 import { selfCommand } from '../self.js';
 import { SETTINGS } from '../settings.js';
+import { SPEC as CHECK } from './check.js';
 import { SPEC as COMPARE } from './compare.js';
 import { SPEC as CONFIG } from './config.js';
 import { SPEC as DOCTOR } from './doctor.js';
@@ -34,6 +35,7 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   relay: { about: 'a print host for OrcaSlicer', options: RELAY },
   compare: { about: 'two prints side by side', options: COMPARE, files: true },
   plan: { about: 'when to start a print', options: PLAN, files: true },
+  check: { about: 'whether a quiet file is still your print', options: CHECK, files: true },
   info: { about: 'what a file is', options: INFO, files: true },
   send: { about: 'upload a file to the printer', options: SEND, files: true },
   night: {

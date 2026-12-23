@@ -437,7 +437,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                   {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} gcode={async () => plateOf(await give(made.run))} /> : null}
                 </div>
               </details>
-              <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} answer={answer} sourceName={info?.fileName ?? file.name} stale={!fresh} />
+              <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} answer={answer} sliced={info?.sliced ?? file} sourceName={info?.fileName ?? file.name} stale={!fresh} />
             </section>
           ) : null}
         </div>

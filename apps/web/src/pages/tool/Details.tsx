@@ -18,6 +18,7 @@ import { LayerReplay } from '../../player/LayerReplay';
 import { shareCard } from '../../player/shareCard';
 import type { Answer } from './answer';
 import { MARGIN_MINUTES } from './form';
+import { Proof } from './Proof';
 import { WhereFrom } from './WhereFrom';
 
 interface DetailsProps {
@@ -26,6 +27,8 @@ interface DetailsProps {
   trace: Desk['trace'];
   shape: PrintShape | undefined;
   answer: Answer;
+  /** The file as sliced. */
+  sliced: Blob;
   /** Name of the file as it was opened. */
   sourceName: string;
   /** True while a newer file is being made. */
@@ -33,7 +36,7 @@ interface DetailsProps {
 }
 
 /** Everything about the quiet file that is worked out move by move. */
-export const Details = memo(function Details({ run, outcome, trace, shape, answer, sourceName, stale }: DetailsProps) {
+export const Details = memo(function Details({ run, outcome, trace, shape, answer, sliced, sourceName, stale }: DetailsProps) {
   const [copyState, copy] = useCopy();
   const [following, setFollowing] = useState(false);
   const { report } = outcome;
@@ -81,6 +84,8 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
           <Warnings outcome={outcome} />
         </section>
       </div>
+
+      {changed ? <Proof sliced={sliced} outcome={outcome} /> : null}
 
       {report.switches.length > 0 ? <Switches report={report} /> : null}
 

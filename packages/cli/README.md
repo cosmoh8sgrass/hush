@@ -280,6 +280,22 @@ With `--finish-by 07:30` it also gives the latest start that makes that time wit
 
 A print that pauses for its owner (`M600`: a colour change, a magnet to lay in) would stand still all night if the pause came in the quiet hours. The table says when it would come, the best start keeps it out of them where one can, and `hush <file>` names the layer and the time in its report.
 
+### `hush check <file> [<sliced file>]`: is it still my print?
+
+```
+$ hush check box-1t-pla_hush.gcode box-1t-pla.gcode
+box-1t-pla_hush.gcode, held line by line against box-1t-pla.gcode: still the same print.
+  ok  The same path: all 26,801 moves go to the same places in the same order.
+  ok  The same plastic: each of them lays down as much as sliced.
+  ok  The same temperatures, flow, tools and pauses.
+  ok  Never faster: no speed, acceleration or fan is above what you sliced.
+  ok  After the print the printer has its own limits back.
+  ok  Undo gives your sliced file back, byte for byte. 7,428 of its 38,367 lines were changed and 2,768 added.
+Checked by a part of Hush that shares no code with the part that makes quiet files.
+```
+
+For whoever wants to know before a changed file goes near the printer. The checker reads both files from scratch and replays what the firmware would have in force at every move. A file that was edited after Hush made it, by hand or by another script, is named with the line and what is wrong, and the exit code is 1. Without the sliced file it is held against the one it gives back, and the SHA-256 of that one is printed. `--json` for programs. The page does the same check for every file it makes, under "Still your print".
+
 ### `hush info <file>`: what a file is
 
 ```

@@ -14,6 +14,7 @@ Usage
   hush undo <file>             give back the sliced file from a Hush file; folders and wildcards too
   hush compare <file> [<file>] two files side by side, or a file and its quiet copy
   hush plan <file>             when to start it: every hour of the next day, and the best start
+  hush check <file> [<sliced>] whether a quiet file is still your print, line by line
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>
                                upload a file to the printer; you start it on the touchscreen
@@ -77,7 +78,7 @@ Forms of hush night (the printer needs Advanced Mode on; prints need no processi
   hush night remove --printer <address>   take Hush off the printer
   hush night 22:00-07:00 -o hush.cfg      write the macro file here instead
 
-undo takes -o, --in-place, --json, --quiet. info takes --json. send takes --plate, --json, --quiet.
+undo takes -o, --in-place, --json, --quiet. info and check take --json. send takes --plate, --json, --quiet.
 night, on, off and status take --json, --quiet. ui takes --port (default 4874) and --no-open.
 
 Exit codes: 0 done, 1 bad input or file refused, 2 wrong command line.
