@@ -1209,6 +1209,18 @@ input[type='range']::-moz-range-thumb {
     color: HighlightText !important;
   }
 
+  /* Shadows and tints are gone too, so the chosen card has a thicker edge. */
+  .level-card input:checked + .level-card__body,
+  .choice-card input:checked + .choice-card__body {
+    border: 3px solid Highlight;
+  }
+
+  .level-card input:checked + .level-card__body .level-card__check {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background: radial-gradient(circle, Highlight 0 5px, transparent 6px);
+  }
+
   input[type='range']::-webkit-slider-runnable-track {
     forced-color-adjust: none;
     background: CanvasText;
