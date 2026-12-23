@@ -1,0 +1,60 @@
+name: results
+
+# Answers a posted noise result with what its code says, and keeps the table of all results up to
+# date. The table is the text of one issue with the label "all results", made here the first time.
+#
+# Posts are written by strangers: only the number of the issue goes into a command, and the script
+# repeats nothing of the text. The token may write issues and cannot touch the code.
+
+on:
+  issues:
+    types: [opened, edited, deleted]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  answer:
+    if: github.event_name == 'issues' && github.event.action != 'deleted' && contains(github.event.issue.labels.*.name, 'noise result')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: results-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.4
+      - env:
+          ISSUE: ${{ github.event.issue.number }}
+        run: |
+          gh issue list --label "noise result" --state all --limit 1000 --json number,body,createdAt > "$RUNNER_TEMP/issues.json"
+          bun packages/acoustics/scripts/results.ts "$RUNNER_TEMP/issues.json" --issue "$ISSUE" > "$RUNNER_TEMP/answer.md"
+          gh issue comment "$ISSUE" --edit-last --create-if-none --body-file "$RUNNER_TEMP/answer.md"
+
+  table:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.labels.*.name, 'noise result')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # Of several that wait only the last one runs, and it reads every post.
+    concurrency: results-table
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.4
+      - run: |
+          gh issue list --label "noise result" --state all --limit 1000 --json number,body,createdAt > "$RUNNER_TEMP/issues.json"
+          bun packages/acoustics/scripts/results.ts "$RUNNER_TEMP/issues.json" > "$RUNNER_TEMP/table.md"
+          gh label create "all results" --description "The table of everything owners measured" --color 2b3fd0 --force
+          at=$(gh issue list --label "all results" --state open --limit 1 --json number --jq '.[0].number // ""')
+          if [ -z "$at" ]; then
+            gh issue create --title "Measured on real U1 printers: all results" --label "all results" --body-file "$RUNNER_TEMP/table.md"
+          else
+            gh issue edit "$at" --body-file "$RUNNER_TEMP/table.md"
+          fi

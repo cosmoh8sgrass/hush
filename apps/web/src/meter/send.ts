@@ -15,6 +15,8 @@ import { speedText, type SpeedOutcome } from './speedwords';
 import { copyText } from './words';
 
 export const RESULT_FORM_URL = `${REPO_URL}/issues/new?template=noise-result.yml`;
+/** The table that .github/workflows/results.yml keeps. */
+export const ALL_RESULTS_URL = `${REPO_URL}/issues?q=label%3A%22all+results%22`;
 
 /** What to choose under "Level" in the form. Null when the meter does not know it. */
 export function formLevel(outcome: Outcome): string | null {
