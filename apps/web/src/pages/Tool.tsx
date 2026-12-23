@@ -343,7 +343,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                   ) : printOpen ? (
                     <>
                       {waiting ? `Saved. Press start now and it begins at ${formatClock(startAt, utcOffsetMinutes)}.` : 'Saved.'}{' '}
-                      <button type="button" className="link-button" onClick={() => printSteps.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>
+                      <button type="button" className="link-button" onClick={() => printSteps.current?.scrollIntoView({ block: 'center' })}>
                         How to print it
                       </button>
                     </>

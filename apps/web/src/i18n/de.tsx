@@ -145,7 +145,7 @@ export const de: Texts = {
     presets: pair('Leise Profile', 'Für Snapmaker Orca und OrcaSlicer, aus den mitgelieferten Profilen oder aus deinem eigenen.'),
     own: pair('Eigene Grenzen', 'Tempo, Beschleunigung und jeder Lüfter, statt einer Stufe.'),
     time: pair('Eine feste Zeit', 'Die Stufe gibt gerade so viel nach, dass der Druck rechtzeitig fertig ist.'),
-    start: pair('Wann anfangen?', 'Der nächste Tag Stunde für Stunde, jeweils mit Ende und Stößen.'),
+    start: pair('Wann anfangen?', 'Der nächste Tag Stunde für Stunde, jeweils mit Ende und Stößen. Bei mehreren Drucken auch, welcher zuerst.'),
     undo: pair('Rückgängig', 'Aus der leisen Datei wird wieder das Original, Byte für Byte.'),
     home: pair('Smart Home', 'Ein Knopf auf dem Handy oder Home Assistant schaltet den leisen Modus.'),
     share: pair('Ergebnis behalten', 'Als Bild, als Text oder im Kalender.'),

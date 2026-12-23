@@ -16,7 +16,7 @@ export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
       <section className="panel" aria-labelledby="from-title">
         <h3 id="from-title">Where the jolts come from</h3>
         <p className="muted">The whole print as sliced: {formatNumber(report.before.stats.hardStarts)} jolts.</p>
-        <table className="sources">
+        <table className="sources" aria-labelledby="from-title">
           <tbody>
             {sources.map(({ id, name, count }) => (
               <tr key={id}>

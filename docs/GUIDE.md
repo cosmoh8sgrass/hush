@@ -53,6 +53,10 @@ Hours are placed by predicted time, with 10 minutes to spare on both sides. If y
 
 **Pauses.** A print that pauses for its owner stands still until someone presses Resume. Hush names the layer and the time of each pause, and warns when one falls into your quiet hours.
 
+## Several prints, one night
+
+With two to twelve files, on the page or with `hush plan first.3mf second.3mf third.3mf`, Hush finds which to print first. It looks for the order in which everything is done soonest without anybody taking a plate off in your quiet hours, and shows it on a clock. Then it makes each file for its own start, because the same print is quiet at other layers when it starts at another time.
+
 ## A time to keep to
 
 Say when the print must be done, or how much longer it may take, and Hush loosens the level just enough to make it. It does not jump to a louder level: it searches between them and simulates each try.
@@ -129,11 +133,11 @@ With no real difference, one tap still gives a figure, and it wrongly says "quie
 
 ## What has been checked, and what has not
 
-Nobody on this project owns a U1 yet, so every claim below was checked against **Snapmaker's own firmware code**: [`Snapmaker/u1-klipper`](https://github.com/Snapmaker/u1-klipper) at the firmware 2.2.0 commit, run in Klipper batch mode in Docker with the printer's shipped config. That is the firmware's code on a PC, not a printer: it proves what the firmware accepts and how it plans every move, not how it sounds. You can [check it yourself in the browser](https://u1-hush.cosmocodm2518.workers.dev/#/proof), and every table and how to run it again is in [verify/EVIDENCE.md](../verify/EVIDENCE.md).
+Nobody on this project owns a U1 yet, so every claim below was checked against **Snapmaker's own firmware code**: [`Snapmaker/u1-klipper`](https://github.com/Snapmaker/u1-klipper) at the commit of firmware 2.2.0, run in Klipper batch mode in Docker with the printer's shipped config. That is the firmware's code on a PC, not a printer: it proves what the firmware accepts and how it plans every move, not how it sounds. You can [check it yourself in the browser](https://u1-hush.cosmocodm2518.workers.dev/#/proof), and every table and how to run it again is in [verify/EVIDENCE.md](../verify/EVIDENCE.md).
 
 | Check | Result |
 |---|---|
-| Hush's output accepted by the firmware, no error, no unknown command | **54 of 54** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test); **504 of 504** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
+| Hush's output accepted by the firmware, no error, no unknown command | **54 of 54** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test); the same on firmware 2.1.0, 2.0.0 and 1.6.0; **504 of 504** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
 | Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,362,546 moves** (10.2 million on the wider set). The same moves as sliced: 1,201,961 over the caps |
 | Layers outside quiet hours are untouched | 2,300 of 2,300 time exactly as in the original |
 | Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %) |

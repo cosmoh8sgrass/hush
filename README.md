@@ -34,6 +34,7 @@ Slowing a print down by hand does not hold: the sliced file sets the acceleratio
 
 - **Quiet hours.** Only the layers between, say, 22:00 and 07:00 are slowed. The rest prints exactly as sliced.
 - **A time to be done by.** Hush loosens the limits just enough to make it.
+- **Which print first.** With several files, Hush finds the order that is done soonest with nobody up at night.
 - **A start that waits.** Press start at night, and the printer begins in the morning, noisy start routine and all.
 - **The bed, the tool changes and two fans** are quieted too, not only the head.
 - **Nothing lost.** Shape, extrusion and temperatures stay as they are, and `hush undo` gives your file back byte for byte.
@@ -55,11 +56,11 @@ Start the quiet file from the touchscreen: a multi-colour print started from Flu
 
 ## Can I trust it?
 
-Nobody on this project owns a U1 yet. Everything was checked against **Snapmaker's own firmware code**, version 2.2.0, running on a PC. That proves what the printer's firmware accepts and how it plans every move. It does not prove how it sounds.
+Nobody on this project owns a U1 yet. Everything was checked against **Snapmaker's own firmware code**, versions 1.6.0 to 2.2.0, running on a PC. That proves what the printer's firmware accepts and how it plans every move. It does not prove how it sounds.
 
 | | |
 |---|---|
-| Quiet files the firmware accepts | 54 of 54 on the sample files, 504 of 504 on a wider set |
+| Quiet files the firmware accepts | 54 of 54 on the sample files, on each of four versions; 504 of 504 on a wider set |
 | Moves over the limit in quiet layers | 0 of 1,362,546. As sliced, 1,201,961 of them are |
 | Predicted time against the firmware's own | within 0.34 s on a 92-minute print |
 | `undo` gives the original back | byte for byte, 54 of 54 |

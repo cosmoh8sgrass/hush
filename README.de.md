@@ -63,11 +63,11 @@ Hast du einen leisen Druck abgebrochen? Dann starte den Drucker vor dem nächste
 
 ## Kann ich dem trauen?
 
-In diesem Projekt besitzt noch niemand einen U1. Alles wurde mit dem **Firmware-Code von Snapmaker** geprüft, Version 2.2.0, auf einem PC. Das zeigt, was die Firmware des Druckers annimmt und wie sie jede Bewegung plant. Es zeigt nicht, wie es klingt.
+In diesem Projekt besitzt noch niemand einen U1. Alles wurde mit dem **Firmware-Code von Snapmaker** geprüft, Versionen 1.6.0 bis 2.2.0, auf einem PC. Das zeigt, was die Firmware des Druckers annimmt und wie sie jede Bewegung plant. Es zeigt nicht, wie es klingt.
 
 | | |
 |---|---|
-| Leise Dateien, die die Firmware annimmt | 54 von 54 bei den Beispielen, 504 von 504 in einer größeren Sammlung |
+| Leise Dateien, die die Firmware annimmt | 54 von 54 bei den Beispielen, auf jeder von vier Versionen; 504 von 504 in einer größeren Sammlung |
 | Bewegungen über der Grenze in leisen Schichten | 0 von 1.362.546. Im Original sind es 1.201.961 davon |
 | Vorhergesagte Zeit gegen die der Firmware | höchstens 0,34 s daneben, bei einem Druck von 92 Minuten |
 | `undo` gibt das Original zurück | Byte für Byte, 54 von 54 |

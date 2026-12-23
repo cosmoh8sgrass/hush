@@ -146,7 +146,7 @@ export function ProofPage() {
           <div className="section-head">
             <h2 id="claims-title">Now ask the firmware</h2>
             <p>
-              These ran on Snapmaker's own firmware code: release 2.2.0, commit <code>{firmware}</code>, on a PC. The figures are read from the project's result files when this site is built, so they cannot
+              These ran on Snapmaker's own firmware code: release 2.2.0, commit <code>{firmware}</code>, on a PC. The same files gave the same result on releases 2.1.0, 2.0.0 and 1.6.0. The figures are read from the project's result files when this site is built, so they cannot
               drift from them.
             </p>
           </div>

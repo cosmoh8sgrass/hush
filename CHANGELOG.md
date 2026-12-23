@@ -1,6 +1,6 @@
 # Changes
 
-What is new for you as an owner. Nothing in any version has run on a real U1 yet; each was tested against Snapmaker's firmware 2.2.0 on a PC.
+What is new for you as an owner. Nothing in any version has run on a real U1 yet; each was tested against Snapmaker's firmware on a PC: 2.2.0, and from 0.4.0 on also 2.1.0, 2.0.0 and 1.6.0.
 
 ## 0.4.0, not released yet
 
@@ -24,6 +24,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 **The website**
 
 - Several files at once, and a folder that is watched for new exports.
+- **Which print first:** for several files, the order in which everything is done soonest with nobody at the printer in the quiet hours, on a clock, and each file made for its own start.
 - Your settings are remembered, and can be passed on as a link or a command.
 - The print drawn from its file, every changed line next to the sliced one, and the cheapest hours to start.
 - Follow a print on your phone: when it goes quiet, and when it is done.
@@ -35,7 +36,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 
 **The command line**
 
-- New: `hush watch` (a folder), `hush relay` (a print host for OrcaSlicer), `hush plan` (when to start), `hush compare` (two prints side by side), `hush slicer` (presets and the script line), `hush check` (is it still my print?), `hush doctor` (what is wrong and what to do), `hush config` (your defaults), `hush explorer install` (the right-click menu of Windows), `hush completions`, `hush version --check`.
+- New: `hush watch` (a folder), `hush relay` (a print host for OrcaSlicer), `hush plan` (when to start, and which of several prints first), `hush compare` (two prints side by side), `hush slicer` (presets and the script line), `hush check` (is it still my print?), `hush doctor` (what is wrong and what to do), `hush config` (your defaults), `hush explorer install` (the right-click menu of Windows), `hush completions`, `hush version --check`.
 - Many files, folders and wildcards in one go, and pipes.
 - `--wait-until`, and `hush plan` looks for a start that keeps the pauses of a print out of the night.
 - `--report` writes the plan as a page to read or print.
