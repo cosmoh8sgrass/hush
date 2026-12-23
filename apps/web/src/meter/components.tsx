@@ -90,7 +90,7 @@ function Facts({ outcome }: { outcome: Outcome }) {
     }
     if (byHand && plan) {
       const first = planBlocks(plan)[0];
-      rows.push({ term: 'Switched by hand', value: `${shared.plan?.blocks ?? 0} stretches${first ? ` of ${Math.round(first.end - first.start)} s` : ''}, quiet side: ${levelName(shared.plan?.quietLevel ?? '')}` });
+      rows.push({ term: 'Switched during the print', value: `${shared.plan?.blocks ?? 0} stretches${first ? ` of ${Math.round(first.end - first.start)} s` : ''}, quiet side: ${levelName(shared.plan?.quietLevel ?? '')}` });
     } else if (result.kind === 'ab' && result.alignment) {
       rows.push({
         term: timedByTap(outcome) ? 'Timed by tap' : 'Print found in the sound',

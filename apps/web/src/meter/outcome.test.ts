@@ -73,7 +73,7 @@ describe('a quick test', () => {
     expect(text).toContain('Stretches used: 4 normal, 4 quiet');
     expect(text).toContain('Quiet side: 200 mm/s');
     expect(text).not.toMatch(/tapped|found in the sound/);
-    expect(trustSentence(outcome)).toContain('You switched the printer yourself');
+    expect(trustSentence(outcome)).toContain('The printer was switched back and forth during one print');
     expect(decodeResult(text).plan!.byHand).toBe(true);
   });
 });

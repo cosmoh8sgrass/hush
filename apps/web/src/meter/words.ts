@@ -166,7 +166,7 @@ export function trustSentence(outcome: Outcome): string {
   if (includesZero(verdict.figure)) {
     return `No clear difference. ${pairs} were compared, and the interval includes zero.${byHand ? ' A small difference can hide in a test this short; an A/B test print shows smaller ones.' : ''}`;
   }
-  const timing = byHand ? 'You switched the printer yourself during one print' : timedByTap(outcome) ? 'The blocks were timed by your tap' : 'The plan was found clearly in the sound';
+  const timing = byHand ? 'The printer was switched back and forth during one print' : timedByTap(outcome) ? 'The blocks were timed by your tap' : 'The plan was found clearly in the sound';
   return verdict.trust === 'solid'
     ? `Solid. ${timing}, ${pairs} went into the figure, and the whole interval is more than 1 dB from zero.`
     : 'Measured, with reservations listed below. Treat the figure as rough.';
@@ -266,7 +266,7 @@ export function copyText(outcome: Outcome): string {
     lines.push(`Level on this phone: normal ${level(shared.normal.leqDb, true)}, quiet ${level(shared.quiet.leqDb, true)} dBFS(A)`);
     lines.push(`Knocks per minute: normal ${perMinute(shared.normal.thumpsPerMinute)}, quiet ${perMinute(shared.quiet.thumpsPerMinute)}`);
   }
-  if (shared.kind === 'ab' && shared.alignment) lines.push(`Timing: ${byHand ? 'switched by hand during one print' : timedByTap(outcome) ? 'tapped by the owner' : 'found in the sound'}`);
+  if (shared.kind === 'ab' && shared.alignment) lines.push(`Timing: ${byHand ? 'switched back and forth during one print' : timedByTap(outcome) ? 'tapped by the owner' : 'found in the sound'}`);
   if (shared.plan) lines.push(`Quiet side: ${shared.plan.quietLevel}`);
   const missing = verdict.missingSeconds > 0 ? `${formatDuration(verdict.missingSeconds)} missing` : 'nothing missing';
   lines.push(`Recording: ${formatDuration(shared.durationSeconds)}, ${missing}`);

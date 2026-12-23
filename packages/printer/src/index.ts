@@ -7,3 +7,4 @@ export * from './night.js';
 export * from './now.js';
 export * from './files.js';
 export * from './find.js';
+export * from './trial.js';

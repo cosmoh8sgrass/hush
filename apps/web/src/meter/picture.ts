@@ -65,7 +65,7 @@ export function notControlled(outcome: Outcome): string[] {
   if (result.kind === 'two-recordings') {
     items.push('Two separate prints: whatever else changed between them counts too.');
   } else if (switchedByHand(outcome)) {
-    items.push('Only the minutes that were listened to, not a whole print. Switched by hand.');
+    items.push('Only the minutes that were listened to, not a whole print.');
   } else {
     items.push('One print. Normal and quiet blocks print different layers of it.');
   }
@@ -88,7 +88,7 @@ export function pictureOf(outcome: Outcome, conditions: Conditions): Picture {
   const { verdict, shared, summary, result, kinds, plan } = outcome;
   const { figure } = verdict;
   const quietLevel = shared.plan ? levelName(shared.plan.quietLevel) : 'quiet mode';
-  const method = result.kind === 'two-recordings' ? 'Two prints compared' : switchedByHand(outcome) ? 'Quick test, switched by hand' : 'A/B test print';
+  const method = result.kind === 'two-recordings' ? 'Two prints compared' : switchedByHand(outcome) ? 'Quick test, switched during one print' : 'A/B test print';
   const blocks: Block[] = [];
   if (outcome.simulated) blocks.push({ kind: 'banner', text: SIMULATED });
   const label = `${shared.plan ? quietLevel : 'Quiet'} minus normal`;

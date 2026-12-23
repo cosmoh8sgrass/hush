@@ -514,6 +514,14 @@ It serves the web app that is built into the program and opens the browser. The 
 
 Its "On the printer" page shows the printer as it is now: what it prints and how long is left, whether quiet mode is on, waiting or off and why, the limits in force next to what the print asked for, the chamber and the top cover fan. The buttons next to it switch quiet mode. The page asks the printer once every 5 seconds, and not at all while you look at another tab.
 
+On a laptop beside the printer, the quick test of its noise meter runs by itself: Hush switches the running print between normal and quiet eight times while the laptop listens, about 5 minutes, and you only keep quiet.
+
+- It needs Hush's macros on the printer (set your night hours once) and a normal print that is past its first layers. It does not start when quiet mode is on or planned, when night hours would begin during the test, when the print would be over too soon, or when Hush made the file. It says which.
+- The printer always comes back to normal: at the end, when you give up and when you close the page. Each quiet stretch also has an end that the printer keeps by itself (`HUSH_IN MINUTES=0 FOR=3`), so it goes back within 3 minutes even when the laptop is gone.
+- When somebody else switches the printer in the middle, that stretch is done again.
+
+Tested in Chrome with a made-up sound against Snapmaker's Klipper in Docker: a whole test, a hand on the switch, a page closed, a network that fails and a browser that is killed. Not with a real printer.
+
 How the web app gets into the program: `scripts/build.ts` replaces `src/web-assets.ts` with a module that holds every file of `apps/web/dist` as base64, so `hush.mjs` and every program carry it (it makes `hush.mjs` about 1.1 MB larger). From a source checkout, `hush ui` reads `apps/web/dist` instead; build the web app first with `pnpm --filter @u1-hush/web build`. Both refuse a web build that still sets its security policy in `index.html`, because a policy in the page cannot be loosened by the header and the page would not reach the printer.
 
 ### `hush config`: your defaults

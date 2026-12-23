@@ -3,7 +3,7 @@ import { queryObjects, uploadGcode } from '../../src/index.js';
 /** What the live tests need from the printers of test/live-rig. */
 
 /** The printers run.sh starts, in its order. Each has one test file to itself, because the order within a file matters. */
-const PRINTERS = ['stock', 'locked', 'extended', 'now', 'prints', 'limits'] as const;
+const PRINTERS = ['stock', 'locked', 'extended', 'now', 'prints', 'limits', 'trial'] as const;
 
 export const printer = (which: (typeof PRINTERS)[number]): string => `http://127.0.0.1:${Number(process.env['HUSH_LIVE_PORT'] ?? 17225) + PRINTERS.indexOf(which)}`;
 
@@ -30,13 +30,13 @@ export async function limits(base: string): Promise<{ v: number; a: number; stat
   return { v: Number(got['toolhead']?.['max_velocity']), a: Number(got['toolhead']?.['max_accel']), state: String(got['print_stats']?.['state']) };
 }
 
-/** Slow enough to look at: 400 layers of a tenth of a second. */
-const PRINT = [
+/** Slow enough to look at: layers of a tenth of a second. */
+const sliced = (layers: number): string => [
   'M83',
   'G1 X10 Y10 F6000',
-  'SET_PRINT_STATS_INFO TOTAL_LAYER=400 CURRENT_LAYER=0',
+  `SET_PRINT_STATS_INFO TOTAL_LAYER=${layers} CURRENT_LAYER=0`,
   'G4 P8000',
-  ...Array.from({ length: 400 }, (_, i) => [
+  ...Array.from({ length: layers }, (_, i) => [
     `SET_PRINT_STATS_INFO CURRENT_LAYER=${i + 1}`,
     'SET_VELOCITY_LIMIT ACCEL=10000',
     `G1 X${i % 2 ? 10 : 200} E1 F30000`,
@@ -44,9 +44,9 @@ const PRINT = [
   ]).flat(),
 ].join('\n');
 
-export async function startPrint(base: string): Promise<void> {
+export async function startPrint(base: string, layers = 400): Promise<void> {
   await ready(base);
-  await uploadGcode(base, new Blob([PRINT]), 'rig.gcode');
+  await uploadGcode(base, new Blob([sliced(layers)]), 'rig.gcode');
   const answer = await fetch(`${base}/printer/print/start?filename=rig.gcode`, { method: 'POST' });
   // Snapmaker's Moonraker refuses a print with status 200 and the reason in the body.
   const { result } = (await answer.json()) as { result?: unknown };
