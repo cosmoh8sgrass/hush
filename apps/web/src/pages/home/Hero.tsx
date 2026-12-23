@@ -1,7 +1,7 @@
 import { LEVELS, STOCK } from '@u1-hush/core';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon } from '../../components/icons';
-import { useTexts } from '../../i18n/language';
+import { useLinkLanguage, useTexts } from '../../i18n/language';
 import { LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
 import { PATHS } from '../../lib/route';
 import { Landscape } from '../../scene/Landscape';
@@ -13,7 +13,8 @@ const CHOICES: readonly RidgeLevel[] = ['normal', ...QUIET_LEVELS];
 const SHOW_SLICED_MS = 1600;
 
 export function Hero() {
-  const { hero: t, sliced, number, duration, pages } = useTexts();
+  const { hero: t, sliced, number, duration } = useTexts();
+  const langOf = useLinkLanguage();
   const [level, setLevel] = useState<RidgeLevel>('normal');
   const [touched, setTouched] = useState(false);
   useEffect(() => {
@@ -33,10 +34,10 @@ export function Hero() {
         <p className="hero__lede">{t.lede}</p>
         {t.english ? <p className="hero__english">{t.english}</p> : null}
         <div className="hero__actions">
-          <a className="button button--light button--large" href={`#${PATHS.quiet}`} hrefLang={pages}>
+          <a className="button button--light button--large" href={`#${PATHS.quiet}`} hrefLang={langOf(`#${PATHS.quiet}`)}>
             {t.quiet} <ArrowRightIcon size={18} />
           </a>
-          <a className="button button--glass button--large" href={`#${PATHS.test}`} hrefLang={pages}>
+          <a className="button button--glass button--large" href={`#${PATHS.test}`} hrefLang={langOf(`#${PATHS.test}`)}>
             {t.measure}
           </a>
         </div>

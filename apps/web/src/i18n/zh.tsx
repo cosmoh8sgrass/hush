@@ -1,23 +1,17 @@
-import { formatNumber } from '../lib/format';
+import { PATHS } from '../lib/route';
 import { pair, steps, type LinkTo, type Texts } from './en';
-
-/** "45 秒", "11 分钟", "1 小时 16 分钟". Rounded like the English one. */
-function duration(seconds: number): string {
-  const s = Math.abs(seconds);
-  if (s < 59.5) return `${Math.round(s)} 秒`;
-  const minutes = Math.round(s / 60);
-  const [h, m] = [Math.floor(minutes / 60), minutes % 60];
-  return [h > 0 ? `${h} 小时` : '', m > 0 ? `${m} 分钟` : ''].filter(Boolean).join(' ');
-}
+import { zh as format } from './formats/zh';
 
 /** The zero-width spaces in the headings are where they may break: a browser does not know Chinese words. */
 export const zh: Texts = {
-  number: formatNumber,
-  duration,
-  percent: (percent) => `${Math.abs(percent) < 10 ? Number(Math.abs(percent).toFixed(1)) : Math.round(Math.abs(percent))}%`,
-  pages: 'en',
+  number: format.number,
+  duration: format.duration,
+  percent: format.percent,
 
-  title: 'Hush：Snapmaker U1 的夜间模式',
+  titles: {
+    [PATHS.home]: 'Hush：Snapmaker U1 的夜间模式',
+    [PATHS.quiet]: '处理文件 · Hush',
+  },
   skip: '跳到正文',
 
   header: {
@@ -61,7 +55,7 @@ export const zh: Texts = {
     lede: 'Hush 改写切好的文件，让打印机在你睡觉时动作放轻。要多花多少时间，打印之前就能看到。',
     quiet: '处理文件',
     measure: '有 U1？来测一测',
-    english: '本页有中文版，后面的页面和工具都是英文的。',
+    english: '本页和“处理文件”有中文版，其他页面是英文的。',
     show: '查看各档位下的打印',
     travel: '空驶速度上限',
     takes: '打印时间',
@@ -84,6 +78,7 @@ export const zh: Texts = {
       position: '播放位置（秒）',
       travel: '细线：空驶',
       notRecorded: '这不是录音。',
+      tenths: (value) => format.decimal(value, 1),
       note: '声音是按计划中的电机步进算出来的，两边音量相同。音高和节奏与计划一致，音量不代表真实响度。',
     },
     caption: (adds, whole) => `四色打印中的十六秒，包含一次换工具头，按真实速度播放。两边的动作完全相同。整个打印原本 ${whole}，Night 档多用 ${adds}。`,
@@ -212,7 +207,7 @@ export const zh: Texts = {
       },
       watch: {
         title: '让 Hush 盯着一个文件夹',
-        steps: steps('为切片文件选一个文件夹。', '让命令行工具盯着它。在 Chrome 或 Edge 里，本站的“Watch a folder”也能做到。', '照常导出到那里，打印文件名以 _hush 结尾的那一份。'),
+        steps: steps('为切片文件选一个文件夹。', '让命令行工具盯着它。在 Chrome 或 Edge 里，本站的“盯着一个文件夹”也能做到。', '照常导出到那里，打印文件名以 _hush 结尾的那一份。'),
         note: '安静时段从导出的那一刻算起，所以导出后请尽快开始打印。',
         go: '在浏览器里选文件夹',
       },
@@ -228,7 +223,7 @@ export const zh: Texts = {
       },
       presets: {
         title: '切片软件里的安静预设',
-        steps: steps('下载 Night 预设，ZIP 不用解压。', '在 Snapmaker Orca 里（英文菜单名）：File，Import，Import Configs。', '在 Process 里选你常用预设的安静版，例如“Hush Night 0.20mm Standard”。'),
+        steps: steps('下载 Night 预设，ZIP 不用解压。', '在 Snapmaker Orca 里：文件，导入，导入预设（英文界面：File, Import, Import Configs）。', '在“工艺”里选你常用预设的安静版，例如“Hush Night 0.20mm Standard”。'),
         note: '预设只能放慢工具头。热床的“咚”声和换工具头的声音还在，安静文件连这些也会放轻。',
         go: '下载预设',
       },

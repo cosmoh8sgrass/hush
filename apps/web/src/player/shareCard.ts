@@ -1,4 +1,3 @@
-import {  } from '@u1-hush/core';
 import type { HushReport } from '@u1-hush/core';
 import type { PrintShape } from '../engine';
 import { formatClock } from '../lib/format';

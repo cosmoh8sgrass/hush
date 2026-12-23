@@ -1,5 +1,6 @@
 import { useMemo, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { formatCompact, formatDuration, formatNumber } from '../lib/format';
+import { useCommon } from '../i18n/common';
+import type { CommonTexts } from '../i18n/common/en';
 import { bandPosition, maxValue, mergeBands, seriesTotal, toBands, trimEmptyTail, type Band } from '../lib/histogram';
 import { useWidth } from '../lib/hooks';
 import { niceTicks, timeUnitFor } from '../lib/scale';
@@ -45,9 +46,12 @@ const MIN_BAND_WIDTH = 24;
 const MAX_BAR_WIDTH = 24;
 const BAR_GAP = 2;
 
-function range(band: Band, unit: string, joiner: string): string {
-  if (band.upper === null) return `above ${formatNumber(band.lower)} ${unit}`;
-  return `${formatNumber(band.lower)}${joiner}${formatNumber(band.upper)} ${unit}`;
+/** `said` in words, for a screen reader, or short with a dash. */
+function range(band: Band, unit: string, said: boolean, { chart: t, format }: CommonTexts): string {
+  const from = format.number(band.lower);
+  if (band.upper === null) return t.above(from, unit).trim();
+  const to = format.number(band.upper);
+  return (said ? t.fromTo(from, to, unit) : `${from}–${to} ${unit}`).trim();
 }
 
 /** Bar with a rounded data end and a square foot on the baseline. */
@@ -57,7 +61,7 @@ function barPath(x: number, baseline: number, width: number, height: number): st
   return `M${x},${baseline}V${top + r}Q${x},${top} ${x + r},${top}H${x + width - r}Q${x + width},${top} ${x + width},${top + r}V${baseline}Z`;
 }
 
-function describe(name: string, bands: readonly Band[], series: number, unit: string): string {
+function describe(name: string, bands: readonly Band[], series: number, unit: string, texts: CommonTexts): string {
   let peak: Band | null = null;
   let highest: Band | null = null;
   for (const band of bands) {
@@ -66,12 +70,14 @@ function describe(name: string, bands: readonly Band[], series: number, unit: st
     highest = band;
     if (!peak || value > (peak.values[series] ?? 0)) peak = band;
   }
-  if (!peak || !highest) return `${name}: no time recorded.`;
-  return `${name}: most time at ${range(peak, unit, ' to ')}, highest band used ${range(highest, unit, ' to ')}.`;
+  if (!peak || !highest) return texts.chart.noTime(name);
+  return texts.chart.most(name, range(peak, unit, true, texts), range(highest, unit, true, texts));
 }
 
 export function BandChart(props: BandChartProps) {
   const { title, subtitle, quantity, unit, edges, before, after, afterLabel, afterSwatch, caps, shades = NO_SHADES } = props;
+  const texts = useCommon();
+  const { chart: t, format } = texts;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
 
@@ -101,11 +107,11 @@ export function BandChart(props: BandChartProps) {
   const y = (seconds: number): number => baseline - (seconds / yMax) * PLOT_HEIGHT;
 
   const boundaries = bands.map((b) => b.lower).concat(bands[bands.length - 1]?.upper ?? []);
-  const widest = Math.max(1, ...boundaries.map((v) => formatCompact(v).length));
+  const widest = Math.max(1, ...boundaries.map((v) => format.compact(v).length));
   const labelEvery = Math.max(1, Math.ceil((widest * 6.4 + 10) / Math.max(1, bandWidth)));
 
-  const names = ['As sliced', afterLabel] as const;
-  const summary = `${describe(names[0], fine, 0, unit)} ${describe(names[1], fine, 1, unit)}`;
+  const names = [t.sliced, afterLabel] as const;
+  const summary = format.join(describe(names[0], fine, 0, unit, texts), describe(names[1], fine, 1, unit, texts));
   const activeBand = active !== null ? bands[active] : undefined;
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -124,14 +130,14 @@ export function BandChart(props: BandChartProps) {
   const empty = peak <= 0;
 
   const chart = empty ? (
-    <p className="chart__empty">No motion was recorded for this stretch.</p>
+    <p className="chart__empty">{t.empty}</p>
   ) : (
     <div
       ref={ref}
       className="chart__plot"
       tabIndex={0}
       role="group"
-      aria-label={`${title}. Use the left and right arrow keys to read each band.`}
+      aria-label={t.keys(title)}
       onKeyDown={onKeyDown}
       onBlur={() => setActive(null)}
       onPointerLeave={() => setActive(null)}
@@ -139,14 +145,14 @@ export function BandChart(props: BandChartProps) {
       {width > 0 ? (
         <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={summary}>
           <text className="axis-title" x={0} y={12}>
-            {timeUnit.plural} in each band
+            {t.timeInBand[timeUnit.short]}
           </text>
 
           {ticks.map((tick) => (
             <g key={tick}>
               <line className={tick === 0 ? 'axis-line' : 'grid-line'} x1={LEFT} x2={width - RIGHT} y1={y(tick * timeUnit.seconds)} y2={y(tick * timeUnit.seconds)} />
               <text className="tick-label" x={LEFT - 6} y={y(tick * timeUnit.seconds) + 4} textAnchor="end">
-                {tick}
+                {format.decimal(tick, String(tick).split('.')[1]?.length ?? 0)}
               </text>
             </g>
           ))}
@@ -212,7 +218,7 @@ export function BandChart(props: BandChartProps) {
             const atEnd = i === bands.length;
             return (
               <text key={value} className="tick-label" x={x} y={baseline + 16} textAnchor={atEnd ? 'end' : 'middle'}>
-                {formatCompact(value)}
+                {format.compact(value)}
               </text>
             );
           })}
@@ -237,11 +243,11 @@ export function BandChart(props: BandChartProps) {
 
       {activeBand && active !== null ? (
         <Tooltip x={LEFT + (active + 0.5) * bandWidth} y={top + 4} chartWidth={width}>
-          <p className="chart-tooltip__title">{range(activeBand, unit, '–')}</p>
+          <p className="chart-tooltip__title">{range(activeBand, unit, false, texts)}</p>
           {[0, 1].map((series) => (
             <p key={series} className="chart-tooltip__row">
               <span className={`chart-tooltip__key level-fill--${series === 0 ? 'normal' : afterSwatch}`} />
-              <strong>{formatDuration(activeBand.values[series] ?? 0)}</strong>
+              <strong>{format.duration(activeBand.values[series] ?? 0)}</strong>
               <span>{names[series]}</span>
             </p>
           ))}
@@ -250,7 +256,7 @@ export function BandChart(props: BandChartProps) {
 
       <p className="sr-only" aria-live="polite">
         {activeBand
-          ? `${range(activeBand, unit, ' to ')}: as sliced ${formatDuration(activeBand.values[0] ?? 0)}, ${afterLabel} ${formatDuration(activeBand.values[1] ?? 0)}.`
+          ? t.band(range(activeBand, unit, true, texts), format.duration(activeBand.values[0] ?? 0), afterLabel, format.duration(activeBand.values[1] ?? 0))
           : ''}
       </p>
     </div>
@@ -265,7 +271,7 @@ export function BandChart(props: BandChartProps) {
             {quantity}, {unit}
           </th>
           <th scope="col" className="num">
-            As sliced
+            {t.sliced}
           </th>
           <th scope="col" className="num">
             {afterLabel}
@@ -275,17 +281,17 @@ export function BandChart(props: BandChartProps) {
       <tbody>
         {fine.map((band) => (
           <tr key={`${band.lower}-${band.upper}`}>
-            <th scope="row">{range(band, '', '–').trim()}</th>
-            <td className="num">{formatDuration(band.values[0] ?? 0)}</td>
-            <td className="num">{formatDuration(band.values[1] ?? 0)}</td>
+            <th scope="row">{range(band, '', false, texts)}</th>
+            <td className="num">{format.duration(band.values[0] ?? 0)}</td>
+            <td className="num">{format.duration(band.values[1] ?? 0)}</td>
           </tr>
         ))}
       </tbody>
       <tfoot>
         <tr>
-          <th scope="row">Total</th>
-          <td className="num">{formatDuration(seriesTotal(fine, 0))}</td>
-          <td className="num">{formatDuration(seriesTotal(fine, 1))}</td>
+          <th scope="row">{t.total}</th>
+          <td className="num">{format.duration(seriesTotal(fine, 0))}</td>
+          <td className="num">{format.duration(seriesTotal(fine, 1))}</td>
         </tr>
       </tfoot>
     </table>

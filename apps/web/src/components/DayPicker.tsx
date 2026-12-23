@@ -1,11 +1,12 @@
-import { DAY_NAMES } from '@u1-hush/core';
+import { useCommon } from '../i18n/common';
 
 /** Seven switches, one for each day of the week. 0 is Monday. */
 export function DayPicker({ label, days, onChange }: { label: string; days: readonly number[]; onChange: (days: number[]) => void }) {
+  const { days: names } = useCommon();
   return (
     <fieldset className="day-picker">
       <legend>{label}</legend>
-      {DAY_NAMES.map((name, day) => (
+      {names.map((name, day) => (
         <label key={name}>
           <input
             className="sr-only"

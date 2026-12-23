@@ -1,5 +1,5 @@
 import { ArrowRightIcon } from '../components/icons';
-import { useTexts } from '../i18n/language';
+import { useLinkLanguage, useTexts } from '../i18n/language';
 import { PATHS } from '../lib/route';
 import { SampleReplay } from '../player/SampleReplay';
 import { Landscape } from '../scene/Landscape';
@@ -16,7 +16,8 @@ import '../styles/home.css';
 const MORNING = { horizon: 0.8, front: 1.05, tall: [0.12, 0.26] } as const;
 
 export function HomePage() {
-  const { replay, hours, hero, morning, pages } = useTexts();
+  const { replay, hours, hero, morning } = useTexts();
+  const langOf = useLinkLanguage();
   return (
     <div className="home">
       <Hero />
@@ -56,7 +57,7 @@ export function HomePage() {
         <Landscape level="night" sky="dawn" hills={8} lie={MORNING} />
         <div className="wrap morning__text">
           <h2 id="morning-title">{morning.title}</h2>
-          <a className="button button--light button--large" href={`#${PATHS.quiet}`} hrefLang={pages}>
+          <a className="button button--light button--large" href={`#${PATHS.quiet}`} hrefLang={langOf(`#${PATHS.quiet}`)}>
             {hero.quiet} <ArrowRightIcon size={18} />
           </a>
         </div>

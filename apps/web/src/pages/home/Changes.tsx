@@ -1,6 +1,6 @@
 import { LEVELS, STOCK } from '@u1-hush/core';
 import { ArrowRightIcon } from '../../components/icons';
-import { useTexts } from '../../i18n/language';
+import { useLinkLanguage, useTexts } from '../../i18n/language';
 import { DOCK_FAST_MOVE_SPEED, SLICED_XY_ACCEL } from '../../lib/physics';
 import { PATHS } from '../../lib/route';
 
@@ -14,7 +14,8 @@ const CHANGES = [
 ] as const;
 
 export function Changes() {
-  const { changes: t, number, pages } = useTexts();
+  const { changes: t, number } = useTexts();
+  const langOf = useLinkLanguage();
   return (
     <section className="band" aria-labelledby="changes-title">
       <div className="wrap">
@@ -48,7 +49,7 @@ export function Changes() {
           })}
         </ul>
         <p>
-          <a className="more" href={`#${PATHS.how}`} hrefLang={pages}>
+          <a className="more" href={`#${PATHS.how}`} hrefLang={langOf(`#${PATHS.how}`)}>
             {t.more} <ArrowRightIcon size={16} />
           </a>
         </p>

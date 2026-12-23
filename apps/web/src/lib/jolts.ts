@@ -1,11 +1,11 @@
 import type { JoltCount, LayerPlan } from '@u1-hush/core';
-import { formatNumber } from './format';
+import { ENGLISH, type ToolWords } from '../i18n/tool';
 
 /** "6,841 jolts become 12." Null when the print has none to lose. */
-export function joltSentence({ before, after }: JoltCount): string | null {
+export function joltSentence({ before, after }: JoltCount, { answer: { jolts: t }, format }: Pick<ToolWords, 'answer' | 'format'> = ENGLISH): string | null {
   if (before === 0) return null;
-  if (after >= before) return `${formatNumber(before)} jolts, as many as sliced.`;
-  return `${formatNumber(before)} jolts become ${after === 0 ? 'none' : formatNumber(after)}.`;
+  if (after >= before) return t.same(format.number(before));
+  return after === 0 ? t.none(format.number(before)) : t.fewer(format.number(before), format.number(after));
 }
 
 export interface JoltColumn {

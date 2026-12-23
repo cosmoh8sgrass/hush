@@ -4,9 +4,10 @@ import { Handle } from '../../components/Handle';
 import { OWN_LIMITS } from '@u1-hush/core';
 import type { EngineOptions } from '../../engine';
 import { fitAxis, keepDay, moveJoinedEdge, nearOccurrences, shareAt, snap, stepOf, timeAt, type Axis } from '../../lib/axis';
-import { clockMinutes, clockValue, formatClock, formatClockTick, formatClockWithDay, formatDay, formatDuration, usesTwelveHours } from '../../lib/format';
+import { useWords, type ToolWords } from '../../i18n/tool';
+import { clockMinutes, clockValue, usesTwelveHours } from '../../lib/format';
 import { useWidth } from '../../lib/hooks';
-import { levelKey, levelName, QUIET_LEVELS } from '../../lib/levels';
+import { levelKey, levelName, levelNameIn, QUIET_LEVELS } from '../../lib/levels';
 import { clockTicks } from '../../lib/scale';
 import { skyOver } from '../../lib/sky';
 import { placeLabels, windowOccurrences } from '../../lib/timeline';
@@ -61,6 +62,8 @@ interface TimelineProps {
  * still, so the handle stays under the finger; it fits itself to the print again after that.
  */
 export function Timeline({ previews, level, preview, sliced, options, now, startsNow, waiting, windows, held, onHold, onLevel, onStart, onWindows, onFinishBy }: TimelineProps) {
+  const words = useWords();
+  const { timeline: t, levels, open, format } = words;
   const name = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
   const { startAt = now, utcOffsetMinutes: offset = 0, finishBy, abTest } = options;
@@ -86,7 +89,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
   const left = (at: number): string => `${shareAt(axis, at) * 100}%`;
   const wide = (from: number, to: number): string => `${(shareAt(axis, to) - shareAt(axis, from)) * 100}%`;
   const pixels = (from: number, to: number): number => (shareAt(axis, to) - shareAt(axis, from)) * width;
-  const clock = (at: number): string => formatClock(at, offset);
+  const clock = (at: number): string => format.clock(at, offset);
 
   const grab = (): void => {
     if (!held) onHold(true);
@@ -122,10 +125,10 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
   const bars = preview ? barsOf(preview) : [];
   const labels = placeLabels(
     [
-      ...(waiting && now < startAt ? [{ at: now, note: 'press start' }] : []),
-      { at: startAt, note: startsNow ? 'now' : waiting ? 'begins' : 'start' },
-      ...(preview?.pauses ?? []).map((pause) => ({ at: end(pause.at), note: 'pauses' })),
-      ...bars.flatMap((bar, i) => (i > 0 && bars[i - 1]!.level !== bar.level ? [{ at: end(bar.start), note: `layer ${bar.firstLayer + 1}` }] : [])),
+      ...(waiting && now < startAt ? [{ at: now, note: t.pressStart }] : []),
+      { at: startAt, note: startsNow ? t.now : waiting ? t.begins : t.start },
+      ...(preview?.pauses ?? []).map((pause) => ({ at: end(pause.at), note: t.pauses })),
+      ...bars.flatMap((bar, i) => (i > 0 && bars[i - 1]!.level !== bar.level ? [{ at: end(bar.start), note: t.layer(bar.firstLayer + 1) }] : [])),
     ].map((item) => ({ item, anchor: shareAt(axis, item.at) * width, width: LABEL_WIDTH })),
     Math.max(width, LABEL_WIDTH),
     1,
@@ -135,17 +138,17 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
   return (
     <div className={`timeline${held ? ' is-held' : ''}`} style={{ '--count': lanes.length + 1 } as CSSProperties}>
       <fieldset className="timeline__names">
-        <legend className="sr-only">How quiet</legend>
-        <span className="timeline__name">As sliced</span>
+        <legend className="sr-only">{open.howQuiet}</legend>
+        <span className="timeline__name">{t.sliced}</span>
         {lanes.map((id) => (
           <label key={id} className={`timeline__name${id === level ? ' is-used' : ''}`}>
             <input className="sr-only" type="radio" name={name} checked={id === level} onChange={() => onLevel(id)} />
             <span className={`timeline__dot level-fill--${id}`} aria-hidden="true" />
-            {id === OWN_LIMITS ? 'Own' : levelName(id)}
+            {id === OWN_LIMITS ? t.own : levelName(id)}
           </label>
         ))}
       </fieldset>
-      <div ref={ref} className="timeline__track" role="group" aria-label="The print on a clock">
+      <div ref={ref} className="timeline__track" role="group" aria-label={t.label}>
       <div className="timeline__sky" style={{ background: sky }} aria-hidden="true" />
       {nights.map((night) => {
         const from = Math.max(night.start, axis.from);
@@ -156,10 +159,10 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
         const after = pixels(moon ? moon.at : from, to);
         const room = Math.max(before, after) - (moon ? MOON_ROOM : 0);
         const place = !moon ? undefined : after >= before ? { paddingLeft: pixels(night.start, moon.at) + MOON_ROOM, paddingRight: 0 } : { paddingLeft: 0, paddingRight: pixels(moon.at, night.end) + MOON_ROOM };
-        const name = windows.some((window) => window.level) ? levelName(night.window.level ?? level) : 'Quiet hours';
+        const name = windows.some((window) => window.level) ? levelNameIn(levels, night.window.level ?? level) : t.quietHours;
         return (
           <div key={night.start} className="timeline__night" style={{ left: left(night.start), width: wide(night.start, night.end) }} aria-hidden="true">
-            <span style={place}>{room > (usesTwelveHours() ? 250 : 210) ? `${name} ${clock(night.start)} to ${clock(night.end)}` : room > 120 ? name : room > 64 ? 'Quiet' : ''}</span>
+            <span style={place}>{room > (usesTwelveHours() ? 250 : 210) ? t.fromTo(name, clock(night.start), clock(night.end)) : room > 120 ? name : room > 64 ? t.quiet : ''}</span>
           </div>
         );
       })}
@@ -171,7 +174,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
       <div className="timeline__ticks" aria-hidden="true">
         {ticks.map(({ at, midnight }) => (
           <span key={at} style={{ left: left(at) }}>
-            {midnight ? formatDay(at, offset) : formatClockTick(at, offset)}
+            {midnight ? format.day(at, offset) : format.clockTick(at, offset)}
           </span>
         ))}
       </div>
@@ -192,18 +195,18 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
           >
             {id === level && waiting && now < startAt ? (
               <span className="timeline__still" style={{ left: left(now), width: wide(now, startAt) }}>
-                {pixels(now, startAt) > 190 ? <span>Stands still for {formatDuration((startAt - now) / 1000)}</span> : null}
+                {pixels(now, startAt) > 190 ? <span>{t.standsStill(format.duration((startAt - now) / 1000))}</span> : null}
               </span>
             ) : null}
             {(id === level ? (lane?.pauses ?? []) : []).map((pause) => (
-              <span key={pause.at} className="timeline__pause" style={{ left: left(end(pause.at)) }} title={`Pauses at layer ${pause.layer + 1}`} />
+              <span key={pause.at} className="timeline__pause" style={{ left: left(end(pause.at)) }} title={t.pausesAt(pause.layer + 1)} />
             ))}
             {(lane ? barsOf(lane) : []).map((bar) => (
               <span
                 key={`${bar.level}-${bar.firstLayer}`}
                 className={`timeline__bar${bar.quiet ? ` timeline__bar--quiet level-fill--${levelKey(bar.level)}` : ''}`}
                 style={{ left: left(end(bar.start)), width: `max(2px, calc(${wide(end(bar.start), end(bar.end))} - 2px))` }}
-                title={describe(bar, startAt, offset)}
+                title={describe(bar, startAt, offset, words)}
               />
             ))}
           </Lane>
@@ -227,8 +230,8 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
           <Handle
             className="handle--deadline"
             at={shareAt(axis, finishBy)}
-            label="Finish by"
-            text={formatClockWithDay(finishBy, startAt, offset)}
+            label={t.finishBy}
+            text={format.clockWithDay(finishBy, startAt, offset)}
             onDrag={(share) => (grab(), latest(timeAt(axis, share)))}
             onStep={(steps) => latest(finishBy + steps * step * MINUTE)}
             onDone={release}
@@ -243,7 +246,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
                 key={`${i}-${which}`}
                 className="handle--night"
                 at={shareAt(axis, span[which])}
-                label={`Quiet hours ${which === 'start' ? 'begin' : 'end'}`}
+                label={which === 'start' ? t.hoursBegin : t.hoursEnd}
                 text={clock(span[which])}
                 onDrag={(share) => (grab(), edge(i, which, timeAt(axis, share)))}
                 onStep={(steps) => edge(i, which, span[which] + steps * step * MINUTE)}
@@ -254,8 +257,8 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
       <Handle
         className="handle--start"
         at={shareAt(axis, startAt)}
-        label="Print starts"
-        text={startsNow ? `now, ${clock(startAt)}` : formatClockWithDay(startAt, now, offset)}
+        label={t.startsAt}
+        text={startsNow ? t.nowAt(clock(startAt)) : format.clockWithDay(startAt, now, offset)}
         onDrag={(share) => (grab(), start(timeAt(axis, share)))}
         onStep={(steps) => start(startAt + steps * step * MINUTE)}
         onDone={release}
@@ -313,10 +316,10 @@ function barsOf(preview: Preview): Bar[] {
   return bars;
 }
 
-function describe(bar: Bar, startAt: number, offset: number): string {
-  const what = bar.firstLayer < 0 ? 'Start-up: heating and homing' : `${bar.quiet ? levelName(bar.level) : 'As sliced'}, layers ${bar.firstLayer + 1} to ${bar.lastLayer + 1}`;
-  const time = (seconds: number): string => formatClockWithDay(startAt + seconds * 1000, startAt, offset);
-  return `${what}, ${time(bar.start)} to ${time(bar.end)} (${formatDuration(bar.end - bar.start)})`;
+function describe(bar: Bar, startAt: number, offset: number, { timeline: t, levels, format }: ToolWords): string {
+  const what = bar.firstLayer < 0 ? t.startUp : t.layers(bar.quiet ? levelNameIn(levels, bar.level) : t.sliced, bar.firstLayer + 1, bar.lastLayer + 1);
+  const time = (seconds: number): string => format.clockWithDay(startAt + seconds * 1000, startAt, offset);
+  return t.stretch(what, time(bar.start), time(bar.end), format.duration(bar.end - bar.start));
 }
 
 /** The moon shortly after midnight and the sun at noon, on every day the axis shows. */

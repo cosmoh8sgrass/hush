@@ -172,18 +172,18 @@ export class DeskWork {
   /** Progress of a job counts only while the page waits for it. */
   private reporting(job: QuietJob, base: number): (fraction: number) => void {
     return (fraction) => {
-      if (this.chosen(job.plate).some((each) => keyOf(each) === keyOf(job))) this.post({ type: 'progress', fraction: base + fraction / 2, stage: 'Planning it again, quiet' });
+      if (this.chosen(job.plate).some((each) => keyOf(each) === keyOf(job))) this.post({ type: 'progress', fraction: base + fraction / 2, stage: 'quiet' });
     };
   }
 
   private check(plate: string, force: boolean): void {
-    this.post({ type: 'progress', fraction: 0, stage: 'Planning the print as sliced' });
+    this.post({ type: 'progress', fraction: 0, stage: 'sliced' });
     this.session(plate).check(force);
     this.checked.add(plate);
   }
 
   private planSliced(plate: string): void {
-    const sliced = this.session(plate).slicedTimes((f) => this.post({ type: 'progress', fraction: f / 2, stage: 'Planning the print as sliced' }));
+    const sliced = this.session(plate).slicedTimes((f) => this.post({ type: 'progress', fraction: f / 2, stage: 'sliced' }));
     this.told.add(plate);
     this.post({ type: 'measured', measured: { plate, sliced } });
   }

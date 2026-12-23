@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { HushRun, PlateOutcome } from '../engine';
+import { useCommon } from '../i18n/common';
 import { plateFileName } from '../lib/format';
 import { PrinterError, printerBase, uploadGcode } from '@u1-hush/printer';
 import { PrinterAddress, UntestedTag } from './PrinterAddress';
@@ -17,6 +18,7 @@ type Sending =
  * plain G-code the printer would unpack it to.
  */
 export function SendToPrinter({ run, outcome, gcode }: { run: HushRun; outcome: PlateOutcome; gcode: () => Promise<Blob> }) {
+  const { send: t } = useCommon().printer;
   const printer = usePrinter();
   const { arrive } = printer;
   useEffect(() => void arrive(), [arrive]);
@@ -54,30 +56,25 @@ export function SendToPrinter({ run, outcome, gcode }: { run: HushRun; outcome: 
   return (
     <section className="send" aria-labelledby="send-title">
       <h4 id="send-title">
-        Or send it from here <UntestedTag />
+        {t.title} <UntestedTag />
       </h4>
-      <p className="muted">
-        This page runs on your own computer, so it can put the file on the printer for you. It only uploads. It does not
-        start the print.
-      </p>
+      <p className="muted">{t.about}</p>
       <PrinterAddress />
       <div className="result__actions">
         <button type="button" className="button button--primary" disabled={sending.status === 'sending'} onClick={() => void send()}>
-          Send to printer
+          {t.go}
         </button>
-        <span className="muted small">
-          Sent as <span className="mono">{name}</span>
-          {packaged ? ', the plain G-code of the plate shown.' : '.'}
-        </span>
+        <span className="muted small">{t.as(<span className="mono">{name}</span>, packaged)}</span>
       </div>
       <div role="status">
-        {sending.status === 'sending' ? <p className="muted">Sending. A large file can take a few minutes.</p> : null}
-        {sending.status === 'failed' ? <p className="send__failed">{sending.message}</p> : null}
-        {sending.status === 'sent' ? (
-          <p className="send__done">
-            Sent. It is on the printer as <span className="mono">{sending.path}</span>. Now start it on the printer's
-            touchscreen, not in Fluidd, so the printer matches your filaments to the toolheads.
+        {sending.status === 'sending' ? <p className="muted">{t.sending}</p> : null}
+        {sending.status === 'failed' ? 
+          <p className="send__failed" lang="en">
+            {sending.message}
           </p>
+         : null}
+        {sending.status === 'sent' ? (
+          <p className="send__done">{t.sent(<span className="mono">{sending.path}</span>)}</p>
         ) : null}
       </div>
     </section>

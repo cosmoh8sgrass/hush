@@ -1,6 +1,6 @@
 import type { HushErrorCode } from '@u1-hush/core';
 import type { PrintShape } from './shape';
-import type { FileInfo, HushRun, LayerTrace, Measured, MeasureRequest, RunRequest } from './types';
+import type { FileInfo, HushRun, LayerTrace, Measured, MeasureRequest, RunRequest, Stage } from './types';
 
 /**
  * One worker belongs to one opened file. It keeps the file and what it has worked out, and it
@@ -19,7 +19,7 @@ export type DeskEvent =
   | { type: 'opened'; info: FileInfo }
   | { type: 'measured'; measured: Measured }
   | { type: 'shape'; plate: string; shape: PrintShape }
-  | { type: 'progress'; fraction: number; stage: string }
+  | { type: 'progress'; fraction: number; stage: Stage }
   | { type: 'made'; run: HushRun }
   | { type: 'traced'; id: number; trace: LayerTrace }
   /**

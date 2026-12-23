@@ -3,9 +3,12 @@ import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { PrintSteps } from '../components/PrintSteps';
 import { DownloadIcon } from '../components/icons';
-import { EngineError, isCancelled, levelsOf, waitingRun, warmUp, type EngineOptions, type HushErrorCode, type HushRun, type MeasureRequest } from '../engine';
+import { EngineError, isCancelled, levelsOf, waitingRun, warmUp, type EngineCode, type EngineOptions, type HushRun, type MeasureRequest, type Stage } from '../engine';
 import { saveBlob } from '../lib/download';
-import { formatBytes, formatClock, formatDuration, plateFileName } from '../lib/format';
+import { PageError } from '../i18n/said';
+import { ErrorText } from '../i18n/ErrorText';
+import { InTheirLanguage, useWords } from '../i18n/tool';
+import { plateFileName } from '../lib/format';
 import { keepFolder, lastFolder, pickFolder, reopenFolder } from '../lib/folder';
 import { useNow, useOnScreen } from '../lib/hooks';
 import { onOpenedWith, takeShared } from '../lib/incoming';
@@ -31,16 +34,14 @@ import { PATHS } from '../lib/route';
 import '../styles/tool.css';
 
 /** The engine's code for a file that was not sliced for a U1. It refuses those unless told to go on. */
-const NOT_U1: HushErrorCode = 'not-u1';
+const NOT_U1: EngineCode = 'not-u1';
+/** The engine did not refuse the file; it broke. */
+const STOPPED: ReadonlyArray<EngineCode | null> = [null, 'not-started', 'unreadable'];
 const HILLS = { horizon: 0.86, front: 1.02, tall: [0.1, 0.24] } as const;
 
 interface Picked {
   file: File;
   samplePrint: boolean;
-}
-
-function messageOf(error: unknown): string {
-  return error instanceof Error && error.message !== '' ? error.message : String(error);
 }
 
 /** Another pile starts afresh. */
@@ -52,11 +53,20 @@ interface ToolPageProps {
   query: Record<string, string> | null;
 }
 
-export function ToolPage({ active, query }: ToolPageProps) {
+export function ToolPage(props: ToolPageProps) {
+  return (
+    <InTheirLanguage>
+      <Tool {...props} />
+    </InTheirLanguage>
+  );
+}
+
+function Tool({ active, query }: ToolPageProps) {
+  const { page: t } = useWords();
   const [form, setForm] = useState<FormState>(() => (query && readSettings(query, Date.now())) ?? rememberedForm(Date.now()) ?? defaultForm());
   const [picked, setPicked] = useState<Picked | null>(null);
   const [many, setMany] = useState<Many | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<unknown>(null);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const sampleAbort = useRef<AbortController | null>(null);
@@ -81,11 +91,7 @@ export function ToolPage({ active, query }: ToolPageProps) {
     sampleAbort.current?.abort();
     const accepted = acceptsFileName(file.name);
     setPicked(accepted ? { file, samplePrint } : null);
-    setProblem(
-      accepted
-        ? null
-        : `"${file.name}" is not a sliced file. Hush reads .gcode and .gcode.3mf files. In Snapmaker Orca, slice the plate and export the G-code.`,
-    );
+    setProblem(accepted ? null : new PageError((t) => t.page.notSliced(file.name)));
   }, []);
 
   const selectFiles = useCallback(
@@ -108,7 +114,7 @@ export function ToolPage({ active, query }: ToolPageProps) {
       setLast(folder);
       await keepFolder(folder);
     };
-    open().catch((error: unknown) => setProblem(messageOf(error)));
+    open().catch(setProblem);
   }, []);
 
   useEffect(() => onOpenedWith(selectFiles), [selectFiles]);
@@ -129,7 +135,7 @@ export function ToolPage({ active, query }: ToolPageProps) {
         .then(
           (file) => selectFile(file, true),
           (error: unknown) => {
-            if (!isCancelled(error)) setProblem(messageOf(error));
+            if (!isCancelled(error)) setProblem(error);
           },
         )
         .finally(() => setLoadingSample((current) => (current === sample.fileName ? null : current)));
@@ -171,15 +177,19 @@ export function ToolPage({ active, query }: ToolPageProps) {
   if (picked) return <OpenFile key={`${picked.file.name}-${picked.file.lastModified}`} picked={picked} form={form} patch={patch} onReplace={() => setPicked(null)} />;
   return (
     <section className="tool">
-      <PageTop title="Quiet a file" lede="Drop a sliced file and see at once what a quiet print costs in time. Your file never leaves this browser.">
-        <section aria-label="Your file" className="tool__file">
+      <PageTop title={t.title} lede={t.lede}>
+        <section aria-label={t.yours} className="tool__file">
           <DropZone onFiles={selectFiles} onFolder={selectFolder} lastFolder={last} onSample={loadSample} loadingSample={loadingSample} dragging={dragging} />
-          {problem ? <Notice tone="error">{problem}</Notice> : null}
+          {problem ? (
+            <Notice tone="error">
+              <ErrorText error={problem} />
+            </Notice>
+          ) : null}
         </section>
       </PageTop>
       <div className="wrap tool__body">
         <section className="step" aria-labelledby="step-level">
-          <h2 id="step-level">Three levels of quiet, or your own</h2>
+          <h2 id="step-level">{t.levels}</h2>
           <LevelPicker form={form} patch={patch} costs={null} />
         </section>
         <SlicerPresets />
@@ -197,6 +207,8 @@ interface OpenFileProps {
 
 function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const { file } = picked;
+  const words = useWords();
+  const { open: t, picker, format } = words;
   const now = useNow(30_000);
   const desk = useDesk(file);
   const { info, times, measure } = desk;
@@ -207,7 +219,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const [held, setHeld] = useState(false);
   const [wanted, setWanted] = useState(false);
   const [giving, setGiving] = useState(false);
-  const [giveProblem, setGiveProblem] = useState<string | null>(null);
+  const [giveProblem, setGiveProblem] = useState<unknown>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const printSteps = useRef<HTMLDetailsElement | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
@@ -220,7 +232,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   }, [info, plateIndex, onlyShown]);
   const shown = plates[0] ?? '';
 
-  const built = useMemo(() => buildOptions(form, now), [form, now]);
+  const built = useMemo(() => buildOptions(form, now, words), [form, now, words]);
   // While a time is half typed, the page goes on showing the last complete choice.
   const complete = useRef<EngineOptions>({ level: levelOf(form), startAt: now });
   if (built.ok) complete.current = built.options;
@@ -267,17 +279,17 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
     const found: LevelCosts = {};
     for (const [id, cost] of Object.entries(previews) as Array<[LevelPick, Preview]>) {
       const added = shownDelay(cost, startAt);
-      found[id] = { added: added === 0 ? 'No time added' : `${added < 0 ? '−' : '+'}${formatDuration(added)}`, finish: formatClock(startAt + cost.after * 1000, utcOffsetMinutes), jolts: cost.hardStarts };
+      found[id] = { added: added === 0 ? picker.noTime : `${added < 0 ? '−' : '+'}${format.duration(added)}`, finish: format.clock(startAt + cost.after * 1000, utcOffsetMinutes), jolts: cost.hardStarts };
     }
     return found;
-  }, [previews, startAt, utcOffsetMinutes]);
+  }, [previews, startAt, utcOffsetMinutes, picker, format]);
 
   const planAt = useCallback((startAt: number) => previewOf(times, shown, { ...options, startAt }), [times, shown, options]);
   const fullSpeedAt = useMemo(() => (current && !held ? fullSpeedStart(current, options, now, planAt) : null), [current, held, options, now, planAt]);
 
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
-  const answer = preview ? answerOf(preview, options) : null;
+  const answer = preview ? answerOf(preview, options, words) : null;
   const waiting = waits(form);
   const unchanged = preview !== null && preview.quietSeconds === 0 && !waiting;
   const error = desk.error ?? makeError;
@@ -290,7 +302,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
     setGiving(true);
     setGiveProblem(null);
     give(made.run)
-      .then(then, (reason: unknown) => setGiveProblem(messageOf(reason)))
+      .then(then, setGiveProblem)
       .finally(() => setGiving(false));
   };
   const save = (): void =>
@@ -307,7 +319,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
 
   const download = (
     <button type="button" className="button button--light button--large" data-fresh={fresh} disabled={preview === null || unchanged || error !== null || giving || (waiting && !built.ok)} onClick={() => (fresh ? save() : setWanted(true))}>
-      <DownloadIcon size={18} /> {wanted || giving ? 'One moment' : waiting ? 'Download the waiting file' : 'Download the quiet file'}
+      <DownloadIcon size={18} /> {wanted || giving ? t.moment : waiting ? t.downloadWaiting : t.download}
     </button>
   );
 
@@ -326,33 +338,33 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                     <span>{answer.lead}</span> <span>{answer.done}</span>
                   </>
                 ) : error ? (
-                  'Hush cannot quiet this file.'
+                  t.refused
                 ) : (
-                  'Planning your print.'
+                  t.planning
                 )}
               </h1>
               {answer ? <p className="lede">{answer.follow}</p> : null}
-              {!answer && !error ? <Waiting fraction={desk.progress?.fraction ?? 0} stage={desk.progress?.stage ?? 'Reading the file'} /> : null}
+              {!answer && !error ? <Waiting fraction={desk.progress?.fraction ?? 0} stage={desk.progress?.stage ?? 'reading'} /> : null}
             </div>
             {error ? null : (
               <div className="tonight__get" ref={getRef}>
                 {download}
                 <p className="tonight__file">
                   {unchanged ? (
-                    'Nothing to change: print the file you have.'
+                    t.unchanged
                   ) : printOpen ? (
                     <>
-                      {waiting ? `Saved. Press start now and it begins at ${formatClock(startAt, utcOffsetMinutes)}.` : 'Saved.'}{' '}
+                      {waiting ? t.savedWaiting(format.clock(startAt, utcOffsetMinutes)) : t.saved}{' '}
                       <button type="button" className="link-button" onClick={() => printSteps.current?.scrollIntoView({ block: 'center' })}>
-                        How to print it
+                        {t.howToPrint}
                       </button>
                     </>
                   ) : fresh && made ? (
                     <>
-                      <span className="mono">{made.run.fileName}</span>, {formatBytes(made.run.output.size)}
+                      <span className="mono">{made.run.fileName}</span>, {format.bytes(made.run.output.size)}
                     </>
                   ) : (
-                    'Making the file'
+                    t.making
                   )}
                 </p>
               </div>
@@ -362,17 +374,19 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
           {error ? (
             <Notice
               tone="error"
-              title={code === NOT_U1 ? 'This file was not sliced for a U1.' : code === 'breaks-off' ? 'Part of this file is missing.' : code === null ? 'The engine stopped.' : undefined}
+              title={code === NOT_U1 ? t.notU1 : code === 'breaks-off' ? t.breaksOff : STOPPED.includes(code) ? t.stopped : undefined}
               action={
                 code === NOT_U1 ? (
                   <button type="button" className="button button--small" onClick={() => setForce(true)}>
-                    Process it anyway
+                    {t.anyway}
                   </button>
                 ) : undefined
               }
             >
-              <p>{error.message}</p>
-              {code === NOT_U1 ? <p>If you know this file is for a U1, you can process it anyway.</p> : null}
+              <p>
+                <ErrorText error={error} />
+              </p>
+              {code === NOT_U1 ? <p>{t.anywayNote}</p> : null}
             </Notice>
           ) : (
             <>
@@ -381,31 +395,31 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
             </>
           )}
           {built.ok ? null : (
-            <Notice tone="error" title="One thing is missing" live>
-              {built.errors.join(' ')}
+            <Notice tone="error" title={t.missing} live>
+              {format.join(...built.errors)}
             </Notice>
           )}
           {giveProblem === null ? null : (
-            <Notice tone="error" title="The waiting file could not be made." live>
-              {giveProblem}
+            <Notice tone="error" title={t.waitFailed} live>
+              <ErrorText error={giveProblem} />
             </Notice>
           )}
           {info && info.plates.length > 1 ? (
             <div className="plates">
-              <div className="plate-tabs" role="group" aria-label="Plate shown">
+              <div className="plate-tabs" role="group" aria-label={t.plates}>
                 {info.plates.map((plate, i) => (
                   <button key={plate.name} type="button" className="plate-tabs__tab" aria-pressed={i === plateIndex} onClick={() => setPlateIndex(i)}>
-                    {plate.name.replace(/\.gcode$/, '').replace('_', ' ')}
+                    {t.plate(plate.name.replace(/\.gcode$/, '').replace('_', ' '))}
                   </button>
                 ))}
               </div>
               <label className="plates__only">
-                <input type="checkbox" checked={onlyShown} onChange={(event) => setOnlyShown(event.target.checked)} /> Leave the other plates as sliced
+                <input type="checkbox" checked={onlyShown} onChange={(event) => setOnlyShown(event.target.checked)} /> {t.onlyThis}
               </label>
             </div>
           ) : null}
           <p className="sr-only" role="status">
-            {fresh && answer ? `The quiet file is ready. ${answer.lead} ${answer.done} ${answer.follow}` : ''}
+            {fresh && answer ? format.join(t.ready, answer.lead, answer.done, answer.follow) : ''}
           </p>
         </div>
       </header>
@@ -413,31 +427,31 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
       {error ? null : (
         <div className="wrap tool__body">
           <section className="step" aria-labelledby="step-level">
-            <h2 id="step-level">How quiet</h2>
+            <h2 id="step-level">{t.howQuiet}</h2>
             <LevelPicker form={form} patch={patch} costs={costs} />
           </section>
 
           <section className="step" aria-labelledby="step-extras">
-            <h2 id="step-extras">Fine-tune</h2>
+            <h2 id="step-extras">{t.fineTune}</h2>
             <Extras form={form} patch={patch} now={now} />
             <Reuse form={form} patch={patch} fileName={info?.fileName ?? file.name} preset={fresh && outcome ? outcome.presets.quiet : null} />
           </section>
 
           {made && outcome && answer ? (
             <section className="step" aria-labelledby="step-details">
-              <h2 id="step-details">Your quiet file, move by move</h2>
+              <h2 id="step-details">{t.details}</h2>
               <details ref={printSteps} className="disclosure" open={printOpen} onToggle={(event) => setPrintOpen(event.currentTarget.open)}>
-                <summary>How to print the quiet file</summary>
+                <summary>{t.howToPrintQuiet}</summary>
                 <div className="print-panel">
                   <PrintSteps
                     timed={options.quietHours !== undefined}
-                    waits={waiting ? formatDuration((startAt - now) / 1000) : null}
+                    waits={waiting ? format.duration((startAt - now) / 1000) : null}
                     plainFile={<PlainGcode run={made.run} outcome={outcome} onSave={() => giveAway((run) => saveBlob(plateOf(run), plateFileName(run.fileName, outcome.name, run.plates.length)))} />}
                   />
                   {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} gcode={async () => plateOf(await give(made.run))} /> : null}
                 </div>
               </details>
-              <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} answer={answer} sliced={info?.sliced ?? file} sourceName={info?.fileName ?? file.name} stale={!fresh} />
+              <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} options={options} sliced={info?.sliced ?? file} sourceName={info?.fileName ?? file.name} stale={!fresh} />
             </section>
           ) : null}
         </div>
@@ -447,9 +461,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
         <div className="tool-bar on-night">
           <div className="wrap tool-bar__inner">
             <p>
-              <strong>
-                {answer.lead} {answer.done}
-              </strong>{' '}
+              <strong>{format.join(answer.lead, answer.done)}</strong>{' '}
               <span>{answer.follow}</span>
             </p>
             {download}
@@ -460,12 +472,13 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   );
 }
 
-function Waiting({ fraction, stage }: { fraction: number; stage: string }) {
+function Waiting({ fraction, stage }: { fraction: number; stage: Stage | 'reading' }) {
+  const { open: t } = useWords();
   const percent = Math.round(Math.min(1, Math.max(0, fraction)) * 100);
   return (
     <div className="waiting">
-      <p role="status">{stage}</p>
-      <div className="progress" role="progressbar" aria-label="Progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <p role="status">{t.stages[stage]}</p>
+      <div className="progress" role="progressbar" aria-label={t.progress} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
         <div className="progress__fill" style={{ width: `${percent}%` }} />
       </div>
     </div>

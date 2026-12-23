@@ -1,5 +1,6 @@
 import { LONGEST_WAIT, OWN_LIMITS, ownLimits, windowsOf, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
 import type { EngineOptions, Level, QuietLevelId } from '../../engine';
+import { ENGLISH, type ToolWords } from '../../i18n/tool';
 import { fromDateTimeInputValue, parseClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
 import { QUIET_LEVELS } from '../../lib/levels';
 
@@ -94,17 +95,17 @@ export function dayHours({ windows, otherDays }: Pick<FormState, 'windows' | 'ot
 }
 
 /** Turn the form into engine options, or say what is missing. */
-export function buildOptions(form: FormState, now: number): BuildResult {
+export function buildOptions(form: FormState, now: number, { missing: t }: ToolWords = ENGLISH): BuildResult {
   const errors: string[] = [];
 
   let startAt = now;
   if (form.startMode === 'at') {
     const chosen = fromDateTimeInputValue(form.startValue);
-    if (chosen === null) errors.push('Choose the date and time the print starts.');
+    if (chosen === null) errors.push(t.start);
     else startAt = chosen;
     if (chosen !== null && waits(form)) {
-      if (chosen <= now) errors.push('That start has passed. Choose a later one, or start now.');
-      else if (chosen - now > LONGEST_WAIT * 1000) errors.push(`The printer can wait for up to ${LONGEST_WAIT / 3600} hours. Choose an earlier start, or press start yourself.`);
+      if (chosen <= now) errors.push(t.startPassed);
+      else if (chosen - now > LONGEST_WAIT * 1000) errors.push(t.waitTooLong(LONGEST_WAIT / 3600));
     }
   }
 
@@ -113,23 +114,23 @@ export function buildOptions(form: FormState, now: number): BuildResult {
   if (form.when === 'hours' && !form.abTest) {
     const all = [...form.windows, ...(form.otherDays?.windows ?? [])];
     all.forEach((window, i) => {
-      const label = all.length > 1 ? `Quiet window ${i + 1}` : 'The quiet window';
+      const number = all.length > 1 ? i + 1 : null;
       if (parseClock(window.start) === null || parseClock(window.end) === null) {
-        errors.push(`${label} needs a start and an end time.`);
+        errors.push(t.windowTimes(number));
       } else if (window.start === window.end) {
-        errors.push(`${label} starts and ends at the same time. To quiet everything, choose "The whole print".`);
+        errors.push(t.windowEmpty(number));
       }
     });
-    if (form.windows.length === 0) errors.push('Add at least one quiet window.');
-    if (form.otherDays?.days.length === 0) errors.push('Pick at least one day for the other hours, or remove them.');
+    if (form.windows.length === 0) errors.push(t.window);
+    if (form.otherDays?.days.length === 0) errors.push(t.days);
     quietHours = windowsOf(dayHours(form));
   }
 
   let finishBy: number | undefined;
   if (form.timeLimit === 'finishBy' && !form.abTest) {
     const chosen = fromDateTimeInputValue(form.finishByValue);
-    if (chosen === null) errors.push('Choose the time the print must finish by, or switch that option off.');
-    else if (chosen <= startAt) errors.push('The finish-by time is before the print starts.');
+    if (chosen === null) errors.push(t.finish);
+    else if (chosen <= startAt) errors.push(t.finishPassed);
     else finishBy = chosen;
   }
 

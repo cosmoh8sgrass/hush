@@ -1,23 +1,24 @@
 import { bandsText, joltsOf } from '@u1-hush/core';
 import type { EditCounts, HushReport } from '@u1-hush/core';
 import type { MotionStats } from '@u1-hush/sim';
+import { ENGLISH, type ToolWords } from '../i18n/tool';
 import { formatClock, formatClockWithDay, formatDay, formatDuration, formatDurationWords, formatNumber, formatPercent } from './format';
-import { levelName, limitsLine } from './levels';
+import { levelName, levelNameIn, limitsLine } from './levels';
 
 export function everyLayerQuiet(report: HushReport): boolean {
   return report.layers.length > 0 && report.layers.every((layer) => layer.level !== 'normal');
 }
 
 /** The levels a report is about, the quietest first: "Night", or "Silent, Night and Evening". */
-export function quietLevelLabel(report: HushReport): string {
-  const names = report.policies.map(({ id }) => levelName(id));
-  return [names.slice(0, -1).join(', '), ...names.slice(-1)].filter((part) => part !== '').join(' and ');
+export function quietLevelLabel(report: HushReport, { levels, format }: ToolWords = ENGLISH): string {
+  return format.list(report.policies.map(({ id }) => levelNameIn(levels, id)));
 }
 
 /** The numbers each level used, loosened ones included. */
-export function limitLines(report: HushReport): Array<{ id: string; name: string; text: string }> {
+export function limitLines(report: HushReport, words: ToolWords = ENGLISH): Array<{ id: string; name: string; text: string }> {
   const loosened = report.finishBy?.loosened === true || report.budget?.loosened === true;
-  return report.policies.map((policy) => ({ id: policy.id, name: `${levelName(policy.id)}${loosened ? ', loosened' : ''}`, text: limitsLine(policy) }));
+  const nameOf = (id: string): string => levelNameIn(words.levels, id);
+  return report.policies.map((policy) => ({ id: policy.id, name: loosened ? words.changes.loosened(nameOf(policy.id)) : nameOf(policy.id), text: limitsLine(policy, words) }));
 }
 
 export interface Comparison {
@@ -29,13 +30,6 @@ export interface Comparison {
    */
   scope: 'quiet' | 'layers' | 'whole';
 }
-
-/** The scope of a comparison as a chart note. */
-export const SCOPE_NOTE: Record<Comparison['scope'], string> = {
-  quiet: 'Quiet stretches only.',
-  layers: 'All layers.',
-  whole: 'Whole print.',
-};
 
 /**
  * Every move of the quiet stretches, before and after, for the charts of time spent at
@@ -98,20 +92,20 @@ export function controlledPeaks(report: HushReport): ControlledPeaks | null {
 
 export interface AboveCapLine {
   key: string;
-  /** The engine's own sentence for why these moves are out of reach. */
+  /** Why these moves are out of reach. */
   note: string;
   /** How much of the quiet stretches that is, and how hard those moves run. */
   detail: string;
 }
 
 /** The moves that still run above the level's caps in the quiet stretches, most time first. */
-export function aboveCapLines(report: HushReport): AboveCapLine[] {
+export function aboveCapLines(report: HushReport, { notChanged: t, format }: ToolWords = ENGLISH): AboveCapLine[] {
   return [...report.aboveCaps]
     .sort((a, b) => b.seconds - a.seconds)
     .map((entry, i) => ({
       key: `${entry.reason}-${i}`,
-      note: entry.note,
-      detail: `${plural(entry.moves, 'move', 'moves')}, ${formatDuration(entry.seconds)} in total, up to ${formatNumber(entry.peakVelocity)} mm/s and ${formatNumber(entry.peakAccel)} mm/s²`,
+      note: t.why(entry.reason, entry.note),
+      detail: t.howMuch(entry.moves, format.duration(entry.seconds), format.number(entry.peakVelocity), format.number(entry.peakAccel)),
     }));
 }
 
@@ -151,29 +145,20 @@ export function headline(report: HushReport): Headline {
   return { lead, follow };
 }
 
+type EditKey = keyof ToolWords['changes']['edits'];
+
 export interface EditLine {
-  key: keyof EditCounts;
+  key: EditKey;
   count: number;
   text: string;
 }
 
-function plural(count: number, one: string, many: string): string {
-  return `${formatNumber(count)} ${count === 1 ? one : many}`;
-}
+/** In the order they are told. */
+const EDITS: readonly EditKey[] = ['feedRatesCapped', 'accelLinesCapped', 'toolChangesWrapped', 'fanLinesCapped', 'coverFanLinesCapped', 'lightLinesAdded', 'linesInserted', 'linesChanged'];
 
 /** What the rewriter did, in plain words. Zero counts are left out. */
-export function editLines(edits: EditCounts): EditLine[] {
-  const lines: EditLine[] = [
-    { key: 'feedRatesCapped', count: edits.feedRatesCapped, text: `${plural(edits.feedRatesCapped, 'move', 'moves')} given a lower speed` },
-    { key: 'accelLinesCapped', count: edits.accelLinesCapped, text: `${plural(edits.accelLinesCapped, 'acceleration setting', 'acceleration settings')} lowered` },
-    { key: 'toolChangesWrapped', count: edits.toolChangesWrapped, text: `${plural(edits.toolChangesWrapped, 'tool change', 'tool changes')} given a slower dock speed` },
-    { key: 'fanLinesCapped', count: edits.fanLinesCapped, text: `${plural(edits.fanLinesCapped, 'fan setting', 'fan settings')} capped` },
-    { key: 'coverFanLinesCapped', count: edits.coverFanLinesCapped, text: 'top cover fan slowed, if the printer has the cover' },
-    { key: 'lightLinesAdded', count: edits.lightLinesAdded, text: `chamber light switched off${edits.lightLinesAdded > 1 ? ', and on again after the quiet hours' : ''}` },
-    { key: 'linesInserted', count: edits.linesInserted, text: `${plural(edits.linesInserted, 'line', 'lines')} added` },
-    { key: 'linesChanged', count: edits.linesChanged, text: `${plural(edits.linesChanged, 'line', 'lines')} changed in total` },
-  ];
-  return lines.filter((line) => line.count > 0);
+export function editLines(edits: Pick<EditCounts, EditKey>, { changes }: ToolWords = ENGLISH): EditLine[] {
+  return EDITS.filter((key) => edits[key] > 0).map((key) => ({ key, count: edits[key], text: changes.edits[key](edits[key]) }));
 }
 
 export interface ReportTextInput {

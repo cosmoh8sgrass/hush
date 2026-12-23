@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { REPO_URL } from '../../components/Chrome';
 import { ArrowRightIcon } from '../../components/icons';
-import { useTexts } from '../../i18n/language';
+import { useLinkLanguage, useTexts } from '../../i18n/language';
 import { PATHS } from '../../lib/route';
 import { Landscape } from '../../scene/Landscape';
 import follow from './product/follow.webp';
@@ -21,9 +21,9 @@ const RESULT_LIE = { horizon: 0.7, front: 1.04, tall: [0.1, 0.24] } as const;
 const PHONE_LIE = { horizon: 0.82, front: 1.04, tall: [0.08, 0.2] } as const;
 
 function More({ href, children }: { href: string; children: ReactNode }) {
-  const { pages } = useTexts();
+  const langOf = useLinkLanguage();
   return (
-    <a className="more" href={href} hrefLang={pages} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
+    <a className="more" href={href} hrefLang={langOf(href)} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
       {children} <ArrowRightIcon size={16} />
     </a>
   );
@@ -40,7 +40,8 @@ function Shot({ src, size, phone, phoneSize, alt }: { src: string; size: [number
 }
 
 export function Result() {
-  const { result: t, pages } = useTexts();
+  const { result: t } = useTexts();
+  const langOf = useLinkLanguage();
   return (
     <section className="show on-night" aria-labelledby="result-title">
       <Landscape level="night" sky="dusk" hills={8} lie={RESULT_LIE} />
@@ -48,7 +49,7 @@ export function Result() {
         <div className="section-head">
           <h2 id="result-title">{t.title}</h2>
           <p>{t.lede}</p>
-          <a className="button button--light" href={`#${PATHS.quiet}`} hrefLang={pages}>
+          <a className="button button--light" href={`#${PATHS.quiet}`} hrefLang={langOf(`#${PATHS.quiet}`)}>
             {t.more} <ArrowRightIcon size={16} />
           </a>
         </div>
@@ -122,7 +123,8 @@ const REST = {
 } as const;
 
 export function ByItself() {
-  const { terminal: t, rest, pages } = useTexts();
+  const { terminal: t, rest } = useTexts();
+  const langOf = useLinkLanguage();
   return (
     <section className="band" aria-labelledby="terminal-title">
       <div className="wrap">
@@ -152,7 +154,7 @@ export function ByItself() {
               <li key={key}>
                 <h4>
                   {href ? (
-                    <a href={href} hrefLang={pages} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
+                    <a href={href} hrefLang={langOf(href)} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
                       {name}
                     </a>
                   ) : (
