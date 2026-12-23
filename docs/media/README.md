@@ -3,6 +3,7 @@
 - `hush-demo.mp4`: 1280 × 720, 25 fps, 70 s, with sound.
 - `replay.gif`: the first 16 seconds of its replay, which play by themselves in a README or a forum post.
 - `../images/cover.png`, `result.png`, `meter-sample.png`, and the site's link preview `apps/web/public/og.png`.
+- `../../apps/web/src/pages/home/product/`: what the start page shows of Hush in use. Photographs of the product, not drawings: the printer page talks to Snapmaker's firmware, live in Docker, and `terminal.json` is what `hush watch` printed.
 
 | Part of the video | Length | What it is |
 |---|---:|---|
@@ -19,4 +20,5 @@ Rebuild (needs Chrome, and ffmpeg for the video). The link preview is part of th
 pnpm --filter @u1-hush/web build
 bun docs/media/make-pictures.ts --work <empty folder>
 bun docs/media/make-video.ts --work <another empty folder>
+bun docs/media/make-product.ts --work <a third one>     # needs Docker and the image that `pnpm test:live` in packages/printer builds
 ```

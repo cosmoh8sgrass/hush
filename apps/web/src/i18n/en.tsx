@@ -1,0 +1,245 @@
+import type { ReactNode } from 'react';
+import { formatDuration, formatNumber, formatPercent } from '../lib/format';
+import { PLAYER_WORDS } from '../player/MotionPlayer';
+
+/** A link inside a sentence. The page knows where it goes; the sentence only knows its words. */
+export type LinkTo = (words: string) => ReactNode;
+
+/**
+ * Every word of the start page, the header and the footer. The other languages have the type of
+ * this object, so a text that is missing in one of them does not compile.
+ *
+ * The names of the levels are not here: the rest of Hush is in English, and an owner has to find
+ * "Night" again on the next page, on the printer and in the file.
+ */
+export const en = {
+  number: formatNumber as (value: number) => string,
+  duration: formatDuration as (seconds: number) => string,
+  percent: formatPercent as (percent: number) => string,
+
+  title: 'Hush: night mode for the Snapmaker U1',
+  skip: 'Skip to content',
+
+  header: {
+    main: 'Main',
+    how: 'How it works',
+    proof: 'Proof',
+    meter: 'Noise meter',
+    printer: 'On the printer',
+    test: 'Test print',
+    quiet: 'Quiet a file',
+    toLight: 'Switch to the light theme',
+    toDark: 'Switch to the dark theme',
+    light: 'Light theme',
+    dark: 'Dark theme',
+    openMenu: 'Open the menu',
+    closeMenu: 'Close the menu',
+    language: 'Language',
+  },
+
+  footer: {
+    about: 'Night mode for the Snapmaker U1. Free software under the GPL-3.0-or-later licence.',
+    use: 'Use it',
+    read: 'Read',
+    source: 'Source',
+    check: 'Check it yourself',
+    documents: 'Documents',
+    downloads: 'Downloads',
+    problem: 'Report a problem',
+    privacy: 'No analytics, no cookies, no uploads.',
+    hosted: 'The page connects only to this site.',
+    local: 'This copy runs on your computer. It connects only to your computer and to the printer address you give it.',
+    marks: 'Not affiliated with Snapmaker. Snapmaker and U1 are trademarks of their owner.',
+  },
+
+  sliced: PLAYER_WORDS.sliced,
+
+  hero: {
+    title: <>Night mode for your Snapmaker&nbsp;U1</>,
+    lede: 'Hush rewrites your sliced file so the printer moves gently while you sleep. You see the time it costs before you print.',
+    quiet: 'Quiet a file',
+    measure: 'Have a U1? Measure it',
+    /** Only in the other languages: what waits behind the buttons. */
+    english: '',
+    show: 'Show the print at a level',
+    travel: 'Travels up to',
+    takes: 'Print takes',
+    note: "Each hill is one layer of a real four-colour print. Its height is the toolhead's planned speed.",
+  },
+
+  replay: {
+    title: 'The same moves, in less of a rush',
+    lede: 'One printer as sliced and one at Night, drawing the same path side by side. Pick a side to hear its motors.',
+    failed: 'The replay could not be loaded.',
+    player: PLAYER_WORDS,
+    caption: (adds: string, whole: string) =>
+      `Sixteen seconds of a four-colour print, with one tool change, in real time. Both sides make exactly the same moves. Over the whole print, Night adds ${adds} to ${whole}.`,
+  },
+
+  hours: {
+    title: 'Only the hours you need',
+    lede: 'Layers inside your quiet hours print gently. The rest print exactly as sliced.',
+    quietHours: 'Quiet hours',
+    starts: 'Print starts',
+    takes: 'Takes, as sliced',
+    hours: (hours: number) => `${hours} hours`,
+    level: 'Level for the quiet hours',
+    answer: (from: string, to: string, done: string, later: ReactNode) => (
+      <>
+        Quiet from {from} to {to}. Finishes at {done}, {later} than as sliced.
+      </>
+    ),
+    later: (time: string) => `${time} later`,
+    nothing: (done: string) => `Finishes at ${done}, before the quiet hours begin. Nothing is slowed.`,
+    note: (adds: string, level: string) =>
+      `A sketch: it uses the ${adds} that ${level} adds to this project's one-colour sample. For your own file, Hush plans every move and gives the real switch times.`,
+  },
+
+  result: {
+    title: 'You know the finish before you start',
+    lede: 'Drop a file on the page. Every level says when it would be done, and Hush counts the jolts it leaves: the hard starts and stops that a table passes on.',
+    picture: 'The result page for a sample print: quiet from 21:49, done at 22:41, 8 minutes later than as sliced, and 10,916 jolts become none. Below, the print at every level on one clock.',
+    more: 'Try it with a sample print',
+  },
+
+  printer: {
+    title: 'Or set it once, on the printer',
+    lede: 'Give the U1 your night hours. From 22:00 it holds back whatever you print, from any slicer, and in the morning it lets go. There is no file to process.',
+    picture: 'The printer page during a print: quiet mode is on until 07:00, top speed 200 mm/s where the print asked for 500, acceleration 2,500 mm/s² where it asked for 10,000.',
+    caption: "The page of hush ui, connected to Snapmaker's firmware running on a PC. Nobody has tried it on a real U1 yet.",
+    more: 'What it puts on the printer',
+  },
+
+  phone: {
+    title: 'Take the print to bed',
+    follow: {
+      title: 'Follow it',
+      text: 'Scan a code, and the phone counts down to the next change and to the finish. It goes by the plan, with no connection to the printer.',
+      picture: 'A phone that says: Quiet until it is done. 37 minutes to go, done at 22:41.',
+    },
+    log: {
+      title: 'Ask how the night was',
+      text: 'Leave the phone by the bed. In the morning it shows when it was loudest and which layer was printing. It keeps levels, never sound.',
+      picture: 'A phone with the log of a night: loudest at 22:24, a chart of every minute, and what the print was doing then.',
+      caption: 'The recording in this picture is simulated.',
+    },
+    more: 'Open the noise meter',
+  },
+
+  terminal: {
+    title: 'Every export, by itself',
+    lede: 'Name the folder your slicer exports to. Each file that lands there gets a quiet copy. The web page can do it too, in Chrome or Edge, and OrcaSlicer can send its prints through Hush.',
+    label: 'What the command prints',
+    more: 'The command line, for Windows, macOS and Linux',
+  },
+
+  rest: {
+    title: 'And more, when you need it',
+    presets: ['Quiet presets', 'For Snapmaker Orca, made from the profiles it ships or from your own.'],
+    own: ['Your own limits', 'Speed, acceleration and each fan, in place of a level.'],
+    time: ['A time to keep to', 'The level loosens just enough for the print to be done by then.'],
+    start: ['When to start', 'The next day hour by hour, with the finish and the jolts of each start.'],
+    undo: ['Undo', 'A quiet file gives the sliced one back, byte for byte.'],
+    home: ['Smart home', 'A button on the phone or Home Assistant switches quiet mode.'],
+    share: ['Keep the answer', 'As a picture, as text, or in the calendar.'],
+    offline: ['No connection needed', 'Open the page once, or install it, and it works offline.'],
+  },
+
+  changes: {
+    title: 'It slows what you hear, and leaves the part alone',
+    lede: 'Night, next to a stock profile. The shape of the part, the extrusion and the temperatures are never changed.',
+    travel: { title: 'Fast moves', heard: 'Motor and belt whine', what: 'travel speed' },
+    accel: { title: 'Hard starts', heard: 'A shove on the frame', what: 'acceleration' },
+    bed: { title: 'Z-hops', heard: 'A thump on every hop', what: 'bed acceleration' },
+    dock: { title: 'Tool changes', heard: 'A clunk at the dock', what: 'dock speed' },
+    fromTo: (what: string, from: string, to: string) => `${what} from ${from} to ${to}`,
+    from: (what: string, from: string) => `${what}, from ${from}`,
+    more: 'See every rule and the firmware command behind it',
+  },
+
+  evidence: {
+    title: "Checked move by move in Snapmaker's own firmware code",
+    lede: "Every square is one quiet file, planned by the U1's firmware on a PC. It accepted all of them, and no quiet layer had a move over its cap. The part a PC cannot check is the sound.",
+    picture: (accepted: number, runs: number) => `${accepted} of ${runs} runs accepted`,
+    accepted: (accepted: number, runs: number) => (
+      <>
+        {accepted} <span>of {runs}</span>
+      </>
+    ),
+    acceptedWhat: (files: number) => `quiet files accepted, from ${files} sliced files at three levels`,
+    moves: "moves in quiet layers compared with the level's caps",
+    over: 'moves over a cap',
+    more: 'Check it yourself, in this browser',
+  },
+
+  measure: {
+    title: 'Nobody has measured it yet. You could be first.',
+    text: 'Code makes no sound, so there is no decibel figure on this site. If you have a U1, print a ready-made test. It switches between normal and Night on its own, and your phone hears the difference.',
+    needs: (grams: number) => `One tap, ${grams} g of PLA, about half an hour.`,
+    get: 'Get the test print',
+    picture: 'The noise meter on a phone while it listens to a test print, with one button: The first layer is starting.',
+  },
+
+  questions: {
+    title: 'Questions',
+    list: {
+      quieter: {
+        question: 'How much quieter is it?',
+        answer: (how: LinkTo, test: LinkTo) => (
+          <>
+            Not known yet, so this site gives no number. Hush lowers the speeds and accelerations that make motors whine and frames shake, and {how('the page on how it works')} shows why that
+            should be quieter. The {test('test print')} and a phone will tell you for your own printer and room.
+          </>
+        ),
+      },
+      longer: {
+        question: 'How much longer does a print take?',
+        answer: (evening: string, night: string, silent: string) =>
+          `On this project's two samples, a print that is quiet from start to end takes ${evening} longer at Evening, ${night} at Night and ${silent} at Silent. With quiet hours, only the layers inside them are slowed. You see the figure for your own file before you print.`,
+        range: (from: string, to: string) => `${from} to ${to}`,
+      },
+      printer: {
+        question: 'Do I have to change anything on the printer?',
+        answer: (printer: LinkTo) => (
+          <>
+            No. Hush rewrites the sliced file, using commands the stock U1 firmware already has. If you would rather set it once, {printer('the printer can keep night hours itself')}.
+          </>
+        ),
+      },
+      compensation: {
+        question: 'Firmware 2.2.0 has Motor Vibration Compensation. Do I still need Hush?',
+        answer: (printer: LinkTo) => (
+          <>
+            Use both. Snapmaker's feature corrects the motors' steps, and it is off until you calibrate it. Hush slows the motors, and also softens starts, stops, corners, the bed and tool
+            changes. At Night, a print also stays within the speeds the calibration tests. {printer('How to switch it on')}.
+          </>
+        ),
+      },
+      uploaded: {
+        question: 'Is my file uploaded?',
+        answer:
+          'No. It is read and rewritten inside your browser. The site has no server code that could take a file, and its security policy makes your browser block connections to anywhere else.',
+      },
+      look: {
+        question: 'Will the part look different?',
+        answer:
+          'Its shape, extrusion and temperatures stay exactly as sliced. A slowed outer wall next to an untouched one can show as a change in sheen, so with quiet hours the outer walls keep their sliced speed unless you turn that off.',
+      },
+      real: {
+        question: 'Has it run on a real U1?',
+        answer: (accepted: number, runs: number) =>
+          `Not yet. ${accepted} of ${runs} quiet files were accepted by Snapmaker's own firmware code on a PC, but nobody has printed one. Stay near the printer for the first layers, as with any new file.`,
+      },
+      cost: {
+        question: 'What does it cost?',
+        answer: (source: LinkTo) => (
+          <>Nothing. Hush is free software under the GPL. {source('The source is on GitHub')}, with a command-line version for Windows, macOS and Linux.</>
+        ),
+      },
+    },
+  },
+
+  morning: { title: 'Wake up to a finished print' },
+};
+
+export type Texts = typeof en;

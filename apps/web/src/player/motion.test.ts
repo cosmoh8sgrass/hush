@@ -3,10 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { TRACE_STRIDE, traceLayer, type MotionTrace } from '@u1-hush/sim';
 import { hush } from '@u1-hush/core';
 import { makeClip } from '../../scripts/clip';
-import { formatDuration } from '../lib/format';
 import { decodeClip } from './clip';
 import { headAt, motorSound, motorToneAt, moveCount, segmentOf } from './motion';
-import { WHOLE_PRINT, WHOLE_PRINT_ADDS_MINUTES } from './SampleReplay';
+import { WHOLE_PRINT_ADDS_MINUTES, WHOLE_PRINT_MINUTES } from './SampleReplay';
 
 const file = (path: string): Uint8Array => new Uint8Array(readFileSync(new URL(`../../../../${path}`, import.meta.url)));
 
@@ -73,7 +72,7 @@ describe('the clip on the start page', () => {
 
   it('is captioned with what Night costs over the whole print', () => {
     const { report } = hush(file('fixtures/corpus/quad-4t-pla.gcode'), { level: 'night' });
-    expect(formatDuration(report.before.time)).toBe(WHOLE_PRINT);
+    expect(Math.round(report.before.time / 60)).toBe(WHOLE_PRINT_MINUTES);
     expect(Math.round(report.timeAddedSeconds / 60)).toBe(WHOLE_PRINT_ADDS_MINUTES);
   });
 

@@ -434,6 +434,241 @@
   }
 }
 
+/* ---------- The product, photographed ---------- */
+
+/* A picture of the product stands in the landscape. Night in both themes, like the scenes themselves. */
+.show {
+  position: relative;
+  overflow: hidden;
+}
+
+.show__inner {
+  position: relative;
+  padding-top: clamp(72px, 9vw, 136px);
+  padding-bottom: clamp(56px, 7vw, 104px);
+}
+
+.show .section-head {
+  align-items: center;
+  text-align: center;
+}
+
+.show .section-head p {
+  color: #ece6ff;
+}
+
+.show .scene__orb {
+  display: none;
+}
+
+.shot {
+  margin: 0;
+}
+
+.shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.shot--result img {
+  border-radius: clamp(20px, 2.4vw, 32px);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.16),
+    0 40px 110px rgb(9 8 48 / 0.6);
+}
+
+/* The panel's own corners, which the photograph has square. */
+.shot--printer img {
+  border-radius: 3.2% / 4.7%;
+}
+
+.shot figcaption {
+  max-width: 56ch;
+  margin-top: 14px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: clamp(32px, 5vw, 80px);
+}
+
+.beside .section-head {
+  margin-bottom: 0;
+}
+
+:root[data-theme='dark'] .shot--printer img {
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .shot--printer img {
+    box-shadow: 0 0 0 1px var(--border);
+  }
+}
+
+.show--phones h2 {
+  text-align: center;
+}
+
+.bedsides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(32px, 5vw, 72px);
+  margin-top: clamp(36px, 4.5vw, 64px);
+}
+
+.bedside {
+  display: flex;
+  align-items: center;
+  gap: clamp(20px, 2.6vw, 36px);
+  margin: 0;
+}
+
+/* Over the phone's shadow. */
+.bedside figcaption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #dfe3ff;
+}
+
+.bedside h3 {
+  color: #ffffff;
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  letter-spacing: -0.035em;
+}
+
+.bedside__small {
+  color: #c3caf7;
+  font-size: 0.8125rem;
+}
+
+/* The phones are what this is about: the words go under them before the phones shrink. */
+@media (max-width: 1180px) {
+  .bedside {
+    flex-direction: column;
+  }
+
+  .bedside figcaption {
+    max-width: 40ch;
+    text-align: center;
+  }
+}
+
+@media (max-width: 860px) {
+  .beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .bedsides {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 56px;
+  }
+}
+
+@media (max-width: 640px) {
+  .shot--printer img {
+    border-radius: 6.9% / 3.3%;
+  }
+}
+
+.terminal {
+  margin: 0;
+  padding: clamp(20px, 3vw, 44px);
+  border-radius: clamp(20px, 2.4vw, 32px);
+  background: linear-gradient(180deg, #0e1660, #0a0f3a 75%);
+  box-shadow: inset 0 0 0 1px var(--border);
+  font-family: var(--font-mono);
+  font-size: clamp(0.8125rem, 0.72rem + 0.34vw, 1.0625rem);
+  line-height: 1.6;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.terminal p {
+  padding-left: 2ch;
+  color: #c3caf7;
+  text-indent: -2ch;
+}
+
+.terminal p + p {
+  margin-top: 0.7em;
+}
+
+.terminal .terminal__typed {
+  color: #ffffff;
+}
+
+.terminal__more {
+  margin-top: 16px;
+}
+
+.rest__title {
+  margin-top: clamp(56px, 7vw, 104px);
+  font-size: clamp(1.375rem, 1.1rem + 0.9vw, 1.75rem);
+  letter-spacing: -0.035em;
+}
+
+.rest {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 32px;
+  margin-top: 24px;
+  list-style: none;
+}
+
+.rest li {
+  padding: 18px 0 28px;
+  border-top: 1px solid var(--border);
+}
+
+.rest h4 {
+  margin: 0;
+  font-size: 1.0625rem;
+  letter-spacing: -0.02em;
+}
+
+.rest a {
+  display: inline-block;
+  margin: -10px 0;
+  padding: 10px 0;
+  text-underline-offset: 4px;
+}
+
+.rest p {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 960px) {
+  .rest {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .rest {
+    gap: 0 20px;
+  }
+
+  .rest li {
+    padding: 14px 0 18px;
+  }
+
+  .rest p {
+    font-size: 0.875rem;
+  }
+}
+
 /* ---------- What changes ---------- */
 
 .changes {
@@ -769,104 +1004,36 @@
 
 .phone {
   position: relative;
-  align-self: end;
-  justify-self: center;
-  width: 288px;
-  height: 500px;
-  margin-top: 56px;
-  padding: 10px 10px 0;
-  border-radius: 46px 46px 0 0;
+  flex: none;
+  width: 300px;
+  padding: 9px;
+  border-radius: 48px;
   background: #05071d;
   box-shadow:
     inset 0 0 0 1.5px rgb(255 255 255 / 0.2),
     0 30px 80px rgb(10 10 50 / 0.5);
 }
 
-.phone__screen {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
-  padding: 28px 22px 0;
-  border-radius: 37px 37px 0 0;
-  background: #0b1136;
-  text-align: center;
-}
-
-.phone__title {
-  color: var(--text-2);
-  font-size: 0.875rem;
-}
-
-.phone__mic {
-  display: grid;
-  place-items: center;
-  width: 76px;
-  height: 76px;
-  margin: 26px 0 14px;
-  border-radius: 50%;
-  background: #ffffff;
-  color: #2b3fd0;
-  box-shadow: 0 0 0 12px rgb(170 182 255 / 0.14);
-}
-
-.phone__state {
-  font-size: 1.625rem;
-  letter-spacing: -0.035em;
-}
-
-.phone__wave {
-  display: flex;
-  align-items: center;
-  gap: 4px;
+.phone img {
+  display: block;
   width: 100%;
-  height: 74px;
-  margin: 18px 0;
+  height: auto;
+  border-radius: 39px;
 }
 
-.phone__wave span {
-  flex: 1;
-  border-radius: 3px;
-  background: var(--accent);
-  animation: wave 1.1s ease-in-out infinite alternate;
+/* Runs out of the picture at the bottom. */
+.phone--cut {
+  align-self: end;
+  justify-self: center;
+  height: 500px;
+  margin-top: 56px;
+  padding-bottom: 0;
+  border-radius: 48px 48px 0 0;
+  overflow: hidden;
 }
 
-@keyframes wave {
-  to {
-    transform: scaleY(0.35);
-  }
-}
-
-.phone__plan {
-  display: flex;
-  gap: 3px;
-  width: 100%;
-  height: 14px;
-}
-
-.phone__plan span {
-  border-radius: 4px;
-}
-
-.phone__legend {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  color: var(--text-2);
-  font-size: 0.8125rem;
-}
-
-.phone__legend .legend__swatch + .legend__swatch,
-.phone__legend .level-fill--night {
-  margin-left: 10px;
-}
-
-.phone__note {
-  margin-top: 16px;
-  color: var(--text-3);
-  font-size: 0.75rem;
-  line-height: 1.4;
+.phone--cut img {
+  border-radius: 39px 39px 0 0;
 }
 
 @media (max-width: 860px) {

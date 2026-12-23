@@ -1,7 +1,7 @@
 import { LEVELS, STOCK } from '@u1-hush/core';
 import { useEffect, useState } from 'react';
 import { ArrowRightIcon } from '../../components/icons';
-import { formatDuration, formatNumber } from '../../lib/format';
+import { useTexts } from '../../i18n/language';
 import { LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
 import { PATHS } from '../../lib/route';
 import { Landscape } from '../../scene/Landscape';
@@ -12,9 +12,8 @@ const CHOICES: readonly RidgeLevel[] = ['normal', ...QUIET_LEVELS];
 /** Long enough to take in the peaks before they come down. */
 const SHOW_SLICED_MS = 1600;
 
-const nameOf = (level: RidgeLevel): string => (level === 'normal' ? 'As sliced' : LEVEL_LOOK[level].name);
-
 export function Hero() {
+  const { hero: t, sliced, number, duration } = useTexts();
   const [level, setLevel] = useState<RidgeLevel>('normal');
   const [touched, setTouched] = useState(false);
   useEffect(() => {
@@ -30,23 +29,21 @@ export function Hero() {
     <section className="hero on-night">
       <Landscape level={level} sky="night" light className="scene--drift" />
       <div className="hero__inner">
-        <h1>Night mode for your Snapmaker&nbsp;U1</h1>
-        <p className="hero__lede">
-          Hush rewrites your sliced file so the printer moves gently while you sleep. You see the time it costs before you print.
-        </p>
+        <h1>{t.title}</h1>
+        <p className="hero__lede">{t.lede}</p>
         <div className="hero__actions">
           <a className="button button--light button--large" href={`#${PATHS.quiet}`}>
-            Quiet a file <ArrowRightIcon size={18} />
+            {t.quiet} <ArrowRightIcon size={18} />
           </a>
           <a className="button button--glass button--large" href={`#${PATHS.test}`}>
-            Have a U1? Measure it
+            {t.measure}
           </a>
         </div>
       </div>
 
       <div className="dial">
         <fieldset className="segments">
-          <legend className="sr-only">Show the print at a level</legend>
+          <legend className="sr-only">{t.show}</legend>
           {CHOICES.map((choice) => (
             <label key={choice}>
               <input
@@ -59,24 +56,24 @@ export function Hero() {
                   setLevel(choice);
                 }}
               />
-              <span>{nameOf(choice)}</span>
+              <span>{choice === 'normal' ? sliced : LEVEL_LOOK[choice].name}</span>
             </label>
           ))}
         </fieldset>
         <dl className="dial__facts">
           <div>
-            <dt>Travels up to</dt>
-            <dd>{formatNumber(travel)} mm/s</dd>
+            <dt>{t.travel}</dt>
+            <dd>{number(travel)} mm/s</dd>
           </div>
           <div>
-            <dt>Print takes</dt>
+            <dt>{t.takes}</dt>
             <dd>
-              {formatDuration(data.seconds[level])}
-              {added > 0 ? <span className="dial__added">+{formatDuration(added)}</span> : null}
+              {duration(data.seconds[level])}
+              {added > 0 ? <span className="dial__added">+{duration(added)}</span> : null}
             </dd>
           </div>
         </dl>
-        <p className="dial__note">Each hill is one layer of a real four-colour print. Its height is the toolhead's planned speed.</p>
+        <p className="dial__note">{t.note}</p>
       </div>
     </section>
   );

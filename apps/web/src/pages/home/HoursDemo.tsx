@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { QuietLevelId } from '../../engine/types';
-import { formatDuration, formatPercent } from '../../lib/format';
+import { useTexts } from '../../i18n/language';
 import { useClock } from '../../lib/hooks';
 import { LEVEL_LOOK, QUIET_LEVELS } from '../../lib/levels';
 import { planNight } from '../../lib/night';
@@ -16,6 +16,7 @@ const share = (minutes: number): string => `${(minutes / SPAN) * 100}%`;
 
 /** A sketch of one night that the reader can change. The arithmetic is `planNight`. */
 export function HoursDemo() {
+  const { hours: t, sliced, duration, percent } = useTexts();
   const asClock = useClock();
   const clock = (minutes: number): string => asClock(Math.round(minutes) + FIRST_HOUR * 60);
   const [start, setStart] = useState(150);
@@ -39,11 +40,11 @@ export function HoursDemo() {
       <div className="hours__sky on-night" aria-hidden="true">
         <span className="hours__moon" />
         <span className="hours__window" style={{ left: share(QUIET.from), width: share(QUIET.to - QUIET.from) }}>
-          <span>Quiet hours</span>
+          <span>{t.quietHours}</span>
         </span>
         <div className="hours__lane hours__lane--sliced">
           <span className="hours__bar" style={{ left: share(start), width: share(length) }}>
-            <span>As sliced</span>
+            <span>{sliced}</span>
           </span>
           <span className="hours__end" style={{ left: share(start + length) }}>
             {clock(start + length)}
@@ -75,18 +76,18 @@ export function HoursDemo() {
       <div className="hours__controls">
         <label className="hours__slider">
           <span>
-            Print starts <strong className="mono">{clock(start)}</strong>
+            {t.starts} <strong className="mono">{clock(start)}</strong>
           </span>
           <input type="range" min={0} max={360} step={15} value={start} aria-valuetext={clock(start)} onChange={(e) => setStart(Number(e.currentTarget.value))} />
         </label>
         <label className="hours__slider">
           <span>
-            Takes, as sliced <strong className="mono">{hours} h</strong>
+            {t.takes} <strong className="mono">{hours} h</strong>
           </span>
-          <input type="range" min={2} max={12} step={0.5} value={hours} aria-valuetext={`${hours} hours`} onChange={(e) => setHours(Number(e.currentTarget.value))} />
+          <input type="range" min={2} max={12} step={0.5} value={hours} aria-valuetext={t.hours(hours)} onChange={(e) => setHours(Number(e.currentTarget.value))} />
         </label>
         <fieldset className="segments">
-          <legend className="sr-only">Level for the quiet hours</legend>
+          <legend className="sr-only">{t.level}</legend>
           {QUIET_LEVELS.map((id) => (
             <label key={id}>
               <input className="sr-only" type="radio" name="hours-level" checked={level === id} onChange={() => setLevel(id)} />
@@ -97,19 +98,9 @@ export function HoursDemo() {
       </div>
 
       <p className="hours__answer" role="status">
-        {plan.quiet ? (
-          <>
-            Quiet from {clock(plan.quiet.from)} to {clock(plan.quiet.to)}. Finishes at {clock(plan.finish)}, <strong>{formatDuration(added * 60)} later</strong> than as
-            sliced.
-          </>
-        ) : (
-          <>Finishes at {clock(plan.finish)}, before the quiet hours begin. Nothing is slowed.</>
-        )}
+        {plan.quiet ? t.answer(clock(plan.quiet.from), clock(plan.quiet.to), clock(plan.finish), <strong>{t.later(duration(added * 60))}</strong>) : t.nothing(clock(plan.finish))}
       </p>
-      <p className="hours__note">
-        A sketch: it uses the {formatPercent(slowdown * 100)} that {LEVEL_LOOK[level].name} adds to this project's one-colour sample. For your own file, Hush plans every move
-        and gives the real switch times.
-      </p>
+      <p className="hours__note">{t.note(percent(slowdown * 100), LEVEL_LOOK[level].name)}</p>
     </div>
   );
 }
