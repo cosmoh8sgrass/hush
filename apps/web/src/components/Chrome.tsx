@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useTexts } from '../i18n/language';
+import { chooseLanguage, LANGUAGES, useLanguage, useTexts, type Language } from '../i18n/language';
 import { useTheme } from '../lib/hooks';
 import { LOCAL_MODE } from '../printer/local';
 import { PATHS } from '../lib/route';
@@ -21,9 +21,36 @@ function useAtTop(): boolean {
   return atTop;
 }
 
+/** The other languages are for the start page only, so choosing one leads there. */
+function LanguageChoice({ path }: { path: string }) {
+  const { header } = useTexts();
+  const language = useLanguage();
+  return (
+    <label className="language">
+      <span className="sr-only">{header.language}</span>
+      <select
+        value={language}
+        onChange={(event) => {
+          const wanted = event.currentTarget.value as Language;
+          void chooseLanguage(wanted).then(() => {
+            if (wanted !== 'en' && path !== PATHS.home) location.hash = PATHS.home;
+          });
+        }}
+      >
+        {Object.entries(LANGUAGES).map(([id, { name, html }]) => (
+          <option key={id} value={id} lang={html}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** `onNight` when the page opens with a night sky, which the header then lies on. */
 export function Header({ path, onNight }: { path: string; onNight: boolean }) {
-  const { header: t } = useTexts();
+  const { header: t, pages } = useTexts();
+  const lang = LANGUAGES[useLanguage()].html;
   const [theme, toggleTheme] = useTheme();
   const [open, setOpen] = useState(false);
   const clear = useAtTop() && onNight && !open;
@@ -38,7 +65,7 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
   }, [open]);
 
   return (
-    <header className={`site-header${clear ? ' site-header--clear on-night' : ''}${open ? ' site-header--open' : ''}`}>
+    <header lang={lang} className={`site-header${clear ? ' site-header--clear on-night' : ''}${open ? ' site-header--open' : ''}`}>
       <div className="site-header__inner">
         <a className="brand" href={`#${PATHS.home}`} aria-current={path === PATHS.home ? 'page' : undefined}>
           <MoonMark size={26} className="brand__mark" />
@@ -48,12 +75,13 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
           <ul>
             {NAV.map((page) => (
               <li key={page}>
-                <a href={`#${PATHS[page]}`} aria-current={path === PATHS[page] ? 'page' : undefined}>
+                <a href={`#${PATHS[page]}`} hrefLang={pages} aria-current={path === PATHS[page] ? 'page' : undefined}>
                   {t[page]}
                 </a>
               </li>
             ))}
           </ul>
+          <LanguageChoice path={path} />
         </nav>
         <div className="site-header__tools">
           <button
@@ -65,7 +93,7 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
           >
             {theme === 'dark' ? <SunIcon size={20} /> : <MoonIcon size={20} />}
           </button>
-          <a className="button button--primary button--header" href={`#${PATHS.quiet}`} aria-current={path === PATHS.quiet ? 'page' : undefined}>
+          <a className="button button--primary button--header" href={`#${PATHS.quiet}`} hrefLang={pages} aria-current={path === PATHS.quiet ? 'page' : undefined}>
             {t.quiet}
           </a>
           <button
@@ -85,7 +113,8 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
 }
 
 export function Footer() {
-  const { header, footer: t } = useTexts();
+  const { header, footer: t, pages } = useTexts();
+  const lang = LANGUAGES[useLanguage()].html;
   const groups: Array<{ title: string; links: Array<[href: string, label: string]> }> = [
     {
       title: t.use,
@@ -114,7 +143,7 @@ export function Footer() {
     },
   ];
   return (
-    <footer className="site-footer on-night">
+    <footer lang={lang} className="site-footer on-night">
       <div className="site-footer__inner">
         <div className="site-footer__about">
           <span className="brand">
@@ -129,7 +158,7 @@ export function Footer() {
             <ul>
               {group.links.map(([href, label]) => (
                 <li key={href}>
-                  <a href={href} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
+                  <a href={href} hrefLang={pages} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
                     {label}
                   </a>
                 </li>

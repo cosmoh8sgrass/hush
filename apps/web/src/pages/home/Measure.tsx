@@ -5,10 +5,10 @@ import { Landscape } from '../../scene/Landscape';
 import { SAMPLE_PRINTS } from '../tool/samples';
 import meter from './product/meter.webp';
 
-const LIE = { horizon: 0.72, front: 1.04, tall: [0.12, 0.24] } as const;
+const LIE = { horizon: 0.86, front: 1.04, tall: [0.08, 0.2] } as const;
 
 export function Measure() {
-  const { measure: t } = useTexts();
+  const { measure: t, pages } = useTexts();
   return (
     <section className="band" aria-labelledby="measure-title">
       <div className="wrap">
@@ -18,7 +18,7 @@ export function Measure() {
             <h2 id="measure-title">{t.title}</h2>
             <p>{t.text}</p>
             <p className="measure__needs">{t.needs(SAMPLE_PRINTS[1]!.grams)}</p>
-            <a className="button button--light button--large" href={`#${PATHS.test}`}>
+            <a className="button button--light button--large" href={`#${PATHS.test}`} hrefLang={pages}>
               {t.get} <ArrowRightIcon size={18} />
             </a>
           </div>

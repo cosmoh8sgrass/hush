@@ -1,26 +1,25 @@
 import type { ReactNode } from 'react';
 import { REPO_URL } from '../../components/Chrome';
+import type { LinkTo } from '../../i18n/en';
 import { useTexts } from '../../i18n/language';
 import { EVIDENCE } from '../../lib/evidence';
 import { PATHS } from '../../lib/route';
 import data from '../../scene/ridges.json';
 
-const linkTo = (href: string) =>
-  function LinkIn(words: string): ReactNode {
-    return (
-      <a href={href} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
-        {words}
-      </a>
-    );
-  };
-const [how, test, printer, source] = [`#${PATHS.how}`, `#${PATHS.test}`, `#${PATHS.printer}`, REPO_URL].map(linkTo) as [LinkIn, LinkIn, LinkIn, LinkIn];
-type LinkIn = ReturnType<typeof linkTo>;
-
 export function Questions() {
   const {
     questions: { title, list },
     percent,
+    pages,
   } = useTexts();
+  const linkTo =
+    (href: string): LinkTo =>
+    (words) => (
+      <a href={href} hrefLang={pages} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
+        {words}
+      </a>
+    );
+  const [how, test, printer] = [linkTo(`#${PATHS.how}`), linkTo(`#${PATHS.test}`), linkTo(`#${PATHS.printer}`)];
   /** From the four-colour sample to the one-colour one. */
   const slower = (level: 'evening' | 'night' | 'silent'): string =>
     list.longer.range(percent((data.seconds[level] / data.seconds.normal - 1) * 100), percent(data.slowdown[level] * 100));
@@ -33,7 +32,7 @@ export function Questions() {
     [list.uploaded.question, list.uploaded.answer],
     [list.look.question, list.look.answer],
     [list.real.question, list.real.answer(EVIDENCE.wider.accepted, EVIDENCE.wider.runs)],
-    [list.cost.question, list.cost.answer(source)],
+    [list.cost.question, list.cost.answer(linkTo(REPO_URL))],
   ];
   return (
     <section className="band" aria-labelledby="questions-title">

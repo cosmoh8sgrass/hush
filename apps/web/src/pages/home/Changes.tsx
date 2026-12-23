@@ -14,7 +14,7 @@ const CHANGES = [
 ] as const;
 
 export function Changes() {
-  const { changes: t, number } = useTexts();
+  const { changes: t, number, pages } = useTexts();
   return (
     <section className="band" aria-labelledby="changes-title">
       <div className="wrap">
@@ -48,7 +48,7 @@ export function Changes() {
           })}
         </ul>
         <p>
-          <a className="more" href={`#${PATHS.how}`}>
+          <a className="more" href={`#${PATHS.how}`} hrefLang={pages}>
             {t.more} <ArrowRightIcon size={16} />
           </a>
         </p>

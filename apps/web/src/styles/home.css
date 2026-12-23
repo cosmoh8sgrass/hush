@@ -115,6 +115,12 @@
   line-height: 1.45;
 }
 
+.hero__english {
+  margin-top: 12px;
+  color: #dfe3ff;
+  font-size: 0.9375rem;
+}
+
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1202,4 +1208,30 @@
 .morning .scene__orb {
   left: 50%;
   top: 74%;
+}
+
+/* ---------- Chinese ---------- */
+
+:lang(zh) :is(h1, h2, h3, h4, legend, summary, strong, dt, dd, .hours__answer) {
+  letter-spacing: normal;
+}
+
+/* Broken only where the text allows it (zero-width spaces), or else in the middle of words. */
+:lang(zh) :is(h1, h2) {
+  line-height: 1.2;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:lang(zh) .hero h1 {
+  max-width: 9em;
+  font-size: clamp(2.5rem, 1.4rem + 4.4vw, 4.75rem);
+}
+
+:lang(zh) .hero__lede {
+  max-width: 28em;
+}
+
+:lang(zh) p {
+  line-height: 1.7;
 }

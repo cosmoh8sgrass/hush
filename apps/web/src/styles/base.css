@@ -268,6 +268,9 @@ main:focus {
 }
 
 .site-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin-left: auto;
 }
 
@@ -286,6 +289,7 @@ main:focus {
   color: var(--text-2);
   text-decoration: none;
   font-size: 0.9375rem;
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 
@@ -306,6 +310,38 @@ main:focus {
   color: #ffffff;
 }
 
+.language {
+  position: relative;
+}
+
+.language select {
+  min-height: 44px;
+  padding: 0 28px 0 12px;
+  border: 0;
+  border-radius: var(--radius-small);
+  background:
+    linear-gradient(45deg, transparent 50%, currentColor 50%) right 14px center / 5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 50%, currentColor 50%) right 9px center / 5px 5px no-repeat;
+  color: var(--text-2);
+  font: inherit;
+  font-size: 0.9375rem;
+  appearance: none;
+  cursor: pointer;
+}
+
+.language select:hover {
+  color: var(--text);
+}
+
+.language option {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.site-header--clear .language select {
+  color: #d9deff;
+}
+
 .site-header__tools {
   display: flex;
   align-items: center;
@@ -316,7 +352,7 @@ main:focus {
   display: none;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1040px) {
   .menu-button {
     display: inline-flex;
   }
@@ -333,6 +369,9 @@ main:focus {
   .site-nav {
     position: absolute;
     inset: 100% 0 auto;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
     margin: 0;
     padding: 8px calc(var(--gutter) - 12px) 20px;
     background: var(--bg);
@@ -358,6 +397,54 @@ main:focus {
   .site-header--clear .site-nav a {
     color: var(--text);
   }
+
+  .language {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .language select {
+    width: 100%;
+    min-height: 52px;
+  }
+}
+
+/* ---------- Languages ---------- */
+
+/* A link from a page in another language to one that is only in English. The navigation and the buttons say it once, under the first buttons. */
+a[hreflang='en']:not(.button)::after {
+  content: 'EN';
+  margin-left: 0.35em;
+  color: var(--text-2);
+  font-size: 0.625em;
+  letter-spacing: 0.04em;
+  vertical-align: 0.5em;
+}
+
+.site-nav a[hreflang='en']::after,
+.brand::after {
+  content: none;
+}
+
+.more[hreflang='en']::after {
+  margin: -0.9em 2px 0 -2px;
+}
+
+.more[hreflang='en'] svg {
+  order: 1;
+}
+
+/* Chinese characters fill their squares: set tighter they touch, and at the height of Latin lines they crowd. */
+:lang(zh) {
+  --font-sans: 'Host Grotesk', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Source Han Sans SC', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, Consolas, 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', monospace;
+  line-break: strict;
+}
+
+/* German words are long. */
+:lang(de) {
+  hyphens: auto;
 }
 
 /* ---------- Pages ---------- */

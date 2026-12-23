@@ -82,9 +82,9 @@ export function HoursDemo() {
         </label>
         <label className="hours__slider">
           <span>
-            {t.takes} <strong className="mono">{hours} h</strong>
+            {t.takes} <strong className="mono">{duration(length * 60)}</strong>
           </span>
-          <input type="range" min={2} max={12} step={0.5} value={hours} aria-valuetext={t.hours(hours)} onChange={(e) => setHours(Number(e.currentTarget.value))} />
+          <input type="range" min={2} max={12} step={0.5} value={hours} aria-valuetext={duration(length * 60)} onChange={(e) => setHours(Number(e.currentTarget.value))} />
         </label>
         <fieldset className="segments">
           <legend className="sr-only">{t.level}</legend>

@@ -39,7 +39,7 @@ function Ask<T extends string | boolean>({ question, hint, options, value, onCha
 
 /** Two or three questions, one answer with its first step. The answer is there from the start, so nobody has to finish a form. */
 export function Chooser() {
-  const { chooser: t } = useTexts();
+  const { chooser: t, pages } = useTexts();
   const [wishes, setWishes] = useState<Wishes>({ often: 'once', onPrinter: true, slicer: 'snapmaker' });
   const wish = (part: Partial<Wishes>): void => setWishes({ ...wishes, ...part });
   const { often, onPrinter, slicer } = wishes;
@@ -107,11 +107,11 @@ export function Chooser() {
               </ol>
               <p className="chooser__note">{words.note}</p>
               <p className="chooser__go">
-                <a className="button button--light button--large" href={go} rel={away ? 'noreferrer' : undefined} download={way === 'presets' ? '' : undefined}>
+                <a className="button button--light button--large" href={go} hrefLang={way === 'presets' ? undefined : pages} rel={away ? 'noreferrer' : undefined} download={way === 'presets' ? '' : undefined}>
                   {words.go} <ArrowRightIcon size={18} />
                 </a>
                 {command && go !== CLI ? (
-                  <a className="more" href={CLI} rel="noreferrer">
+                  <a className="more" href={CLI} hrefLang={pages} rel="noreferrer">
                     {t.download} <ArrowRightIcon size={16} />
                   </a>
                 ) : null}

@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Footer, Header } from './components/Chrome';
+import { LANGUAGES, useLanguage, useTexts } from './i18n/language';
 import { useRoute } from './lib/hooks';
 import { PATHS } from './lib/route';
 import { HomePage } from './pages/Home';
@@ -27,8 +28,8 @@ export function loadOtherPages(): void {
   for (const load of Object.values(pages)) load().catch(() => {});
 }
 
+/** Of the pages that are in English only. The start page has its own in every language. */
 const TITLES: Record<string, string> = {
-  [PATHS.home]: 'Hush: night mode for the Snapmaker U1',
   [PATHS.quiet]: 'Quiet a file · Hush',
   [PATHS.test]: 'Test print · Hush',
   [PATHS.meter]: 'Noise meter · Hush',
@@ -40,6 +41,9 @@ const TITLES: Record<string, string> = {
 
 export function App() {
   const route = useRoute();
+  const atHome = route.path === PATHS.home;
+  const { title, skip } = useTexts();
+  const { html } = LANGUAGES[useLanguage()];
   const mainRef = useRef<HTMLElement | null>(null);
   const firstRender = useRef(true);
   // The tool keeps its file and result while the owner reads another page, so it stays
@@ -47,8 +51,12 @@ export function App() {
   const [toolOpened, setToolOpened] = useState(route.path === PATHS.quiet);
 
   useEffect(() => {
+    document.title = atHome ? title : (TITLES[route.path] ?? 'Page not found · Hush');
+    document.documentElement.lang = atHome ? html : 'en';
+  }, [route.path, atHome, title, html]);
+
+  useEffect(() => {
     if (route.path === PATHS.quiet) setToolOpened(true);
-    document.title = TITLES[route.path] ?? 'Page not found · Hush';
     if (firstRender.current) {
       firstRender.current = false;
       return;
@@ -59,20 +67,20 @@ export function App() {
     mainRef.current?.focus({ preventScroll: true });
   }, [route.path]);
 
-  const known = route.path in TITLES;
+  const known = atHome || route.path in TITLES;
 
   return (
     <>
-      <a className="skip-link" href="#main" onClick={(event) => {
+      <a className="skip-link" href="#main" lang={html} onClick={(event) => {
         // "#main" would be read as a route; move focus by hand instead.
         event.preventDefault();
         mainRef.current?.focus();
       }}>
-        Skip to content
+        {skip}
       </a>
       <Header path={route.path} onNight={known} />
       <main id="main" ref={mainRef} tabIndex={-1} className="site-main">
-        {route.path === PATHS.home ? <HomePage /> : null}
+        {atHome ? <HomePage /> : null}
         <Suspense fallback={<div className="page-wait" />}>
           {toolOpened ? (
             <div hidden={route.path !== PATHS.quiet}>

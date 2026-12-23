@@ -6,8 +6,8 @@ import { PLAYER_WORDS } from '../player/MotionPlayer';
 export type LinkTo = (words: string) => ReactNode;
 
 /** Pairs and steps have a fixed length, so that one that is missing in a translation does not compile either. */
-export const pair = (name: string, text: string) => [name, text] as const;
-export const steps = (first: string, second: string, third: string) => [first, second, third] as const;
+export const pair = (name: string, text: string): readonly [string, string] => [name, text];
+export const steps = (first: string, second: string, third: string): readonly [string, string, string] => [first, second, third];
 
 /**
  * Every word of the start page, the header and the footer. The other languages have the type of
@@ -20,6 +20,8 @@ export const en = {
   number: formatNumber as (value: number) => string,
   duration: formatDuration as (seconds: number) => string,
   percent: formatPercent as (percent: number) => string,
+  /** The language of the pages behind this one, where it is another one: `hreflang` of the links to them. */
+  pages: undefined as 'en' | undefined,
 
   title: 'Hush: night mode for the Snapmaker U1',
   skip: 'Skip to content',
@@ -86,7 +88,6 @@ export const en = {
     quietHours: 'Quiet hours',
     starts: 'Print starts',
     takes: 'Takes, as sliced',
-    hours: (hours: number) => `${hours} hours`,
     level: 'Level for the quiet hours',
     answer: (from: string, to: string, done: string, later: ReactNode) => (
       <>

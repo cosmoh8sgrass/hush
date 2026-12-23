@@ -13,7 +13,7 @@ const CHOICES: readonly RidgeLevel[] = ['normal', ...QUIET_LEVELS];
 const SHOW_SLICED_MS = 1600;
 
 export function Hero() {
-  const { hero: t, sliced, number, duration } = useTexts();
+  const { hero: t, sliced, number, duration, pages } = useTexts();
   const [level, setLevel] = useState<RidgeLevel>('normal');
   const [touched, setTouched] = useState(false);
   useEffect(() => {
@@ -31,11 +31,12 @@ export function Hero() {
       <div className="hero__inner">
         <h1>{t.title}</h1>
         <p className="hero__lede">{t.lede}</p>
+        {t.english ? <p className="hero__english">{t.english}</p> : null}
         <div className="hero__actions">
-          <a className="button button--light button--large" href={`#${PATHS.quiet}`}>
+          <a className="button button--light button--large" href={`#${PATHS.quiet}`} hrefLang={pages}>
             {t.quiet} <ArrowRightIcon size={18} />
           </a>
-          <a className="button button--glass button--large" href={`#${PATHS.test}`}>
+          <a className="button button--glass button--large" href={`#${PATHS.test}`} hrefLang={pages}>
             {t.measure}
           </a>
         </div>
