@@ -408,7 +408,7 @@ async function runMat(chrome: string, wav: string): Promise<Report> {
   const { plan } = speedCheckFile();
   // Chrome begins the sound file anew whenever the microphone is opened. A room goes on, so the page gets copies of one microphone that stays open.
   await page.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `(() => { const media = navigator.mediaDevices; const real = media.getUserMedia.bind(media); let one;
+    source: `(() => { const media = navigator.mediaDevices; if (!media) return; const real = media.getUserMedia.bind(media); let one;
       media.getUserMedia = async (wish) => { one ??= await real(wish); return new MediaStream(one.getAudioTracks().map((track) => track.clone())); }; })()`,
   });
   const listen = async (): Promise<void> => {
