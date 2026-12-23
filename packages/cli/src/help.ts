@@ -17,6 +17,7 @@ Usage
   hush info <file>             say what a file is and whether Hush processed it
   hush send <file> --printer <address>
                                upload a file to the printer; you start it on the touchscreen
+  hush find                    look for the printer in your network, and keep its address
   hush printer files --printer <address>
   hush printer quiet <name> --printer <address>
                                the prints that are on the printer already, and a quiet copy of one

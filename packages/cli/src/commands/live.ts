@@ -70,7 +70,7 @@ async function live(command: 'on' | 'off' | 'status', argv: readonly string[]): 
   if (until !== undefined && command === 'status') throw new UsageError('--until goes with hush on and hush off.');
   if (until !== undefined && minuteOf(until) === null) throw new UsageError(`--until "${until}" is not a time. Write it like 07:00.`);
   const address = args.values.get('printer');
-  if (address === undefined) throw new UsageError(`hush ${command} needs the printer's address: --printer 192.168.1.50`);
+  if (address === undefined) throw new UsageError(`hush ${command} needs the printer's address: --printer 192.168.1.50. Look for it once and keep it: hush find`);
   const base = baseOf(address);
   const now = await plainly(address, () => (command === 'status' ? printerNow(base) : switchQuiet(base, { on: command === 'on', level, until: until?.trim() })));
   if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command, printer: base, now }, null, 2)}\n`);

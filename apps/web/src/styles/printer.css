@@ -275,6 +275,34 @@
   overflow-wrap: anywhere;
 }
 
+.printer-find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+
+.printer-find .printer-address__status {
+  flex: 1 1 260px;
+  margin: 0;
+}
+
+.printer-find ul {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.printer-find li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
 /* The files on the printer. */
 .print-files {
   display: flex;

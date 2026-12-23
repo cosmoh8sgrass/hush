@@ -39,7 +39,7 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(withPrinter(argv), SPEC);
   if (args.positionals.length > 0) throw new UsageError('hush relay takes no file: hush relay --printer <address>');
   const address = args.values.get('printer');
-  if (address === undefined) throw new UsageError('hush relay needs the printer to pass files on to: --printer 192.168.1.50, or set it once with "hush config printer <address>".');
+  if (address === undefined) throw new UsageError('hush relay needs the printer to pass files on to: --printer 192.168.1.50, or look for it once and keep it with "hush find".');
   const base = printerUrl(address);
   const portText = args.values.get('port');
   const port = portText === undefined ? DEFAULT_PORT : Number(portText);

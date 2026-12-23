@@ -1,3 +1,5 @@
+import type { FoundPrinter } from '@u1-hush/printer';
+
 /**
  * The program that serves this page on the owner's computer, `hush ui`, can do a few things a
  * browser cannot: it keeps the printers in the owner's settings, where the command line finds them
@@ -14,6 +16,12 @@ export interface SavedPrinters {
   printers: SavedPrinter[];
   /** Address of the one to use when none is named. */
   usual: string | null;
+}
+
+export interface Search {
+  /** The parts of the network that were looked at, "192.168.1.0/24". */
+  looked: string[];
+  found: FoundPrinter[];
 }
 
 /** Its message is for the owner. `there` is false when no `hush ui` answers here. */
@@ -44,3 +52,6 @@ export const savedPrinters = async (): Promise<SavedPrinters> => (await ask('GET
 
 /** Without a name it becomes the usual printer. */
 export const savePrinter = async (name: string, address: string): Promise<SavedPrinters> => (await ask('POST', 'printers', { name, address })) as SavedPrinters;
+
+/** Takes about three seconds: a browser cannot look around in a network, the program can. */
+export const findPrinters = async (): Promise<Search> => (await ask('POST', 'find')) as Search;

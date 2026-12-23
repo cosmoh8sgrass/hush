@@ -316,6 +316,25 @@ hush: No printer answered at http://127.0.0.1:1. Check the address, and that thi
 - `--printer` takes an IP address or host name, with or without a port (default 7125, Moonraker's). An address that starts with `http://` or `https://` is used exactly as written, port included.
 - `hush <file> --send <address>` processes the file and then sends it the same way.
 
+### `hush find`: look for the printer in your network
+
+This ran against Snapmaker's Klipper and Moonraker, live in Docker, on an address of this computer.
+
+```
+$ hush find --network 127.0.0.64/26 --save
+Printer                    Address     State  In your settings
+Snapmaker U1 "Bedroom U1"  127.0.0.77  ready
+
+printer is now 127.0.0.77.
+Saved in C:\Users\me\AppData\Roaming\hush\settings.json. When the router gives the printer another address, run hush find again.
+```
+
+- Without `--network` it looks at the 254 addresses around this computer's own, for every home network the computer is in. Port 7125 only, private addresses only, and only when you ask. It takes about 3 seconds.
+- A U1 is told from other printers by what Snapmaker's Moonraker says of itself (`machine_type` in `/machine/system_info`, set in its `machine.py`). Other printers with Klipper are listed as such.
+- `--save` keeps the address without asking. An address in your settings where nothing answers any more is replaced when exactly one U1 is found. Several U1s each get a name, the one from the touchscreen when it has one.
+- `--network 192.168.20.0/24` looks somewhere else, for example in the network for gadgets.
+- "Find my printer" on the page of `hush ui` does the same.
+
 ### `hush printer files`, `hush printer quiet <name>`: prints that are on the printer already
 
 For a print you sent there before you thought of the night. These runs went to Snapmaker's own Klipper and Moonraker, live in Docker (`packages/printer/test/live-rig/`).
@@ -589,7 +608,7 @@ An expected error is one line on stderr starting with `hush:`, with what to do n
 | `pnpm --filter u1-hush test` | The command from source (bundled once per run), as a child process, on every file in `fixtures/corpus/`: output byte for byte equal to calling the engine, every option mapped, `undo` byte-exact, the `--in-place` contract, exit codes, messages and the JSON shape |
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
 | `pnpm --filter u1-hush test:rig` | `hush send` and `hush relay` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
-| `pnpm --filter u1-hush test:live` | `hush night`, `hush on`, `off`, `status`, `hush printer` and `hush doctor` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
+| `pnpm --filter u1-hush test:live` | `hush night`, `hush on`, `off`, `status`, `hush printer`, `hush find` (on loopback addresses) and `hush doctor` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 
@@ -600,6 +619,7 @@ The release workflow (`.github/workflows/release.yml`) runs the source tests, bu
 ## Not tested
 
 - Nothing has run on a real U1: no upload to a real printer, no print of a Hush file, no night hours. `send` and `relay` were tested against Snapmaker's Moonraker in Docker. A start asked for through `relay` reached the firmware there; the print then stopped, because that setup lacks a module of the printer.
+- `hush find` in a real home network, with a printer on Wi-Fi. It was run on loopback addresses, and with its own choice of network in a private Docker network with one printer in it, where it took 1.8 seconds.
 - The slicer app calling Hush as a post-processing script (see the table above).
 - OrcaSlicer itself sending to `hush relay`. Its requests were read in its source and are sent the same way by the tests.
 - The presets that `hush slicer install` puts into the slicer's folder showing up in the slicer. Where they go and when one is skipped was read in the slicer's source, and tested on a folder made like it.

@@ -175,7 +175,7 @@ export async function nightCommand(argv: readonly string[]): Promise<number> {
     return EXIT.ok;
   }
   if (args.flags.has('force')) throw new UsageError('--force goes with -o.');
-  if (address === undefined) throw new UsageError("hush night needs the printer's address: --printer 192.168.1.50");
+  if (address === undefined) throw new UsageError("hush night needs the printer's address: --printer 192.168.1.50. Look for it once and keep it: hush find");
   const found = printerBase(address);
   if (!found.ok) throw new UsageError(found.error);
   const { base } = found;

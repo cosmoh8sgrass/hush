@@ -42,7 +42,7 @@ export async function withPrinterErrors<T>(run: () => Promise<T>): Promise<T> {
 
 export function baseOf(args: ParsedArgs, command: string): string {
   const address = args.values.get('printer');
-  if (address === undefined) throw new UsageError(`${command} needs the printer's address: --printer 192.168.1.50`);
+  if (address === undefined) throw new UsageError(`${command} needs the printer's address: --printer 192.168.1.50. Look for it once and keep it: hush find`);
   const found = printerBase(address);
   if (!found.ok) throw new UsageError(found.error);
   return found.base;

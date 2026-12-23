@@ -12,6 +12,7 @@ import { SPEC as COMPARE } from './compare.js';
 import { SPEC as CONFIG } from './config.js';
 import { SPEC as DOCTOR } from './doctor.js';
 import { SPEC as EXPLORER } from './explorer.js';
+import { SPEC as FIND } from './find.js';
 import { SPEC as INFO } from './info.js';
 import { SPEC as LIVE } from './live.js';
 import { ONLY_IN_FILES, SPEC as NIGHT } from './night.js';
@@ -39,6 +40,7 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   plan: { about: 'when to start a print', options: PLAN, files: true },
   info: { about: 'what a file is', options: INFO, files: true },
   send: { about: 'upload a file to the printer', options: SEND, files: true },
+  find: { about: 'look for the printer in your network', options: FIND },
   printer: { about: 'the prints on the printer, and a quiet copy of one', options: PRINTER, words: { files: [], quiet: [] } },
   night: {
     about: 'make the printer itself quiet every night',

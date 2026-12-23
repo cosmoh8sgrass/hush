@@ -134,6 +134,22 @@ Close the slicer and open it again to see the change.
 Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works too, when it has
 the U1 presets of the same names.
 `,
+  find: `hush find: look for the printer in your network
+
+  hush find                                 look, and ask whether to keep its address
+  hush find --save                          keep it without asking
+  hush find --network 192.168.20.0/24       look in another network, for example the one for gadgets
+
+It knocks at port 7125 of the 254 addresses around this computer's own, which takes about 3 seconds,
+and asks each one that opens what it is. A Snapmaker U1 says so itself; other printers with Klipper
+are listed as such. Only private addresses are looked at, only when you ask, and nothing leaves your
+network.
+
+With --save the address goes into your settings (hush config printer), so no command needs it any
+more. When the router has given the printer another address, hush find puts the new one in place of
+the old one. Several U1s each get a name, the one from the touchscreen when it has one.
+--json is for programs. Exit code 0 when a U1 was found, 1 when none was.
+`,
   printer: `hush printer: the prints that are on the printer already
 
   hush printer files                        the newest 20: time, when they came, which are quiet

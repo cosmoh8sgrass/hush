@@ -4,6 +4,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { parseRange } from '../src/network.js';
 import { answerOwnPage } from '../src/own-page.js';
 import { cleanWorkDirs, workDir } from './run.js';
 
@@ -15,7 +16,7 @@ const config = join(workDir(), 'settings.json');
 
 beforeAll(async () => {
   process.env['HUSH_CONFIG'] = config;
-  server = createServer((incoming, response) => void answerOwnPage(incoming, response, new URL(incoming.url ?? '/', 'http://here').pathname));
+  server = createServer((incoming, response) => void answerOwnPage(incoming, response, new URL(incoming.url ?? '/', 'http://here').pathname, { ranges: () => [parseRange('127.0.0.80/28')] }));
   await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
   port = (server.address() as AddressInfo).port;
 });

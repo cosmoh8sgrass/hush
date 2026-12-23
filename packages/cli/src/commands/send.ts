@@ -64,7 +64,7 @@ export async function sendCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
   if (args.positionals.length !== 1) throw new UsageError('hush send takes one file: hush send <file> --printer <address>');
   const address = args.values.get('printer');
-  if (address === undefined) throw new UsageError("hush send needs the printer's address: --printer 192.168.1.50");
+  if (address === undefined) throw new UsageError("hush send needs the printer's address: --printer 192.168.1.50. Look for it once and keep it: hush find");
   printerUrl(address);
 
   const input = openInput(args.positionals[0] as string);

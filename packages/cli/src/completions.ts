@@ -59,6 +59,8 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   json: 'print JSON, for programs',
   quiet: 'print nothing unless something is wrong',
   printer: "the printer's address or its name in your settings",
+  network: 'the network to look in, like 192.168.20.0/24',
+  save: 'keep what is found in your settings',
   port: 'port to listen on',
   lan: 'let other computers in your network use it',
   'no-start': 'never start a print',

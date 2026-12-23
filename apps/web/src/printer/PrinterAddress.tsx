@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { findPrinters, type Search } from './program';
 import { usePrinter } from './usePrinter';
 
 /** Shown on everything that talks to a printer, until someone has run it on one. */
@@ -34,6 +35,62 @@ function Chooser() {
   );
 }
 
+type Looking = { state: 'no' } | { state: 'yes' } | { state: 'done'; search: Search } | { state: 'failed'; text: string };
+
+/** Look for a U1 in the network. The one that is there is taken at once; several are for the owner to choose from. */
+function FindPrinter() {
+  const { saved, address, connection, choose } = usePrinter();
+  const [looking, setLooking] = useState<Looking>({ state: 'no' });
+  if (saved === null || (connection.status === 'ok' && looking.state === 'no')) return null;
+  const look = async (): Promise<void> => {
+    if (looking.state === 'yes') return;
+    setLooking({ state: 'yes' });
+    try {
+      const search = await findPrinters();
+      setLooking({ state: 'done', search });
+      const u1s = search.found.filter(({ u1 }) => u1);
+      if (u1s.length === 1 && u1s[0]) await choose(u1s[0].address);
+    } catch (error) {
+      setLooking({ state: 'failed', text: error instanceof Error ? error.message : String(error) });
+    }
+  };
+  const found = looking.state === 'done' ? looking.search.found : [];
+  const words = (): string => {
+    if (looking.state === 'no') return "Don't know the address? Hush asks every address in your network, which takes about 3 seconds.";
+    if (looking.state === 'yes') return 'Looking in your network.';
+    if (looking.state === 'failed') return looking.text;
+    const where = looking.search.looked.join(', ');
+    if (!found.some(({ u1 }) => u1)) return `No Snapmaker U1 answered in ${where}. Is it on, and in the same network as this computer?${found.length > 0 ? ' These other printers did:' : ''}`;
+    return found.length === 1 ? `Found it in ${where}.` : `Found in ${where}:`;
+  };
+  return (
+    <div className="printer-find">
+      <button type="button" className="button" aria-disabled={looking.state === 'yes'} onClick={() => void look()}>
+        Find my printer
+      </button>
+      <p className="printer-address__status" role="status">
+        {words()}
+      </p>
+      {found.length === 0 ? null : (
+        <ul>
+          {found.map((one) => (
+            <li key={one.address}>
+              <span>
+                <strong>{one.u1 ? (one.name ?? 'Snapmaker U1') : 'Another printer with Klipper'}</strong> <span className="muted small mono">{one.address}</span>
+              </span>
+              {same(one.address, address) ? <span className="tag tag--quiet">In use</span> : (
+                <button type="button" className="button button--small" aria-label={`Use the printer at ${one.address}`} onClick={() => void choose(one.address)}>
+                  Use this one
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** For a printer that answers and is not in the settings yet. */
 function KeepPrinter() {
   const { saved, address, connection, save } = usePrinter();
@@ -54,14 +111,14 @@ function KeepPrinter() {
       }}
     >
       <label className="field" htmlFor={id}>
-        <span className="field__label">Keep it in your Hush settings, under a name{saved.length === 0 ? ' if you have several' : ''}</span>
+        <span className="field__label">{saved.length === 0 ? 'A name, if you have several printers' : 'A name for this printer'}</span>
         <input id={id} type="text" autoComplete="off" spellCheck={false} placeholder="bedroom" maxLength={32} required={saved.length > 0} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
       <button type="submit" className="button">
         Keep this printer
       </button>
       <p className="printer-address__status" role="status">
-        {failed ?? 'The hush command line then knows it too: hush status, hush on, hush send.'}
+        {failed ?? 'It goes into your Hush settings, where hush status, hush on and hush send find it too.'}
       </p>
     </form>
   );
@@ -73,6 +130,7 @@ export function PrinterAddress() {
     <>
       <Chooser />
       <AddressForm />
+      <FindPrinter />
       <KeepPrinter />
     </>
   );

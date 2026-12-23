@@ -1,7 +1,7 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { createInterface } from 'node:readline/promises';
 import { parseArgs } from '../args.js';
+import { canAsk, confirm } from '../ask.js';
 import type { ParsedArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { onePlate, openInput } from '../files.js';
@@ -55,13 +55,8 @@ function show(args: ParsedArgs): string[] {
 /** Asks on a terminal. Without one there is nobody to ask, so `--yes` has to say it. */
 async function agreed(question: string, args: ParsedArgs): Promise<boolean> {
   if (args.flags.has('yes')) return true;
-  if (process.stdin.isTTY !== true || process.stdout.isTTY !== true) throw new UsageError(`${question} Nobody is here to answer. Add --yes to go ahead.`);
-  const terminal = createInterface({ input: process.stdin, output: process.stdout });
-  try {
-    return /^y(es)?$/i.test((await terminal.question(`${question} [y/N] `)).trim());
-  } finally {
-    terminal.close();
-  }
+  if (!canAsk()) throw new UsageError(`${question} Nobody is here to answer. Add --yes to go ahead.`);
+  return confirm(question);
 }
 
 /** A copy of all of the owner's process presets, kept with Hush's settings and not where the slicer looks. Null when there are none. */

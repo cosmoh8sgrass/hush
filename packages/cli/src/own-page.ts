@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { isIP } from 'node:net';
 import { UsageError, reasonFor } from './errors.js';
+import { findPrinters } from './network.js';
+import type { Range } from './network.js';
 import { allPrinters, usualPrinter } from './printers.js';
 import { PRINTER_PREFIX, readSettings, settingOf, writeSettings } from './settings.js';
 
@@ -58,7 +60,16 @@ function keepPrinter({ name, address }: Record<string, unknown>): void {
   writeSettings({ ...readSettings(), [key]: address });
 }
 
-type Answerer = (request: IncomingMessage) => unknown;
+/** What `hush ui` was started with. */
+export interface OwnPage {
+  /** Where "Find my printer" looks. Asked when it is pressed: a laptop may have changed networks. */
+  ranges: () => Range[];
+}
+
+type Answerer = (request: IncomingMessage, own: OwnPage) => unknown;
+
+/** Two searches at once would only slow each other down. */
+let search: Promise<unknown> | null = null;
 
 const ANSWERS: Readonly<Record<string, Answerer>> = {
   'GET /hush/printers': printers,
@@ -66,9 +77,16 @@ const ANSWERS: Readonly<Record<string, Answerer>> = {
     keepPrinter(await jsonOf(request));
     return printers();
   },
+  'POST /hush/find': (_request, { ranges }) => {
+    search ??= (async () => {
+      const looked = ranges();
+      return { looked: looked.map(({ text }) => text), found: await findPrinters(looked) };
+    })().finally(() => (search = null));
+    return search;
+  },
 };
 
-export async function answerOwnPage(request: IncomingMessage, response: ServerResponse, path: string): Promise<void> {
+export async function answerOwnPage(request: IncomingMessage, response: ServerResponse, path: string, own: OwnPage): Promise<void> {
   const send = (status: number, body: unknown): void => {
     const text = JSON.stringify(body);
     response.writeHead(status, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store', Connection: 'close' }).end(text);
@@ -77,7 +95,7 @@ export async function answerOwnPage(request: IncomingMessage, response: ServerRe
   const answer = ANSWERS[`${request.method} ${path}`];
   if (answer === undefined) return send(404, { error: 'This Hush does not know that.' });
   try {
-    send(200, await answer(request));
+    send(200, await answer(request, own));
   } catch (error) {
     send(400, { error: reasonFor(error) });
   }

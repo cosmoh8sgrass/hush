@@ -3,10 +3,11 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
+import { rangesFrom } from './find.js';
 import { answerOwnPage } from '../own-page.js';
 import { loadWebAssets } from '../web-assets.js';
 
-export const SPEC = { flags: ['no-open'], values: ['port'] } as const;
+export const SPEC = { flags: ['no-open'], values: ['port', 'network'] } as const;
 
 const DEFAULT_PORT = 4874;
 
@@ -96,6 +97,10 @@ export function uiCommand(argv: readonly string[]): Promise<number> {
   const port = portText === undefined ? DEFAULT_PORT : Number(portText);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new UsageError(`--port "${portText}" is not a port number between 1 and 65535.`);
 
+  const network = args.values.get('network');
+  // A mistake in it is said now, not when the button is pressed.
+  if (network !== undefined) rangesFrom(network);
+
   const assets = loadWebAssets();
   const headerText = assets.get(HEADERS_FILE);
   if (headerText === undefined) throw new RefusedError('The web build has no _headers file, so Hush cannot tell which security policy to send. Build the web app again.');
@@ -119,7 +124,7 @@ export function uiCommand(argv: readonly string[]): Promise<number> {
       return;
     }
     if (path.startsWith('/hush/')) {
-      void answerOwnPage(request, response, path);
+      void answerOwnPage(request, response, path, { ranges: () => rangesFrom(network) });
       return;
     }
     if (request.method !== 'GET' && request.method !== 'HEAD') {
