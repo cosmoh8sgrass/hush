@@ -196,7 +196,7 @@ One effect of batch mode had to be designed around. klippy reads the file 4096 b
 <!-- matrix:fixtures -->
 Written by `bash verify/matrix.sh`; do not edit by hand. Rows: `verify/evidence/matrix.json`.
 
-Engine: the working tree at `v0.2.0-145-gcc06486-dirty`, Hush version 0.3.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
+Engine: the working tree at `v0.2.0-154-g436f740`, Hush version 0.4.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
 
 | | |
 |---|---|
