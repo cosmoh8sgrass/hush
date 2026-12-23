@@ -410,6 +410,33 @@ Taken off the printer: the include line in printer.cfg, hush.cfg. Its firmware r
 - `hush night 22:00-07:00 -o hush.cfg` writes the file here instead, to install by hand.
 - On the Extended Firmware the file goes into `extended/klipper/`, which that firmware loads by itself and keeps across updates. On stock firmware a Snapmaker update rewrites `printer.cfg`; run the command again afterwards.
 
+### `hush nights`: your nights so far
+
+```
+$ hush nights
+Quiet hours: every day 22:00 to 07:00 night, as set on the printer
+11 prints ran in them in the last 30 days, for 66 h 54 min of quiet hours. 4 prints ran only at other times.
+
+Quiet file from Hush       2 prints, 14 h 36 min
+Night hours were set       3 prints, 17 h 42 min, since Fri 18 Dec 12:00
+Perhaps a quiet file       1 print, 5 h 6 min: named like one, but the file is gone or was replaced
+Nothing says it was quiet  5 prints, 29 h 30 min
+
+The printer does not record whether quiet mode was on. So a print you switched by hand is not told apart here, nor a night on which you switched it off.
+...
+Tonight: the printer goes quiet by itself in these hours, whatever you print.
+As a quiet file for these hours, garden gnome.gcode would have taken 32 min instead of 25 min, and been done at 22:37. That is Hush's prediction.
+```
+
+(The prints in this example are made up.) It reads the printer's own record of its prints, Moonraker's `/server/history/list`, and changes nothing.
+
+- The hours that count are those you name with `--quiet-hours`, else the night hours on the printer, else the ones in your settings. `--days 90` looks further back, `--all` lists every print, `--json` is for programs.
+- The record knows when a print ran and which file it was, and nothing about quiet mode. So Hush says only what it can check: that it made the file, which must still be on the printer unchanged; or that the print started after the printer's night hours were last changed, read from the date of `hush.cfg` there. Everything else is called what it is: not known.
+- A power cut leaves a print without an end in the record. How long it ran is then not known, so it is named and not counted.
+- The record goes by the printer's clock. When that is 10 minutes or more away from this computer's, the answer says so.
+- The example fetches the newest print that nothing says was quiet and works it out here. `--no-example` leaves that away.
+- The page of `hush ui` shows the same as "Your nights so far".
+
 ### `hush on`, `hush off`, `hush status`: a printer that is running
 
 Once `hush night` has put the macros on the printer, these switch quiet mode from your computer, in the middle of a print too. `hush night off` keeps the macros and sets no hours, if you only want to switch by hand. The print below ran on the same live setup as above, with no machine behind it.

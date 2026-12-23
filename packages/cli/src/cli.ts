@@ -8,6 +8,7 @@ import { findCommand } from './commands/find.js';
 import { infoCommand } from './commands/info.js';
 import { offCommand, onCommand, resetCommand, statusCommand } from './commands/live.js';
 import { nightCommand } from './commands/night.js';
+import { nightsCommand } from './commands/nights.js';
 import { planCommand } from './commands/plan.js';
 import { printerCommand } from './commands/printer.js';
 import { quietCommand } from './commands/quiet.js';
@@ -53,6 +54,8 @@ async function run(argv: readonly string[]): Promise<number> {
     case 'night':
       // With -o the hours go into a file, and an address would be one too many.
       return nightCommand(withPrinter(rest, ['-o', '--output']));
+    case 'nights':
+      return nightsCommand(withPrinter(rest));
     case 'on':
       return onCommand(withPrinter(rest));
     case 'off':

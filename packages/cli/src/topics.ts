@@ -172,6 +172,23 @@ of the printer would. It refuses while the printer prints or runs a routine of i
 
 A quiet print that ends by itself puts its limits back, and so do the macros of hush night.
 `,
+  nights: `hush nights: your nights so far, out of the printer's own record
+
+  hush nights --printer 192.168.1.50            the last 30 days, in the printer's night hours
+  hush nights --quiet-hours 22:00-07:00         other hours; without them those of the printer count,
+                                                and then the ones in your settings
+  hush nights --days 90 --all                   further back, and every print in the list
+  hush nights --no-example                      do not fetch a print to work out what quiet costs
+  hush nights --json                            for programs
+
+It says how many prints ran in quiet hours and for how long, and what is known about each:
+  a file from Hush        the file is still on the printer as it was printed, and Hush made it
+  night hours were set    it started after the printer's night hours were last changed
+  perhaps: its name       it is called ..._hush.gcode, but the file is gone or was replaced
+  nothing says so         as far as the printer knows it ran at full speed
+The printer does not record whether quiet mode was on. A print you switched by hand is not told
+apart, nor a night on which you switched it off. It only reads, and changes nothing.
+`,
   printer: `hush printer: the prints that are on the printer already
 
   hush printer files                        the newest 20: time, when they came, which are quiet

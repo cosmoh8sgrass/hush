@@ -8,6 +8,7 @@ import { PATHS } from '../lib/route';
 import { FilesOnPrinter } from '../printer/FilesOnPrinter';
 import { LOCAL_MODE } from '../printer/local';
 import { NightHoursCard } from '../printer/NightHours';
+import { NightsSoFar } from '../printer/NightsSoFar';
 import { NowSection } from '../printer/NowPanel';
 import { UntestedTag } from '../printer/PrinterAddress';
 import '../styles/printer.css';
@@ -154,6 +155,16 @@ export function PrinterPage() {
               first night, stay near the printer until the first layers are down.
             </Notice>
           </section>
+
+          {LOCAL_MODE ? (
+            <section aria-labelledby="nights-title">
+              <h2 id="nights-title">
+                Your nights so far <UntestedTag />
+              </h2>
+              <p>Which prints ran in quiet hours, and how many of them were quiet, as far as the printer's own record tells.</p>
+              <NightsSoFar />
+            </section>
+          ) : null}
 
           <section>
             <h2>Run Snapmaker's own calibration too</h2>

@@ -37,6 +37,8 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   'cover-fan': 'highest top cover fan speed, %',
   'quiet-hours': 'only these hours, like 22:00-07:00',
   until: 'the time it ends, like 07:00',
+  days: 'how many days to look back',
+  'no-example': 'do not fetch a print to work out an example',
   start: 'when the print starts, like 22:30',
   'finish-by': 'latest finish, like 07:00',
   'add-at-most': 'the most time a print may gain, like 45m',

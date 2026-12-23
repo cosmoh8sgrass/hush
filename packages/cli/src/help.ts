@@ -23,6 +23,9 @@ Usage
                                the prints that are on the printer already, and a quiet copy of one
   hush night 22:00-07:00 --printer <address>
                                make the printer itself quiet every night (Klipper macros)
+  hush nights --printer <address>
+                               your nights so far: which prints ran in quiet hours, and how many
+                               of them were quiet, as far as the printer knows
   hush on [level] [--until 07:00] --printer <address>
   hush off [--until 22:00] --printer <address>
   hush status --printer <address>
