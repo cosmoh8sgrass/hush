@@ -5,7 +5,7 @@ import { proveRun, type PlateOutcome } from '../../engine';
 import { formatDuration } from '../../lib/format';
 
 /** Above this it takes a while, so the owner says when. */
-const CHECKED_UNASKED = 12 * 1024 * 1024;
+const CHECKED_UNASKED = 32 * 1024 * 1024;
 /** Nothing is checked while a level is still being chosen. */
 const SETTLED_MS = 700;
 
