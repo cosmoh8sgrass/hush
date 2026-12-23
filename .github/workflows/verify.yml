@@ -101,8 +101,7 @@ jobs:
   matrix:
     name: Hush's output through the U1 firmware
     runs-on: ubuntu-latest
-    # 3 to 4 minutes on 8 parallel runs on a 24-thread PC; a hosted runner has 4 cores, so expect
-    # roughly twice that. Not yet timed on GitHub.
+    # 54 runs took 8 minutes here, and there are 72 now.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4

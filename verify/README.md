@@ -145,7 +145,7 @@ It cannot show:
 ## The evidence matrix
 
 ```bash
-bash verify/matrix.sh                    # fixtures/corpus/: 6 files, 54 runs, 3 to 4 minutes on 8 parallel runs
+bash verify/matrix.sh                    # fixtures/corpus/: 6 files, 72 runs, several minutes
 bash verify/matrix.sh --prove-checks     # break an output once per check; each check has to catch it
 bash verify/matrix.sh --corpus           # every print file under corpus/ (git-ignored)
 bash verify/matrix.sh FILE...            # only these files
@@ -153,7 +153,7 @@ bash verify/matrix.sh FILE...            # only these files
 
 Options: `--jobs N` firmware runs in parallel (default: the number of processors, at most 8), `--out DIR` (default `verify/out/matrix`), `--keep` keeps the traces and outputs of passing runs. It needs Docker, bash, Python 3 and bun, with `pnpm install` done once.
 
-Each file is run through Hush (`matrix_hush.ts`, which calls `@u1-hush/core` with nothing but a level, quiet hours with a start time, or the A/B test) at three levels and with three plans: the whole print, quiet hours over 40 to 55 % of the print time, and the A/B test. The input and every output are run through the firmware with every planned move recorded. Each run has to pass every check:
+Each file is run through Hush (`matrix_hush.ts`, which calls `@u1-hush/core` with nothing but options an owner can set) at three levels and with four plans: the whole print, quiet hours over 40 to 55 % of the print time, the A/B test, and every option at once (limits of one's own, two speed bands to avoid, two windows with a level each over 15 to 70 % of the print time, the chamber light off, walls protected and half of the added time at most). The input and every output are run through the firmware with every planned move recorded. Each run has to pass every check:
 
 | Check | Fails when |
 |---|---|

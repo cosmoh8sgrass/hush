@@ -22,7 +22,7 @@ Every file was run twice, with the tracer and without it. "Tracer on/off: identi
 | `SET_MAX_Z_VELOCITY V=15` is accepted and changes Z-hop time | **Accepted, but it changes nothing for a 0.4 mm hop.** The hop peaks at 14.2 mm/s, below the cap. |
 | The slicer's `SET_VELOCITY_LIMIT ACCEL=… ACCEL_TO_DECEL=…` lines take effect | **True.** The firmware holds exactly those values and plans every XY move with them. |
 | After `SM_PRINT_PREEXTRUDE_FILAMENT` the acceleration is 10000 again | **False.** After the call the acceleration is what it was before the call. Most calls do nothing at all. |
-| Hush's output keeps every move in a quiet layer at or under the level's caps, in the firmware's own planner | **True in all 54 runs** of the 6 committed sample files (section 4): 0 of 1,362,546 planned moves over a cap, where 1,201,961 of the same moves are over it as sliced. Layers Hush leaves as sliced plan to the same time (2,300 compared). |
+| Hush's output keeps every move in a quiet layer at or under the level's caps, in the firmware's own planner | **True in all 72 runs** of the 6 committed sample files (section 4): 0 of 1,836,663 planned moves over a cap, where 1,601,817 of the same moves are over it as sliced. Layers Hush leaves as sliced plan to the same time (3,535 compared). |
 | Hush's time prediction matches the firmware's planner | **Within 0.008 %** on every whole print of section 4; the largest difference is 0.341 s of 5543.0 s. |
 
 ## 0. Real sliced files
@@ -189,7 +189,7 @@ The same code is in every published release from 1.2.0 to 2.1.0 (`gcode_move.py`
 
 ## 4. Hush's own output, run through the firmware
 
-Every sample file in `fixtures/corpus/`, at each level (evening, night, silent) and with each plan (the whole print, quiet hours over the middle of the print, an A/B test), is run through Hush and then through the firmware with every planned move recorded. The checks are listed in [README.md](README.md#the-evidence-matrix). The cap check reads only the firmware's planned moves and the file's own layer and feature markers; it does not use Hush's simulator. This is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
+Every sample file in `fixtures/corpus/`, at each level (evening, night, silent) and with each plan (the whole print, quiet hours over the middle of the print, an A/B test, and every option at once), is run through Hush and then through the firmware with every planned move recorded. The checks are listed in [README.md](README.md#the-evidence-matrix). The cap check reads only the firmware's planned moves and the file's own layer and feature markers; it does not use Hush's simulator. This is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
 
 One effect of batch mode had to be designed around. klippy reads the file 4096 bytes at a time, and right after the firmware has waited (the start block, a toolhead's first-use pre-extrude) the planned time of the next layer depends on where those reads fall. Hush's header moves every later byte, so the first layer of an output can differ from the input by a few hundredths of a second without any line in it being changed: 136 bytes of comments added to the header of `box-1t-pla.gcode` changed its first layer from 79.8894 s to 79.8651 s, and exactly 4096 bytes changed nothing. The check for unchanged layers therefore compares the output with the input laid out byte for byte like the output, not with the input itself, and requires every layer that is not next to a quiet one to match to 0.00011 s. The simulator does not model the effect; almost all of its per-layer error below is in the first layer.
 
@@ -312,7 +312,7 @@ Written by `bash verify/matrix.sh --firmware <version>`; do not edit by hand. Th
 | Firmware | Commit | Runs | Accepted | Moves checked | Cap violations | Largest simulator error, whole print | `unhush` identical | Failed runs |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | 2.2.0 | `ec74215d` | 72 | 72 | 1,836,663 | 0 | -0.008 % | 72 | 0 |
-| 2.1.0 | `7ac453b5` | 54 | 54 | 1,362,546 | 0 | -0.008 % | 54 | 0 |
+| 2.1.0 | `7ac453b5` | 72 | 72 | 1,836,663 | 0 | -0.008 % | 72 | 0 |
 | 2.0.0 | `93cb12fa` | 54 | 54 | 1,362,546 | 0 | -0.008 % | 54 | 0 |
 | 1.6.0 | `10f2f697` | 54 | 54 | 1,362,546 | 0 | -0.008 % | 54 | 0 |
 <!-- /matrix:firmwares -->

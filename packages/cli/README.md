@@ -356,8 +356,8 @@ plate_1.gcode
   Sliced     by Snapmaker Orca 2.4.3 for Snapmaker U1
   Print      40 layers, 120 tool changes, PLA + PLA + PLA + PLA
   Time       Hush predicts 1 h 26 min; the slicer's estimate for the sliced file was 1 h
-  Hush       processed by Hush 0.3.0; the sliced original is predicted at 1 h 16 min, so this adds 11 min
-             version=0.3.0 format=2
+  Hush       processed by Hush 0.4.0; the sliced original is predicted at 1 h 16 min, so this adds 11 min
+             version=0.4.0 format=2
              ...
 ```
 
@@ -610,7 +610,7 @@ In the slicer: File, Import, Import Configs. Or let Hush put it there: the same 
 
 ```
 $ hush doctor box.gcode
-ok     Hush            0.3.0, C:\Tools\hush-windows-x64.exe
+ok     Hush            0.4.0, C:\Tools\hush-windows-x64.exe
 ok     Settings        level night, printer 192.168.1.50.
 ok     Snapmaker Orca  C:\Users\me\AppData\Roaming\Snapmaker_Orca
 wrong  Script line     in "My 0.2", it has no --in-place, so the exported file stays as sliced.

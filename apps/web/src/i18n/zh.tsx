@@ -1,4 +1,7 @@
 import { PATHS } from '../lib/route';
+import follow from '../pages/home/product/follow-zh.webp';
+import resultPhone from '../pages/home/product/result-phone-zh.webp';
+import result from '../pages/home/product/result-zh.webp';
 import { pair, steps, type LinkTo, type Texts } from './en';
 import { zh as format } from './formats/zh';
 
@@ -104,10 +107,12 @@ export const zh: Texts = {
     note: (adds, level) => `这只是示意：按本项目单色样品在 ${level} 档多花的 ${adds} 计算。处理你自己的文件时，Hush 会规划每一个动作，给出真实的切换时间。`,
   },
 
+  pictures: { result, resultPhone, follow },
+
   result: {
     title: '还没开始，\u200b就知道\u200b几点打完',
     lede: '把文件拖到页面上，每个档位几点打完一目了然。Hush 还会数出剩下多少次“顿挫”，也就是会通过桌子传出去的急起急停。',
-    picture: '一个样品的结果页面（英文）：21:49 起安静，22:41 打完，比原始切片晚 8 分钟，10,916 次顿挫降为零。下方是各档位在同一条时间轴上的对比。',
+    picture: '一个样品的结果页面：21:49 起安静，22:41 打完，比原始切片晚 8 分钟，10,916 次顿挫降为零。下方是各档位在同一条时间轴上的对比。',
     more: '用样品试一试',
   },
 
@@ -124,7 +129,7 @@ export const zh: Texts = {
     follow: {
       title: '跟着打印走',
       text: '扫一下二维码，手机就会倒计时：离下一次变化还有多久，几点打完。它按计划计算，不需要连接打印机。',
-      picture: '手机画面（英文）：一直安静到打完。还剩 37 分钟，22:41 完成。',
+      picture: '手机画面：一直安静到打完。还剩 37 分钟，22:41 打完。',
     },
     log: {
       title: '昨晚吵不吵？',

@@ -1,6 +1,6 @@
 {
   "name": "u1-hush",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "hush: command-line night mode for Snapmaker U1 G-code, usable as a Snapmaker Orca post-processing script",
   "license": "GPL-3.0-or-later",
   "type": "module",

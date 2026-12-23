@@ -27,6 +27,11 @@ export const argument = (name: string): string | undefined => {
   return i < 0 ? undefined : process.argv[i + 1];
 };
 
+/** The languages of the site. A picture in another than English has it in its name. */
+export const SPOKEN = ['en', 'de', 'zh'] as const;
+type Spoken = (typeof SPOKEN)[number];
+export const named = (picture: string, language: Spoken): string => (language === 'en' ? picture : `${picture}-${language}`);
+
 interface View {
   width: number;
   height: number;
@@ -115,6 +120,9 @@ export async function openStage(work: string, microphone?: string) {
         source: `(() => { const Real = Date; const [h, m] = ${JSON.stringify(time)}.split(':').map(Number); const at = new Real().setHours(h, m, 0, 0);
           globalThis.Date = class extends Real { constructor(...given) { given.length ? super(...given) : super(at); } static now() { return at; } }; })()`,
       }),
+    /** The language that pages opened from now on are in. */
+    speak: (language: Spoken): Promise<void> =>
+      send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('hush-language', '${language}') } catch {}` }),
     /** The mouse: 'move', 'down' or 'up' at a point of the window. */
     mouse: (what: 'move' | 'down' | 'up', x: number, y: number, held = false): Promise<void> =>
       send('Input.dispatchMouseEvent', {
@@ -134,6 +142,8 @@ export async function openStage(work: string, microphone?: string) {
       }
       throw new Error('The sample was not planned within 30 seconds.');
     },
+    /** The choice "Only in quiet hours", in any language. */
+    quietHours: (): Promise<void> => run(`document.querySelectorAll('input[name$="-when"]')[1].click()`),
     /** By way of an empty page, so that an address that differs only in its hash starts afresh. */
     open: async (path: string, wait: number, site = origin): Promise<void> => {
       await send('Page.navigate', { url: 'about:blank' });

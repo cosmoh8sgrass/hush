@@ -1,6 +1,6 @@
 {
   "name": "@u1-hush/acoustics",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Signal processing for the Hush phone noise meter: A-weighting, Leq, band levels, A/B comparison",
   "license": "GPL-3.0-or-later",
   "type": "module",

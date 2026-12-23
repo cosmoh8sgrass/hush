@@ -1,12 +1,12 @@
 /**
- * Renders the still pictures: docs/images/{cover,result,meter-sample}.png and the site's link
+ * Renders the still pictures: docs/images/{cover,result,result-de,result-zh,meter-sample}.png and the site's link
  * preview, apps/web/public/og.png.
  *
  *   pnpm --filter @u1-hush/web build
  *   bun docs/media/make-pictures.ts --work <empty folder> [--chrome <path>]
  */
 import { join, resolve } from 'node:path';
-import { argument, here, openStage } from './stage';
+import { argument, here, named, openStage, SPOKEN } from './stage';
 
 const stage = await openStage(resolve(argument('--work') ?? 'picture-work'));
 const { run, sleep, open, click, shoot } = stage;
@@ -34,10 +34,13 @@ await shoot(join(images, 'meter-sample.png'), await boxOf('[data-simulated]', '.
 // An evening print that runs into the quiet hours.
 await stage.view({ width: 1360, height: 860, scale: 1.5 });
 await stage.stopClock('21:18');
-await open('/#/quiet', 1200);
-await stage.openSample();
-await click('Only in quiet hours');
-await sleep(1500);
-await shoot(join(images, 'result.png'));
+for (const language of SPOKEN) {
+  await stage.speak(language);
+  await open('/#/quiet', 1200);
+  await stage.openSample();
+  await stage.quietHours();
+  await sleep(1500);
+  await shoot(join(images, `${named('result', language)}.png`));
+}
 await stage.close();
 process.exit(0);

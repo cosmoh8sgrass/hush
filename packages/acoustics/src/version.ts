@@ -3,4 +3,4 @@
  * collected reading can be traced to the code that produced it. Kept equal to
  * the package version by a test.
  */
-export const HUSH_VERSION = '0.3.0';
+export const HUSH_VERSION = '0.4.0';

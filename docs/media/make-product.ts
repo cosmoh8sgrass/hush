@@ -15,7 +15,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync 
 import { join, resolve } from 'node:path';
 import { decodePlan, exportRecording, importRecording, syntheticRecording } from '../../packages/acoustics/src/index';
 import { setNight, uploadGcode } from '../../packages/printer/src/index';
-import { argument, here, openStage } from './stage';
+import { argument, here, named, openStage, SPOKEN } from './stage';
 
 const work = resolve(argument('--work') ?? 'product-work');
 const repo = resolve(here, '../..');
@@ -78,17 +78,21 @@ const openResult = async (): Promise<void> => {
   await stage.stopClock('21:18');
   await open('/#/quiet', 1200);
   await stage.openSample();
-  await click('Only in quiet hours');
+  await stage.quietHours();
   await sleep(1500);
 };
 
 await part('result', async () => {
-  await stage.view(DESKTOP);
-  await openResult();
-  await shoot('result', { y: 72, height: 648 });
-  await stage.view(PHONE);
-  await openResult();
-  await shoot('result-phone', { y: 72, height: 700 });
+  for (const language of SPOKEN) {
+    await stage.speak(language);
+    await stage.view(DESKTOP);
+    await openResult();
+    await shoot(named('result', language), { y: 72, height: 648 });
+    await stage.view(PHONE);
+    await openResult();
+    await shoot(named('result-phone', language), { y: 72, height: 700 });
+  }
+  await stage.speak('en');
 });
 
 await part('phone', async () => {
@@ -101,8 +105,12 @@ await part('phone', async () => {
 
   await stage.view(PHONE);
   await stage.stopClock('22:04');
-  await open(follow, 1500);
-  await shoot('follow');
+  for (const language of SPOKEN) {
+    await stage.speak(language);
+    await open(follow, 1500);
+    await shoot(named('follow', language));
+  }
+  await stage.speak('en');
 
   const plan = decodePlan(new URLSearchParams(follow.split('?')[1]).get('plan')!);
   const began = new Date();

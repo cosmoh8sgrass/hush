@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
 import { formatDuration, formatNumber, formatPercent } from '../lib/format';
 import { PATHS } from '../lib/route';
+import follow from '../pages/home/product/follow.webp';
+import resultPhone from '../pages/home/product/result-phone.webp';
+import result from '../pages/home/product/result.webp';
 import { PLAYER_WORDS } from '../player/MotionPlayer';
 
 /** A link inside a sentence. The page knows where it goes; the sentence only knows its words. */
@@ -107,6 +110,9 @@ export const en = {
     note: (adds: string, level: string) =>
       `A sketch: it uses the ${adds} that ${level} adds to this project's one-colour sample. For your own file, Hush plans every move and gives the real switch times.`,
   },
+
+  /** Photographs of the pages that exist in this language. */
+  pictures: { result, resultPhone, follow },
 
   result: {
     title: 'You know the finish before you start',

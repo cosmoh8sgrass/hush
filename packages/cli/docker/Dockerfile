@@ -5,7 +5,7 @@
 # ordinary NAS (amd64), a Raspberry Pi (arm64) and an older one (arm/v7).
 
 FROM node:22-alpine AS download
-ARG HUSH_VERSION=0.3.0
+ARG HUSH_VERSION=0.4.0
 ARG HUSH_DOWNLOADS=https://github.com/cosmoh8sgrass/u1-hush/releases
 WORKDIR /download
 RUN wget -q "$HUSH_DOWNLOADS/download/v$HUSH_VERSION/hush.mjs" "$HUSH_DOWNLOADS/download/v$HUSH_VERSION/SHA256SUMS" \

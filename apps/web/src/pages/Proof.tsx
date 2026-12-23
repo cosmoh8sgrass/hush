@@ -29,7 +29,7 @@ const CLAIMS: readonly Claim[] = [
       </>
     ),
     claim: 'The firmware accepts what Hush writes',
-    ran: `${samples.files} sample files at three levels, each quiet from start to end, quiet for some hours, and as an A/B test. No error and no command it does not know. A wider set of ${wider.files} files, too large to publish or not ours to, gave ${wider.accepted} of ${wider.runs}.`,
+    ran: `${samples.files} sample files at three levels, each quiet from start to end, quiet for some hours, as an A/B test, and with every option at once. No error and no command it does not know. A wider set of ${wider.files} files, too large to publish or not ours to, gave ${wider.accepted} of ${wider.runs}.`,
     command: MATRIX,
     not: 'That the print succeeds. A PC has no heaters, no sensors and no bed, so homing, heating and purging are not run.',
   },
@@ -191,7 +191,7 @@ export function ProofPage() {
           <div className="section-head">
             <h2 id="run-title">Run all of it</h2>
             <p>
-              You need Docker, bash, Python 3, Node with pnpm, and bun. The first run builds the firmware, which takes several minutes. After that, the six samples take three to four minutes on eight processor
+              You need Docker, bash, Python 3, Node with pnpm, and bun. The first run builds the firmware, which takes several minutes. After that, the six samples take about ten minutes on four processor
               cores.
             </p>
           </div>

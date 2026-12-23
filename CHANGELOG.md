@@ -19,6 +19,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - Every quiet file is held line by line against the sliced one, by a checker that shares no code with the part that writes it.
 - Every level says how many jolts it leaves, and the page shows what makes them. Two settings in the slicer leave fewer from the start, and Hush can write them into a preset for you.
 - A print that breaks off before its end is refused. The lines that switch the heaters off are the last ones.
+- Snapmaker's firmware also takes files made with every option at once: limits of your own, speeds to avoid, two windows with a level each, protected walls and a time budget. No move breaks a limit.
 - 20,000 made-up files were tried on the engine. They found two faults, both fixed: a file that states no acceleration kept the printer's own at night, and a chamber light switched on late stayed off after the quiet hours.
 
 **The website**
@@ -42,7 +43,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - Many files, folders and wildcards in one go, and pipes.
 - `--wait-until`, and `hush plan` looks for a start that keeps the pauses of a print out of the night.
 - **How many tool changes land in the night.** `hush plan` says it for every start of a print with several colours, and names the start that leaves most of them to the day.
-- **An evening of prints in your calendar.** `hush plan *.gcode --calendar prints.ics` calls you at every plate change, says what to take off and what to start, and lets you sleep: what is done in the night is told in the morning.
+- **An evening of prints in your calendar.** `hush plan *.gcode --calendar prints.ics`, or a button on the website, calls you at every plate change, says what to take off and what to start, and lets you sleep: what is done in the night is told in the morning.
 - `--report` writes the plan as a page to read or print.
 
 **At home**
@@ -61,7 +62,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - `hush reset`, or a button, gives the printer its full speed again after a quiet print was cancelled. Before, only a restart did.
 - Several spans of night hours, a level for each, and other hours on some days.
 - `hush on`, `hush off` and `hush status` for a print that is running, `--until` a time, and the same as buttons in `hush ui`.
-- **Quiet for the next hour**, for a call, a film or a nap: one button, or `hush on --for 1h30m`. After that the print goes on at full speed by itself, or as the night hours say.
+- **Quiet for the next hour**, for a call, a film or a nap: one button in `hush ui` or in OrcaSlicer's Device tab, or `hush on --for 1h30m`. After that the print goes on at full speed by itself, or as the night hours say.
 - Quiet mode from a phone or Home Assistant: [recipes](docs/SMART-HOME.md).
 - It says whether Snapmaker's Motor Vibration Compensation is calibrated.
 

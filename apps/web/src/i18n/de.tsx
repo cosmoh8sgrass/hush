@@ -1,4 +1,7 @@
 import { PATHS } from '../lib/route';
+import follow from '../pages/home/product/follow-de.webp';
+import resultPhone from '../pages/home/product/result-phone-de.webp';
+import result from '../pages/home/product/result-de.webp';
 import { pair, steps, type LinkTo, type Texts } from './en';
 import { de as format } from './formats/de';
 
@@ -105,11 +108,13 @@ export const de: Texts = {
       `Eine Skizze: Sie rechnet mit den ${adds}, die ${level} beim einfarbigen Beispiel dieses Projekts kostet. Für deine eigene Datei plant Hush jede Bewegung und nennt die echten Umschaltzeiten.`,
   },
 
+  pictures: { result, resultPhone, follow },
+
   result: {
     title: 'Du weißt vorher, wann er fertig ist',
     lede: 'Zieh eine Datei auf die Seite. Zu jeder Stufe steht da, wann sie fertig wäre. Und Hush zählt die Stöße, die übrig bleiben: das harte Anfahren und Bremsen, das der Tisch weitergibt.',
     picture:
-      'Die Ergebnisseite für einen Beispieldruck, auf Englisch: leise ab 21:49, fertig um 22:41, 8 Minuten später als im Original, und aus 10.916 Stößen wird keiner. Darunter der Druck auf jeder Stufe an einer gemeinsamen Uhr.',
+      'Die Ergebnisseite für einen Beispieldruck: leise ab 21:49, fertig um 22:41, 8 Minuten später als im Original, und aus 10.916 Stößen wird keiner. Darunter der Druck auf jeder Stufe an einer gemeinsamen Uhr.',
     more: 'Mit einem Beispiel ausprobieren',
   },
 
@@ -127,7 +132,7 @@ export const de: Texts = {
     follow: {
       title: 'Zusehen',
       text: 'Code scannen, und das Handy zählt bis zur nächsten Änderung und bis zum Ende. Es richtet sich nach dem Plan und braucht keine Verbindung zum Drucker.',
-      picture: 'Ein Handy, auf Englisch: Leise bis zum Schluss. Noch 37 Minuten, fertig um 22:41.',
+      picture: 'Ein Handy: Leise, bis er fertig ist. Noch 37 Minuten, fertig um 22:41.',
     },
     log: {
       title: 'Wie war die Nacht?',

@@ -202,7 +202,7 @@ The meter link carries the plan as text (`#/meter?plan=hp2~…`, codec in `@u1-h
 3. **Caps.** Every move the firmware plans in a quiet layer is checked against the level's caps, using only the firmware's trace and the file's layer markers.
 4. **Round trip and containers.** `unhush` gives back the input byte for byte; `.gcode.3mf` checksums match.
 
-`bash verify/matrix.sh` runs all four over every committed sample × 3 levels × 3 plans (whole print, quiet hours, A/B test) and writes the tables in [EVIDENCE.md](../verify/EVIDENCE.md). CI runs it on every push.
+`bash verify/matrix.sh` runs all four over every committed sample × 3 levels × 4 plans (whole print, quiet hours, A/B test, every option at once) and writes the tables in [EVIDENCE.md](../verify/EVIDENCE.md). CI runs it on every push.
 
 ### Files nobody sliced
 

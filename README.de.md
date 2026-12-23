@@ -37,7 +37,7 @@ Von Hand bremsen reicht nicht. Die geslicte Datei setzt die Beschleunigung bei j
 - **Nicht nur der Druckkopf.** Auch das Druckbett, die Werkzeugwechsel und zwei der Lüfter werden ruhiger.
 - **Nichts geht verloren.** Form, Materialmenge und Temperaturen bleiben gleich, und `hush undo` gibt dir deine Datei Byte für Byte zurück.
 
-![Ein vierfarbiger Druck in der Web-App, auf Englisch: ab wann er leise ist, wann er fertig ist, und darunter der Druck auf jeder Stufe an einer Uhr](docs/images/result.png)
+![Ein vierfarbiger Druck in der Web-App: ab wann er leise ist, wann er fertig ist, und darunter der Druck auf jeder Stufe an einer Uhr](docs/images/result-de.png)
 
 ## So fängst du an
 
@@ -67,10 +67,10 @@ In diesem Projekt besitzt noch niemand einen U1. Alles wurde mit dem **Firmware-
 
 | | |
 |---|---|
-| Leise Dateien, die die Firmware annimmt | 54 von 54 bei den Beispielen, auf jeder von vier Versionen; 504 von 504 in einer größeren Sammlung |
-| Bewegungen über der Grenze in leisen Schichten | 0 von 1.362.546. Im Original sind es 1.201.961 davon |
+| Leise Dateien, die die Firmware annimmt | 72 von 72 bei den Beispielen, auf jeder von vier Versionen; 504 von 504 in einer größeren Sammlung |
+| Bewegungen über der Grenze in leisen Schichten | 0 von 1.836.663. Im Original sind es 1.601.817 davon |
 | Vorhergesagte Zeit gegen die der Firmware | höchstens 0,34 s daneben, bei einem Druck von 92 Minuten |
-| `undo` gibt das Original zurück | Byte für Byte, 54 von 54 |
+| `undo` gibt das Original zurück | Byte für Byte, 72 von 72 |
 
 **Noch nicht getestet:** ein Druck auf einem echten U1, und damit auch keine Lautstärke. Das Hochladen auf einen echten Drucker. Der Geräuschmesser auf echten Handys. Die Restzeit am Touchscreen.
 

@@ -2,7 +2,7 @@
 
 - `hush-demo.mp4`: 1280 × 720, 25 fps, 70 s, with sound.
 - `replay.gif`: the first 16 seconds of its replay, which play by themselves in a README or a forum post.
-- `../images/cover.png`, `result.png`, `meter-sample.png`, and the site's link preview `apps/web/public/og.png`.
+- `../images/cover.png`, `result.png` (also `result-de.png` and `result-zh.png`), `meter-sample.png`, and the site's link preview `apps/web/public/og.png`.
 - `../../apps/web/src/pages/home/product/`: what the start page shows of Hush in use. Photographs of the product, not drawings: the printer page talks to Snapmaker's firmware, live in Docker, and `terminal.json` is what `hush watch` printed.
 
 | Part of the video | Length | What it is |

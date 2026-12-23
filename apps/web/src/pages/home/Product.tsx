@@ -4,17 +4,14 @@ import { ArrowRightIcon } from '../../components/icons';
 import { useLinkLanguage, useTexts } from '../../i18n/language';
 import { PATHS } from '../../lib/route';
 import { Landscape } from '../../scene/Landscape';
-import follow from './product/follow.webp';
 import nightLog from './product/night-log.webp';
 import printerPhone from './product/printer-phone.webp';
 import printer from './product/printer.webp';
-import resultPhone from './product/result-phone.webp';
-import result from './product/result.webp';
 import terminal from './product/terminal.json';
 
 /*
  * What Hush looks like in use. Every picture is a photograph of the product, made by
- * docs/media/make-product.ts, and so is every line in the terminal.
+ * docs/media/make-product.ts (those of translated pages come with the texts), and so is every line in the terminal.
  */
 
 const RESULT_LIE = { horizon: 0.7, front: 1.04, tall: [0.1, 0.24] } as const;
@@ -40,7 +37,7 @@ function Shot({ src, size, phone, phoneSize, alt }: { src: string; size: [number
 }
 
 export function Result() {
-  const { result: t } = useTexts();
+  const { result: t, pictures } = useTexts();
   const langOf = useLinkLanguage();
   return (
     <section className="show on-night" aria-labelledby="result-title">
@@ -54,7 +51,7 @@ export function Result() {
           </a>
         </div>
         <div className="shot shot--result">
-          <Shot src={result} size={[1240, 648]} phone={resultPhone} phoneSize={[390, 700]} alt={t.picture} />
+          <Shot src={pictures.result} size={[1240, 648]} phone={pictures.resultPhone} phoneSize={[390, 700]} alt={t.picture} />
         </div>
       </div>
     </section>
@@ -96,14 +93,14 @@ function Phone({ src, title, text, picture, caption }: { src: string; title: str
 }
 
 export function InBed() {
-  const { phone: t } = useTexts();
+  const { phone: t, pictures } = useTexts();
   return (
     <section className="show show--phones on-night" aria-labelledby="phone-title">
       <Landscape level="night" sky="deep" hills={8} lie={PHONE_LIE} />
       <div className="wrap show__inner">
         <h2 id="phone-title">{t.title}</h2>
         <div className="bedsides">
-          <Phone src={follow} {...t.follow} />
+          <Phone src={pictures.follow} {...t.follow} />
           <Phone src={nightLog} {...t.log} />
         </div>
       </div>
