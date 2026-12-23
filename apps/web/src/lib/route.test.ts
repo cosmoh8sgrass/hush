@@ -1,6 +1,6 @@
 import { decodePlan, encodePlan, type PlanTimeline } from '@u1-hush/acoustics';
 import { describe, expect, it } from 'vitest';
-import { buildHash, followedFromRoute, followLink, meterLink, parseHash, planFromRoute } from './route';
+import { buildHash, followedFromRoute, followLink, meterLink, parseHash, planFromRoute, SITE_URL } from './route';
 
 describe('parseHash', () => {
   it('reads an empty hash as the home page', () => {
@@ -59,6 +59,22 @@ describe('followLink', () => {
 
   it('is nothing without a plan or a start', () => {
     for (const hash of ['#/follow', '#/follow?plan=hp2~1~~~', '#/follow?at=abc', '#/follow?plan=x&at=-1']) expect(followedFromRoute(parseHash(hash)), hash).toBeNull();
+  });
+});
+
+describe('links made on a page that runs at home', () => {
+  const print = { name: 'a', plan: 'N8c', startAt: 0 };
+
+  it('go to the public site from an address only this computer can open', () => {
+    for (const page of ['http://localhost:7125/#/quiet', 'http://127.0.0.1:4811/', 'http://[::1]:4811/']) {
+      expect(meterLink(page, 'N8c')).toBe(`${SITE_URL}#/meter?plan=N8c`);
+      expect(followLink(page, print).startsWith(`${SITE_URL}#/follow?`)).toBe(true);
+    }
+  });
+
+  it('stay in the home network, except for the meter, which needs https to listen', () => {
+    expect(followLink('http://192.168.1.20:4811/#/quiet', print).startsWith('http://192.168.1.20:4811/#/follow?')).toBe(true);
+    expect(meterLink('http://192.168.1.20:4811/#/quiet', 'N8c')).toBe(`${SITE_URL}#/meter?plan=N8c`);
   });
 });
 

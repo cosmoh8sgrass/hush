@@ -5,9 +5,11 @@ Every way to use it, what it changes, and how to set it. New here? The [start pa
 - [What it changes](#what-it-changes)
 - [Levels, and limits of your own](#levels-and-limits-of-your-own)
 - [Quiet hours](#quiet-hours)
+- [Several prints, one night](#several-prints-one-night)
 - [A time to keep to](#a-time-to-keep-to)
 - [See it and hear it first](#see-it-and-hear-it-first)
 - [Four ways to use it](#four-ways-to-use-it)
+- [The page on your own computer](#the-page-on-your-own-computer)
 - [Printing the quiet file](#printing-the-quiet-file)
 - [What it costs in time](#what-it-costs-in-time)
 - [Measuring your own printer](#measuring-your-own-printer)
@@ -76,11 +78,26 @@ The result shows any layer of your own print both ways at once, with the motors'
 
 How they compare with each other, and with a speed slider or a mat: [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare).
 
+## The page on your own computer
+
+`hush ui` opens the same page from your own computer. That one can also talk to your printer:
+
+- **Find my printer** looks through your home network, only when you press it. Several printers each have a name.
+- **What it is doing now**, and the buttons that switch quiet mode.
+- **Prints that are on the printer already.** Pick one, and a quiet copy appears next to it. The original stays.
+- **Night hours**, set once for every print, and **your nights so far**: which prints ran in them, and which were quiet for sure.
+- **Full speed again** after a quiet print was cancelled.
+- **The quick test runs itself**: Hush switches the running print while the laptop next to it listens.
+
+With `hush ui --lan` it opens on your phone and every computer at home, and anyone in your network can use it. It can run on a home server or NAS too ([Docker files](../packages/cli/docker/)). With `hush relay` as OrcaSlicer's print host, the slicer's Device tab shows the printer and the switch for quiet mode.
+
+Different rooms, different rules: `hush config save bedroom --level silent --quiet-hours 22:00-07:00`, then `hush print.gcode --as bedroom`.
+
 ## Printing the quiet file
 
 Upload it in Fluidd (or with `hush send`) and start it from the touchscreen. Starting a multi-colour print from Fluidd skips the U1's automatic filament-to-toolhead mapping (a known limitation, [forum, 43291](https://forum.snapmaker.com/t/43291)), so the touchscreen is the safe route.
 
-If you cancel a quiet print, restart the printer before the next one, or type the [three lines that restore the limits](HELP.md#the-next-print-is-slow). Klipper keeps the last limits it was given, so otherwise the next print can start with quiet limits: slower, never unsafe. What the firmware does on pause, cancel, runout and power loss: [ARCHITECTURE.md, boundary conditions](ARCHITECTURE.md#boundary-conditions).
+If you cancel a quiet print, type `hush reset` or restart the printer before the next one. There are also [three lines to type](HELP.md#the-next-print-is-slow) in Fluidd's console. Klipper keeps the last limits it was given, so otherwise the next print can start with quiet limits: slower, never unsafe. What the firmware does on pause, cancel, runout and power loss: [ARCHITECTURE.md, boundary conditions](ARCHITECTURE.md#boundary-conditions).
 
 ## What it costs in time
 

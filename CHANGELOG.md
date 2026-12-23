@@ -41,8 +41,20 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - `--wait-until`, and `hush plan` looks for a start that keeps the pauses of a print out of the night.
 - `--report` writes the plan as a page to read or print.
 
+**At home**
+
+- **One line installs it** on Windows, macOS and Linux, with the download checked before it is put in place.
+- `hush find`, or "Find my printer" on the page of `hush ui`, looks for the printer in your network. Several printers each get a name.
+- **A print that is on the printer already** gets a quiet copy next to it: pick it from the printer's own list.
+- `hush ui --lan` opens the page to your phone and to everybody at home, and there is a Docker image for a home server or NAS.
+- Settings with a name, for more than one room: `--as bedroom`.
+- `hush nights`: how many of your prints ran in the quiet hours, and which of them were quiet for sure.
+- With `hush relay`, the Device tab of OrcaSlicer shows the printer and the switch for quiet mode.
+- QR codes and links for a phone lead to an address the phone can open, also when the page runs on your own computer.
+
 **On the printer**
 
+- `hush reset`, or a button, gives the printer its full speed again after a quiet print was cancelled. Before, only a restart did.
 - Several spans of night hours, a level for each, and other hours on some days.
 - `hush on`, `hush off` and `hush status` for a print that is running, `--until` a time, and the same as buttons in `hush ui`.
 - Quiet mode from a phone or Home Assistant: [recipes](docs/SMART-HOME.md).
@@ -55,7 +67,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 **The noise meter**
 
 - A speed check: the empty printer drives 14 speeds in about four minutes, and the meter says which ones are loud on yours.
-- A quick test of seven minutes during any print, switched by hand.
+- A quick test of seven minutes during any print, switched by hand. On a laptop next to the printer, `hush ui` does the switching.
 - A night log: the phone by your bed shows in the morning when it was loud, and which layer was printing.
 - **Which level is enough?** One test print tries Evening, Night and Silent in turn, and the meter says which one is enough for you.
 - It checks whether the phone is in the right place and hears right, and counts a moved phone against its blocks only.

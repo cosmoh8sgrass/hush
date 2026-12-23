@@ -61,6 +61,20 @@ export function planFromRoute(route: Route): string | null {
   return plan !== undefined && plan !== '' ? plan : null;
 }
 
+/** The site everybody can open. Links go there when the page they are made on is no use to a phone. */
+export const SITE_URL = 'https://u1-hush.cosmocodm2518.workers.dev/';
+
+/**
+ * Where a link for a phone starts. A page of `hush ui` lies on this computer alone, or at an
+ * address without https in the home network, where phones do not let a page listen.
+ */
+function phoneBase(pageUrl: string, listens: boolean): string {
+  const { protocol, hostname, origin, pathname } = new URL(pageUrl);
+  if (protocol === 'https:') return `${origin}${pathname}`;
+  const onlyHere = hostname === 'localhost' || hostname === '[::1]' || hostname.startsWith('127.');
+  return onlyHere || listens ? SITE_URL : `${origin}${pathname}`;
+}
+
 /** A print to follow on another screen. */
 export interface Followed {
   name: string;
@@ -72,7 +86,7 @@ export interface Followed {
 
 /** Absolute link that follows a print. The start is in whole minutes, to keep the QR code small. */
 export function followLink(pageUrl: string, { name, plan, startAt }: Followed): string {
-  return `${pageUrl.split('#')[0]?.split('?')[0] ?? ''}${buildHash(PATHS.follow, { name, at: Math.round(startAt / 60_000).toString(36), plan })}`;
+  return `${phoneBase(pageUrl, false)}${buildHash(PATHS.follow, { name, at: Math.round(startAt / 60_000).toString(36), plan })}`;
 }
 
 export function followedFromRoute({ query }: Route): Followed | null {
@@ -81,11 +95,7 @@ export function followedFromRoute({ query }: Route): Followed | null {
   return plan !== '' && Number.isFinite(minutes) ? { name, plan, startAt: minutes * 60_000 } : null;
 }
 
-/**
- * Absolute link that opens the noise meter with a plan. `pageUrl` is the address of the
- * app without its hash.
- */
+/** Absolute link that opens the noise meter with a plan. `pageUrl` is the address of this page. */
 export function meterLink(pageUrl: string, encodedPlan: string): string {
-  const base = pageUrl.split('#')[0]?.split('?')[0] ?? '';
-  return `${base}${buildHash(PATHS.meter, { plan: encodedPlan })}`;
+  return `${phoneBase(pageUrl, true)}${buildHash(PATHS.meter, { plan: encodedPlan })}`;
 }

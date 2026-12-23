@@ -173,7 +173,7 @@ In summer time, a printer in another time zone is an hour off: run `hush night` 
 
 ### The next print is slow
 
-You cancelled a quiet print. The printer keeps the last limits it was given, so the next print can start with them. That is slower and never unsafe. Restart the printer, or type this in Fluidd's console:
+You cancelled a quiet print. The printer keeps the last limits it was given, so the next print can start with them. That is slower and never unsafe. Type `hush reset`, press **Full speed again** on the page of `hush ui`, or restart the printer. Without Hush at hand, type this in Fluidd's console:
 
 ```
 SET_VELOCITY_LIMIT VELOCITY=500 SQUARE_CORNER_VELOCITY=8
