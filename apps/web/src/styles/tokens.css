@@ -73,6 +73,7 @@
   --level-own: #f0b429;
   --on-level: #0b0b0b;
   --on-level-normal: #ffffff;
+  --on-level-own: #0b0b0b;
 
   /* Speed is a magnitude, so it gets one hue from dim to bright (light to dark on the light theme). */
   --speed-low: #2f3c94;
@@ -128,6 +129,7 @@
     --level-night: #257de0;
     --level-silent: #00a888;
     --level-own: #7d2a00;
+    --on-level-own: #ffffff;
 
     --speed-low: #c9cef5;
     --speed-mid: #6a78e6;
@@ -177,6 +179,7 @@
   --level-night: #257de0;
   --level-silent: #00a888;
   --level-own: #7d2a00;
+  --on-level-own: #ffffff;
 
   --speed-low: #c9cef5;
   --speed-mid: #6a78e6;

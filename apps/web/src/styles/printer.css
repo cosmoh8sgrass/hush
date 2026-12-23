@@ -189,6 +189,10 @@
   color: var(--button-ink);
 }
 
+.now__buttons .now__hour {
+  flex-basis: 100%;
+}
+
 .now__failed {
   color: var(--danger);
 }
@@ -290,8 +294,9 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* With limits of your own there are five: Off gets a row to itself. */
-  .now__buttons .button:first-child:nth-last-child(odd) {
+  /* With limits of your own there are five levels: Off gets a row to itself, as the hour always does. */
+  .now__buttons .button:first-child:nth-last-child(even),
+  .now__buttons .now__hour {
     grid-column: 1 / -1;
   }
 

@@ -1071,9 +1071,17 @@ label.timeline__name:hover {
 }
 
 .chart svg .queue__number {
-  fill: var(--on-level, #0b1033);
+  fill: var(--on-level);
   font-size: 12px;
   font-weight: 600;
+}
+
+.chart svg .queue__number--normal {
+  fill: var(--on-level-normal);
+}
+
+.chart svg .queue__number--own {
+  fill: var(--on-level-own);
 }
 
 .queue__list {

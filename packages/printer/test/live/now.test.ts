@@ -77,7 +77,7 @@ it('answers the addresses in docs/SMART-HOME.md, as they are written there', asy
   // The table, through the address that Home Assistant fills in.
   const template = /url: "([^"]+)"/.exec(doc)?.[1] as string;
   const commands = [...doc.matchAll(/^\|[^|]+\| `(HUSH[^`]*)` \|$/gm)].map(([, command]) => command as string);
-  expect(commands).toHaveLength(6);
+  expect(commands).toHaveLength(7);
   for (const command of commands.filter((name) => name !== 'HUSH_TOGGLE')) {
     await send(template.replace('{{ command | urlencode }}', encodeURIComponent(command)));
     expect(await mode(), command).toMatchObject({ mode: command.startsWith('HUSH_OFF') ? 'off' : 'armed', ...(command.includes('silent') ? { level: 'silent' } : {}) });

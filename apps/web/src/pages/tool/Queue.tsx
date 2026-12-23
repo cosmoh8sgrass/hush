@@ -1,7 +1,10 @@
-import { bestQueue, MOST_QUEUED, queueAsGiven, startOf, type QueuedPrint, type StartsOf } from '@u1-hush/core';
+import { bestQueue, MOST_QUEUED, queueAsGiven, queueCalendar, startOf, type QueuedPrint, type StartsOf } from '@u1-hush/core';
 import { useEffect, useMemo, useState } from 'react';
+import { BellIcon } from '../../components/icons';
 import type { EngineOptions } from '../../engine';
 import { useWords } from '../../i18n/tool';
+import { saveCalendar } from '../../lib/download';
+import { plateFileName } from '../../lib/format';
 import { useWidth } from '../../lib/hooks';
 import { clockTicks } from '../../lib/scale';
 import { windowOccurrences } from '../../lib/timeline';
@@ -55,7 +58,7 @@ interface QueueProps {
 
 /** Which print first: the order in which everything is done soonest, with nobody at the printer in the quiet hours. */
 export function Queue({ rows, options, swatch, starts, onStarts }: QueueProps) {
-  const { queue: t, format } = useWords();
+  const { queue: t, calendar, format } = useWords();
   const from = Math.ceil((options.startAt ?? 0) / ROUND) * ROUND;
   const [plan, setPlan] = useState<Plan | null>(null);
   const items = useMemo(() => queueable(rows, options), [rows, options]);
@@ -81,6 +84,10 @@ export function Queue({ rows, options, swatch, starts, onStarts }: QueueProps) {
   const clock = (at: number): string => format.clockWithDay(at, from, utcOffsetMinutes);
   const sooner = given - last.finish;
   const nameOf = (print: QueuedPrint): string => plan.items[print.index]?.row.file.name ?? '';
+  const remind = (): void => {
+    const short = (print: QueuedPrint): string => plateFileName(nameOf(print), '', 1).replace(/\.gcode$/, '');
+    saveCalendar(queueCalendar(queue, short, { quietHours, utcOffsetMinutes, changeMinutes: CHANGE_MINUTES }, clock, Date.now(), calendar), 'prints');
+  };
   const left = rows.filter((row) => row.run && Object.keys(row.times).length > 1);
 
   return (
@@ -110,11 +117,17 @@ export function Queue({ rows, options, swatch, starts, onStarts }: QueueProps) {
             {t.oneStart}
           </button>
         </p>
-      ) : (
-        <button type="button" className="button" onClick={() => onStarts(new Map(queue.map((print) => [plan.items[print.index]?.row.key ?? '', print.at])))}>
-          {t.makeEach}
+      ) : null}
+      <div className="result__actions">
+        {starts ? null : (
+          <button type="button" className="button" onClick={() => onStarts(new Map(queue.map((print) => [plan.items[print.index]?.row.key ?? '', print.at])))}>
+            {t.makeEach}
+          </button>
+        )}
+        <button type="button" className="button" onClick={remind}>
+          <BellIcon size={18} /> {t.calendar}
         </button>
-      )}
+      </div>
       {left.length > 0 ? <p className="muted small">{t.left(format.list(left.map((row) => row.file.name)))}</p> : null}
     </div>
   );
@@ -137,16 +150,19 @@ function QueueClock({ queue, from, options, swatch }: { queue: readonly QueuedPr
           {windowOccurrences(quietHours, from, to, offset).map(({ start, end }) => (
             <rect key={start} className="queue__night" x={x(start)} y={0} width={Math.max(0, x(end) - x(start))} height={HEIGHT} />
           ))}
-          {queue.map((print, i) => (
-            <g key={print.index}>
-              <rect className={`level-fill--${print.quietSeconds > 0 ? swatch : 'normal'}`} x={x(print.at)} y={10} width={Math.max(3, x(print.finish) - x(print.at) - 2)} height={HEIGHT - 20} rx={5} />
-              {x(print.finish) - x(print.at) > 18 ? (
-                <text className="queue__number" x={x(print.at) + 9} y={HEIGHT / 2 + 4}>
-                  {i + 1}
-                </text>
-              ) : null}
-            </g>
-          ))}
+          {queue.map((print, i) => {
+            const kind = print.quietSeconds > 0 ? swatch : 'normal';
+            return (
+              <g key={print.index}>
+                <rect className={`level-fill--${kind}`} x={x(print.at)} y={10} width={Math.max(3, x(print.finish) - x(print.at) - 2)} height={HEIGHT - 20} rx={5} />
+                {x(print.finish) - x(print.at) > 18 ? (
+                  <text className={`queue__number queue__number--${kind}`} x={x(print.at) + 9} y={HEIGHT / 2 + 4}>
+                    {i + 1}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
           {clockTicks(from, to, offset, Math.max(2, width / 76))
             .filter(({ at }) => x(at) > 20 && x(at) < width - 20)
             .map(({ at }) => (

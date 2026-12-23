@@ -12,6 +12,9 @@ export async function shareOrSave(blob: Blob, fileName: string, text: string): P
   saveBlob(blob, fileName);
 }
 
+/** `name` is without its ending. */
+export const saveCalendar = (entries: string, name: string): void => saveBlob(new Blob([entries], { type: 'text/calendar' }), `${name}.ics`);
+
 /** Hand a file to the browser's download. */
 export function saveBlob(blob: Blob, fileName: string): void {
   const url = URL.createObjectURL(blob);

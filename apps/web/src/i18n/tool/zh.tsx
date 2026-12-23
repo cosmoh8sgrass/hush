@@ -374,7 +374,17 @@ export const zh: ToolTexts = {
     numbered: '文件已按这些开始时间生成，并按这个顺序编号。',
     oneStart: '重新都按同一个开始时间生成',
     makeEach: '让每个文件对应自己的开始时间',
+    calendar: '把开始时间放进日历',
     left: (list) => `没有排进去：${list}。有几块打印板的文件其实是几个打印，请单独打开它。`,
+  },
+
+  calendar: {
+    done: (name) => `3D 打印完成：${name}`,
+    start: (name) => `开始 3D 打印：${name}`,
+    change: (off, on) => `换打印板：取下 ${off}，放上 ${on}`,
+    printed: ({ start, finish, quiet }) => `${start} 开始，${quiet.length > 0 ? `${quiet.map(([from, to]) => `${from} 到 ${to}`).join('、')} 安静，` : ''}${finish} 完成。这是 Hush 的预测。`,
+    next: ({ name, start, finish, number, of }) => `${start} 开始打印 ${name}，Hush 预计 ${finish} 完成。第 ${number} / ${of} 个。`,
+    last: ({ finish, of }) => `${of} 个打印中的最后一个，Hush 预计 ${finish} 完成。`,
   },
 
   tiles: {

@@ -1,11 +1,10 @@
-import { LEVELS, type HushReport } from '@u1-hush/core';
+import { LEVELS, printCalendar, type HushReport } from '@u1-hush/core';
 import { memo, useMemo, useState, type ReactNode } from 'react';
 import { BandChart, type CapLine, type Shade } from '../../charts/BandChart';
 import { QrCode } from '../../components/QrCode';
 import { BellIcon, CheckIcon, CopyIcon, DownloadIcon, PhoneIcon, WarningIcon } from '../../components/icons';
 import type { Desk, EngineOptions, HushRun, PlateOutcome, PrintShape } from '../../engine';
-import { calendarEntry } from '../../lib/calendar';
-import { saveBlob, shareOrSave } from '../../lib/download';
+import { saveCalendar, shareOrSave } from '../../lib/download';
 import { useWords, type ToolWords } from '../../i18n/tool';
 import { formatElapsed, plateFileName } from '../../lib/format';
 import { useCopy } from '../../lib/hooks';
@@ -67,8 +66,10 @@ export const Details = memo(function Details({ run, outcome, trace, shape, optio
   const remind = (): void => {
     const at = (seconds: number): number => report.startAt + seconds * 1000;
     const quiet = levelRuns(report.layers).filter((run) => run.level !== 'normal').map(({ start, end }) => ({ start: at(start), end: at(end) }));
-    const entry = calendarEntry({ name, startAt: report.startAt, finishAt: report.after.finishAt, quiet, utcOffsetMinutes: report.utcOffsetMinutes }, Date.now());
-    saveBlob(new Blob([entry], { type: 'text/calendar' }), `${name}.ics`);
+    const { quietHours = [] } = options;
+    const { startAt, utcOffsetMinutes } = report;
+    const clock = (time: number): string => format.clockWithDay(time, startAt, utcOffsetMinutes);
+    saveCalendar(printCalendar({ name, startAt, finishAt: report.after.finishAt, quiet }, { quietHours, utcOffsetMinutes }, clock, Date.now(), words.calendar), name);
   };
 
   return (

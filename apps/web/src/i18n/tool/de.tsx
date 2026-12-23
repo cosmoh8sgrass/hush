@@ -392,7 +392,17 @@ export const de: ToolTexts = {
     numbered: 'Die Dateien sind für diese Zeiten gemacht und in dieser Reihenfolge nummeriert.',
     oneStart: 'Wieder alle für denselben Beginn machen',
     makeEach: 'Jede Datei für ihren Beginn machen',
+    calendar: 'Die Startzeiten in den Kalender',
     left: (list) => `Nicht dabei: ${list}. Eine Datei mit mehreren Platten enthält mehrere Drucke. Öffne sie deshalb einzeln.`,
+  },
+
+  calendar: {
+    done: (name) => `3D-Druck fertig: ${name}`,
+    start: (name) => `3D-Druck starten: ${name}`,
+    change: (off, on) => `Platte wechseln: ${off} runter, ${on} drauf`,
+    printed: ({ start, finish, quiet }) => `Beginn ${start}, ${quiet.length > 0 ? `leise von ${format.list(quiet.map(([from, to]) => `${from} bis ${to}`))}, ` : ''}fertig um ${finish}. So sagt es Hush voraus.`,
+    next: ({ name, start, finish, number, of }) => `${name} um ${start} starten. Laut Hush ist der Druck um ${finish} fertig. Druck ${number} von ${of}.`,
+    last: ({ finish, of }) => `Der letzte von ${of} Drucken, laut Hush fertig um ${finish}.`,
   },
 
   tiles: {
@@ -488,7 +498,7 @@ export const de: ToolTexts = {
     layer: (layer, of) => `Schicht ${layer} von ${of}`,
     partOfLayer: (layer, of) => `Teil der Schicht ${layer} von ${of}`,
     calculated: 'Aus der Druckdatei berechnet. Keine Aufnahme eines Druckers.',
-    calculatedWithTones: 'Aus der Druckdatei berechnet, auch die Töne. Keine Aufnahme eines Druckers.',
+    calculatedWithTones: 'Aus der Druckdatei berechnet, auch die Töne. Keine Aufnahme.',
     slow: 'langsam',
     fast: 'schnell',
     done: (seconds) => `fertig nach ${format.decimal(seconds, 1)} s`,

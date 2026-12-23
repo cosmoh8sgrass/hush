@@ -65,22 +65,24 @@ function Facts({ now }: { now: PrinterNow }) {
   );
 }
 
+type Choice = NightLevel | 'off' | 'hour';
+
 const TITLE = { on: 'Quiet mode is on', armed: 'Quiet mode is waiting', off: 'Quiet mode is off' } as const;
 
 function Panel({ base }: { base: string }) {
   const { now, trouble, put } = useNow(base);
-  const [sending, setSending] = useState<NightLevel | 'off' | null>(null);
+  const [sending, setSending] = useState<Choice | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
 
   if (now === null) return <p className="muted">{trouble ?? 'Asking the printer.'}</p>;
   const { quiet, reason, print } = now;
   const current = quiet.mode === 'off' ? 'off' : quiet.level;
-  const press = async (choice: NightLevel | 'off'): Promise<void> => {
+  const press = async (choice: Choice): Promise<void> => {
     if (sending !== null) return;
     setSending(choice);
     setFailed(null);
     try {
-      put(await switchQuiet(base, choice === 'off' ? { on: false } : { on: true, level: choice }));
+      put(await switchQuiet(base, choice === 'off' ? { on: false } : choice === 'hour' ? { on: true, minutes: 60 } : { on: true, level: choice }));
     } catch (error) {
       setFailed(error instanceof Error ? error.message : String(error));
     }
@@ -110,6 +112,9 @@ function Panel({ base }: { base: string }) {
               {choice === 'off' ? 'Off' : nightLevelName(choice)}
             </button>
           ))}
+          <button type="button" className="button now__hour" aria-disabled={sending !== null} onClick={() => void press('hour')}>
+            Quiet for the next hour
+          </button>
         </div>
       ) : null}
       {failed === null ? null : (

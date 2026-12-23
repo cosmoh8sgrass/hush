@@ -1,4 +1,4 @@
-import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS, joltSources, JOLT_NOTE, LEVELS, pauseNote, proofLines } from '@u1-hush/core';
+import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS, CALENDAR_ENGLISH, joltSources, JOLT_NOTE, LEVELS, pauseNote, proofLines } from '@u1-hush/core';
 import type { AboveCapReason, EditCounts, FileProof, HushReport, JoltSource, PrintPause, SliceAdvice } from '@u1-hush/core';
 import type { ReactNode } from 'react';
 import type { QuietLevelId } from '../../engine';
@@ -369,8 +369,12 @@ export const en = {
     numbered: 'The files are made for these starts and numbered in this order.',
     oneStart: 'Make them all for one start again',
     makeEach: 'Make each file for its start',
+    calendar: 'Put the starts in the calendar',
     left: (names: string) => `Left out: ${names}. A file with several plates is several prints, so open it by itself.`,
   },
+
+  /** What the entries in the calendar say. */
+  calendar: CALENDAR_ENGLISH,
 
   tiles: {
     simulated: 'Simulated',
