@@ -48,5 +48,6 @@ export const zh: Formats = {
         ),
   before: (label) => `${label}：`,
   join: (...sentences) => sentences.join(''),
+  gap: '',
   sentence: (words) => `${words}。`,
 };

@@ -82,11 +82,11 @@ export const Details = memo(function Details({ run, outcome, trace, shape, optio
 
       <div className="result__columns">
         <section className="panel" aria-labelledby="changes-title">
-          <h3 id="changes-title">What was changed</h3>
+          <h3 id="changes-title">{words.changes.title}</h3>
           <Changes outcome={outcome} />
         </section>
         <section className="panel" aria-labelledby="warnings-title">
-          <h3 id="warnings-title">Warnings</h3>
+          <h3 id="warnings-title">{words.warnings.title}</h3>
           <Warnings outcome={outcome} />
         </section>
       </div>
@@ -367,7 +367,9 @@ function Changes({ outcome }: { outcome: PlateOutcome }) {
         ))}
       </ul>
       <p className="muted small">
-        {t.settings(report.protectSurface, report.limitAuxFan, report.limitCoverFan)} {t.marked}
+        {t.settings(report.protectSurface, report.limitAuxFan, report.limitCoverFan)}
+        {format.gap}
+        {t.marked}
       </p>
     </>
   );

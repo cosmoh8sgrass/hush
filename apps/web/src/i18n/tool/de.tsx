@@ -157,7 +157,7 @@ export const de: ToolTexts = {
     noTime: 'Keine Zeit dazu',
     cost: (added, finish) => (
       <>
-        {added} fertig um {finish}
+        {added} fertig {finish}
       </>
     ),
     jolts: (before) => `${before} Stöße`,
@@ -201,9 +201,9 @@ export const de: ToolTexts = {
     surface: PROTECT,
     surfaceAbout: 'Außenwände behalten ihr Tempo und ihre Beschleunigung. Dafür bleiben sie so laut wie im Original.',
     surfaceDefault: {
-      whole: 'Bei einem ganzen Druck zuerst aus: Jede Schicht wird gleich gebremst, also gibt es unterwegs keinen Übergang zu verstecken.',
-      hours: 'Bei einer Ruhezeit zuerst an: Eine gebremste Außenwand neben einer unveränderten kann anders glänzen.',
-      ab: 'Beim A/B-Test zuerst aus: Der Test soll jede Bewegung hören, die die Stufe bremsen kann.',
+      whole: 'Bei einem ganzen Druck ist das am Anfang aus: Jede Schicht wird gleich gebremst, also gibt es keinen Übergang, den man sehen könnte.',
+      hours: 'Bei einer Ruhezeit ist das am Anfang an: Eine gebremste Außenwand neben einer unveränderten kann anders glänzen.',
+      ab: 'Beim A/B-Test ist das am Anfang aus: Der Test soll jede Bewegung hören, die die Stufe bremsen kann.',
     },
     auxFan: AUX_FAN,
     auxFanAbout: (level, share, partFanFree) => {
@@ -232,7 +232,7 @@ export const de: ToolTexts = {
     command: 'Dasselbe als Befehl',
     copy: 'Kopieren',
     copied: 'Kopiert',
-    preset: 'Dasselbe als Profil für den Slicer',
+    preset: 'Dasselbe als Slicer-Profil',
     presetAbout: (name) => (
       <>
         {name}: das Profil dieser Datei, aber jedes Tempo und jede Beschleunigung bleibt unter den Grenzen deiner Stufe. Es bremst den ganzen Druck. Für eine Ruhezeit ist eine leise Datei besser.
@@ -401,7 +401,7 @@ export const de: ToolTexts = {
     speed: 'Höchsttempo',
     accel: 'Beschleunigung',
     zAccel: 'Beschleunigung in Z',
-    toolChanges: 'Gebremste Werkzeugwechsel',
+    toolChanges: 'Werkzeugwechsel',
     changed: (from, to) => `von ${from} auf ${to}`,
     unchanged: 'Ganzer Druck. Keine Schicht ist leise, also wurde nichts geändert.',
     scope: { whole: 'Höchstwert der Bewegungen, die Hush steuert.', quiet: 'Höchstwert der Bewegungen, die Hush steuert, in den leisen Abschnitten.' },
@@ -410,7 +410,7 @@ export const de: ToolTexts = {
     zReversals: (number) => `Gezählt über ${number} Umkehrungen in Z.`,
     of: (some, all) => `${some} von ${all}`,
     noToolChanges: 'Dieser Druck hat keine Werkzeugwechsel.',
-    dock: (speeds) => `Am Dock höchstens ${speeds.join(' und ')} mm/s.`,
+    dock: (speeds) => `Gebremst, am Dock höchstens ${speeds.join(' und ')} mm/s.`,
     dockFree: 'Diese Stufe lässt die Fahrten am Dock wie im Original.',
     avoided: (bands) => `Zeit bei ${bands} mm/s, wo dein Drucker laut ist`,
     avoidedAbout: 'In den leisen Schichten. Übrig bleiben das Anfahren und Bremsen durch diesen Bereich hindurch und Bewegungen, deren Tempo Hush nicht bestimmt.',
@@ -430,7 +430,7 @@ export const de: ToolTexts = {
       </>
     ),
     layerSaid: (layer, at, sliced, quiet) => `Schicht ${layer}, ${at}: ${sliced} ${sliced === '1' ? 'Stoß' : 'Stöße'} im Original, ${quiet} mit Hush`,
-    lines: 'Was Hush in dieser Schicht geändert hat, Zeile für Zeile',
+    lines: 'Die Änderungen dieser Schicht, Zeile für Zeile',
     failed: 'Diese Schicht ließ sich nicht abspielen:',
     planning: 'Die Schicht wird geplant.',
     perMinute: 'Stöße pro Minute',
@@ -521,7 +521,7 @@ export const de: ToolTexts = {
           why: 'Von den Mustern, die wir probiert haben, macht Bienenwabe die meisten Stöße: bis zu doppelt so viele wie Gitternetz.',
         },
       })[id],
-    savePreset: 'Als Profil für den Slicer speichern',
+    savePreset: 'Als Slicer-Profil speichern',
     zHopByHand: 'Z-Hop gehört zu den Drucker-Einstellungen. Stell das deshalb von Hand ein.',
     tried: (settings) => (
       <>
@@ -734,7 +734,7 @@ export const de: ToolTexts = {
 
   plain: {
     already: 'Deine leise Datei ist schon reiner G-Code.',
-    save: (plate) => `${plate ?? 'Die Platte'} als reinen G-Code speichern`,
+    save: (plate) => (plate === null ? 'Als reinen G-Code speichern' : `${plate} als reinen G-Code speichern`),
   },
 
   follow: {

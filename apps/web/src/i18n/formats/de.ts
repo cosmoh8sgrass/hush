@@ -74,5 +74,6 @@ export const de: Formats = {
         ),
   before: (label) => `${label}:`,
   join: (...sentences) => sentences.filter((sentence) => sentence !== '').join(' '),
+  gap: ' ',
   sentence: (words) => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`,
 };

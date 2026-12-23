@@ -149,7 +149,7 @@ export const zh: ToolTexts = {
     noTime: '不增加时间',
     cost: (added, finish) => (
       <>
-        {added}，{finish} 打完
+        {added} {finish}{'\u00a0'}打完
       </>
     ),
     jolts: (before) => `顿挫 ${before} 次`,
@@ -409,7 +409,7 @@ export const zh: ToolTexts = {
     picture: { whole: '整个打印都是安静的', quiet: '彩色部分：安静的层' },
     layer: (layer, of, at) => (
       <>
-        第 {layer} 层，共 {of} 层，{at}
+        第 {layer} / {of} 层，{at}
       </>
     ),
     layerSaid: (layer, at, sliced, quiet) => `第 ${layer} 层，${at}：原始切片 ${sliced} 次顿挫，用 Hush ${quiet} 次`,

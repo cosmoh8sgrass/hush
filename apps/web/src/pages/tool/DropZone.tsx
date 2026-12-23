@@ -22,7 +22,7 @@ interface DropZoneProps {
 }
 
 export function DropZone({ onFiles, onFolder, lastFolder, onSample, loadingSample, dragging }: DropZoneProps) {
-  const { drop: t } = useWords();
+  const { drop: t, format } = useWords();
   const input = useRef<HTMLInputElement | null>(null);
   const [over, setOver] = useState(false);
   const install = useInstall();
@@ -81,14 +81,16 @@ export function DropZone({ onFiles, onFolder, lastFolder, onSample, loadingSampl
 
       {canUseFolders() || install ? (
         <p className="file-start__note">
-          {canUseFolders() ? `${t.watchNote} ` : ''}
+          {canUseFolders() ? t.watchNote : ''}
+          {format.gap}
           {lastFolder
             ? t.watchOther((words) => (
                 <button type="button" className="link-button" onClick={() => onFolder()}>
                   {words}
                 </button>
               ))
-            : null}{' '}
+            : null}
+          {format.gap}
           {install
             ? t.install((words) => (
                 <button type="button" className="link-button" onClick={install}>

@@ -354,7 +354,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                     t.unchanged
                   ) : printOpen ? (
                     <>
-                      {waiting ? t.savedWaiting(format.clock(startAt, utcOffsetMinutes)) : t.saved}{' '}
+                      {waiting ? t.savedWaiting(format.clock(startAt, utcOffsetMinutes)) : t.saved}{format.gap}
                       <button type="button" className="link-button" onClick={() => printSteps.current?.scrollIntoView({ block: 'center' })}>
                         {t.howToPrint}
                       </button>
@@ -461,7 +461,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
         <div className="tool-bar on-night">
           <div className="wrap tool-bar__inner">
             <p>
-              <strong>{format.join(answer.lead, answer.done)}</strong>{' '}
+              <strong>{format.join(answer.lead, answer.done)}</strong>{format.gap}
               <span>{answer.follow}</span>
             </p>
             {download}

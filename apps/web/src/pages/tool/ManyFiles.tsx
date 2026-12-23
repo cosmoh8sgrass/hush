@@ -113,7 +113,7 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
           <div className="tonight__head">
             <div className="tonight__answer">
               <h1 ref={heading} tabIndex={-1}>
-                <span>{folder ? t.watching(folder.name) : t.files(rows.length, level)}</span>{' '}
+                <span>{folder ? t.watching(folder.name) : t.files(rows.length, level)}</span>{format.gap}
                 <span>
                   {working !== null ? (folder ? t.makingOne : t.makingNumber(at)) : folder ? (made.length === 0 ? t.nothingYet : t.made(made.length)) : made.length === rows.length ? t.allReady : t.ready(made.length)}
                 </span>
@@ -200,7 +200,7 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
           )}
           {earlier.length > 0 ? (
             <p>
-              {t.before(earlier.length)}{' '}
+              {t.before(earlier.length)}{format.gap}
               <button type="button" className="link-button" onClick={takeEarlier}>
                 {t.makeBefore(earlier.length)}
               </button>

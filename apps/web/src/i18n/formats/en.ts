@@ -30,6 +30,8 @@ export const en = {
   before: (label: string): string => `${label}:`,
   /** Whole sentences one after the other. */
   join: (...sentences: readonly string[]): string => sentences.filter((sentence) => sentence !== '').join(' '),
+  /** What keeps two of them apart when one is bold or a button, so that they cannot be joined. */
+  gap: ' ',
   /** A few words as a sentence of their own. */
   sentence: (words: string): string => `${words.charAt(0).toUpperCase()}${words.slice(1)}.`,
 };

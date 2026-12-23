@@ -69,7 +69,9 @@ export function Proof({ sliced, outcome }: { sliced: Blob; outcome: PlateOutcome
               <li key={head}>
                 <CheckIcon size={16} />
                 <span>
-                  <strong>{head}</strong> {rest}
+                  <strong>{head}</strong>
+                  {format.gap}
+                  {rest}
                 </span>
               </li>
             ))}

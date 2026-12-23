@@ -134,7 +134,7 @@ export const de: CommonTexts = {
   },
 
   printer: {
-    untested: 'Noch nicht an einem Drucker getestet',
+    untested: 'Noch nicht am Drucker getestet',
     yours: 'Deine Drucker',
     ready: 'Klipper ist bereit.',
     notReady: (state, message) => `Klipper ist nicht bereit (${state}${message ? `: ${message}` : ''}).`,

@@ -44,7 +44,7 @@ function text(value: number, row: Row, { levels, format }: ToolWords): string {
 /** Sliders for an owner's own limits. They start at the numbers of the level picked before. */
 export function OwnLimits({ own, onChange }: { own: FormState['own']; onChange: (own: FormState['own']) => void }) {
   const words = useWords();
-  const { own: t } = words;
+  const { own: t, format } = words;
   const [draft, setDraft] = useState(own);
   const base = LEVELS[draft.base];
   const id = useId();
@@ -91,7 +91,7 @@ export function OwnLimits({ own, onChange }: { own: FormState['own']; onChange: 
         <Avoid bands={writeBands(draft.changes.avoidSpeeds ?? [])} onChange={(avoidSpeeds) => setDraft(({ changes, base }) => ({ base, changes: { ...changes, avoidSpeeds } }))} />
       </div>
       <p className="muted small">
-        {t.follows(LEVEL_LOOK[draft.base].name)}{' '}
+        {t.follows(LEVEL_LOOK[draft.base].name)}{format.gap}
         {Object.keys(draft.changes).length > 0 ? (
           <button type="button" className="own-limits__reset" onClick={() => setDraft({ base: draft.base, changes: {} })}>
             {t.back(LEVEL_LOOK[draft.base].name)}

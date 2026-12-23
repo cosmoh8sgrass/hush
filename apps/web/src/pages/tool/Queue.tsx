@@ -105,7 +105,7 @@ export function Queue({ rows, options, swatch, starts, onStarts }: QueueProps) {
       </ol>
       {starts ? (
         <p>
-          {t.numbered}{' '}
+          {t.numbered}{format.gap}
           <button type="button" className="link-button" onClick={() => onStarts(null)}>
             {t.oneStart}
           </button>

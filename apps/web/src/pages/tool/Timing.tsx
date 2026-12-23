@@ -237,7 +237,7 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
       {hours && fullSpeedAt === null ? <p className="timing__note">{t.drag(MARGIN_MINUTES)}</p> : null}
       {fullSpeedAt !== null ? (
         <p className="timing__note">
-          {t.fullSpeedBy(format.clock(fullSpeedAt, runtimeUtcOffset(fullSpeedAt)))}{' '}
+          {t.fullSpeedBy(format.clock(fullSpeedAt, runtimeUtcOffset(fullSpeedAt)))}{format.gap}
           <button type="button" className="link-button" onClick={() => startAt(fullSpeedAt)}>
             {t.useThat}
           </button>
@@ -245,7 +245,7 @@ export function Timing({ form, patch, options, previews, preview, sliced, now, h
       ) : null}
       {morning !== null ? (
         <p className="timing__note">
-          {t.morning(format.clock(morning, runtimeUtcOffset(morning)))}{' '}
+          {t.morning(format.clock(morning, runtimeUtcOffset(morning)))}{format.gap}
           <button type="button" className="link-button" onClick={() => patch({ ...startPatch(morning), wait: true })}>
             {t.letWait}
           </button>

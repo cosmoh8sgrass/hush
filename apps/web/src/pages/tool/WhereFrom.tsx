@@ -46,7 +46,9 @@ export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
                 return (
                   <li key={each.id}>
                     <p>
-                      {setting} <strong>{value}</strong>
+                      {setting}
+                      {format.gap}
+                      <strong>{value}</strong>
                     </p>
                     <p className="muted small">{format.join(where, why)}</p>
                   </li>
