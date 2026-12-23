@@ -13,6 +13,7 @@ import { usedJson, usedText } from '../settings.js';
 import { daysStarts, latestStart, startFinder } from '../starts.js';
 import type { StartFinder } from '../starts.js';
 import { queueCommand } from './queue.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: [...HOW_OPTIONS.flags, 'json', 'make'], values: [...HOW_OPTIONS.values, 'plate', 'between', 'calendar'] } as const;
 
@@ -123,7 +124,7 @@ export async function planCommand(argv: readonly string[]): Promise<number> {
   const latest = options.finishBy === undefined ? null : latestStart(fine);
   if (json) {
     const { sliced, lead } = finder;
-    process.stdout.write(
+    printOut(
       `${JSON.stringify({ hush: HUSH_VERSION, command: 'plan', input: input.path, plate: plate.name, quietHours, slicedSeconds: sliced, startRoutineSeconds: lead, starts: hourly, best, latest, ...usedJson(job) }, null, 2)}\n`,
     );
     return EXIT.ok;
@@ -142,6 +143,6 @@ export async function planCommand(argv: readonly string[]): Promise<number> {
     ...usedText(job),
     PREDICTED,
   ];
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
   return EXIT.ok;
 }

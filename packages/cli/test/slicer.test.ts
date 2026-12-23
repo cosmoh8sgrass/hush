@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { isHushed, readHushHeader } from '@u1-hush/core';
 import { afterAll, describe, expect, it } from 'vitest';
 import { hushPresets } from '../src/orca.js';
-import { commandLine, splitLine } from '../src/self.js';
+import { commandLine, pathToType, powershellLine, splitLine } from '../src/self.js';
 import { cleanWorkDirs, copyFixture, hush, read, testEnv, workDir } from './run.js';
 
 afterAll(cleanWorkDirs);
@@ -147,5 +147,24 @@ describe('a command line for another program', () => {
     ['linux', ['/opt/my tools/hush', '--in-place', "it's", 'a "b"', '$HOME', '']],
   ] as const)('%s: comes apart into the same words', (platform, words) => {
     expect(splitLine(commandLine(words, platform), platform)).toEqual([...words]);
+  });
+});
+
+describe('a path in a command to copy', () => {
+  const HARMLESS = ['box_hush.gcode', 'D:\\prints\\box_hush.gcode', "Tom's lid & box, 50%.gcode"];
+  const DANGEROUS = ['a$(Set-Content ran x).gcode', 'a`calc`.gcode', 'a\u201d; Set-Content ran x; \u201c.gcode'];
+
+  it('is one word, or left to type where no quotes hold', () => {
+    expect(HARMLESS.map((path) => pathToType(path, 'win32'))).toEqual(['box_hush.gcode', 'D:\\prints\\box_hush.gcode', `"Tom's lid & box, 50%.gcode"`]);
+    expect(DANGEROUS.map((path) => pathToType(path, 'win32'))).toEqual(['<file>', '<file>', '<file>']);
+    for (const path of [...HARMLESS, ...DANGEROUS]) expect(splitLine(pathToType(path, 'linux'), 'linux')).toEqual([path]);
+  });
+
+  // With the shell itself: what it takes a line for is its own business.
+  it.runIf(process.platform === 'win32')('PowerShell takes every folder name as one word', () => {
+    for (const word of ["C:\\it's\\hush.exe", 'C:\\a\u2019; Write-Output ran; \u2018\\hush.exe', 'C:\\$(Write-Output ran)\\hush.exe']) {
+      const said = spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-EncodedCommand', Buffer.from(powershellLine([word]).replace(/^& /, '[Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes((Write-Output ') + ')))', 'utf16le').toString('base64')], { encoding: 'utf8' });
+      expect(Buffer.from(said.stdout.trim(), 'base64').toString('utf16le')).toBe(word);
+    }
   });
 });

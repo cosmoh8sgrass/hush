@@ -25,6 +25,7 @@ import type { ParsedArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { MACRO_PACK } from '../macro-pack.js';
 import { stepLine } from '../progress.js';
+import { printOut } from '../terminal.js';
 
 /** The limits as `hush <file>` names them, and what the macros call each. */
 const LIMITS: Readonly<Record<string, LimitName>> = { travel: 'velocity', accel: 'accel', 'aux-fan': 'aux_fan', 'cover-fan': 'cover_fan' };
@@ -149,8 +150,8 @@ export async function nightCommand(argv: readonly string[]): Promise<number> {
   const job = jobOf(args);
   const json = args.flags.has('json');
   const say = (lines: readonly string[], data: Record<string, unknown>): void => {
-    if (json) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'night', ...data }, null, 2)}\n`);
-    else if (!args.flags.has('quiet')) process.stdout.write(`${lines.join('\n')}\n`);
+    if (json) printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'night', ...data }, null, 2)}\n`);
+    else if (!args.flags.has('quiet')) printOut(`${lines.join('\n')}\n`);
   };
 
   const output = args.values.get('output');

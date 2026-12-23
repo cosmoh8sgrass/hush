@@ -10,6 +10,7 @@ import { stepLine } from '../progress.js';
 import { readSettings } from '../settings.js';
 import { parseQuietHours } from '../time.js';
 import { baseOf, withPrinterErrors } from './printer.js';
+import { printOut } from '../terminal.js';
 
 /** `hush nights`: which prints ran in quiet hours, and what is known about whether they were quiet. */
 
@@ -158,7 +159,7 @@ export async function nightsCommand(argv: readonly string[]): Promise<number> {
   const { nights, example } = answer;
   if (json) {
     const { hours, ...rest } = nights;
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'nights', printer: base, days, hours: formatSchedule(hours as NightSchedule), ...rest, example }, null, 2)}\n`);
-  } else process.stdout.write(`${nightsText(nights, { printer: args.values.get('printer') as string, days, all: args.flags.has('all'), example }).join('\n')}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'nights', printer: base, days, hours: formatSchedule(hours as NightSchedule), ...rest, example }, null, 2)}\n`);
+  } else printOut(`${nightsText(nights, { printer: args.values.get('printer') as string, days, all: args.flags.has('all'), example }).join('\n')}\n`);
   return EXIT.ok;
 }

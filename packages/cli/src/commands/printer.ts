@@ -10,6 +10,7 @@ import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
 import { stepLine } from '../progress.js';
 import { reportText } from '../report.js';
 import { usedJson, usedText } from '../settings.js';
+import { printOut } from '../terminal.js';
 
 /** `hush printer`: the prints that are on the printer already, and a quiet copy of one of them. */
 
@@ -53,11 +54,11 @@ async function showFiles(base: string, args: ParsedArgs): Promise<void> {
   const shown = args.flags.has('all') ? files : files.slice(0, NEWEST);
   const rows = await inTurns(shown, async (file) => ({ ...file, ...(await printFacts(base, file.path)), hush: await madeByHush(base, file.path) }));
   if (args.flags.has('json')) {
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'printer files', printer: base, files: rows, more: files.length - shown.length }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'printer files', printer: base, files: rows, more: files.length - shown.length }, null, 2)}\n`);
     return;
   }
   if (rows.length === 0) {
-    process.stdout.write('There are no prints on the printer.\n');
+    printOut('There are no prints on the printer.\n');
     return;
   }
   const now = Date.now();
@@ -68,7 +69,7 @@ async function showFiles(base: string, args: ParsedArgs): Promise<void> {
   );
   if (shown.length < files.length) lines.push('', `${files.length - shown.length} older ones are not shown. All of them: hush printer files --all`);
   lines.push('', 'Make a quiet copy of one: hush printer quiet <file>');
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
 }
 
 /** The file the owner means: its path, its name, or a part of the name that only one file has. */
@@ -114,7 +115,7 @@ async function quietCopy(base: string, typed: string, args: ParsedArgs): Promise
   }
   if (json) {
     const plates = outcomes.map(({ changed, report }) => ({ changed, report }));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'printer quiet', printer: base, input: file.path, output: path, changed: path !== null, waitSeconds: job.wait?.seconds ?? 0, ...usedJson(job), plates }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'printer quiet', printer: base, input: file.path, output: path, changed: path !== null, waitSeconds: job.wait?.seconds ?? 0, ...usedJson(job), plates }, null, 2)}\n`);
   } else if (loud) {
     const lines = [
       path === null ? `Nothing needed changing in ${file.path}, so there is no quiet copy.` : `On the printer as ${path}${onUsbStick(file) ? ', not on the USB stick' : ', next to the sliced file'}.`,
@@ -122,7 +123,7 @@ async function quietCopy(base: string, typed: string, args: ParsedArgs): Promise
       ...usedText(job),
       ...(path === null ? [] : ["Start it on the printer's touchscreen. Hush does not start prints: a print started over the network does not get the U1's automatic filament-to-toolhead mapping."]),
     ];
-    process.stdout.write(`${lines.join('\n')}\n`);
+    printOut(`${lines.join('\n')}\n`);
   }
 }
 

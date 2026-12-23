@@ -6,6 +6,12 @@ What is new for you as an owner. Nothing in any version has run on a real U1 yet
 
 The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2.0.
 
+**Replace 0.2.0**
+
+- Its stand-alone programs read two files, `bunfig.toml` and `.env`, in the folder they are started in, and ran a script that the first one names. Next to a downloaded print, such a file could have run a stranger's code. 0.4.0 reads neither. The website was never affected.
+- Text from a file or a printer can no longer give orders to your terminal, and a file name that would run something is left out of the commands to copy.
+- A broken or hostile 3MF file cannot hang Hush or fill the memory.
+
 **The quiet file**
 
 - The top cover's fan is quieted too. The printer still turns it up when the chamber gets warm.
@@ -65,6 +71,8 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - **Quiet for the next hour**, for a call, a film or a nap: one button in `hush ui` or in OrcaSlicer's Device tab, or `hush on --for 1h30m`. After that the print goes on at full speed by itself, or as the night hours say.
 - Quiet mode from a phone or Home Assistant: [recipes](docs/SMART-HOME.md).
 - It says whether Snapmaker's Motor Vibration Compensation is calibrated.
+- A printer that is busy is not restarted, not even for new night hours.
+- What you edited in `hush.cfg` yourself stays when Hush writes the file again, and the old file is kept next to it.
 
 **The slicer**
 

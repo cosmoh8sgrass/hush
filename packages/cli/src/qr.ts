@@ -4,8 +4,8 @@ import qrcode from 'qrcode-generator';
 const QUIET_ZONE = 4;
 
 /** Black on white whatever the terminal's colours: many scanners cannot read an inverted code. */
-const COLOURS = '\u001b[38;2;0;0;0;48;2;255;255;255m';
-const RESET = '\u001b[0m';
+export const COLOURS = '\u001b[38;2;0;0;0;48;2;255;255;255m';
+export const RESET = '\u001b[0m';
 
 /**
  * The text as a QR code for a terminal, two module rows per text row using half blocks.

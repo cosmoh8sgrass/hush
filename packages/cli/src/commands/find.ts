@@ -11,6 +11,7 @@ import { allPrinters, namedPrinters } from '../printers.js';
 import { stepLine } from '../progress.js';
 import { PRINTER_PREFIX, readSettings, settingsPath, writeSettings } from '../settings.js';
 import type { Settings } from '../settings.js';
+import { printOut } from '../terminal.js';
 
 /** `hush find`: look for the U1 in the home network, and keep its address. */
 
@@ -73,10 +74,10 @@ export async function findCommand(argv: readonly string[]): Promise<number> {
 
   if (json) {
     if (args.flags.has('save') && lines.length > 0) writeSettings(next);
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'find', looked: ranges.map(({ text }) => text), found, saved: args.flags.has('save') ? lines : [] }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'find', looked: ranges.map(({ text }) => text), found, saved: args.flags.has('save') ? lines : [] }, null, 2)}\n`);
     return u1s.length > 0 ? EXIT.ok : EXIT.refused;
   }
-  const say = (text: readonly string[]): void => void process.stdout.write(`${text.join('\n')}\n`);
+  const say = (text: readonly string[]): void => void printOut(`${text.join('\n')}\n`);
   if (u1s.length === 0) {
     say([
       `No Snapmaker U1 answered in ${looked}.`,

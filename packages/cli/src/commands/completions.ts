@@ -29,6 +29,7 @@ import { SPEC as UI } from './ui.js';
 import { SPEC as UNDO } from './undo.js';
 import { SPEC as VERSION } from './version.js';
 import { SPEC as WATCH } from './watch.js';
+import { printError, printOut } from '../terminal.js';
 
 const SPEC = { flags: [], values: [] } as const;
 
@@ -113,10 +114,10 @@ export function completionsCommand(argv: readonly string[]): number {
   const names = ownNames();
   const config = { ...(COMMANDS['config'] as Command) };
   config.words = { ...config.words, ...names.config };
-  process.stdout.write(scriptFor(shell, [...new Set(['hush', own])], { main: MAIN, commands: { ...COMMANDS, config }, own: names.own }));
+  printOut(scriptFor(shell, [...new Set(['hush', own])], { main: MAIN, commands: { ...COMMANDS, config }, own: names.own }));
   if (process.stdout.isTTY) {
     const { file, line } = SETUP[shell];
-    process.stderr.write(`\nTo use it in every new window, put this line into ${file}:\n  ${line}\n`);
+    printError(`\nTo use it in every new window, put this line into ${file}:\n  ${line}\n`);
   }
   return EXIT.ok;
 }

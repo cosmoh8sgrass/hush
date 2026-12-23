@@ -55,7 +55,7 @@ export function saveSettings(form: FormState): SavedSettings {
 /** The same settings as a command, for a terminal or a slicer's post-processing scripts. */
 export function commandFor(form: FormState, fileName: string): string {
   const saved = saveSettings(form);
-  const words = ['hush', quoted(fileName)];
+  const words = ['hush', quoted(harmless(fileName))];
   const flag = (word: string, value = ''): void => void words.push(`--${word}${value === '' ? '' : ` ${quoted(value)}`}`);
   const allLevels = form.abTest && form.abAll;
   if (!allLevels) flag('level', form.level === OWN_LIMITS ? form.own.base : form.level);
@@ -71,6 +71,12 @@ export function commandFor(form: FormState, fileName: string): string {
   if (form.level !== OWN_LIMITS && !form.limitCoverFan) flag('keep-cover-fan');
   if (form.lightOff) flag('light-off');
   return words.join(' ');
+}
+
+/** A file's name may come from a stranger, and some characters run a command even inside quotes. Such a name is for the owner to type. */
+function harmless(fileName: string): string {
+  if (!/["$`!%\\\u0000-\u001f\u007f-\u009f\u201c-\u201e]/.test(fileName)) return fileName;
+  return /\.3mf$/i.test(fileName) ? 'your-print.gcode.3mf' : 'your-print.gcode';
 }
 
 /** PowerShell reads a comma as a list and every shell reads a space as the next word. */

@@ -22,6 +22,12 @@ import { loadPresetFiles } from '../src/preset-assets.js';
 
 const TARGETS = ['windows-x64', 'linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64'] as const;
 
+/**
+ * Left to itself, a compiled program reads `bunfig.toml` and `.env` in the folder it is started in, and runs the
+ * scripts that the first one names. That folder is often the one with downloaded prints.
+ */
+const ONLY_ITSELF = ['--no-compile-autoload-bunfig', '--no-compile-autoload-dotenv'];
+
 const packageDir = fileURLToPath(new URL('..', import.meta.url));
 const outDir = join(packageDir, 'dist');
 
@@ -114,7 +120,7 @@ writeFileSync(bundlePath, `#!/usr/bin/env node\n${code}`);
 const made = ['hush.mjs'];
 for (const target of targets) {
   const name = `hush-${target}${target.startsWith('windows') ? '.exe' : ''}`;
-  const compile = Bun.spawnSync(['bun', 'build', '--compile', `--target=bun-${target}`, bundlePath, '--outfile', join(outDir, name)], {
+  const compile = Bun.spawnSync(['bun', 'build', '--compile', ...ONLY_ITSELF, `--target=bun-${target}`, bundlePath, '--outfile', join(outDir, name)], {
     cwd: packageDir,
     stdout: 'inherit',
     stderr: 'inherit',

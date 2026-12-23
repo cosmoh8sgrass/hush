@@ -5,6 +5,7 @@ import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { openInput } from '../files.js';
 import { bytes as bytesText, duration } from '../format.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['json'], values: [] } as const;
 
@@ -95,13 +96,13 @@ export function infoCommand(argv: readonly string[]): number {
 
   if (args.flags.has('json')) {
     const result = { hush: HUSH_VERSION, command: 'info', input: input.path, kind: input.file.kind, bytes: input.bytes.byteLength, plates };
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+    printOut(`${JSON.stringify(result, null, 2)}\n`);
     return EXIT.ok;
   }
   const kind = input.file.kind === 'gcode3mf' ? `.gcode.3mf package with ${plates.length === 1 ? '1 plate' : `${plates.length} plates`}` : 'G-code file';
   const lines = [`${basename(input.path)}: ${kind}, ${bytesText(input.bytes.byteLength)}`];
   for (const plate of plates) lines.push(...plateText(plate, input.file.kind === 'gcode3mf' ? plate.name : null));
   lines.push('Predicted times include heating and the start routine, which are estimates.');
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
   return EXIT.ok;
 }

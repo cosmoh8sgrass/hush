@@ -8,6 +8,7 @@ import { onePlate, openInput, quietPath } from '../files.js';
 import type { Opened } from '../files.js';
 import { table } from '../format.js';
 import { progressLine } from '../progress.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['json'], values: ['plate', 'speeds'] } as const;
 
@@ -69,7 +70,7 @@ export function compareCommand(argv: readonly string[]): number {
 
   if (json) {
     const files = sides.map((side, i) => ({ label: side.label, hushed: isHushed(side.gcode), ...profiles[i] }));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'compare', files, calmer }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'compare', files, calmer }, null, 2)}\n`);
     return EXIT.ok;
   }
   const rows = [
@@ -82,6 +83,6 @@ export function compareCommand(argv: readonly string[]): number {
   lines.push(...comparedNotes(names, profiles));
   lines.push(JOLT_NOTE);
   lines.push("Speeds are of the layers and the end of the print; the start routine is in the time only. All of it is predicted with a model of the firmware's motion planner; it is not a measurement of noise.");
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
   return EXIT.ok;
 }

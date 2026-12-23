@@ -7,6 +7,7 @@ import { rangesFrom } from './find.js';
 import { answerOwnPage } from '../own-page.js';
 import { serve } from '../serve.js';
 import { loadWebAssets } from '../web-assets.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['no-open', 'lan'], values: ['port', 'network'] } as const;
 
@@ -155,10 +156,10 @@ export function uiCommand(argv: readonly string[]): Promise<number> {
       const url = `http://localhost:${open}`;
       if (lan) {
         // By number: the printer turns away a page that was opened by a name with a port behind it.
-        process.stdout.write(`Hush is open to your whole network at ${others.map((host) => `http://${host}:${open}`).join(' or ')}. Open it by this number address, also on your phone.\n`);
-        process.stdout.write('Anyone in your network can open it, and change which printers it knows. Press Ctrl+C to stop.\n');
+        printOut(`Hush is open to your whole network at ${others.map((host) => `http://${host}:${open}`).join(' or ')}. Open it by this number address, also on your phone.\n`);
+        printOut('Anyone in your network can open it, and change which printers it knows. Press Ctrl+C to stop.\n');
       } else {
-        process.stdout.write(`Hush is open at ${url} (this computer only). Press Ctrl+C to stop.\n`);
+        printOut(`Hush is open at ${url} (this computer only). Press Ctrl+C to stop.\n`);
       }
       if (!args.flags.has('no-open')) openBrowser(url);
     },

@@ -15,10 +15,10 @@ function expectOneLine(run: { stdout: string; stderr: string }): void {
 }
 
 /** The box print with its printer changed, so the file says it is for another machine. */
-function otherPrinterFile(dir: string): string {
+function otherPrinterFile(dir: string, printer = 'Other Printer'): string {
   const text = Buffer.from(fixture('box-1t-pla.gcode'))
     .toString('latin1')
-    .replace('; printer_model = Snapmaker U1', '; printer_model = Other Printer')
+    .replace('; printer_model = Snapmaker U1', `; printer_model = ${printer}`)
     .replace('; printer_settings_id = Snapmaker U1 (0.4 nozzle)', '; printer_settings_id = Other Printer');
   const path = join(dir, 'other.gcode');
   writeFileSync(path, Buffer.from(text, 'latin1'));
@@ -126,5 +126,13 @@ describe('exit codes and messages', () => {
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/Note: .*not for a Snapmaker U1/);
     expect(readdirSync(dir).sort()).toEqual(['other.gcode', 'other_hush.gcode']);
+  });
+
+  it('a file cannot command the terminal through a message', () => {
+    // Fills the clipboard, clears the screen, and the same in the eight-bit form.
+    const run = hush([otherPrinterFile(workDir(), 'X\u001b]52;c;ZXZpbA==\u0007\u001b[2J\u009b2JY')]);
+    expect(run.code).toBe(1);
+    expect(run.stderr).toContain('X?]52;c;ZXZpbA==?');
+    expect(run.stderr).not.toMatch(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/);
   });
 });

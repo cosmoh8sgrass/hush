@@ -181,8 +181,16 @@ export function readEntry(archive: ZipArchive, entry: ZipEntry): Uint8Array {
   return data;
 }
 
+/** DEFLATE cannot do better than 258 bytes from two bits. */
+const MOST_RATIO = 1032;
+
+const MOST_BYTES = 2 ** 31;
+
 function inflate(packed: Uint8Array, entry: ZipEntry): Uint8Array {
   if (entry.size === 0) return new Uint8Array(0);
+  // The size is only a claim, and the memory for it is taken before anything is unpacked.
+  if (entry.size > packed.length * MOST_RATIO) throw damaged(`"${entry.name}" claims a size it cannot have`);
+  if (entry.size > MOST_BYTES) throw new HushError('damaged', `"${entry.name}" is larger than 2 GB, which is more than Hush can handle.`);
   try {
     return inflateSync(packed, { out: new Uint8Array(entry.size) });
   } catch {

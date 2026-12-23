@@ -88,9 +88,20 @@ function refuseOtherNames(request: IncomingMessage): void {
   if (!isLocalName(request)) throw new Answer(403, `The Hush relay does not answer to the name ${request.headers.host}. Use this computer's address.`);
 }
 
+/** The whole upload is held in memory. A print of days is about 300 MB. */
+const MOST_BYTES = 1024 ** 3;
+
 async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
+  const tooMuch = (bytes: number): void => {
+    if (bytes > MOST_BYTES) throw new Answer(413, 'The Hush relay takes files of up to 1 GB.');
+  };
+  tooMuch(Number(request.headers['content-length'] ?? 0));
   const parts: Buffer[] = [];
-  for await (const part of request) parts.push(part as Buffer);
+  let bytes = 0;
+  for await (const part of request) {
+    parts.push(part as Buffer);
+    tooMuch((bytes += (part as Buffer).length));
+  }
   return new Uint8Array(Buffer.concat(parts));
 }
 
@@ -109,9 +120,10 @@ async function heardOut(request: IncomingMessage): Promise<void> {
 async function uploadOf(request: IncomingMessage): Promise<Incoming & { start: boolean }> {
   const type = request.headers['content-type'] ?? '';
   if (!type.startsWith('multipart/form-data')) throw new Answer(400, 'This is not an upload: the request carries no form with a file.');
+  const body = await bodyOf(request);
   let form: FormData;
   try {
-    form = await new Response(await bodyOf(request), { headers: { 'Content-Type': type } }).formData();
+    form = await new Response(body, { headers: { 'Content-Type': type } }).formData();
   } catch {
     throw new Answer(400, 'The upload could not be read. Send the file again.');
   }
@@ -190,8 +202,9 @@ export function relayServer(end: RelayEnd): Server {
     switch (`${request.method} ${pathname}`) {
       case 'GET /': {
         const text = panel.page(recent);
-        // An older copy of the page would not know the buttons of a newer relay.
-        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store' }).end(text);
+        // An older copy of the page would not know the buttons of a newer relay. Inside a frame of another page, a
+        // press meant for that page could land on a button of this one.
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' }).end(text);
         return;
       }
       case 'GET /hush/panel':
@@ -228,9 +241,10 @@ export function relayServer(end: RelayEnd): Server {
       }
       case 'POST /printer/print/start': {
         refusePages(request);
+        const body = await bodyOf(request);
         let filename: unknown;
         try {
-          filename = (JSON.parse(Buffer.from(await bodyOf(request)).toString()) as { filename?: unknown }).filename;
+          filename = (JSON.parse(Buffer.from(body).toString()) as { filename?: unknown }).filename;
         } catch {
           throw new Answer(400, 'The request to start names no file.');
         }

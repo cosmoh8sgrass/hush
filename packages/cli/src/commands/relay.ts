@@ -13,6 +13,7 @@ import type { Incoming, PassedOn } from '../relay.js';
 import { clockNote, serve } from '../serve.js';
 import { usedText } from '../settings.js';
 import { uploadName } from './send.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: [...HOW_OPTIONS.flags, 'lan', 'no-start', 'quiet'], values: [...HOW_OPTIONS.values, 'printer', 'port'] } as const;
 
@@ -37,7 +38,7 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new UsageError(`--port "${portText}" is not a port number between 1 and 65535.`);
   const lan = args.flags.has('lan');
   const silent = args.flags.has('quiet');
-  const say = (text: string): void => void (silent || process.stdout.write(`${text}\n`));
+  const say = (text: string): void => void (silent || printOut(`${text}\n`));
   // A mistake in the options is found now, not when the first file comes.
   const usual = jobFrom(args, Date.now());
   const hours = args.values.get('quiet-hours') ?? usual.fromSettings['quiet-hours'];

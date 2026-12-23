@@ -26,6 +26,7 @@ import { calledBySlicer, keepProblem } from './last-problem.js';
 import { withPrinter } from './printers.js';
 import { TOPICS } from './topics.js';
 import { keepWindow } from './window.js';
+import { printError, printOut } from './terminal.js';
 
 /**
  * A command word counts only as the very first argument. The slicer puts the G-code path
@@ -34,16 +35,16 @@ import { keepWindow } from './window.js';
 async function run(argv: readonly string[]): Promise<number> {
   const first = argv[0];
   if (first === undefined) {
-    process.stderr.write(HELP);
+    printError(HELP);
     return EXIT.usage;
   }
   if (argv.includes('--help') || argv.includes('-h') || first === 'help') {
     const topic = first === 'help' ? argv[1] : first;
-    process.stdout.write((topic === undefined ? undefined : TOPICS[topic]) ?? HELP);
+    printOut((topic === undefined ? undefined : TOPICS[topic]) ?? HELP);
     return EXIT.ok;
   }
   if (first === '--version' || first === '-V') {
-    process.stdout.write(`hush ${HUSH_VERSION}\n`);
+    printOut(`hush ${HUSH_VERSION}\n`);
     return EXIT.ok;
   }
   const rest = argv.slice(1);
@@ -110,14 +111,14 @@ export function main(all: readonly string[]): void {
     (error: unknown) => {
       if (calledBySlicer()) keepProblem(reasonFor(error));
       if (error instanceof UsageError) {
-        process.stderr.write(`hush: ${error.message} Run "hush --help" for the options.\n`);
+        printError(`hush: ${error.message} Run "hush --help" for the options.\n`);
         process.exitCode = EXIT.usage;
       } else if (error instanceof RefusedError) {
-        process.stderr.write(`hush: ${error.message}\n`);
+        printError(`hush: ${error.message}\n`);
         process.exitCode = EXIT.refused;
       } else {
         const text = error instanceof Error ? (process.env['HUSH_DEBUG'] ? (error.stack ?? error.message) : error.message) : String(error);
-        process.stderr.write(`hush: ${text}\nThis looks like a bug in Hush. Please report it at ${ISSUES_URL} (set HUSH_DEBUG=1 for details).\n`);
+        printError(`hush: ${text}\nThis looks like a bug in Hush. Please report it at ${ISSUES_URL} (set HUSH_DEBUG=1 for details).\n`);
         process.exitCode = EXIT.refused;
       }
     },

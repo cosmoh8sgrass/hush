@@ -1,10 +1,10 @@
 import type { ChildProcess } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createServer } from 'node:http';
+import { createServer, request } from 'node:http';
 import type { IncomingMessage, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { unhush } from '@u1-hush/core';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fixture, hush, hushProcess, library, same } from './run.js';
 
 /**
@@ -200,6 +200,20 @@ describe('hush relay', () => {
     const script = /<script>([\s\S]*)<\/script>/.exec(html)?.[1] as string;
     const hash = createHash('sha256').update(script).digest('base64');
     expect(/Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1]).toBe(`default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-${hash}'; connect-src 'self'`);
+  });
+
+  it('no other page can show it in a frame', async () => {
+    expect((await fetch(one.url)).headers.get('x-frame-options')).toBe('DENY');
+  });
+
+  it('an upload larger than the memory it may take is turned away before it is read', async () => {
+    const { hostname, port } = new URL(one.url);
+    const sent = request({ hostname, port, path: '/api/files/local', method: 'POST', headers: { 'Content-Type': 'multipart/form-data; boundary=x', 'Content-Length': 3 * 1024 ** 3 } });
+    sent.on('error', () => undefined);
+    sent.write('--x');
+    // The sender is answered when it has finished, which this one never does. The page has the reason at once.
+    await vi.waitFor(async () => expect(await (await fetch(one.url)).text()).toContain('takes files of up to 1 GB'), 5000);
+    sent.destroy();
   });
 
   it('says what is missing', () => {

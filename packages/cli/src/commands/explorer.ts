@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { commandLine, selfCommand } from '../self.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: [], values: [] } as const;
 
@@ -43,7 +44,7 @@ export function explorerCommand(argv: readonly string[]): number {
       const { ok, text } = reg(['delete', key, '/f']);
       if (!ok) throw new RefusedError(`The entry could not be taken out of the Windows registry: ${text}`);
     }
-    process.stdout.write(there.length === 0 ? 'There is no Hush entry in Explorer.\n' : 'Took the Hush entry out of Explorer.\n');
+    printOut(there.length === 0 ? 'There is no Hush entry in Explorer.\n' : 'Took the Hush entry out of Explorer.\n');
     return EXIT.ok;
   }
 
@@ -54,7 +55,7 @@ export function explorerCommand(argv: readonly string[]): number {
     if (appliesTo !== undefined) set(key, 'AppliesTo', appliesTo);
     set(`${key}\\command`, null, `${commandLine([...self, '--wait'])} "%1"`);
   }
-  process.stdout.write(
+  printOut(
     [
       'Explorer now has "Make quiet with Hush" for .gcode and .gcode.3mf files. Right-click a file; on Windows 11 it is under "Show more options".',
       'It does what hush <file> does, with your settings (hush config), and keeps its window open until you press Enter.',

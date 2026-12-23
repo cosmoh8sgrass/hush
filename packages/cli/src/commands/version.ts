@@ -1,6 +1,7 @@
 import { HUSH_VERSION } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RELEASES_URL, RefusedError, UsageError } from '../errors.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['check'], values: [] } as const;
 
@@ -35,11 +36,11 @@ async function newest(): Promise<string | null> {
 export async function versionCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
   if (args.positionals.length > 0) throw new UsageError('hush version takes no file. For the version a print was made with, use hush info <file>.');
-  process.stdout.write(`hush ${HUSH_VERSION}\n`);
+  printOut(`hush ${HUSH_VERSION}\n`);
   if (!args.flags.has('check')) return EXIT.ok;
   const latest = await newest();
-  if (latest === null) process.stdout.write(`There is no release on GitHub yet: ${RELEASES_URL}\n`);
-  else if (later(numbers(latest) as number[], numbers(HUSH_VERSION) as number[]) > 0) process.stdout.write(`Hush ${latest} is out: ${RELEASES_URL}/latest\n`);
-  else process.stdout.write(`This is the newest release.\n`);
+  if (latest === null) printOut(`There is no release on GitHub yet: ${RELEASES_URL}\n`);
+  else if (later(numbers(latest) as number[], numbers(HUSH_VERSION) as number[]) > 0) printOut(`Hush ${latest} is out: ${RELEASES_URL}/latest\n`);
+  else printOut(`This is the newest release.\n`);
   return EXIT.ok;
 }

@@ -8,6 +8,7 @@ import { addressOf, namedPrinters } from '../printers.js';
 import { HOW, PRINTER_PREFIX, SETTINGS, readSettings, settingOf, settingsPath, writeSettings } from '../settings.js';
 import type { Settings } from '../settings.js';
 import { readSet, removeSet, saveSet, setNames, setWords } from '../sets.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['json', ...HOW_OPTIONS.flags.filter((name) => name !== 'force')], values: HOW_OPTIONS.values.filter((name) => HOW.includes(name)) } as const;
 
@@ -53,8 +54,8 @@ export function configCommand(argv: readonly string[]): number {
   }
   const say = (lines: readonly string[]): void => {
     const saved = (): Record<string, Settings> => Object.fromEntries(setNames().map((one) => [one, readSet(one)]));
-    if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'config', path, settings: readSettings(path), saved: saved() }, null, 2)}\n`);
-    else process.stdout.write(`${lines.join('\n')}\n`);
+    if (args.flags.has('json')) printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'config', path, settings: readSettings(path), saved: saved() }, null, 2)}\n`);
+    else printOut(`${lines.join('\n')}\n`);
   };
   if (name === undefined) {
     say(show(path));

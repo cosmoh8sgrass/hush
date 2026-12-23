@@ -5,6 +5,7 @@ import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { openInput } from '../files.js';
 import { duration } from '../format.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['json'], values: [] } as const;
 
@@ -44,7 +45,7 @@ export function checkCommand(argv: readonly string[]): number {
   const ok = checked.every(({ proof }) => proof.ok);
 
   if (args.flags.has('json')) {
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'check', input: quiet.path, sliced: sliced?.path ?? null, ok, plates: checked }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'check', input: quiet.path, sliced: sliced?.path ?? null, ok, plates: checked }, null, 2)}\n`);
     return ok ? EXIT.ok : EXIT.refused;
   }
   const lines = [`${basename(quiet.path)}, held line by line against ${sliced === null ? 'the sliced file it gives back' : basename(sliced.path)}: ${ok ? 'still the same print.' : 'do not print it.'}`];
@@ -59,6 +60,6 @@ export function checkCommand(argv: readonly string[]): number {
     if (sliced === null) lines.push(`  The sliced G-code has the SHA-256 ${slicedSha256}`);
   }
   lines.push('Checked by a part of Hush that shares no code with the part that makes quiet files.');
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
   return ok ? EXIT.ok : EXIT.refused;
 }

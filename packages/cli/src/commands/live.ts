@@ -7,6 +7,7 @@ import { duration, whole } from '../format.js';
 import { allPrinters, askEach, withPrinter } from '../printers.js';
 import { readSettings } from '../settings.js';
 import { parseLength } from '../time.js';
+import { printOut } from '../terminal.js';
 
 /** `hush on`, `hush off` and `hush status`: quiet mode of a printer that is running, through its macros. */
 
@@ -86,8 +87,8 @@ async function live(command: 'on' | 'off' | 'status', argv: readonly string[]): 
   const { now, low } = await plainly(address, async () =>
     command === 'status' ? look(base) : { now: await switchQuiet(base, { on: command === 'on', level, until: until?.trim(), minutes }), low: [] },
   );
-  if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command, printer: base, now, ...(command === 'status' ? { low } : {}) }, null, 2)}\n`);
-  else if (!args.flags.has('quiet')) process.stdout.write(`${nowText(now, low).join('\n')}\n`);
+  if (args.flags.has('json')) printOut(`${JSON.stringify({ hush: HUSH_VERSION, command, printer: base, now, ...(command === 'status' ? { low } : {}) }, null, 2)}\n`);
+  else if (!args.flags.has('quiet')) printOut(`${nowText(now, low).join('\n')}\n`);
   return EXIT.ok;
 }
 
@@ -111,10 +112,10 @@ async function statusOfAll(argv: readonly string[]): Promise<number | null> {
   });
   if (args.flags.has('json')) {
     const all = answers.map(({ name, address, ...one }) => ({ name, ...('error' in one ? { printer: baseOf(address), error: one.error } : one.answer) }));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'status', printers: all }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'status', printers: all }, null, 2)}\n`);
   } else if (!args.flags.has('quiet')) {
     const lines = answers.map(({ name, address, ...one }) => [name ?? address, ...('error' in one ? [one.error] : nowText(one.answer.now, one.answer.low)).map((line) => `  ${line}`)]);
-    process.stdout.write(`${lines.map((block) => block.join('\n')).join('\n\n')}\n`);
+    printOut(`${lines.map((block) => block.join('\n')).join('\n\n')}\n`);
   }
   // One that is switched off is no mistake. None at all is.
   return answers.every((one) => 'error' in one) ? EXIT.refused : EXIT.ok;
@@ -134,9 +135,9 @@ export async function resetCommand(argv: readonly string[]): Promise<number> {
   if (address === undefined) throw new UsageError("hush reset needs the printer's address: --printer 192.168.1.50. Look for it once and keep it: hush find");
   const base = baseOf(address);
   const low = await plainly(address, () => resetLimits(base));
-  if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'reset', printer: base, low }, null, 2)}\n`);
+  if (args.flags.has('json')) printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'reset', printer: base, low }, null, 2)}\n`);
   else if (!args.flags.has('quiet')) {
-    process.stdout.write(`${low.length === 0 ? 'The printer has its own limits. Nothing was left behind by a quiet print.' : `The printer has its own limits again. Before: ${lowWords(low)}.`}\n`);
+    printOut(`${low.length === 0 ? 'The printer has its own limits. Nothing was left behind by a quiet print.' : `The printer has its own limits again. Before: ${lowWords(low)}.`}\n`);
   }
   return EXIT.ok;
 }

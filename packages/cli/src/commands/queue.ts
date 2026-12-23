@@ -14,6 +14,7 @@ import { startFinder } from '../starts.js';
 import { parseLength } from '../time.js';
 import { planText, typed, when } from './plan.js';
 import { quietOne } from './quiet.js';
+import { printOut } from '../terminal.js';
 
 const CHANGE_MINUTES = 15;
 /** Orders that end this close together are the same to somebody who has to be there. */
@@ -89,7 +90,7 @@ export async function queueCommand(paths: readonly string[], args: ParsedArgs, j
 
   if (json) {
     const shown = queue.map(({ index, ...start }) => ({ input: (prints[index] as Print).input.path, plate: (prints[index] as Print).plate.name, ...start, ...(make ? { output: made.get(index) } : {}) }));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'plan', quietHours, changeMinutes, prints: shown, ...(calendar === undefined ? {} : { calendar }), finish, asGiven: (given.at(-1) as QueuedPrint).finish, ...usedJson(job) }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'plan', quietHours, changeMinutes, prints: shown, ...(calendar === undefined ? {} : { calendar }), finish, asGiven: (given.at(-1) as QueuedPrint).finish, ...usedJson(job) }, null, 2)}\n`);
     return EXIT.ok;
   }
 
@@ -128,6 +129,6 @@ export async function queueCommand(paths: readonly string[], args: ParsedArgs, j
   }
   if (calendar !== undefined) lines.push(`Wrote ${calendar}. Open it and your calendar calls you at every plate change.`);
   lines.push(...usedText(job), PREDICTED);
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
   return EXIT.ok;
 }

@@ -25,9 +25,19 @@ export function commandLine(words: readonly string[], platform: NodeJS.Platform 
   return words.map(posixWord).join(' ');
 }
 
-/** The same to type in PowerShell, which needs `&` before a path in quotes and takes a comma for a list. */
+/**
+ * A path in a command the owner may copy. PowerShell runs what stands in `$( )` inside double quotes, and no quoting
+ * holds for PowerShell and cmd alike, so a name with such characters is left for the owner to type.
+ */
+export function pathToType(path: string, platform: NodeJS.Platform = process.platform): string {
+  if (platform !== 'win32') return posixWord(path);
+  if (/^[\w:\\./-]+$/.test(path)) return path;
+  return /[$`"\u201c-\u201e]/.test(path) ? '<file>' : `"${path}"`;
+}
+
+/** The same to type in PowerShell, which needs `&` before a path in quotes, takes a comma for a list and curly quotes for quotes. */
 export function powershellLine(words: readonly string[]): string {
-  return `& ${words.map((word) => (/^[\w:\\./-]+$/.test(word) ? word : `'${word.replaceAll("'", "''")}'`)).join(' ')}`;
+  return `& ${words.map((word) => (/^[\w:\\./-]+$/.test(word) ? word : `'${word.replace(/['\u2018-\u201b]/g, '$&$&')}'`)).join(' ')}`;
 }
 
 /** The words of a line by the rules of `CommandLineToArgvW`: backslashes count only in front of a quote. */

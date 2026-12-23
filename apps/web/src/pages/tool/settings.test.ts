@@ -65,6 +65,14 @@ describe('settings', () => {
     expect(commandFor(form({ level: 'silent', abTest: true, abAll: true }), 'a.gcode')).toBe('hush a.gcode --ab-levels');
   });
 
+  it('put no name into a command that a terminal would run a part of', () => {
+    for (const name of ['a$(calc).gcode', 'a`calc`.gcode', 'a" & calc & ".gcode', 'a\u201d; calc; \u201c.gcode', 'a!!.gcode', '%TEMP%.gcode', 'a\ncalc\n.gcode', 'a\u009b.gcode']) {
+      expect(commandFor(defaultForm(), name)).toBe('hush your-print.gcode --level night');
+      expect(commandFor(defaultForm(), `${name}.3mf`)).toBe('hush your-print.gcode.3mf --level night');
+    }
+    expect(commandFor(defaultForm(), "Tom's lid & box, 2x.gcode")).toBe('hush "Tom\'s lid & box, 2x.gcode" --level night');
+  });
+
   it('know when nothing was changed', () => {
     expect(isDefault(defaultForm())).toBe(true);
     expect(isDefault(form({ startMode: 'at', startValue: '2026-12-22T23:00' }))).toBe(true);

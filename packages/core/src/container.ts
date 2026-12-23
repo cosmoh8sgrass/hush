@@ -48,9 +48,12 @@ export function updateSliceInfo(config: Uint8Array, secondsByPlate: Map<number, 
   // the text cannot be written back faithfully, so the member is left alone.
   if (!sameBytes(new TextEncoder().encode(text), config)) return config;
   let changed = false;
-  const plates = text.match(/<plate>[\s\S]*?<\/plate>/g) ?? [];
-  const only = plates.length === 1 && secondsByPlate.size === 1 ? [...secondsByPlate.values()][0] : undefined;
-  const out = text.replace(/<plate>[\s\S]*?<\/plate>/g, (block) => {
+  // Cut at the end tags: a pattern from one tag to the other takes minutes when a broken file has many without an end.
+  const parts = text.split('</plate>');
+  const last = parts.length - 1;
+  const starts = parts.map((part, i) => (i === last ? -1 : part.indexOf('<plate>')));
+  const only = starts.filter((at) => at >= 0).length === 1 && secondsByPlate.size === 1 ? [...secondsByPlate.values()][0] : undefined;
+  const withTime = (block: string): string => {
     const index = /<metadata\s+key="index"\s+value="(\d+)"\s*\/>/.exec(block);
     const seconds = index ? secondsByPlate.get(Number(index[1])) : only;
     if (seconds === undefined || !Number.isFinite(seconds) || seconds < 0) return block;
@@ -59,7 +62,8 @@ export function updateSliceInfo(config: Uint8Array, secondsByPlate: Map<number, 
       if (value !== old) changed = true;
       return head + value + tail;
     });
-  });
+  };
+  const out = parts.map((part, i) => ((starts[i] as number) < 0 ? part : part.slice(0, starts[i]) + withTime(part.slice(starts[i])))).join('</plate>');
   return changed ? new TextEncoder().encode(out) : config;
 }
 

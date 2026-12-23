@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { answer, postedResults, readIssue, table, type Issue } from '../scripts/results.js';
-import { analyzeAB, encodeResult, judge, makeTestPlan, shareResult, syntheticRecording } from '../src/index.js';
+import { analyzeAB, decodeResult, encodeResult, judge, makeTestPlan, shareResult, syntheticRecording } from '../src/index.js';
 
 const base = makeTestPlan({ blocks: 14, seed: 5 });
 
@@ -41,10 +41,34 @@ describe('the table of what owners measured', () => {
     expect(table([])).toContain('Nobody has posted a result yet');
   });
 
-  it('sums a level up from three results on, and tells the next owner what the others found', () => {
+  it('counts each owner once in the summary, with the newest, however often they post', () => {
+    const by = (login: string, issue: Issue): Issue => ({ ...issue, author: { login } });
+    const many = [1, 2, 3, 4].map((n) => by('loud', post(n, text(code(20, 40 + n)))));
+    expect(table(postedResults(many))).not.toContain('in the middle');
+    const all = [...many, by('b', post(5, text(code(5, 50)))), by('c', post(6, text(code(6, 51))))];
+    expect(table(postedResults(all))).toMatch(/- \*\*Night\*\*: −(5\.[5-9]|6\.[0-5]) dB in the middle of 3 owners, from −(19|20)/);
+    expect(table(postedResults(all)).split('\n').filter((line) => line.startsWith('| #'))).toHaveLength(6);
+    // Two owners besides this one are not enough to say what "others" found.
+    expect(answer(1, all)).not.toContain('others measured');
+  });
+
+  it('leaves out a figure that no printer can make, and fits into an issue whatever is posted', () => {
+    const wild = decodeResult(code(6, 1));
+    const impossible = encodeResult({ ...wild, difference: { db: -300, ci95: [-301, -299] } });
+    expect(readIssue(text(impossible))).toEqual({ ok: false, why: 'impossible' });
+    expect(answer(1, [post(1, text(impossible))])).toContain('more than 40 dB');
+
+    const posts = Array.from({ length: 1000 }, (_, i) => post(100_000 + i, text(encodeResult({ ...wild, durationSeconds: 600 + i }))));
+    const full = table(postedResults(posts));
+    expect(full.length).toBeLessThan(65_536);
+    expect(full).toContain('| #100999 |');
+    expect(full).toContain('1000 results');
+  });
+
+  it('sums a level up from three owners on, and tells the next owner what the others found', () => {
     const issues = [5, 6, 7].map((cut, i) => post(i + 1, text(code(cut, 10 + i))));
     expect(table(postedResults(issues.slice(1)))).not.toContain('in the middle');
-    expect(table(postedResults(issues))).toMatch(/- \*\*Night\*\*: −(5\.[5-9]|6\.[0-5]) dB in the middle of 3 results/);
+    expect(table(postedResults(issues))).toMatch(/- \*\*Night\*\*: −(5\.[5-9]|6\.[0-5]) dB in the middle of 3 owners/);
     const mine = post(9, text(code(0, 20)));
     const said = answer(9, [...issues, mine]);
     expect(said).toContain('no clear difference');

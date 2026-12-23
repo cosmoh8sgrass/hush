@@ -9,6 +9,7 @@ import { openInput, openPiped, restoredPath, writeOutput, writePiped } from '../
 import type { Opened } from '../files.js';
 import { bytes as bytesText } from '../format.js';
 import { expandInputs } from '../inputs.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['in-place', 'json', 'quiet'], values: ['output'], short: { o: 'output' } } as const;
 
@@ -107,8 +108,8 @@ export async function undoCommand(argv: readonly string[]): Promise<number> {
   const explicit = args.values.get('output');
   if (inPlace && explicit !== undefined) throw new UsageError('Use either --in-place or -o, not both.');
   const say = (lines: string[], data: object): void => {
-    if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'undo', ...data }, null, 2)}\n`);
-    else if (!args.flags.has('quiet')) process.stdout.write(`${lines.join('\n')}\n`);
+    if (args.flags.has('json')) printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'undo', ...data }, null, 2)}\n`);
+    else if (!args.flags.has('quiet')) printOut(`${lines.join('\n')}\n`);
   };
 
   if (args.positionals.includes('-')) {

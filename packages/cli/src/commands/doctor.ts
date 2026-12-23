@@ -13,10 +13,11 @@ import { lowWords } from './live.js';
 import { MACRO_PACK } from '../macro-pack.js';
 import { findSlicers, hushPresets, installedPresets, ownPresets } from '../orca.js';
 import type { Slicer } from '../orca.js';
-import { commandLine, selfCommand, splitLine } from '../self.js';
+import { pathToType, selfCommand, splitLine } from '../self.js';
 import { addressOf, allPrinters } from '../printers.js';
 import { readSettings, settingsPath } from '../settings.js';
 import type { Settings } from '../settings.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['json', 'no-printer'], values: ['printer', 'folder'] } as const;
 
@@ -187,7 +188,7 @@ function checkFile(path: string): Finding[] {
       if (breaksOff(plate.gcode)) return wrongAs('File', `${name}: ${BREAKS_OFF}`, '');
       return isHushed(plate.gcode)
         ? ok('File', `${name} is for the U1 and is already quiet.`)
-        : note('File', `${name} is for the U1 and is as the slicer wrote it.`, `Make it quiet with: hush ${commandLine([path]).replace(/^"([^\s"]+)"$/, '$1')}`);
+        : note('File', `${name} is for the U1 and is as the slicer wrote it.`, `Make it quiet with: hush ${pathToType(path)}`);
     } catch (error) {
       if (!(error instanceof HushError)) throw error;
       const todo = 'Pick the Snapmaker U1 in the slicer and export again.';
@@ -228,7 +229,7 @@ export async function doctorCommand(argv: readonly string[]): Promise<number> {
   const count = findings.filter(({ verdict }) => verdict === 'wrong').length;
   const code = count > 0 ? EXIT.refused : EXIT.ok;
   if (args.flags.has('json')) {
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'doctor', wrong: count, findings }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'doctor', wrong: count, findings }, null, 2)}\n`);
     return code;
   }
   const width = Math.max(...findings.map(({ about }) => about.length));
@@ -237,6 +238,6 @@ export async function doctorCommand(argv: readonly string[]): Promise<number> {
     ...(todo === undefined ? [] : [`${' '.repeat(width + 9)}${verdict === 'wrong' ? 'Do this: ' : ''}${todo}`]),
   ]);
   lines.push('', count === 0 ? 'Nothing is wrong. Nothing was changed.' : `${count === 1 ? '1 thing is' : `${count} things are`} wrong. Nothing was changed.`);
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
   return code;
 }

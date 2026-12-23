@@ -19,6 +19,8 @@ import { reportText, WAIT_NOTE } from '../report.js';
 import { readSettings, usedJson, usedText } from '../settings.js';
 import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
+import { pathToType } from '../self.js';
+import { printError, printOut } from '../terminal.js';
 
 export const SPEC = {
   flags: [...HOW_OPTIONS.flags, 'ab', 'ab-levels', 'in-place', 'to-printer', 'json', 'quiet'],
@@ -113,7 +115,7 @@ function reportOf(done: Done, how: How): string[] {
       }
     }
   }
-  if (output !== null) lines.push(`To get the sliced file back: hush undo ${output}`);
+  if (output !== null) lines.push(`To get the sliced file back: hush undo ${pathToType(output)}`);
   if (sent !== null) lines.push(...sentText(sent));
   return lines;
 }
@@ -184,7 +186,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   }
   const results: Array<Done | Failed> = [];
   for (const [i, path] of paths.entries()) {
-    if (how.showProgress && process.stderr.isTTY === true) process.stderr.write(`${i + 1} of ${paths.length}: ${basename(path)}\n`);
+    if (how.showProgress && process.stderr.isTTY === true) printError(`${i + 1} of ${paths.length}: ${basename(path)}\n`);
     try {
       results.push(await quietOne(openInput(path), { ...how, explicit: targets?.get(path) }));
     } catch (error) {
@@ -197,11 +199,11 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   const code = refused > 0 ? EXIT.refused : EXIT.ok;
   if (json) {
     const files = results.map((result) => ('error' in result ? result : resultOf(result, how)));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), files, refused, skipped }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), files, refused, skipped }, null, 2)}\n`);
     return code;
   }
   if (silent) {
-    for (const result of results) if ('error' in result) process.stderr.write(`hush: ${basename(result.input)}: ${result.error}\n`);
+    for (const result of results) if ('error' in result) printError(`hush: ${basename(result.input)}: ${result.error}\n`);
     return code;
   }
   const written = results.filter((result) => !('error' in result) && result.output !== null).length;
@@ -225,7 +227,7 @@ async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, s
   }
   if (skipped.length > 0) lines.push(`Left out, because Hush made ${skipped.length === 1 ? 'it' : 'them'}: ${skipped.map((path) => basename(path)).join(', ')}.`);
   lines.push(...usedText(how.job), ...page);
-  process.stdout.write(`${lines.join('\n')}\n`);
+  printOut(`${lines.join('\n')}\n`);
   return code;
 }
 
@@ -293,9 +295,9 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
   const done = await quietOne(openInput(path), { ...how, explicit: outputPath(explicit, path) });
   const page = writePage([done], how);
   if (json) {
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, how) }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'quiet', ...usedJson(how.job), ...resultOf(done, how) }, null, 2)}\n`);
   } else if (!silent) {
-    process.stdout.write(`${[...reportOf(done, how), ...page].join('\n')}\n`);
+    printOut(`${[...reportOf(done, how), ...page].join('\n')}\n`);
   }
   return EXIT.ok;
 }

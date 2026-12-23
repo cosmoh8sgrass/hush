@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { strToU8, unzipSync, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import { openPrintFile, savePrintFile } from '../src/container.js';
-import { crc32, readZip } from '../src/zip.js';
+import { openPrintFile, savePrintFile, updateSliceInfo } from '../src/container.js';
+import { crc32, readEntry, readZip } from '../src/zip.js';
 import { bytes, crossingFile, text } from './fixtures.js';
 
 const MTIME = new Date(2026, 5, 1, 12, 0, 0);
@@ -87,6 +87,20 @@ describe('openPrintFile', () => {
   it('refuses a project 3MF that has no sliced G-code', () => {
     const project = zipSync({ '3D/3dmodel.model': strToU8('<model/>'), 'Metadata/model_settings.config': strToU8('<config/>') });
     expect(() => openPrintFile(project, 'project.3mf')).toThrow(/without sliced G-code/);
+  });
+
+  it('takes no memory for a size that a member only claims', () => {
+    const { archive } = threeMf();
+    const zip = readZip(archive);
+    const entry = zip.entries.find(({ name }) => name === 'Metadata/plate_1.gcode') as (typeof zip.entries)[number];
+    const claims = (size: number): (() => Uint8Array) => () => readEntry(zip, { ...entry, size });
+    expect(claims(entry.compressedSize * 1032 + 1)).toThrow('claims a size it cannot have');
+    // As much as deflate could give, and wrong: found when it is unpacked.
+    expect(claims(entry.size + 1)).toThrow('does not match its checksum');
+    // The densest member there is still opens.
+    const zeros = zipSync({ a: [new Uint8Array(5_000_000), { level: 9 }] });
+    const dense = readZip(zeros);
+    expect(readEntry(dense, dense.entries[0] as (typeof zip.entries)[number])).toHaveLength(5_000_000);
   });
 
   it('refuses a damaged archive instead of returning half of it', () => {
@@ -189,6 +203,18 @@ describe('savePrintFile', () => {
     const info = text(unzipSync(saved)['Metadata/slice_info.config'] as Uint8Array);
     expect(info).toBe(SLICE_INFO.replace('value="2720"', 'value="6320"'));
     expect(info).toContain('<metadata key="prediction" value="3920"/>');
+  });
+
+  it('is not held up by a slice_info.config with a hundred thousand plates that never end', () => {
+    const broken = strToU8(`<config>${'<plate>'.repeat(100_000)}${SLICE_INFO}`);
+    const before = performance.now();
+    const saved = text(updateSliceInfo(broken, new Map([[2, 6320.4]])));
+    // The old way took 18 seconds for this.
+    expect(performance.now() - before).toBeLessThan(5000);
+    expect(saved.endsWith(SLICE_INFO.slice(-300).replace('value="2720"', 'value="6320"'))).toBe(true);
+    const open = strToU8('<plate>'.repeat(100_000));
+    expect(updateSliceInfo(open, new Map([[1, 5]]))).toBe(open);
+    expect(performance.now() - before).toBeLessThan(5000);
   });
 
   it('leaves slice_info.config alone when no predicted time is given', () => {

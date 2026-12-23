@@ -7,6 +7,7 @@ import { choosePlates, openInput, plateNumber, splitName } from '../files.js';
 import { bytes as bytesText } from '../format.js';
 import { printerUrl, uploadGcode } from '../moonraker.js';
 import type { Uploaded } from '../moonraker.js';
+import { printOut } from '../terminal.js';
 
 export const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'plate'] } as const;
 
@@ -74,11 +75,11 @@ export async function sendCommand(argv: readonly string[]): Promise<number> {
   const sent = await sendPlate(address, input.file, plate);
 
   if (args.flags.has('json')) {
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'send', input: input.path, sent }, null, 2)}\n`);
+    printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'send', input: input.path, sent }, null, 2)}\n`);
   } else if (!args.flags.has('quiet')) {
     const lines = sentText(sent);
     if (!sent.hushed) lines.push('Note: Hush has not processed this file. It was sent as it is.');
-    process.stdout.write(`${lines.join('\n')}\n`);
+    printOut(`${lines.join('\n')}\n`);
   }
   return EXIT.ok;
 }

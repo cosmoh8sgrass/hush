@@ -15,6 +15,7 @@ import { usedText } from '../settings.js';
 import type { FromSettings } from '../settings.js';
 import { quietOne, resultOf, sendAddress } from './quiet.js';
 import type { Done } from './quiet.js';
+import { printError, printOut } from '../terminal.js';
 
 export const SPEC = {
   flags: [...HOW_OPTIONS.flags, 'in-place', 'all', 'to-printer', 'json', 'quiet'],
@@ -152,10 +153,10 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
     return inPlace ? path : into === undefined ? twin : join(into, basename(twin));
   };
   const time = (): string => clock(Date.now(), Date.now(), -new Date().getTimezoneOffset());
-  const say = (text: string): void => void (json || silent || process.stdout.write(`${text}\n`));
+  const say = (text: string): void => void (json || silent || printOut(`${text}\n`));
   const complain = (path: string, reason: string): void => {
-    if (json) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'watch', input: path, error: reason })}\n`);
-    else process.stderr.write(`${time()}  ${reason.startsWith(basename(path)) ? '' : `${basename(path)}: `}${reason}\n`);
+    if (json) printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'watch', input: path, error: reason })}\n`);
+    else printError(`${time()}  ${reason.startsWith(basename(path)) ? '' : `${basename(path)}: `}${reason}\n`);
   };
 
   // A mistake in the options is found now, not when the first file comes.
@@ -198,7 +199,7 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
         writeWhole(to, bytes);
         if (inPlace) handled = stampOf(path) ?? stamp;
       });
-      if (json) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'watch', settings, ...resultOf(done, { inPlace, job }) })}\n`);
+      if (json) printOut(`${JSON.stringify({ hush: HUSH_VERSION, command: 'watch', settings, ...resultOf(done, { inPlace, job }) })}\n`);
       say(`${time()}  ${doneText(done)}`);
     } catch (error) {
       if (error instanceof Overtaken) return;
