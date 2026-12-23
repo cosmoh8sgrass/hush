@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Something does not work
+    url: https://github.com/cosmoh8sgrass/u1-hush/blob/main/docs/HELP.md
+    about: The help lists what usually goes wrong, by what you see. It is faster than waiting for an answer.
+  - name: A security problem
+    url: https://github.com/cosmoh8sgrass/u1-hush/security/advisories/new
+    about: Please report it privately. Only the maintainers can read it.

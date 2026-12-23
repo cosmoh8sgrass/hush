@@ -1,0 +1,88 @@
+# Changes
+
+What is new for you as an owner. Nothing in any version has run on a real U1 yet; each was tested against Snapmaker's firmware 2.2.0 on a PC.
+
+## 0.4.0, not released yet
+
+The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2.0.
+
+**The quiet file**
+
+- The top cover's fan is quieted too. The printer still turns it up when the chamber gets warm.
+- Each window of quiet hours can have a level of its own, and some days hours of their own.
+- Limits of your own for speed, acceleration and fans.
+- Give a time the print must be done by, or how much longer it may take. Hush loosens the limits just enough.
+- The chamber light can go off for the quiet part.
+- Every level says how many jolts it leaves, and the page shows what makes them. Two settings in the slicer leave fewer from the start, and Hush can write them into a preset for you.
+- A print that breaks off before its end is refused. The lines that switch the heaters off are the last ones.
+- 20,000 made-up files were tried on the engine. They found two faults, both fixed: a file that states no acceleration kept the printer's own at night, and a chamber light switched on late stayed off after the quiet hours.
+
+**The website**
+
+- Several files at once, and a folder that is watched for new exports.
+- Your settings are remembered, and can be passed on as a link or a command.
+- The print drawn from its file, every changed line next to the sliced one, and the cheapest hours to start.
+- Follow a print on your phone: when it goes quiet, and when it is done.
+- [Check Hush yourself](https://u1-hush.cosmocodm2518.workers.dev/#/proof) in the browser, on a sample or your own file.
+- [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare), side by side, with the cases where Hush is not the best one.
+- Three questions that end in the way that fits you.
+- The start page in German and Chinese.
+
+**The command line**
+
+- New: `hush watch` (a folder), `hush relay` (a print host for OrcaSlicer), `hush plan` (when to start), `hush compare` (two prints side by side), `hush slicer` (presets and the script line), `hush doctor` (what is wrong and what to do), `hush config` (your defaults), `hush explorer install` (the right-click menu of Windows), `hush completions`, `hush version --check`.
+- Many files, folders and wildcards in one go, and pipes.
+- `--report` writes the plan as a page to read or print.
+
+**On the printer**
+
+- Several spans of night hours, a level for each, and other hours on some days.
+- `hush on`, `hush off` and `hush status` for a print that is running, `--until` a time, and the same as buttons in `hush ui`.
+- Quiet mode from a phone or Home Assistant: [recipes](docs/SMART-HOME.md).
+- It says whether Snapmaker's Motor Vibration Compensation is calibrated.
+
+**The noise meter**
+
+- A quick test of seven minutes during any print, switched by hand.
+- A night log: the phone by your bed shows in the morning when it was loud, and which layer was printing.
+- It checks whether the phone is in the right place and hears right, and counts a moved phone against its blocks only.
+- What kind of sound is left: steady, movement or knocks, and how many knocks a minute.
+- Earlier measurements side by side, the data as a file, and a picture to share.
+
+**Documents**
+
+- [Help](docs/HELP.md) by what you see, a [guide](docs/GUIDE.md), and the README in [German](README.de.md) and [Chinese](README.zh-CN.md).
+
+## 0.3.0, 22 December 2026
+
+A version number in the source. It had no download of its own; all of it is in 0.4.0.
+
+- **Night hours on the printer.** Give the hours once, with `hush night` or on the page of `hush ui`, and every print in them runs quiet, whatever file it is. If Klipper refuses the change, every file is put back.
+- **Quiet presets for Snapmaker Orca**: a twin of each of the 18 U1 presets, at three levels.
+- The page answers while you drag the hours. Every level is on one clock, and there is no button to press.
+- The site works without a connection after the first visit.
+- A new look: a night landscape drawn from the planned speeds of a real print.
+- A damaged 3MF file says so in plain words.
+
+## 0.2.0, 22 December 2026
+
+- **See and hear it first.** The same moves as sliced and quiet, side by side in real time, for the samples and any layer of your own print. The sound is worked out from the planned motor steps; it is not a recording.
+- **A ready-made test print**: 8 g of PLA, 28 minutes, with the meter's plan next to it.
+- **One tap** when the first layer starts tells the noise meter when each block printed. Before, it had to find the pattern in the sound, and on simulated recordings it gave an answer in 0 to 5 % of prints. With the tap it is 97 % or more.
+- "No clear difference" is now an answer the meter can give.
+
+## 0.1.1, 21 December 2026
+
+- **Fixed:** Silent slowed the firmware's own nozzle wipe, because it held the dock's speed at 150 mm/s. It is 170 now, and limits of your own cannot go below it.
+- Optional file for softer tool changes, for owners with Advanced Mode: half the acceleration at the dock.
+- [Why slower is quieter](docs/WHY-QUIETER.md), from the U1's own configuration.
+
+## 0.1.0, 21 December 2026
+
+The first version.
+
+- Quiet a sliced `.gcode` or `.gcode.3mf` on the website or with the `hush` command: Evening, Night or Silent, for the whole print or for your quiet hours.
+- The time it costs, from a port of the firmware's own motion planner.
+- `hush undo` gives the sliced file back byte for byte.
+- A noise meter for the phone, and an A/B test mode for it.
+- Macros for the printer that quiet a running print by hand.
