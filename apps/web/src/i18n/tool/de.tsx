@@ -54,7 +54,8 @@ export const de: ToolTexts = {
     install: (link) => <>{link('Installiere Hush als App')}, dann öffnest du Druckdateien direkt damit, auch ohne Internet.</>,
     samples: 'Keine Datei zur Hand? Probier ein Beispiel aus.',
     sampleNames: { four: 'Vierfarbiges Beispiel', one: 'Einfarbiges Beispiel' },
-    sample: (layers, toolChanges) => `${layers} Schichten, ${toolChanges === 0 ? 'keine Werkzeugwechsel' : `${toolChanges} Werkzeugwechsel`}`,
+    // The soft hyphens let the word break inside the narrow card of a small phone.
+    sample: (layers, toolChanges) => `${layers} Schichten, ${toolChanges === 0 ? 'keine' : toolChanges} Werkzeug\u00adwechsel`,
     loading: 'Beispiel wird geladen',
     samplesNote: 'Testdrucke, die dieses Projekt mit Snapmaker Orca für den U1 geslict hat. Sie kommen von dieser Seite.',
   },
@@ -186,7 +187,7 @@ export const de: ToolTexts = {
     avoidWrong: 'Schreib das langsamere Tempo zuerst, etwa 120-180. Höchstens 500.',
     avoidHint: (check) => (
       <>
-        Der Bereich, in dem dein Drucker laut ist. Was dort hineinfiele, fährt am langsameren Ende. Der {check('Tempotest')} findet ihn.
+        Der Bereich, in dem dein Drucker laut ist. Bewegungen, die hineinfielen, fahren stattdessen mit seinem unteren Ende. Der {check('Tempotest')} findet ihn.
       </>
     ),
   },
@@ -362,7 +363,7 @@ export const de: ToolTexts = {
     nothingExported: 'Seit du den Ordner beobachtest, wurde noch nichts exportiert.',
     before: (number) => `${count(number, 'Druckdatei war', 'Druckdateien waren')} schon vorher da.`,
     makeBefore: (number) => `Auch ${number === 1 ? 'die' : 'diese'} leise machen`,
-    order: 'Welcher zuerst?',
+    order: 'Welcher Druck zuerst?',
     changesCount: 'Änderungen gelten ab der nächsten Datei. Fertige Dateien bleiben, wie sie sind.',
     making: 'Entsteht gerade',
     done: 'Gespeichert',
