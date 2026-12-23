@@ -29,8 +29,8 @@ Usage
   hush nights --printer <address>
                                your nights so far: which prints ran in quiet hours, and how many
                                of them were quiet, as far as the printer knows
-  hush on [level] [--until 07:00] --printer <address>
-  hush off [--until 22:00] --printer <address>
+  hush on [level] [--until 07:00 | --for 1h] --printer <address>
+  hush off [--until 22:00 | --for 30m] --printer <address>
   hush status --printer <address>
                                quiet mode of a running printer, once hush night put it there
                                An address can be a name: hush config printer.bedroom <address>

@@ -9,6 +9,10 @@ it.each([
   [['on', '--until', '7', '--printer', '192.168.1.50'], /--until "7" is not a time/],
   [['off', 'night', '--printer', '192.168.1.50'], /"night" is not part of hush off/],
   [['status', '--until', '07:00', '--printer', '192.168.1.50'], /--until goes with hush on and hush off/],
+  [['status', '--for', '1h', '--printer', '192.168.1.50'], /--for goes with hush on and hush off/],
+  [['on', '--for', 'soon', '--printer', '192.168.1.50'], /--for "soon" is not a length of time/],
+  [['on', '--for', '24h', '--printer', '192.168.1.50'], /less than a day/],
+  [['on', '--for', '1h', '--until', '07:00', '--printer', '192.168.1.50'], /Use one of them/],
   [['off'], /hush off needs the printer's address/],
 ])('refuses %j before it talks to a printer', (args, message) => {
   const run = hush(args);

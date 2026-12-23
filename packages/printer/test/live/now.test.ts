@@ -32,6 +32,9 @@ it('switches a running print, and reports the print, the limits and the fan of t
   expect(silent).toMatchObject({ quiet: { mode: 'on', level: 'silent' }, reason: 'It lasts until 07:00, for every print.', limits: { velocity: 170 }, coverFan: 0 });
   const loud = await switchQuiet(PRINTER, { on: false, until: '22:00' });
   expect(loud).toMatchObject({ quiet: { mode: 'off' }, reason: 'Loud until 22:00. Then quiet mode comes back on.', limits: { velocity: 500, asked: null }, coverFan: 0.6 });
+  // For so long: an hour and a half after 22:40:05 is 00:10:05, and it must not end early.
+  expect((await switchQuiet(PRINTER, { on: true, minutes: 90 }, () => new Date(2026, 11, 23, 22, 40, 5))).reason).toBe('It lasts until 00:11, for every print.');
+  await switchQuiet(PRINTER, { on: false });
   await expect(switchQuiet(PRINTER, { on: true, level: 'own' })).rejects.toThrow(/^there are no limits of your own yet/i);
   await cancelPrint(PRINTER);
   expect(await switchQuiet(PRINTER, { on: false })).toMatchObject({ print: { state: 'cancelled', secondsLeft: null }, reason: 'No night hours are set.' });

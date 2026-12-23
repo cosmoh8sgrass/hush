@@ -21,8 +21,8 @@ const TITLE = { on: 'Quiet mode is on', armed: 'Quiet mode is waiting', off: 'Qu
 const REFRESH_MS = 5000;
 
 /** What the buttons send. */
-export type Press = 'off' | NightLevel | 'reset';
-export const isPress = (value: unknown): value is Press => value === 'off' || value === 'reset' || NIGHT_LEVELS.some((level) => level === value);
+export type Press = 'off' | NightLevel | 'hour' | 'reset';
+export const isPress = (value: unknown): value is Press => value === 'off' || value === 'hour' || value === 'reset' || NIGHT_LEVELS.some((level) => level === value);
 
 const fact = (name: string, value: string, more = ''): string => `<div><dt>${name}</dt><dd><strong>${value}</strong>${more === '' ? '' : ` <span class="quiet">${more}</span>`}</dd></div>`;
 
@@ -46,7 +46,7 @@ function nowHtml(now: PrinterNow, low: readonly LeftLimit[], failed: string | nu
   return [
     `<p class="title">${TITLE[quiet.mode]}${quiet.mode === 'off' ? '' : `, ${quiet.level === 'own' ? 'at your own limits' : `at ${NAMES[quiet.level]}`}`}</p>`,
     `<p>${quiet.installed ? escapeHtml(reason) : 'Hush is not on this printer yet. Files from the slicer are made quiet all the same. To switch a running print too, set your night hours once: <code>hush night 22:00-07:00</code>'}</p>`,
-    quiet.installed ? `<div class="choices" role="group" aria-label="Switch quiet mode">${choices}</div>` : '',
+    quiet.installed ? `<div class="choices" role="group" aria-label="Switch quiet mode">${choices}</div><p><button type="button" id="to-hour" data-press="hour">Quiet for the next hour</button></p>` : '',
     failed === null ? '' : `<p class="failed" role="alert">${escapeHtml(failed)}</p>`,
     low.length === 0
       ? ''
@@ -104,7 +104,7 @@ export class RelayPanel {
     let failed: string | null = null;
     try {
       if (press === 'reset') await resetLimits(this.base);
-      else await switchQuiet(this.base, press === 'off' ? { on: false } : { on: true, level: press });
+      else await switchQuiet(this.base, press === 'off' ? { on: false } : press === 'hour' ? { on: true, minutes: 60 } : { on: true, level: press });
       this.low.key = '';
     } catch (error) {
       if (!(error instanceof PrinterError)) throw error;

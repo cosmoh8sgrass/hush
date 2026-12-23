@@ -538,6 +538,7 @@ Chamber 31 °C. Top cover fan at 60 %. Chamber light on.
 
 - `hush on silent` picks the level: evening, night, silent, or own once there are limits of your own. Without one it is night, or the level that is in force.
 - Without `--until`, `hush on` lasts until the print ends, and `hush off` until you switch it on or the next night begins.
+- `--for 1h` ends it after so long, for a call, a film or a nap: `hush on --for 1h30m`, or `hush off --for 30m` for half an hour at full speed.
 - `--until` goes by this computer's clock, whatever the printer's own says.
 - `hush status` works on a printer without the macros as well and changes nothing. The time left is the time so far, stretched over the rest of the file.
 - They exit with 1 and say why when the printer did not do it.

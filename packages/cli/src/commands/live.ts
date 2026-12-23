@@ -6,10 +6,11 @@ import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { duration, whole } from '../format.js';
 import { allPrinters, askEach, withPrinter } from '../printers.js';
 import { readSettings } from '../settings.js';
+import { parseLength } from '../time.js';
 
 /** `hush on`, `hush off` and `hush status`: quiet mode of a printer that is running, through its macros. */
 
-export const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'until', 'level'] } as const;
+export const SPEC = { flags: ['json', 'quiet'], values: ['printer', 'until', 'for', 'level'] } as const;
 
 const DONE: Record<Exclude<PrintNow['state'], 'printing' | 'paused'>, string> = {
   idle: 'Nothing is printing.',
@@ -67,19 +68,23 @@ async function live(command: 'on' | 'off' | 'status', argv: readonly string[]): 
   const [word, ...more] = args.positionals;
   const named = args.values.get('level') ?? word;
   const until = args.values.get('until');
+  const length = args.values.get('for');
   if (more.length > 0 || (word !== undefined && (command !== 'on' || args.values.has('level')))) {
     throw new UsageError(`"${more[0] ?? word}" is not part of hush ${command}.${command === 'on' ? ' It takes one level: hush on silent --printer <address>' : ''}`);
   }
   if (command !== 'on' && args.values.has('level')) throw new UsageError(`--level does not go with hush ${command}.`);
   const level = NIGHT_LEVELS.find((known) => known === named);
   if (named !== undefined && level === undefined) throw new UsageError(`"${named}" is not a level. Use evening, night, silent or own.`);
-  if (until !== undefined && command === 'status') throw new UsageError('--until goes with hush on and hush off.');
+  if ((until ?? length) !== undefined && command === 'status') throw new UsageError(`--${until === undefined ? 'for' : 'until'} goes with hush on and hush off.`);
+  if (until !== undefined && length !== undefined) throw new UsageError('--until and --for both say when it ends. Use one of them.');
   if (until !== undefined && minuteOf(until) === null) throw new UsageError(`--until "${until}" is not a time. Write it like 07:00.`);
+  const minutes = length === undefined ? undefined : parseLength(length, '--for') / 60;
+  if (minutes !== undefined && !(minutes >= 1 && minutes < 1440)) throw new UsageError('--for takes from one minute to less than a day, like 45m or 1h30m.');
   const address = args.values.get('printer');
   if (address === undefined) throw new UsageError(`hush ${command} needs the printer's address: --printer 192.168.1.50. Look for it once and keep it: hush find`);
   const base = baseOf(address);
   const { now, low } = await plainly(address, async () =>
-    command === 'status' ? look(base) : { now: await switchQuiet(base, { on: command === 'on', level, until: until?.trim() }), low: [] },
+    command === 'status' ? look(base) : { now: await switchQuiet(base, { on: command === 'on', level, until: until?.trim(), minutes }), low: [] },
   );
   if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command, printer: base, now, ...(command === 'status' ? { low } : {}) }, null, 2)}\n`);
   else if (!args.flags.has('quiet')) process.stdout.write(`${nowText(now, low).join('\n')}\n`);

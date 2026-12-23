@@ -174,10 +174,19 @@ export interface QuietWish {
   level?: NightLevel;
   /** "07:00". Without one, `on` lasts until the print ends and `off` until somebody says otherwise. */
   until?: string;
+  /** The same as a length of time from now, in minutes, up to a day. */
+  minutes?: number;
+}
+
+/** "15:42": the time of day so many minutes from now, never early. */
+function timeIn(minutes: number, from: Date): string {
+  const at = new Date(Math.ceil(from.getTime() / 60_000 + minutes) * 60_000);
+  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
 }
 
 /** Switch quiet mode of a running printer. Returns what it is doing afterwards. */
-export async function switchQuiet(base: string, { on, level, until }: QuietWish, now: () => Date = () => new Date()): Promise<PrinterNow> {
+export async function switchQuiet(base: string, { on, level, ...end }: QuietWish, now: () => Date = () => new Date()): Promise<PrinterNow> {
+  const until = end.until ?? (end.minutes === undefined ? undefined : timeIn(end.minutes, now()));
   const before = await printerNow(base);
   if (!before.quiet.installed) throw new PrinterError('Hush is not on this printer yet. Setting the night hours puts it there.');
   if (before.quiet.outdated && (until !== undefined || (level !== undefined && !BUILT_IN_LEVELS.some((known) => known === level)))) {
