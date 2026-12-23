@@ -35,6 +35,7 @@ export const de: Texts = {
     read: 'Nachlesen',
     source: 'Quellcode',
     check: 'Selbst nachprüfen',
+    compare: 'Andere Wege zum leisen Druck',
     documents: 'Dokumente',
     downloads: 'Downloads',
     problem: 'Problem melden',
@@ -270,6 +271,15 @@ export const de: Texts = {
         answer: (evening, night, silent) =>
           `Bei den zwei Beispielen dieses Projekts dauert ein durchgehend leiser Druck auf Evening ${evening} länger, auf Night ${night} und auf Silent ${silent}. Mit einer Ruhezeit werden nur die Schichten darin langsamer. Den Wert für deine eigene Datei siehst du vor dem Druck.`,
         range: (from, to) => `${from} bis ${to}`,
+      },
+      slider: {
+        question: 'Kann ich nicht einfach das Tempo herunterdrehen?',
+        answer: (longer, left, compare: LinkTo) => (
+          <>
+            Doch, und wenn der Druck schon läuft, hilft das am schnellsten. Die Beschleunigungen bleiben aber, wie sie sind: Bei halbem Tempo dauert das einfarbige Beispiel {longer} länger, und {left} der harten
+            Stöße sind noch da. {compare('Alle Wege nebeneinander')}.
+          </>
+        ),
       },
       printer: {
         question: 'Muss ich am Drucker etwas ändern?',

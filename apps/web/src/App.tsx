@@ -14,6 +14,7 @@ const pages = {
   printer: () => import('./pages/Printer'),
   how: () => import('./pages/How'),
   proof: () => import('./pages/Proof'),
+  compare: () => import('./pages/Compare'),
 };
 const ToolPage = lazy(() => pages.tool().then((m) => ({ default: m.ToolPage })));
 const TestPage = lazy(() => pages.test().then((m) => ({ default: m.TestPage })));
@@ -22,6 +23,7 @@ const FollowPage = lazy(() => pages.follow().then((m) => ({ default: m.FollowPag
 const PrinterPage = lazy(() => pages.printer().then((m) => ({ default: m.PrinterPage })));
 const HowPage = lazy(() => pages.how().then((m) => ({ default: m.HowPage })));
 const ProofPage = lazy(() => pages.proof().then((m) => ({ default: m.ProofPage })));
+const ComparePage = lazy(() => pages.compare().then((m) => ({ default: m.ComparePage })));
 
 /** With no connection these fail quietly; opening the page then asks again. */
 export function loadOtherPages(): void {
@@ -37,6 +39,7 @@ const TITLES: Record<string, string> = {
   [PATHS.printer]: 'On the printer · Hush',
   [PATHS.how]: 'How it works · Hush',
   [PATHS.proof]: 'Check it yourself · Hush',
+  [PATHS.compare]: 'Other ways to print quietly · Hush',
 };
 
 export function App() {
@@ -93,6 +96,7 @@ export function App() {
           {route.path === PATHS.printer ? <PrinterPage /> : null}
           {route.path === PATHS.how ? <HowPage /> : null}
           {route.path === PATHS.proof ? <ProofPage /> : null}
+          {route.path === PATHS.compare ? <ComparePage /> : null}
         </Suspense>
         {known ? null : (
           <section className="page page--narrow">

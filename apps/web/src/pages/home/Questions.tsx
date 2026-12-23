@@ -5,6 +5,12 @@ import { useTexts } from '../../i18n/language';
 import { EVIDENCE } from '../../lib/evidence';
 import { PATHS } from '../../lib/route';
 import data from '../../scene/ridges.json';
+import ways from '../compare/ways.json';
+
+const {
+  stock,
+  slider: { 50: half },
+} = ways.one;
 
 export function Questions() {
   const {
@@ -27,6 +33,10 @@ export function Questions() {
   const questions: Array<[question: string, answer: ReactNode]> = [
     [list.quieter.question, list.quieter.answer(how, test)],
     [list.longer.question, list.longer.answer(slower('evening'), slower('night'), slower('silent'))],
+    [
+      list.slider.question,
+      list.slider.answer(percent((half.time / stock.time - 1) * 100), percent((half.jolts / stock.jolts) * 100), linkTo(`#${PATHS.compare}`)),
+    ],
     [list.printer.question, list.printer.answer(printer)],
     [list.compensation.question, list.compensation.answer(printer)],
     [list.uploaded.question, list.uploaded.answer],

@@ -43,6 +43,7 @@ export const zh: Texts = {
     read: '了解',
     source: '源代码',
     check: '自己验证',
+    compare: '其他静音办法',
     documents: '文档',
     downloads: '下载',
     problem: '反馈问题',
@@ -258,6 +259,14 @@ export const zh: Texts = {
         answer: (evening, night, silent) =>
           `在本项目的两个样品上，从头到尾都安静的打印，Evening 档多用 ${evening}，Night 档 ${night}，Silent 档 ${silent}。如果设了安静时段，只有时段内的层会放慢。你自己的文件要多久，打印前就能看到。`,
         range: (from, to) => `${from} 到 ${to}`,
+      },
+      slider: {
+        question: '直接把打印速度调低不行吗？',
+        answer: (longer, left, compare: LinkTo) => (
+          <>
+            可以。打印已经开始时，这是最快的办法。但加速度不会跟着降：速度调到一半，单色样品要多打 {longer}，猛起猛停还剩 {left}。{compare('各种办法放在一起看')}。
+          </>
+        ),
       },
       printer: {
         question: '打印机上需要改什么吗？',

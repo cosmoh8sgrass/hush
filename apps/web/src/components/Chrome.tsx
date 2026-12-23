@@ -130,6 +130,7 @@ export function Footer() {
       links: [
         [`#${PATHS.how}`, header.how],
         [`#${PATHS.proof}`, t.check],
+        [`#${PATHS.compare}`, t.compare],
         [`${REPO_URL}/tree/main/docs`, t.documents],
       ],
     },

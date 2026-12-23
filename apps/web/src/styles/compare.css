@@ -1,0 +1,288 @@
+/* Hush next to the other ways to print quietly. */
+
+.spread {
+  margin: 0;
+}
+
+.spread h2 {
+  max-width: 16ch;
+  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.spread .live__choices {
+  align-items: flex-start;
+}
+
+.spread__found {
+  max-width: 62ch;
+  color: var(--text-2);
+  font-size: 1.0625rem;
+}
+
+.spread__plot {
+  position: relative;
+  height: clamp(280px, 36vw, 460px);
+  margin: 44px 56px 40px 52px;
+}
+
+.spread__plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.spread__plot polyline {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.spread__slider {
+  stroke: #808bb8;
+}
+
+.spread__hush {
+  stroke: var(--level-night);
+}
+
+.spread__line {
+  position: absolute;
+  left: 0;
+  right: -40px;
+  border-top: 1px solid var(--grid);
+}
+
+.spread__line > span,
+.spread__tick,
+.spread__y {
+  color: var(--text-3);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.spread__line > span {
+  position: absolute;
+  right: calc(100% + 10px);
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.spread__y {
+  position: absolute;
+  bottom: calc(100% + 20px);
+  left: -52px;
+}
+
+.spread__tick {
+  position: absolute;
+  top: calc(100% + 12px);
+  transform: translateX(-50%);
+}
+
+.spread__tick:first-of-type {
+  transform: none;
+}
+
+.spread__dot {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #808bb8;
+  box-shadow: 0 0 0 2px #0a1038;
+}
+
+/* The pointer finds a dot before it is exactly on it. */
+.spread__dot::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}
+
+.spread__dot--slicer,
+.spread__key--slicer {
+  background: #ffeccb;
+}
+
+.spread__key--normal {
+  background: #808bb8;
+}
+
+.spread__dot--evening {
+  background: var(--level-evening);
+}
+
+.spread__dot--night {
+  background: var(--level-night);
+}
+
+.spread__dot--silent {
+  background: var(--level-silent);
+}
+
+.spread__dot b {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%);
+  color: var(--text);
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.spread__dot--beside b {
+  bottom: 9px;
+  left: calc(100% + 3px);
+  transform: none;
+}
+
+.spread__tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% + 30px);
+  padding: 7px 11px;
+  border-radius: var(--radius-small);
+  background: var(--tooltip-bg);
+  box-shadow: var(--shadow);
+  color: var(--text);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Near an edge the words would leave the panel. */
+.spread__tip {
+  left: 0;
+  transform: none;
+}
+
+.spread__dot--late .spread__tip {
+  right: 0;
+  left: auto;
+}
+
+.spread__dot:hover {
+  z-index: 2;
+}
+
+.spread__dot:hover .spread__tip {
+  opacity: 1;
+}
+
+.spread .moves__legend {
+  list-style: none;
+}
+
+.spread .moves__legend .level-fill--evening,
+.spread .moves__legend .level-fill--night {
+  margin-right: 3px;
+}
+
+.spread figcaption p {
+  max-width: 76ch;
+  margin-top: 14px;
+  color: var(--text-3);
+  font-size: 0.875rem;
+}
+
+.ways-table td,
+.ways-table tbody th {
+  padding-top: 16px;
+  padding-bottom: 16px;
+  vertical-align: top;
+}
+
+.ways-table thead th {
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+.ways-table thead .unit {
+  display: block;
+}
+
+.ways-table tbody th {
+  min-width: 270px;
+}
+
+.ways-table td.num {
+  font-size: 1.0625rem;
+  white-space: nowrap;
+}
+
+.ways-table tr:last-child th {
+  color: var(--accent);
+}
+
+.ways-table__note {
+  max-width: 80ch;
+  margin-top: 20px;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+@media (max-width: 760px) {
+  .spread__dot--evening b {
+    bottom: 26px;
+    left: 2px;
+  }
+
+  /* The legend names it, and there is no room on the plot. */
+  .spread__dot--slicer b {
+    display: none;
+  }
+
+  .spread__tip {
+    display: none;
+  }
+
+  .spread__plot {
+    margin-right: 26px;
+    margin-left: 40px;
+  }
+
+  .spread__y {
+    left: -40px;
+  }
+
+  .spread__line {
+    right: -20px;
+  }
+}
+
+/* Where the table turns into a list, its numbers sit two to a line. */
+@media (max-width: 640px) {
+  .ways-table td::before {
+    font-family: var(--font-sans);
+  }
+
+  .ways-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+    padding: 20px 0;
+  }
+
+  .ways-table tbody th {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .ways-table td,
+  .ways-table tbody th {
+    padding: 5px 0;
+  }
+
+  .ways-table td.num {
+    text-align: left;
+  }
+}

@@ -49,6 +49,7 @@ export const en = {
     read: 'Read',
     source: 'Source',
     check: 'Check it yourself',
+    compare: 'Other ways to print quietly',
     documents: 'Documents',
     downloads: 'Downloads',
     problem: 'Report a problem',
@@ -270,6 +271,15 @@ export const en = {
         answer: (evening: string, night: string, silent: string) =>
           `On this project's two samples, a print that is quiet from start to end takes ${evening} longer at Evening, ${night} at Night and ${silent} at Silent. With quiet hours, only the layers inside them are slowed. You see the figure for your own file before you print.`,
         range: (from: string, to: string) => `${from} to ${to}`,
+      },
+      slider: {
+        question: 'Can I just turn the speed down?',
+        answer: (longer: string, left: string, compare: LinkTo) => (
+          <>
+            You can, and for a print that is already running it is the quickest help. But it leaves the accelerations as they are: at half speed, the one-colour sample takes {longer} longer and {left} of its hard
+            starts and stops are still there. {compare('Every way, side by side')}.
+          </>
+        ),
       },
       printer: {
         question: 'Do I have to change anything on the printer?',

@@ -18,6 +18,7 @@ export const PATHS = {
   printer: '/printer',
   how: '/how',
   proof: '/proof',
+  compare: '/compare',
 } as const;
 
 function decode(text: string): string {
