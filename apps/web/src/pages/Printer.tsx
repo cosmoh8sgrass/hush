@@ -86,18 +86,33 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
   },
 ];
 
+/** The installers are files of the site (public/install.ps1 and public/install.sh). */
+const INSTALL = [
+  { id: 'windows', where: 'Windows, in PowerShell', line: 'irm https://u1-hush.cosmocodm2518.workers.dev/install.ps1 | iex' },
+  { id: 'unix', where: 'Mac and Linux, in a terminal', line: 'curl -fsSL https://u1-hush.cosmocodm2518.workers.dev/install.sh | sh' },
+];
+
 /** The hosted page may not connect to a printer, so it says how to get the copy that can. */
 function HostedLocalModeNote() {
   return (
     <>
       <p>
         When Hush runs on your own computer, this page shows what the printer is doing and why it is quiet or not, switches quiet mode with one press, sets the night hours, and
-        puts a quiet file on the printer. Run{' '}
-        <code>hush ui</code> from{' '}
+        puts a quiet file on the printer. One line installs it, for you only and without administrator rights:
+      </p>
+      {INSTALL.map(({ id, where, line }) => (
+        <div key={id} className="install-line">
+          <h3>{where}</h3>
+          <CodeBlock lines={[line]} label={`Install Hush on ${where}`} />
+        </div>
+      ))}
+      <p>
+        Then run <code>hush ui</code> on a computer on the same network as the printer. It opens this same page with the controls switched on. <code>hush ui --lan</code> opens
+        it to your phone too. The line downloads{' '}
         <a href={CLI_URL} rel="noreferrer">
           the command-line tool
         </a>{' '}
-        on a computer on the same network as the printer. It opens this same page with the controls switched on. <code>hush ui --lan</code> opens it to your phone too.
+        from its newest release, checks it against the release's checksum and says how to take it out again.
       </p>
       <p>
         This copy cannot do that, on purpose. It may only connect to the site it came from, which is how it keeps your print files in your browser. The printer would refuse

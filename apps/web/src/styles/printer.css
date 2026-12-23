@@ -544,3 +544,7 @@
     text-align: left;
   }
 }
+
+.install-line h3 {
+  margin-bottom: 8px;
+}

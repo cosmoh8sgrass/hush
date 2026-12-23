@@ -6,6 +6,22 @@ Nobody has measured a Hush print on a real U1 yet, so nothing here claims a nois
 
 ## Install
 
+**One line.** On Windows, in PowerShell:
+
+```
+irm https://u1-hush.cosmocodm2518.workers.dev/install.ps1 | iex
+```
+
+On Linux and macOS:
+
+```
+curl -fsSL https://u1-hush.cosmocodm2518.workers.dev/install.sh | sh
+```
+
+It downloads the program for your computer from the newest release, checks it against the release's `SHA256SUMS`, and puts it where only you use it: `%LOCALAPPDATA%\Programs\Hush` or `~/.local/bin`. It adds that folder to your own PATH when it is not there yet. It needs no administrator rights, and when anything is wrong it leaves everything as it was. The same line updates Hush. It ends by saying how to take it all out again. Set `HUSH_VERSION=0.2.0` first for a certain release, or `HUSH_FOLDER` for another folder.
+
+The two scripts are [install.ps1](../../apps/web/public/install.ps1) and [install.sh](../../apps/web/public/install.sh). They were run on Windows 11 and on Debian with bash, zsh and fish. Nobody has run them on a Mac yet.
+
 **A release file.** Each GitHub release has one program per computer and a Node file. Nothing else needs to be installed.
 
 | File | For |
@@ -720,6 +736,7 @@ An expected error is one line on stderr starting with `hush:`, with what to do n
 | `pnpm --filter u1-hush test:rig` | `hush send` and `hush relay` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
 | `pnpm --filter u1-hush test:live` | `hush night`, `hush on`, `off`, `status`, `hush printer`, `hush find` (on loopback addresses) and `hush doctor` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
 | `pnpm --filter u1-hush test:docker` | The home server image (`docker/`), built from `dist/hush.mjs` as if it were a release and started with its `compose.yaml` in front of Snapmaker's Moonraker: a changed or unlisted download is refused, all three commands do their work, settings outlive the container, health, time zone, user and a quick stop. It takes about a minute and needs the `u1-hush-moonraker` image of `test:rig` |
+| `pnpm --filter u1-hush test:install` | The one-line installers of the site against a local copy of a release: what they put where, the PATH before and after, an update while Hush runs, taking it out again, and downloads that are changed, unlisted, broken or missing. `install.ps1` runs on Windows, `install.sh` on Linux and macOS, or from Windows in a Debian container. On Windows it needs `dist/hush-windows-x64.exe` |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 

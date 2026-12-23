@@ -15,6 +15,7 @@
     "test:rig": "bash test/moonraker-rig/run.sh",
     "test:live": "bash ../printer/test/live-rig/run.sh pnpm exec vitest run --config vitest.live.config.ts",
     "test:docker": "vitest run --config vitest.docker.config.ts",
+    "test:install": "vitest run --config vitest.install.config.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
