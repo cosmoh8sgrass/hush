@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
 import type { LayerTrace } from '../engine';
-import { EDIT_NAMES, editWords, type EditKind } from '../lib/edits';
-import { formatNumber } from '../lib/format';
+import { useWords } from '../i18n/tool';
+import { editWords, type EditKind } from '../lib/edits';
 
 const ROWS = 60;
 
 /** Every line Hush changed in one layer, next to the line as sliced. */
 export function ChangedLines({ trace, layer }: { trace: LayerTrace; layer: number }) {
+  const words = useWords();
+  const { lines: t, format } = words;
   const [kind, setKind] = useState<EditKind | null>(null);
   const [all, setAll] = useState(false);
-  const edits = useMemo(() => trace.edits.map((edit) => ({ ...edit, ...editWords(edit) })), [trace]);
+  const edits = useMemo(() => trace.edits.map((edit) => ({ ...edit, ...editWords(edit, words) })), [trace, words]);
   const counts = useMemo(() => {
     const found = new Map<EditKind, number>();
     for (const edit of edits) found.set(edit.kind, (found.get(edit.kind) ?? 0) + 1);
@@ -22,29 +24,28 @@ export function ChangedLines({ trace, layer }: { trace: LayerTrace; layer: numbe
   return (
     <>
       <p className="muted small">
-        {formatNumber(edits.length)} of the {formatNumber(trace.lines)} lines of layer {layer + 1}. Where the nozzle goes, how much it extrudes and how hot it is stay exactly as sliced. In the file every changed
-        line keeps its sliced values at its end, which is how Undo gives your file back byte for byte.
+        {t.about(format.number(edits.length), format.number(trace.lines), layer + 1)}
       </p>
-      <div className="lines__kinds" role="group" aria-label="Show">
+      <div className="lines__kinds" role="group" aria-label={t.show}>
         <button type="button" className="chip" aria-pressed={picked === null} onClick={() => setKind(null)}>
-          All {formatNumber(edits.length)}
+          {t.all(format.number(edits.length))}
         </button>
         {counts.map(([each, count]) => (
           <button key={each} type="button" className="chip" aria-pressed={picked === each} onClick={() => setKind(each)}>
-            {EDIT_NAMES[each]} {formatNumber(count)}
+            {t.kinds[each]} {format.number(count)}
           </button>
         ))}
       </div>
-      <div className="table-scroll lines__scroll" tabIndex={0} role="region" aria-label="Changed lines">
+      <div className="table-scroll lines__scroll" tabIndex={0} role="region" aria-label={t.label}>
         <table className="data-table lines">
           <thead>
             <tr>
               <th scope="col" className="num">
-                Line
+                {t.line}
               </th>
-              <th scope="col">As sliced</th>
-              <th scope="col">In the quiet file</th>
-              <th scope="col">In words</th>
+              <th scope="col">{t.sliced}</th>
+              <th scope="col">{t.quiet}</th>
+              <th scope="col">{t.words}</th>
             </tr>
           </thead>
           <tbody>
@@ -52,7 +53,7 @@ export function ChangedLines({ trace, layer }: { trace: LayerTrace; layer: numbe
               <tr key={edit.line}>
                 <td className="num muted">{edit.line}</td>
                 {edit.sliced === null ? (
-                  <td className="muted lines__none">Not there</td>
+                  <td className="muted lines__none">{t.notThere}</td>
                 ) : (
                   <td>
                     <code>{edit.sliced}</code>
@@ -69,7 +70,7 @@ export function ChangedLines({ trace, layer }: { trace: LayerTrace; layer: numbe
       </div>
       {!all && shown.length > ROWS ? (
         <button type="button" className="button button--small" onClick={() => setAll(true)}>
-          Show all {formatNumber(shown.length)}
+          {t.showAll(format.number(shown.length))}
         </button>
       ) : null}
     </>

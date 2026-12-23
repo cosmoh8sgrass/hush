@@ -33,7 +33,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - **[Compare two files](https://u1-hush.cosmocodm2518.workers.dev/#/two-files):** one model sliced two ways, or two models. One sentence says which is the calmer print and what it costs, with the jolts and what makes them, the time at high speed, the hops of the bed, the tool changes, the filament and the slicer settings that differ under it. `hush compare` says the same sentence.
 - **Save as video:** any layer of your print as sliced and with Hush, side by side in about 13 seconds, to post or to send. With the motors' tones if you have them on, and a line in the picture that says it is calculated and not a recording.
 - Three questions that end in the way that fits you.
-- The start page in German and Chinese.
+- The start page, the page that quiets a file, the one that follows a print and the test prints in German and Chinese, down to the warnings and the times. The switch in the header keeps your file and your settings.
 - Every page works by keyboard, at four times the size, and in your own colours or with more contrast if your system asks for them.
 
 **The command line**

@@ -4,6 +4,7 @@ import { formatNumber } from '../lib/format';
 import { SIDES, type Side, type TracePair } from './clip';
 import { inkOf, Lane, TOP_SPEED, viewOf } from './lane';
 import { headAt, motorSource, motorToneAt, moveCount, segmentOf } from './motion';
+import type { Film } from './movie';
 import { SaveVideo } from './SaveVideo';
 import { HOLD_SECONDS } from './stretch';
 import '../styles/player.css';
@@ -21,6 +22,8 @@ export const PLAYER_WORDS = {
   position: 'Position, in seconds',
   travel: 'Thin lines: travel',
   notRecorded: 'Not a recording.',
+  /** A number with one digit after the point. */
+  tenths: (value: number): string => value.toFixed(1),
   note: "The tones are worked out from the planned motor steps and play equally loud on both sides: pitch and rhythm are the plan's, loudness is not.",
 };
 
@@ -34,7 +37,7 @@ interface MotionPlayerProps {
   /** Starts, and starts over, by itself while it is on screen. Never for a reader who asked for less motion. */
   loop?: boolean;
   /** What a video of it says and is called. Without it there is none to save. */
-  video?: { title: string; layer: string; fileName: string };
+  video?: Pick<Film, 'words' | 'title' | 'layer' | 'layers'> & { fileName: string };
 }
 
 /** The canvas fills its place in the page, and takes the page's colours of the moment. */
@@ -48,8 +51,6 @@ function drawOnPage(canvas: HTMLCanvasElement, lane: Lane | undefined, t: number
   // A CSS pixel on a small canvas, up to two on a large one.
   lane?.draw(g, { width: size, height: size, dot: (size / wide) * Math.min(2, Math.max(1, wide / 240)) }, inkOf(canvas), t);
 }
-
-const kiloHertz = (hz: number): string => (hz / 1000).toFixed(1);
 
 /**
  * The same moves twice, side by side, in real time: as sliced and as Hush rewrote them. The
@@ -82,8 +83,8 @@ export function MotionPlayer({ pair, words = PLAYER_WORDS, afterLabel, afterKey,
       const done = t >= trace.duration;
       const speed = done ? 0 : headAt(trace, at).speed;
       const [value, note] = [out.children[0], out.children[1]];
-      if (value) value.textContent = done ? `${trace.duration.toFixed(1)} s` : `${Math.round(speed)} mm/s`;
-      if (note) note.textContent = done ? words.finished : `${words.motor} ${kiloHertz(motorToneAt(trace, at))} kHz`;
+      if (value) value.textContent = done ? `${words.tenths(trace.duration)} s` : `${Math.round(speed)} mm/s`;
+      if (note) note.textContent = done ? words.finished : `${words.motor} ${words.tenths(motorToneAt(trace, at) / 1000)} kHz`;
     }
     if (slider.current) slider.current.value = String(t);
   }, [pair, words]);
@@ -200,7 +201,7 @@ export function MotionPlayer({ pair, words = PLAYER_WORDS, afterLabel, afterKey,
               }}
               className="player__canvas"
               role="img"
-              aria-label={words.path(labels[side], pair[side].duration.toFixed(1), formatNumber(topOf(pair[side])))}
+              aria-label={words.path(labels[side], words.tenths(pair[side].duration), formatNumber(topOf(pair[side])))}
             />
             <p
               className="player__readout mono"
@@ -210,7 +211,9 @@ export function MotionPlayer({ pair, words = PLAYER_WORDS, afterLabel, afterKey,
               }}
             >
               <span className="player__speed">0 mm/s</span>
-              <span className="player__tone">{words.motor} 0.0 kHz</span>
+              <span className="player__tone">
+                {words.motor} {words.tenths(0)} kHz
+              </span>
             </p>
           </div>
         ))}
@@ -245,12 +248,13 @@ export function MotionPlayer({ pair, words = PLAYER_WORDS, afterLabel, afterKey,
         </div>
         {video ? (
           <SaveVideo
+            words={video.words}
             fileName={video.fileName}
             heard={sound === 'off' ? null : labels[sound]}
             film={() => {
               setPlaying(false);
               const context = audio.current?.context;
-              return { pair, at: position.current, title: video.title, layer: video.layer, labels, afterKey, sound: sound !== 'off' && context ? { side: sound, context } : null };
+              return { ...video, pair, at: position.current, labels, afterKey, sound: sound !== 'off' && context ? { side: sound, context } : null };
             }}
           />
         ) : null}

@@ -1,8 +1,7 @@
-import {  } from '@u1-hush/core';
 import type { HushReport } from '@u1-hush/core';
 import { useMemo, useState } from 'react';
 import { Tooltip } from '../charts/ChartFrame';
-import { formatClock, formatClockTick, formatNumber } from '../lib/format';
+import { useWords } from '../i18n/tool';
 import { useWidth } from '../lib/hooks';
 import { joltColumns, type JoltColumn } from '../lib/jolts';
 import { levelKey } from '../lib/levels';
@@ -29,6 +28,7 @@ function atLeast(value: number, height: number): number {
 
 /** Jolts a minute through the whole print, like the wave of a recording: a press picks the layer to replay. */
 export function JoltStrip({ report, layer, onPick }: JoltStripProps) {
+  const { replay: t, format } = useWords();
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
   const { layers, startAt, utcOffsetMinutes: offset } = report;
@@ -45,7 +45,7 @@ export function JoltStrip({ report, layer, onPick }: JoltStripProps) {
   const top = ticks[ticks.length - 1] as number;
   const baseline = TOP + PLOT;
   const high = (perMinute: number): number => atLeast(perMinute, (perMinute / top) * PLOT);
-  const clock = (seconds: number): string => formatClock(startAt + seconds * 1000, offset);
+  const clock = (seconds: number): string => format.clock(startAt + seconds * 1000, offset);
   const hours = clockTicks(startAt + from * 1000, startAt + to * 1000, offset, Math.max(2, plot / 76))
     .map(({ at }) => ({ at, x: x((at - startAt) / 1000) }))
     .filter((tick) => tick.x >= LEFT + 18 && tick.x <= width - 18);
@@ -61,13 +61,13 @@ export function JoltStrip({ report, layer, onPick }: JoltStripProps) {
       {width > 0 ? (
         <svg width={width} height={baseline + FOOT} viewBox={`0 0 ${width} ${baseline + FOOT}`} aria-hidden="true">
           <text className="axis-title" x={0} y={12}>
-            Jolts a minute
+            {t.perMinute}
           </text>
           {ticks.map((tick) => (
             <g key={tick}>
               <line className={tick === 0 ? 'axis-line' : 'grid-line'} x1={LEFT} x2={width - RIGHT} y1={baseline - (tick / top) * PLOT} y2={baseline - (tick / top) * PLOT} />
               <text className="tick-label" x={LEFT - 6} y={baseline - (tick / top) * PLOT + 4} textAnchor="end">
-                {formatNumber(tick)}
+                {format.number(tick)}
               </text>
             </g>
           ))}
@@ -95,7 +95,7 @@ export function JoltStrip({ report, layer, onPick }: JoltStripProps) {
           ) : null}
           {hours.map((tick) => (
             <text key={tick.at} className="tick-label" x={tick.x} y={baseline + 20} textAnchor="middle">
-              {formatClockTick(tick.at, offset)}
+              {format.clockTick(tick.at, offset)}
             </text>
           ))}
           {columns.map((column, i) => (
@@ -115,18 +115,18 @@ export function JoltStrip({ report, layer, onPick }: JoltStripProps) {
       {shown ? (
         <Tooltip x={(x(shown.start) + x(shown.end)) / 2} y={baseline + 4} chartWidth={width}>
           <p className="chart-tooltip__title">
-            {clock(shown.start)}, {shown.firstLayer === shown.lastLayer ? `layer ${shown.firstLayer + 1}` : `layers ${shown.firstLayer + 1}–${shown.lastLayer + 1}`}
+            {clock(shown.start)}, {t.layers(shown.firstLayer + 1, shown.lastLayer + 1)}
           </p>
           <p className="chart-tooltip__row">
             <span className="chart-tooltip__key level-fill--normal" />
-            <strong>{formatNumber(shown.before)}</strong>
-            <span>{shown.quiet ? 'as sliced' : 'left as sliced'}</span>
+            <strong>{format.number(shown.before)}</strong>
+            <span>{shown.quiet ? t.asSliced : t.leftAsSliced}</span>
           </p>
           {shown.quiet ? (
             <p className="chart-tooltip__row">
               <span className={`chart-tooltip__key level-fill--${levelKey(shown.level)}`} />
-              <strong>{formatNumber(shown.after)}</strong>
-              <span>with Hush</span>
+              <strong>{format.number(shown.after)}</strong>
+              <span>{t.withHush}</span>
             </p>
           ) : null}
         </Tooltip>

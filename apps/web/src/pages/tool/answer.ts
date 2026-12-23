@@ -1,10 +1,10 @@
-import { joltsOf, OWN_LIMITS, pauseNote, previewPlan } from '@u1-hush/core';
+import { joltsOf, OWN_LIMITS, previewPlan } from '@u1-hush/core';
 import type { HardStarts, HushReport, LevelTimes, Preview, PreviewStretch, PrintTimes } from '@u1-hush/core';
 import { limitsKey, timingKey, type EngineOptions, type Measured } from '../../engine';
 import { nextOccurrence, snap } from '../../lib/axis';
-import { formatClock, formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
+import { ENGLISH, type ToolWords } from '../../i18n/tool';
 import { joltSentence } from '../../lib/jolts';
-import { levelName } from '../../lib/levels';
+import { levelNameIn } from '../../lib/levels';
 import { levelRuns } from '../../lib/timeline';
 import type { LevelPick } from './form';
 
@@ -102,55 +102,49 @@ export function shownDelay({ before, after }: Preview, startAt: number): number 
 }
 
 /** What happens to this print. */
-export function answerOf(preview: Preview, options: EngineOptions): Answer {
+export function answerOf(preview: Preview, options: EngineOptions, words: ToolWords = ENGLISH): Answer {
+  const { answer: t, levels, format } = words;
   const { startAt = 0, utcOffsetMinutes = 0, finishBy } = options;
   // Within a day of the start a clock time says enough.
   const clock = (seconds: number): string =>
-    seconds < 86_400 ? formatClock(startAt + seconds * 1000, utcOffsetMinutes) : formatClockWithDay(startAt + seconds * 1000, startAt, utcOffsetMinutes);
-  const done = `done at ${clock(preview.after)}.`;
-  const pause = pauseNote(preview.pauses, clock, options.quietHours !== undefined);
+    seconds < 86_400 ? format.clock(startAt + seconds * 1000, utcOffsetMinutes) : format.clockWithDay(startAt + seconds * 1000, startAt, utcOffsetMinutes);
+  const nameOf = (id: string): string => levelNameIn(levels, id);
+  const done = t.done(clock(preview.after));
+  const pause = t.pause(preview.pauses, clock, options.quietHours !== undefined);
   const quiet = preview.stretches.filter((stretch) => stretch.quiet);
-  const levels = [...new Set(quiet.map((stretch) => stretch.level))];
+  const [first, ...others] = new Set(quiet.map((stretch) => stretch.level));
   const spans = quietSpans(preview.stretches);
   const last = preview.stretches[preview.stretches.length - 1];
   const only = spans.length === 1 ? spans[0] : undefined;
 
-  if (quiet.length === 0) {
-    const why = options.abTest ? 'This print is too short to compare two modes, so nothing is changed.' : 'It never runs into your quiet hours, so nothing is slowed.';
-    return { lead: 'Full speed all the way,', done, follow: why, pause };
-  }
+  if (first === undefined) return { lead: t.fullSpeed, done, follow: options.abTest ? t.tooShort : t.neverQuiet, pause };
 
-  const name = levels.length === 1 ? (levels[0] === OWN_LIMITS ? 'Your own limits' : `${levelName(levels[0] as string)} mode`) : 'Quiet';
+  /** Null for limits of the owner's own. */
+  const level = first === OWN_LIMITS ? null : nameOf(first);
   let lead: string;
-  if (options.abTest && levels.length > 1) lead = 'Normal and three levels in turn,';
-  else if (options.abTest) lead = `Normal and ${levels[0] === OWN_LIMITS ? 'your own limits' : levelName(levels[0] as string)} in turn,`;
-  else if (only && only.firstLayer === 0 && only.lastLayer === last?.lastLayer) lead = `${name} all the way,`;
-  else if (only && only.lastLayer === last?.lastLayer) lead = `Quiet from ${clock(only.start)},`;
-  else if (only?.firstLayer === 0) lead = `Quiet until ${clock(only.end)},`;
-  else if (only) lead = `Quiet from ${clock(only.start)} to ${clock(only.end)},`;
-  else lead = `Quiet for ${formatDuration(preview.quietSeconds)},`;
+  if (options.abTest) lead = others.length > 0 ? t.allLevels : t.inTurn(level);
+  else if (only && only.firstLayer === 0 && only.lastLayer === last?.lastLayer) lead = others.length > 0 ? t.quietWhole : t.whole(level);
+  else if (only && only.lastLayer === last?.lastLayer) lead = t.quietFrom(clock(only.start));
+  else if (only?.firstLayer === 0) lead = t.quietUntil(clock(only.end));
+  else if (only) lead = t.quietBetween(clock(only.start), clock(only.end));
+  else lead = t.quietFor(format.duration(preview.quietSeconds));
 
   const added = shownDelay(preview, startAt);
-  const parts = [added === 0 ? 'At the same time as sliced.' : `${capital(formatDurationWords(added))} ${added > 0 ? 'later' : 'earlier'} than as sliced.`];
-  if (only && levels.length > 1 && quiet.length <= 3) {
-    parts.push(`${quiet.map((stretch, i) => (i === 0 ? levelName(stretch.level) : `${levelName(stretch.level)} from ${clock(stretch.start)}`)).join(', then ')}.`);
+  const parts = [added === 0 ? t.sameTime : (added > 0 ? t.later : t.earlier)(format.durationWords(added))];
+  if (only && others.length > 0 && quiet.length <= 3) {
+    parts.push(t.levels(nameOf(first), quiet.slice(1).map((stretch) => ({ level: nameOf(stretch.level), from: clock(stretch.start) }))));
   }
-  const jolts = preview.hardStarts && !options.abTest ? joltSentence(preview.hardStarts) : null;
+  const jolts = preview.hardStarts && !options.abTest ? joltSentence(preview.hardStarts, words) : null;
   if (jolts) parts.push(jolts);
-  const asked = typeof options.level === 'string' && !options.quietHours?.some((window) => window.level) ? levelName(options.level) : 'Your limits';
+  const asked = typeof options.level === 'string' && !options.quietHours?.some((window) => window.level) ? nameOf(options.level) : null;
   if (finishBy !== undefined) {
-    const by = formatClockWithDay(finishBy, startAt, utcOffsetMinutes);
-    if (!preview.deadlineMet) parts.push(`Too long to be done by ${by}, even as sliced.`);
-    else if (preview.loosened) parts.push(`${asked} would miss ${by}, so ${asked === 'Your limits' ? 'they are' : 'it is'} loosened, just enough.`);
-    else parts.push(`In time for ${by}.`);
+    const by = format.clockWithDay(finishBy, startAt, utcOffsetMinutes);
+    if (!preview.deadlineMet) parts.push(t.tooLong(by));
+    else parts.push(preview.loosened ? t.loosened(asked, by) : t.inTime(by));
   } else if (options.addAtMost !== undefined && preview.loosened) {
-    parts.push(`${asked} would add more than ${formatDurationWords(options.addAtMost)}, so ${asked === 'Your limits' ? 'they are' : 'it is'} loosened, just enough.`);
+    parts.push(t.loosenedToAdd(asked, format.durationWords(options.addAtMost)));
   }
-  return { lead, done, follow: parts.join(' '), pause };
-}
-
-function capital(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+  return { lead, done, follow: format.join(...parts), pause };
 }
 
 const FULL_SPEED_STEP = 5;

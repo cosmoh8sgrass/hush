@@ -114,13 +114,16 @@ export type Measured =
   | { plate: string; sliced: Omit<PrintTimes, 'quiet'> }
   | ({ plate: string; level: Level; quiet: LevelTimes & HardStarts } & TimingOptions);
 
+/** What the owner waits for: the print planned as it was sliced, or as it will be quiet. */
+export type Stage = 'sliced' | 'quiet';
+
 export interface DeskListener {
   onOpen?: (info: FileInfo) => void;
   onMeasured?: (measured: Measured) => void;
   /** What a plate looks like, once there is nothing more pressing to do. */
   onShape?: (plate: string, shape: PrintShape) => void;
   /** Work the owner is waiting for. Says nothing about what is worked out ahead of time. */
-  onProgress?: (fraction: number, stage: string) => void;
+  onProgress?: (fraction: number, stage: Stage) => void;
   /** The file cannot be opened or measured. */
   onFail?: (error: Error) => void;
 }
@@ -145,13 +148,16 @@ export interface Desk {
   close(): void;
 }
 
+/** Why the engine refused a file, or did not answer. */
+export type EngineCode = HushErrorCode | 'not-started' | 'unreadable';
+
 /**
  * An error the engine raised. `code` is set when the engine refused the file on purpose,
- * so the page can offer the matching way forward.
+ * so the page can offer the matching way forward and say it in its own language.
  */
 export class EngineError extends Error {
-  readonly code: HushErrorCode | null;
-  constructor(message: string, code: HushErrorCode | null) {
+  readonly code: EngineCode | null;
+  constructor(message: string, code: EngineCode | null) {
     super(message);
     this.name = 'EngineError';
     this.code = code;

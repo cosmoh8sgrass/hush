@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { EngineError, isCancelled, openDesk, type Desk, type FileInfo, type HushRun, type MeasureRequest, type PrintShape, type RunRequest } from '../../engine';
+import { EngineError, isCancelled, openDesk, type Desk, type FileInfo, type HushRun, type MeasureRequest, type PrintShape, type RunRequest, type Stage } from '../../engine';
 import { learn, type KnownTimes } from './answer';
 
 export interface DeskState {
@@ -8,7 +8,7 @@ export interface DeskState {
   /** What each plate looks like, by its name. */
   shapes: Readonly<Record<string, PrintShape>>;
   /** Null when there is nothing to wait for. */
-  progress: { fraction: number; stage: string } | null;
+  progress: { fraction: number; stage: Stage } | null;
   error: Error | EngineError | null;
 }
 

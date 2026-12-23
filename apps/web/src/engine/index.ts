@@ -6,6 +6,7 @@
 export type {
   Desk,
   DeskListener,
+  EngineCode,
   EngineOptions,
   FileInfo,
   HushErrorCode,
@@ -19,6 +20,7 @@ export type {
   PlateOutcome,
   QuietLevelId,
   RunRequest,
+  Stage,
   TimingOptions,
 } from './types';
 export type { PrintShape } from './shape';

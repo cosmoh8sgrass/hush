@@ -1,15 +1,18 @@
-import { formatDuration } from '../lib/format';
+import { PATHS } from '../lib/route';
 import { pair, steps, type LinkTo, type Texts } from './en';
-
-const number = (value: number): string => Math.round(value).toLocaleString('de-DE');
+import { de as format } from './formats/de';
 
 export const de: Texts = {
-  number,
-  duration: formatDuration,
-  percent: (percent) => `${(Math.abs(percent) < 10 ? Number(Math.abs(percent).toFixed(1)) : Math.round(Math.abs(percent))).toLocaleString('de-DE')} %`,
-  pages: 'en',
+  number: format.number,
+  duration: format.duration,
+  percent: format.percent,
 
-  title: 'Hush: Nachtmodus für den Snapmaker U1',
+  titles: {
+    [PATHS.home]: 'Hush: Nachtmodus für den Snapmaker U1',
+    [PATHS.quiet]: 'Datei leise machen · Hush',
+    [PATHS.follow]: 'Dein Druck · Hush',
+    [PATHS.test]: 'Testdruck · Hush',
+  },
   skip: 'Zum Inhalt springen',
 
   header: {
@@ -54,7 +57,7 @@ export const de: Texts = {
     lede: 'Hush schreibt deine geslicte Datei so um, dass der Drucker sich sanft bewegt, während du schläfst. Was das an Zeit kostet, siehst du vor dem Druck.',
     quiet: 'Datei leise machen',
     measure: 'Du hast einen U1? Miss nach',
-    english: 'Diese Seite gibt es auf Deutsch. Alles dahinter ist auf Englisch.',
+    english: 'Diese Seite, „Datei leise machen“ und „Testdruck“ gibt es auf Deutsch. Was mit „EN“ markiert ist, ist auf Englisch.',
     show: 'Den Druck auf einer Stufe zeigen',
     travel: 'Leerfahrten bis',
     takes: 'Der Druck dauert',
@@ -69,7 +72,7 @@ export const de: Texts = {
       sliced: 'Original',
       finished: 'fertig',
       motor: 'Motor',
-      path: (side, seconds, speed) => `${side}: Der Weg dauert ${seconds.replace('.', ',')} Sekunden, mit bis zu ${speed} mm/s.`,
+      path: (side, seconds, speed) => `${side}: Der Weg dauert ${seconds} Sekunden, mit bis zu ${speed}\u00a0mm/s.`,
       hear: 'Motoren anhören',
       off: 'Aus',
       play: 'Start',
@@ -77,6 +80,7 @@ export const de: Texts = {
       position: 'Stelle in Sekunden',
       travel: 'Dünne Linien: Leerfahrten',
       notRecorded: 'Keine Aufnahme.',
+      tenths: (value) => format.decimal(value, 1),
       note: 'Die Töne sind aus den geplanten Motorschritten berechnet und auf beiden Seiten gleich laut. Tonhöhe und Rhythmus stimmen mit dem Plan überein, die Lautstärke sagt nichts aus.',
     },
     caption: (adds, whole) =>
@@ -113,7 +117,7 @@ export const de: Texts = {
     title: 'Oder einmal am Drucker einstellen',
     lede: 'Gib dem U1 deine Nachtstunden. Ab 22:00 hält er sich zurück, egal was du druckst und aus welchem Slicer es kommt. Am Morgen lässt er wieder los. Keine Datei muss umgeschrieben werden.',
     picture:
-      'Die Druckerseite während eines Drucks, auf Englisch: Der leise Modus ist bis 07:00 an, Höchsttempo 200 mm/s statt der verlangten 500, Beschleunigung 2.500 mm/s² statt 10.000.',
+      'Die Druckerseite während eines Drucks, auf Englisch: Der leise Modus ist bis 07:00 an, Höchsttempo 200\u00a0mm/s statt der verlangten 500, Beschleunigung 2.500\u00a0mm/s² statt 10.000.',
     caption: 'Die Seite von hush ui, verbunden mit der Firmware von Snapmaker auf einem PC. Auf einem echten U1 hat das noch niemand ausprobiert.',
     more: 'Was dabei auf den Drucker kommt',
   },
@@ -219,7 +223,7 @@ export const de: Texts = {
         title: 'Ein Ordner, den Hush beobachtet',
         steps: steps(
           'Such dir einen Ordner für deine geslicten Dateien aus.',
-          'Lass ihn von der Kommandozeile beobachten. In Chrome oder Edge macht „Watch a folder“ auf dieser Seite dasselbe.',
+          'Lass ihn von der Kommandozeile beobachten. In Chrome oder Edge macht „Ordner beobachten“ auf dieser Seite dasselbe.',
           'Exportiere wie immer dorthin und drucke die Kopie, die auf _hush endet.',
         ),
         note: 'Die Ruhezeit wird ab dem Export gerechnet. Starte den Druck also bald danach.',
@@ -239,8 +243,8 @@ export const de: Texts = {
         title: 'Leise Profile im Slicer',
         steps: steps(
           'Lade die Night-Profile herunter. Die ZIP-Datei nicht entpacken.',
-          'In Snapmaker Orca (englische Menünamen): File, Import, Import Configs.',
-          'Wähle unter Process den Zwilling deines Profils, etwa „Hush Night 0.20mm Standard“.',
+          'In Snapmaker Orca: Datei, Importieren, Konfigurationen importieren (englisch: File, Import, Import Configs).',
+          'Wähle unter Prozess den Zwilling deines Profils, etwa „Hush Night 0.20mm Standard“.',
         ),
         note: 'Profile bremsen nur den Druckkopf. Der Schlag des Betts und die Werkzeugwechsel bleiben. Eine leise Datei dämpft auch die.',
         go: 'Profile herunterladen',
@@ -251,7 +255,7 @@ export const de: Texts = {
   measure: {
     title: 'Gemessen hat es noch niemand. Machst du den Anfang?',
     text: 'Code macht kein Geräusch, deshalb steht hier keine Dezibelzahl. Wenn du einen U1 hast, drucke den fertigen Test. Er wechselt von selbst zwischen normal und Night, und dein Handy hört den Unterschied.',
-    needs: (grams) => `Einmal tippen, ${grams} g PLA, etwa eine halbe Stunde.`,
+    needs: (grams) => `Einmal tippen, ${grams}\u00a0g PLA, etwa eine halbe Stunde.`,
     get: 'Testdruck holen',
     picture: 'Der Geräuschmesser auf einem Handy, während er einem Testdruck zuhört, auf Englisch, mit einem Knopf: Die erste Schicht beginnt.',
   },

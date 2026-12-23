@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { DownloadIcon, FilmIcon } from '../components/icons';
 import { Notice } from '../components/Notice';
 import { shareOrSave } from '../lib/download';
-import { formatBytes } from '../lib/format';
+import type { ToolWords } from '../i18n/tool';
 import type { Film } from './movie';
 import { endingOf, recordingType } from './recording';
 
@@ -13,6 +13,7 @@ type State =
   | { is: 'failed'; message: string };
 
 interface SaveVideoProps {
+  words: ToolWords['video'];
   /** Called in the click: what to record, as the replay stands now. */
   film: () => Film;
   /** The side whose motors will be in it, or null for a silent video. */
@@ -22,7 +23,7 @@ interface SaveVideoProps {
 }
 
 /** The replay as a video to pass on. Nothing at all where the browser cannot record one. */
-export function SaveVideo({ film, heard, fileName }: SaveVideoProps) {
+export function SaveVideo({ words: t, film, heard, fileName }: SaveVideoProps) {
   const [state, setState] = useState<State>({ is: 'idle' });
   const recording = useRef<AbortController | null>(null);
   const url = state.is === 'ready' ? state.url : null;
@@ -63,15 +64,15 @@ export function SaveVideo({ film, heard, fileName }: SaveVideoProps) {
     const left = Math.ceil(state.of - state.seconds);
     return (
       <div className="save-video" ref={box}>
-        <p role="status">Making the video. It takes as long as it plays.</p>
-        <div className="progress" role="progressbar" aria-label="Making the video" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((100 * state.seconds) / state.of)}>
+        <p role="status">{t.takes}</p>
+        <div className="progress" role="progressbar" aria-label={t.making} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((100 * state.seconds) / state.of)}>
           <div className="progress__fill" style={{ width: `${(100 * state.seconds) / state.of}%` }} />
         </div>
         <div className="save-video__buttons">
           <button type="button" className="button button--small" onClick={cancel}>
-            Stop
+            {t.stop}
           </button>
-          <p aria-hidden="true">{state.of > 1 ? `${left} s left` : ''}</p>
+          <p aria-hidden="true">{state.of > 1 ? t.left(left) : ''}</p>
         </div>
       </div>
     );
@@ -80,13 +81,13 @@ export function SaveVideo({ film, heard, fileName }: SaveVideoProps) {
     const { video, name } = state;
     return (
       <div className="save-video" ref={box}>
-        <video src={state.url} controls playsInline preload="auto" aria-label={`The video: ${name}`} />
+        <video src={state.url} controls playsInline preload="auto" aria-label={t.ready(name)} />
         <div className="save-video__buttons">
           <button type="button" className="button button--small button--primary" onClick={() => void shareOrSave(video, name, '')}>
-            <DownloadIcon size={18} /> Save, {formatBytes(video.size)}
+            <DownloadIcon size={18} /> {t.keep(video.size)}
           </button>
           <button type="button" className="button button--small" onClick={() => setState({ is: 'idle' })}>
-            Discard
+            {t.discard}
           </button>
         </div>
       </div>
@@ -95,10 +96,12 @@ export function SaveVideo({ film, heard, fileName }: SaveVideoProps) {
   return (
     <div className="save-video" ref={box}>
       <button type="button" className="button button--small" onClick={() => void start()}>
-        <FilmIcon size={18} /> Save as video
+        <FilmIcon size={18} /> {t.save}
       </button>
-      <p>{heard === null ? 'Silent. Pick a side above to have its motors in it.' : `With the motors of ${heard}.`}</p>
-      {state.is === 'failed' ? <Notice tone="error">The video could not be made: {state.message}</Notice> : null}
+      <p>{heard === null ? t.silent : t.heard(heard)}</p>
+      {state.is === 'failed' ? <Notice tone="error">
+          {t.failed} <span lang="en">{state.message}</span>
+        </Notice> : null}
     </div>
   );
 }

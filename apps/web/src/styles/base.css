@@ -448,6 +448,15 @@ a[hreflang='en']:not(.button)::after {
   line-break: strict;
 }
 
+/* Any two characters may be torn apart. Where there are only a few of them, that reads badly. */
+:lang(zh) :is(.button, .tag, .level-card__cost, .data-table td) {
+  word-break: keep-all;
+}
+
+:lang(zh) .data-table tbody th {
+  min-width: 7em;
+}
+
 /* German words are long. */
 :lang(de) {
   hyphens: auto;

@@ -18,14 +18,13 @@ export interface TimeUnit {
   /** Seconds per unit. */
   seconds: number;
   short: 's' | 'min' | 'h';
-  plural: 'Seconds' | 'Minutes' | 'Hours';
 }
 
 /** The unit that keeps axis numbers small: hours for long totals, seconds for short ones. */
 export function timeUnitFor(maxSeconds: number): TimeUnit {
-  if (maxSeconds >= 2 * 3600) return { seconds: 3600, short: 'h', plural: 'Hours' };
-  if (maxSeconds >= 120) return { seconds: 60, short: 'min', plural: 'Minutes' };
-  return { seconds: 1, short: 's', plural: 'Seconds' };
+  if (maxSeconds >= 2 * 3600) return { seconds: 3600, short: 'h' };
+  if (maxSeconds >= 120) return { seconds: 60, short: 'min' };
+  return { seconds: 1, short: 's' };
 }
 
 const CLOCK_STEPS_MINUTES = [1, 2, 5, 10, 15, 30, 60, 120, 180, 240, 360, 720, 1440];

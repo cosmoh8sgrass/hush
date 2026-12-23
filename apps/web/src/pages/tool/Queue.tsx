@@ -1,7 +1,7 @@
 import { bestQueue, MOST_QUEUED, queueAsGiven, startOf, type QueuedPrint, type StartsOf } from '@u1-hush/core';
 import { useEffect, useMemo, useState } from 'react';
 import type { EngineOptions } from '../../engine';
-import { formatClockTick, formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
+import { useWords } from '../../i18n/tool';
 import { useWidth } from '../../lib/hooks';
 import { clockTicks } from '../../lib/scale';
 import { windowOccurrences } from '../../lib/timeline';
@@ -55,6 +55,7 @@ interface QueueProps {
 
 /** Which print first: the order in which everything is done soonest, with nobody at the printer in the quiet hours. */
 export function Queue({ rows, options, swatch, starts, onStarts }: QueueProps) {
+  const { queue: t, format } = useWords();
   const from = Math.ceil((options.startAt ?? 0) / ROUND) * ROUND;
   const [plan, setPlan] = useState<Plan | null>(null);
   const items = useMemo(() => queueable(rows, options), [rows, options]);
@@ -72,51 +73,49 @@ export function Queue({ rows, options, swatch, starts, onStarts }: QueueProps) {
     return () => clearTimeout(timer);
   }, [starts, known, hours, from, JSON.stringify({ ...options, startAt: 0 })]);
 
-  if (items.length > MOST_QUEUED) return <p className="muted">Up to {MOST_QUEUED} prints can be put in order.</p>;
+  if (items.length > MOST_QUEUED) return <p className="muted">{t.most(MOST_QUEUED)}</p>;
   if (!plan) return null;
   const { queue, given } = plan;
   const last = queue.at(-1);
   if (!last) return null;
-  const clock = (at: number): string => formatClockWithDay(at, from, utcOffsetMinutes);
+  const clock = (at: number): string => format.clockWithDay(at, from, utcOffsetMinutes);
   const sooner = given - last.finish;
   const nameOf = (print: QueuedPrint): string => plan.items[print.index]?.row.file.name ?? '';
   const left = rows.filter((row) => row.run && Object.keys(row.times).length > 1);
 
   return (
     <div className="queue">
-      <p>
-        Everything is done at <strong>{clock(last.finish)}</strong>
-        {sooner < SAME_MS ? '. No other order is done sooner than the one you have.' : `, ${formatDurationWords(sooner / 1000)} sooner than in the order you have.`} Nobody changes a plate in the quiet hours.
-      </p>
+      <p>{t.doneAt(<strong>{clock(last.finish)}</strong>, sooner < SAME_MS ? null : format.durationWords(sooner / 1000))}</p>
       <QueueClock queue={queue} from={from} options={options} swatch={swatch} />
       <ol className="queue__list">
         {queue.map((print) => (
           <li key={print.index}>
             <span className="many__name">{nameOf(print)}</span>
-            <span className="queue__times">
-              <strong>{clock(print.at)}</strong> to {clock(print.finish)}
-            </span>
+            <span className="queue__times">{t.times(<strong>{clock(print.at)}</strong>, clock(print.finish))}</span>
             <span className="muted">
-              {print.quietSeconds > 0 ? `quiet for ${formatDuration(print.quietSeconds)}${print.added >= 30 ? `, ${formatDuration(print.added)} longer` : ''}` : 'full speed'}
-              {print.nightPauses.length > 0 ? ', and pauses for you in the night' : ''}
-              {print.loudStart ? ', with its loud start routine in the quiet hours' : ''}
+              {t.about({
+                quiet: print.quietSeconds > 0 ? format.duration(print.quietSeconds) : null,
+                longer: print.added >= 30 ? format.duration(print.added) : null,
+                pauses: print.nightPauses.length > 0,
+                loudStart: print.loudStart,
+              })}
             </span>
           </li>
         ))}
       </ol>
       {starts ? (
         <p>
-          The files are made for these starts and numbered in this order.{' '}
+          {t.numbered}{format.gap}
           <button type="button" className="link-button" onClick={() => onStarts(null)}>
-            Make them all for one start again
+            {t.oneStart}
           </button>
         </p>
       ) : (
         <button type="button" className="button" onClick={() => onStarts(new Map(queue.map((print) => [plan.items[print.index]?.row.key ?? '', print.at])))}>
-          Make each file for its start
+          {t.makeEach}
         </button>
       )}
-      {left.length > 0 ? <p className="muted small">Left out: {left.map((row) => row.file.name).join(', ')}. A file with several plates is several prints, so open it by itself.</p> : null}
+      {left.length > 0 ? <p className="muted small">{t.left(format.list(left.map((row) => row.file.name)))}</p> : null}
     </div>
   );
 }
@@ -125,6 +124,7 @@ const HEIGHT = 44;
 const FOOT = 24;
 
 function QueueClock({ queue, from, options, swatch }: { queue: readonly QueuedPrint[]; from: number; options: EngineOptions; swatch: string }) {
+  const { format } = useWords();
   const [ref, width] = useWidth<HTMLDivElement>();
   const { quietHours = [], utcOffsetMinutes: offset = 0 } = options;
   const to = queue.at(-1)?.finish ?? from;
@@ -151,7 +151,7 @@ function QueueClock({ queue, from, options, swatch }: { queue: readonly QueuedPr
             .filter(({ at }) => x(at) > 20 && x(at) < width - 20)
             .map(({ at }) => (
               <text key={at} className="tick-label" x={x(at)} y={HEIGHT + 18} textAnchor="middle">
-                {formatClockTick(at, offset)}
+                {format.clockTick(at, offset)}
               </text>
             ))}
         </svg>

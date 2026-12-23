@@ -1,16 +1,19 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Footer, Header } from './components/Chrome';
-import { LANGUAGES, useLanguage, useTexts } from './i18n/language';
+import { fetchTexts, LANGUAGES, useLanguage, useTexts } from './i18n/language';
+import { isTranslated } from './i18n/pages';
 import { useRoute } from './lib/hooks';
 import { PATHS } from './lib/route';
 import { HomePage } from './pages/Home';
 
-// The start page is in the document; the others are fetched when they are wanted, or once it has settled.
+const withTexts = async <Page,>(path: string, page: Promise<Page>): Promise<Page> => (await Promise.all([page, fetchTexts(path)]))[0];
+
+// The start page is in the document; the others are fetched when they are wanted, or once it has settled. A page in several languages comes with its texts.
 const pages = {
-  [PATHS.quiet]: () => import('./pages/Tool'),
-  [PATHS.test]: () => import('./pages/Test'),
+  [PATHS.quiet]: () => withTexts(PATHS.quiet, import('./pages/Tool')),
+  [PATHS.test]: () => withTexts(PATHS.test, import('./pages/Test')),
   [PATHS.meter]: () => import('./pages/Meter'),
-  [PATHS.follow]: () => import('./pages/Follow'),
+  [PATHS.follow]: () => withTexts(PATHS.follow, import('./pages/Follow')),
   [PATHS.printer]: () => import('./pages/Printer'),
   [PATHS.how]: () => import('./pages/How'),
   [PATHS.proof]: () => import('./pages/Proof'),
@@ -36,12 +39,9 @@ export async function loadOtherPages(path: string): Promise<void> {
   for (const load of Object.values(pages)) load().catch(() => {});
 }
 
-/** Of the pages that are in English only. The start page has its own in every language. */
+/** Of the pages that are in English only. The others have theirs in every language. */
 const TITLES: Record<string, string> = {
-  [PATHS.quiet]: 'Quiet a file · Hush',
-  [PATHS.test]: 'Test print · Hush',
   [PATHS.meter]: 'Noise meter · Hush',
-  [PATHS.follow]: 'Your print · Hush',
   [PATHS.printer]: 'On the printer · Hush',
   [PATHS.how]: 'How it works · Hush',
   [PATHS.proof]: 'Check it yourself · Hush',
@@ -52,8 +52,9 @@ const TITLES: Record<string, string> = {
 export function App() {
   const route = useRoute();
   const atHome = route.path === PATHS.home;
-  const { title, skip } = useTexts();
+  const { titles, skip } = useTexts();
   const { html } = LANGUAGES[useLanguage()];
+  const title = titles[route.path as keyof typeof titles] ?? TITLES[route.path];
   const mainRef = useRef<HTMLElement | null>(null);
   const firstRender = useRef(true);
   // The tool keeps its file and result while the owner reads another page, so it stays
@@ -61,9 +62,9 @@ export function App() {
   const [toolOpened, setToolOpened] = useState(route.path === PATHS.quiet);
 
   useEffect(() => {
-    document.title = atHome ? title : (TITLES[route.path] ?? 'Page not found · Hush');
-    document.documentElement.lang = atHome ? html : 'en';
-  }, [route.path, atHome, title, html]);
+    document.title = title ?? 'Page not found · Hush';
+    document.documentElement.lang = isTranslated(route.path) ? html : 'en';
+  }, [route.path, title, html]);
 
   useEffect(() => {
     if (route.path === PATHS.quiet) setToolOpened(true);
@@ -77,7 +78,7 @@ export function App() {
     mainRef.current?.focus({ preventScroll: true });
   }, [route.path]);
 
-  const known = atHome || route.path in TITLES;
+  const known = title !== undefined;
 
   return (
     <>

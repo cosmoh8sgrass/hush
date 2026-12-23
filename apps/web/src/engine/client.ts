@@ -58,8 +58,7 @@ export function openDesk(file: File, listener: DeskListener = {}): Desk {
     runs.drop(error);
     traces.drop(error);
   };
-  const broken = (message: string): void => {
-    const error = new Error(message);
+  const broken = (error: Error): void => {
     close(error);
     listener.onFail?.(error);
   };
@@ -93,9 +92,9 @@ export function openDesk(file: File, listener: DeskListener = {}): Desk {
   };
   worker.onerror = (event) => {
     event.preventDefault();
-    broken(event.message || 'The engine could not be started.');
+    broken(stopped(event));
   };
-  worker.onmessageerror = () => broken('The engine sent a result that could not be read.');
+  worker.onmessageerror = () => broken(new EngineError('The engine sent a result that could not be read.', 'unreadable'));
 
   send({ type: 'open', file });
   return {
@@ -165,13 +164,16 @@ export async function proveRun(sliced: Blob, { name, gcode, report }: PlateOutco
   return answer.proof;
 }
 
+/** A worker that fails without a word was never there. */
+const stopped = ({ message }: ErrorEvent): Error => (message ? new Error(message) : new EngineError('The engine could not be started.', 'not-started'));
+
 /** One question to a worker of its own, which ends with the answer. */
 function askOnce<T>(worker: Worker, question: unknown, signal?: AbortSignal): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     worker.onmessage = ({ data }: MessageEvent<T>) => resolve(data);
     worker.onerror = (event) => {
       event.preventDefault();
-      reject(new Error(event.message || 'The engine could not be started.'));
+      reject(stopped(event));
     };
     signal?.addEventListener('abort', () => reject(new CancelledError()), { once: true });
     worker.postMessage(question);

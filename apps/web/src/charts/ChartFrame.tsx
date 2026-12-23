@@ -1,4 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
+import { useCommon } from '../i18n/common';
 import '../styles/charts.css';
 
 export interface LegendItem {
@@ -18,6 +19,7 @@ interface ChartFrameProps {
 }
 
 export function ChartFrame({ title, subtitle, legend, chart, table, note }: ChartFrameProps) {
+  const { chart: t } = useCommon();
   const [showTable, setShowTable] = useState(false);
   const id = useId();
   return (
@@ -36,11 +38,11 @@ export function ChartFrame({ title, subtitle, legend, chart, table, note }: Char
           aria-controls={`${id}-body`}
           onClick={() => setShowTable((value) => !value)}
         >
-          {showTable ? 'Show chart' : 'Show table'}
+          {showTable ? t.showChart : t.showTable}
         </button>
       </div>
       {legend && legend.length > 0 && !showTable ? (
-        <ul className="legend" aria-label="Legend">
+        <ul className="legend" aria-label={t.legend}>
           {legend.map((item) => (
             <li key={item.label}>
               <span className={`legend__swatch level-fill--${item.swatch}`} aria-hidden="true" />

@@ -1,25 +1,25 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
+import { useCommon } from '../i18n/common';
+import type { CommonTexts } from '../i18n/common/en';
 import { findPrinters, type Search } from './program';
 import { usePrinter } from './usePrinter';
 
 /** Shown on everything that talks to a printer, until someone has run it on one. */
 export function UntestedTag() {
-  return <span className="tag tag--untested">Not yet tested on a printer</span>;
+  return <span className="tag tag--untested">{useCommon().printer.untested}</span>;
 }
 
-function klipperState(state: string, message: string): string {
-  if (state === 'ready') return 'Klipper is ready.';
-  return `Klipper is not ready (${state}${message ? `: ${message}` : ''}).`;
-}
+const klipperState = (state: string, message: string, t: CommonTexts['printer']): string => (state === 'ready' ? t.ready : t.notReady(state, message));
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** One button for each of the owner's printers. */
 function Chooser() {
+  const { printer: t } = useCommon();
   const { saved, address, choose, connection } = usePrinter();
   if (saved === null || saved.length < 2) return null;
   return (
-    <div className="now__buttons printer-chooser" role="group" aria-label="Your printers">
+    <div className="now__buttons printer-chooser" role="group" aria-label={t.yours}>
       {saved.map((one) => (
         <button
           key={one.name ?? one.address}
@@ -39,6 +39,7 @@ type Looking = { state: 'no' } | { state: 'yes' } | { state: 'done'; search: Sea
 
 /** Look for a U1 in the network. The one that is there is taken at once; several are for the owner to choose from. */
 function FindPrinter() {
+  const { printer: t, format } = useCommon();
   const { saved, address, connection, choose } = usePrinter();
   const [looking, setLooking] = useState<Looking>({ state: 'no' });
   if (saved === null || (connection.status === 'ok' && looking.state === 'no')) return null;
@@ -55,18 +56,18 @@ function FindPrinter() {
     }
   };
   const found = looking.state === 'done' ? looking.search.found : [];
-  const words = (): string => {
-    if (looking.state === 'no') return "Don't know the address? Hush asks every address in your network, which takes about 3 seconds.";
-    if (looking.state === 'yes') return 'Looking in your network.';
-    if (looking.state === 'failed') return looking.text;
-    const where = looking.search.looked.join(', ');
-    if (!found.some(({ u1 }) => u1)) return `No Snapmaker U1 answered in ${where}. Is it on, and in the same network as this computer?${found.length > 0 ? ' These other printers did:' : ''}`;
-    return found.length === 1 ? `Found it in ${where}.` : `Found in ${where}:`;
+  const words = (): ReactNode => {
+    if (looking.state === 'no') return t.findNote;
+    if (looking.state === 'yes') return t.looking;
+    if (looking.state === 'failed') return <span lang="en">{looking.text}</span>;
+    const where = format.list(looking.search.looked);
+    if (!found.some(({ u1 }) => u1)) return t.none(where, found.length > 0);
+    return found.length === 1 ? t.foundOne(where) : t.foundSome(where);
   };
   return (
     <div className="printer-find">
       <button type="button" className="button" aria-disabled={looking.state === 'yes'} onClick={() => void look()}>
-        Find my printer
+        {t.find}
       </button>
       <p className="printer-address__status" role="status">
         {words()}
@@ -76,11 +77,11 @@ function FindPrinter() {
           {found.map((one) => (
             <li key={one.address}>
               <span>
-                <strong>{one.u1 ? (one.name ?? 'Snapmaker U1') : 'Another printer with Klipper'}</strong> <span className="muted small mono">{one.address}</span>
+                <strong>{one.u1 ? (one.name ?? 'Snapmaker U1') : t.another}</strong> <span className="muted small mono">{one.address}</span>
               </span>
-              {same(one.address, address) ? <span className="tag tag--quiet">In use</span> : (
-                <button type="button" className="button button--small" aria-label={`Use the printer at ${one.address}`} onClick={() => void choose(one.address)}>
-                  Use this one
+              {same(one.address, address) ? <span className="tag tag--quiet">{t.inUse}</span> : (
+                <button type="button" className="button button--small" aria-label={t.useAt(one.address)} onClick={() => void choose(one.address)}>
+                  {t.use}
                 </button>
               )}
             </li>
@@ -93,6 +94,7 @@ function FindPrinter() {
 
 /** For a printer that answers and is not in the settings yet. */
 function KeepPrinter() {
+  const { printer: t } = useCommon();
   const { saved, address, connection, save } = usePrinter();
   const [name, setName] = useState('');
   const [failed, setFailed] = useState<string | null>(null);
@@ -111,14 +113,14 @@ function KeepPrinter() {
       }}
     >
       <label className="field" htmlFor={id}>
-        <span className="field__label">{saved.length === 0 ? 'A name, if you have several printers' : 'A name for this printer'}</span>
-        <input id={id} type="text" autoComplete="off" spellCheck={false} placeholder="bedroom" maxLength={32} required={saved.length > 0} value={name} onChange={(event) => setName(event.target.value)} />
+        <span className="field__label">{saved.length === 0 ? t.nameFirst : t.nameNext}</span>
+        <input id={id} type="text" autoComplete="off" spellCheck={false} placeholder={t.nameExample} maxLength={32} required={saved.length > 0} value={name} onChange={(event) => setName(event.target.value)} />
       </label>
       <button type="submit" className="button">
-        Keep this printer
+        {t.keep}
       </button>
       <p className="printer-address__status" role="status">
-        {failed ?? 'It goes into your Hush settings, where hush status, hush on and hush send find it too.'}
+        {failed === null ? t.keepNote : <span lang="en">{failed}</span>}
       </p>
     </form>
   );
@@ -138,6 +140,7 @@ export function PrinterAddress() {
 
 /** The printer's address and a connection test. The address is kept in this browser. */
 function AddressForm() {
+  const { printer: t, format } = useCommon();
   const printer = usePrinter();
   const id = useId();
   const { connection } = printer;
@@ -150,7 +153,7 @@ function AddressForm() {
       }}
     >
       <label className="field" htmlFor={id}>
-        <span className="field__label">Printer address on your network</span>
+        <span className="field__label">{t.address}</span>
         <input
           id={id}
           type="text"
@@ -164,18 +167,18 @@ function AddressForm() {
         />
       </label>
       <button type="submit" className="button" disabled={connection.status === 'checking'}>
-        Test connection
+        {t.test}
       </button>
       <p id={`${id}-status`} className="printer-address__status" role="status">
-        {connection.status === 'idle'
-          ? 'Kept in this browser only. The same address you use to open the printer in a browser.'
-          : connection.status === 'checking'
-            ? 'Asking the printer.'
-            : connection.status === 'failed'
-              ? connection.message
-              : `Connected to ${connection.base}. ${klipperState(connection.info.state, connection.info.stateMessage)} ${
-                  connection.info.macros ? 'The Hush macros are installed.' : 'The Hush macros are not installed.'
-                }`}
+        {connection.status === 'idle' ? (
+          t.addressNote
+        ) : connection.status === 'checking' ? (
+          t.asking
+        ) : connection.status === 'failed' ? (
+          <span lang="en">{connection.message}</span>
+        ) : (
+          format.join(t.connected(connection.base), klipperState(connection.info.state, connection.info.stateMessage, t), connection.info.macros ? t.macros : t.noMacros)
+        )}
       </p>
     </form>
   );

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { isCancelled, isQuietFile, runHush, type EngineOptions, type HushRun } from '../../engine';
 import { FolderWatch, writeInto } from '../../lib/folder';
-import { formatDurationWords } from '../../lib/format';
+import { PageError } from '../../i18n/said';
+import { useWords, type ToolWords } from '../../i18n/tool';
 import { tell } from '../../lib/notify';
 import { learn, type KnownTimes } from './answer';
 import { acceptsFileName, hasQuietName } from './form';
@@ -17,12 +18,10 @@ export interface Row {
   run: HushRun | null;
   /** Layer times of its plates, which say what any other start would do. */
   times: KnownTimes;
-  problem: string | null;
+  problem: unknown;
 }
 
 const rowOf = (file: File): Row => ({ key: `${file.name}-${file.size}-${file.lastModified}`, file, settings: null, run: null, times: {}, problem: null });
-
-const messageOf = (error: unknown): string => (error instanceof Error && error.message !== '' ? error.message : String(error));
 
 export interface ManyState {
   rows: Row[];
@@ -31,7 +30,8 @@ export interface ManyState {
   /** Files that were in the folder before it was watched. */
   earlier: File[];
   takeEarlier: () => void;
-  problem: string | null;
+  /** Why the folder cannot be read, or null. */
+  problem: unknown;
 }
 
 /**
@@ -44,11 +44,14 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean, 
   const folder = 'folder' in many ? many.folder : null;
   const [rows, setRows] = useState<Row[]>(() => ('files' in many ? many.files.map(rowOf) : []));
   const [earlier, setEarlier] = useState<File[]>([]);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<unknown>(null);
   const shared = JSON.stringify({ ...options, startAt: startsNow ? null : options.startAt });
   const settingsOf = ({ key }: Row): string => (starts?.has(key) ? `${starts.get(key)} ${JSON.stringify({ ...options, startAt: null })}` : shared);
   const latest = useRef(options);
   latest.current = options;
+  const { many: t, format } = useWords();
+  const words = useRef({ t, format });
+  words.current = { t, format };
   const giving = useRef(give);
   giving.current = give;
 
@@ -71,12 +74,12 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean, 
       .then(async (run) => {
         if (folder && !stop.signal.aborted) {
           await deliver(folder, await giving.current(run));
-          tell(`${run.fileName} is ready`, laterThanSliced(run));
+          tell(words.current.t.isReady(run.fileName), laterThanSliced(run, words.current));
         }
         done({ run, times, problem: null });
       })
       .catch((error: unknown) => {
-        if (!isCancelled(error)) done({ run: null, problem: messageOf(error) });
+        if (!isCancelled(error)) done({ run: null, problem: error });
       });
     return () => stop.abort();
   }, [key, during]);
@@ -96,7 +99,7 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean, 
         if (files.length > 0) add(files);
         setProblem(null);
       } catch (error) {
-        if (live) setProblem(messageOf(error));
+        if (live) setProblem(error);
       }
       looking = false;
     };
@@ -115,9 +118,9 @@ export function useMany(many: Many, options: EngineOptions, startsNow: boolean, 
   return { rows, working: key, earlier, takeEarlier, problem };
 }
 
-function laterThanSliced({ plates }: HushRun): string {
+function laterThanSliced({ plates }: HushRun, { t, format }: { t: ToolWords['many']; format: ToolWords['format'] }): string {
   const added = plates.reduce((sum, { report }) => sum + report.timeAddedSeconds, 0);
-  return added < 30 ? 'It takes no longer than as sliced.' : `It takes ${formatDurationWords(added)} longer than as sliced.`;
+  return added < 30 ? t.noLonger : t.longer(format.durationWords(added));
 }
 
 /** Next to the sliced file. A file of that name that Hush did not make stays as it is. */
@@ -126,6 +129,6 @@ async function deliver(folder: FileSystemDirectoryHandle, run: HushRun): Promise
     (handle) => handle.getFile(),
     () => null,
   );
-  if (there && there.size > 0 && !(await isQuietFile(there))) throw new Error(`${run.fileName} is already there and Hush did not make it, so it was left alone.`);
+  if (there && there.size > 0 && !(await isQuietFile(there))) throw new PageError((t) => t.many.alreadyThere(run.fileName));
   await writeInto(folder, run.fileName, run.output);
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { chooseLanguage, LANGUAGES, useLanguage, useTexts, type Language } from '../i18n/language';
+import { chooseLanguage, LANGUAGES, useLanguage, useLinkLanguage, useTexts, type Language } from '../i18n/language';
+import { isTranslated } from '../i18n/pages';
 import { useTheme } from '../lib/hooks';
 import { LOCAL_MODE } from '../printer/local';
 import { PATHS } from '../lib/route';
@@ -21,7 +22,7 @@ function useAtTop(): boolean {
   return atTop;
 }
 
-/** The other languages are for the start page only, so choosing one leads there. */
+/** On a page that is in English only, choosing another language leads to the start page. */
 function LanguageChoice({ path }: { path: string }) {
   const { header } = useTexts();
   const language = useLanguage();
@@ -33,7 +34,7 @@ function LanguageChoice({ path }: { path: string }) {
         onChange={(event) => {
           const wanted = event.currentTarget.value as Language;
           void chooseLanguage(wanted).then(() => {
-            if (wanted !== 'en' && path !== PATHS.home) location.hash = PATHS.home;
+            if (wanted !== 'en' && !isTranslated(path)) location.hash = PATHS.home;
           });
         }}
       >
@@ -49,7 +50,8 @@ function LanguageChoice({ path }: { path: string }) {
 
 /** `onNight` when the page opens with a night sky, which the header then lies on. */
 export function Header({ path, onNight }: { path: string; onNight: boolean }) {
-  const { header: t, pages } = useTexts();
+  const { header: t } = useTexts();
+  const langOf = useLinkLanguage();
   const lang = LANGUAGES[useLanguage()].html;
   const [theme, toggleTheme] = useTheme();
   const [open, setOpen] = useState(false);
@@ -75,7 +77,7 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
           <ul>
             {NAV.map((page) => (
               <li key={page}>
-                <a href={`#${PATHS[page]}`} hrefLang={pages} aria-current={path === PATHS[page] ? 'page' : undefined}>
+                <a href={`#${PATHS[page]}`} hrefLang={langOf(`#${PATHS[page]}`)} aria-current={path === PATHS[page] ? 'page' : undefined}>
                   {t[page]}
                 </a>
               </li>
@@ -93,7 +95,7 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
           >
             {theme === 'dark' ? <SunIcon size={20} /> : <MoonIcon size={20} />}
           </button>
-          <a className="button button--primary button--header" href={`#${PATHS.quiet}`} hrefLang={pages} aria-current={path === PATHS.quiet ? 'page' : undefined}>
+          <a className="button button--primary button--header" href={`#${PATHS.quiet}`} hrefLang={langOf(`#${PATHS.quiet}`)} aria-current={path === PATHS.quiet ? 'page' : undefined}>
             {t.quiet}
           </a>
           <button
@@ -113,7 +115,8 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
 }
 
 export function Footer() {
-  const { header, footer: t, pages } = useTexts();
+  const { header, footer: t } = useTexts();
+  const langOf = useLinkLanguage();
   const lang = LANGUAGES[useLanguage()].html;
   const groups: Array<{ title: string; links: Array<[href: string, label: string]> }> = [
     {
@@ -161,7 +164,7 @@ export function Footer() {
             <ul>
               {group.links.map(([href, label]) => (
                 <li key={href}>
-                  <a href={href} hrefLang={pages} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
+                  <a href={href} hrefLang={langOf(href)} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
                     {label}
                   </a>
                 </li>

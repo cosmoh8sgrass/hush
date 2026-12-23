@@ -3,7 +3,8 @@ import { BellIcon, CheckIcon, DownloadIcon, WarningIcon } from '../../components
 import { Notice } from '../../components/Notice';
 import { saveBlob } from '../../lib/download';
 import { canUseFolders, pickFolder, writeInto } from '../../lib/folder';
-import { formatDuration, formatNumber } from '../../lib/format';
+import { ErrorText } from '../../i18n/ErrorText';
+import { useWords } from '../../i18n/tool';
 import { useNow } from '../../lib/hooks';
 import { levelKey, levelName } from '../../lib/levels';
 import { canAskToTell } from '../../lib/notify';
@@ -46,13 +47,13 @@ function totalsOf(run: HushRun): Totals {
   return totals;
 }
 
-const plural = (count: number, one: string, many: string): string => `${formatNumber(count)} ${count === 1 ? one : many}`;
-
 /** Several files with one set of settings. In a watched folder they are made as the slicer writes them. */
 export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
+  const words = useWords();
+  const { many: t, open, format } = words;
   const now = useNow(30_000);
   const folder = 'folder' in many ? many.folder : null;
-  const built = useMemo(() => buildOptions(form, now), [form, now]);
+  const built = useMemo(() => buildOptions(form, now, words), [form, now, words]);
   const complete = useRef<EngineOptions>({ level: levelOf(form), startAt: now });
   if (built.ok) complete.current = built.options;
   const options = complete.current;
@@ -67,13 +68,13 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
   useEffect(() => setStarts(null), [asked]);
   const { rows, working, earlier, takeEarlier, problem } = useMany(many, options, form.startMode === 'now', starts, give);
   const [asking, setAsking] = useState(canAskToTell);
-  const [saving, setSaving] = useState<string | null>(null);
+  const [saving, setSaving] = useState<{ said: string; error?: unknown } | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   const made = rows.filter((row): row is Row & { run: HushRun } => row.run !== null);
   const added = made.reduce((sum, { run }) => sum + totalsOf(run).after - totalsOf(run).before, 0);
-  const name = form.level === OWN_LIMITS ? 'your own limits' : `${levelName(form.level)} mode`;
+  const level = form.level === OWN_LIMITS ? null : levelName(form.level);
   const at = rows.findIndex((row) => row.key === working) + 1;
 
   const saveAll = async (): Promise<void> => {
@@ -92,16 +93,16 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
           await new Promise((resolve) => setTimeout(resolve, BETWEEN_DOWNLOADS_MS));
         }
       }
-      setSaving(target ? `Saved in ${target.name}.` : 'Saved.');
+      setSaving({ said: target ? t.savedIn(target.name) : t.saved });
     } catch (error) {
-      setSaving(`Not everything could be saved: ${error instanceof Error ? error.message : String(error)}`);
+      setSaving({ said: t.notAllSaved, error });
     }
   };
 
   const saveOne = (finished: HushRun): void =>
     void give(finished).then(
       (run) => saveBlob(run.output, run.fileName),
-      (error: unknown) => setSaving(`${finished.fileName} could not be saved: ${error instanceof Error ? error.message : String(error)}`),
+      (error: unknown) => setSaving({ said: t.notSaved(finished.fileName), error }),
     );
 
   return (
@@ -112,50 +113,52 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
           <div className="tonight__head">
             <div className="tonight__answer">
               <h1 ref={heading} tabIndex={-1}>
-                <span>{folder ? `Watching ${folder.name},` : `${plural(rows.length, 'file', 'files')} in ${name},`}</span>{' '}
+                <span>{folder ? t.watching(folder.name) : t.files(rows.length, level)}</span>{format.gap}
                 <span>
-                  {working !== null ? `making ${folder ? 'one now' : `number ${at}`}.` : folder ? (made.length === 0 ? 'nothing new yet.' : `${plural(made.length, 'quiet file', 'quiet files')} made.`) : made.length === rows.length ? 'all ready.' : `${formatNumber(made.length)} ready.`}
+                  {working !== null ? (folder ? t.makingOne : t.makingNumber(at)) : folder ? (made.length === 0 ? t.nothingYet : t.made(made.length)) : made.length === rows.length ? t.allReady : t.ready(made.length)}
                 </span>
               </h1>
               <p className="lede">
-                {folder
-                  ? `Export from your slicer into this folder and a quiet copy in ${name} appears next to the file. It works while this page is open.`
-                  : made.length > 0
-                    ? `${formatDuration(Math.abs(added))} ${added < 0 ? 'less' : 'more'} than as sliced, all together.`
-                    : 'Each is planned move by move, one after the other.'}
+                {folder ? t.folderAbout(level) : made.length > 0 ? t.total(format.duration(added), added < 0) : t.planning}
               </p>
             </div>
             <div className="tonight__get">
               {folder ? null : (
                 <button type="button" className="button button--light button--large" disabled={made.length === 0 || working !== null} onClick={() => void saveAll()}>
-                  <DownloadIcon size={18} /> Save all
+                  <DownloadIcon size={18} /> {t.saveAll}
                 </button>
               )}
               <button type="button" className="button button--glass" onClick={onClose}>
-                {folder ? 'Stop watching' : 'Other files'}
+                {folder ? t.stop : t.other}
               </button>
               {folder && asking ? (
                 <button type="button" className="button button--glass" onClick={() => void Notification.requestPermission().then(() => setAsking(false))}>
-                  <BellIcon size={18} /> Tell me when one is ready
+                  <BellIcon size={18} /> {t.tell}
                 </button>
               ) : null}
               <p className="tonight__file" role="status">
-                {saving}
+                {saving?.said}
+                {saving?.error === undefined ? null : (
+                  <>
+                    {' '}
+                    <ErrorText error={saving.error} />
+                  </>
+                )}
               </p>
             </div>
           </div>
 
           <TimingFields form={form} patch={patch} options={options} now={now}>
-            {options.quietHours ? <p className="timing__note">{form.startMode === 'now' ? (folder ? 'Quiet hours are placed as if a print starts when it is exported.' : 'Quiet hours are placed as if each print starts now.') : 'Quiet hours are placed as if each print starts at that time.'}</p> : null}
+            {options.quietHours ? <p className="timing__note">{form.startMode === 'now' ? (folder ? t.fromExport : t.fromNow) : t.fromThen}</p> : null}
           </TimingFields>
           {built.ok ? null : (
-            <Notice tone="error" title="One thing is missing" live>
-              {built.errors.join(' ')}
+            <Notice tone="error" title={open.missing} live>
+              {format.join(...built.errors)}
             </Notice>
           )}
           {problem ? (
-            <Notice tone="error" title="The folder cannot be read.">
-              {problem}
+            <Notice tone="error" title={t.unreadable}>
+              <ErrorText error={problem} />
             </Notice>
           ) : null}
         </div>
@@ -163,25 +166,25 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
 
       <div className="wrap tool__body">
         <section className="step" aria-labelledby="step-files">
-          <h2 id="step-files">Your files</h2>
+          <h2 id="step-files">{t.yours}</h2>
           {rows.length > 0 ? (
             <div className="table-scroll">
               <table className="data-table many">
-                <caption className="sr-only">Your files, with how long each takes as sliced and quiet</caption>
+                <caption className="sr-only">{t.caption}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">File</th>
+                    <th scope="col">{t.file}</th>
                     <th scope="col" className="num">
-                      As sliced
+                      {t.sliced}
                     </th>
                     <th scope="col" className="num">
-                      Quiet
+                      {t.quiet}
                     </th>
                     <th scope="col" className="num">
-                      Jolts
+                      {t.jolts}
                     </th>
                     <th scope="col">
-                      <span className="sr-only">Quiet file</span>
+                      <span className="sr-only">{t.quietFile}</span>
                     </th>
                   </tr>
                 </thead>
@@ -193,30 +196,30 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
               </table>
             </div>
           ) : (
-            <p className="muted">Nothing has been exported since you started watching.</p>
+            <p className="muted">{t.nothingExported}</p>
           )}
           {earlier.length > 0 ? (
             <p>
-              {plural(earlier.length, 'print file was', 'print files were')} there before.{' '}
+              {t.before(earlier.length)}{format.gap}
               <button type="button" className="link-button" onClick={takeEarlier}>
-                Make {earlier.length === 1 ? 'that one' : 'those'} quiet too
+                {t.makeBefore(earlier.length)}
               </button>
             </p>
           ) : null}
         </section>
         {!folder && options.quietHours && options.finishBy === undefined && made.length > 1 && made.length === rows.length ? (
           <section className="step" aria-labelledby="step-order">
-            <h2 id="step-order">Which one first</h2>
+            <h2 id="step-order">{t.order}</h2>
             <Queue rows={rows} options={options} swatch={levelKey(form.level)} starts={starts} onStarts={setStarts} />
           </section>
         ) : null}
         <section className="step" aria-labelledby="step-level">
-          <h2 id="step-level">How quiet</h2>
+          <h2 id="step-level">{open.howQuiet}</h2>
           <LevelPicker form={form} patch={patch} costs={null} />
-          {folder ? <p className="muted small">Changes count from the next file on. Files made before stay as they are.</p> : null}
+          {folder ? <p className="muted small">{t.changesCount}</p> : null}
         </section>
         <section className="step" aria-labelledby="step-extras">
-          <h2 id="step-extras">Fine-tune</h2>
+          <h2 id="step-extras">{open.fineTune}</h2>
           <Extras form={form} patch={patch} now={now} />
         </section>
       </div>
@@ -225,6 +228,7 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
 }
 
 function FileRow({ row, working, inFolder, onSave }: { row: Row; working: boolean; inFolder: boolean; onSave: (run: HushRun) => void }) {
+  const { many: t, format } = useWords();
   const { run, problem, file } = row;
   const totals = run ? totalsOf(run) : null;
   return (
@@ -233,32 +237,32 @@ function FileRow({ row, working, inFolder, onSave }: { row: Row; working: boolea
         <span className="many__name">{file.name}</span>
         {problem ? (
           <span className="many__problem">
-            <WarningIcon size={16} /> {problem}
+            <WarningIcon size={16} /> <ErrorText error={problem} />
           </span>
         ) : null}
       </th>
-      <td className="num" data-label="As sliced">
-        {totals ? formatDuration(totals.before) : ''}
+      <td className="num" data-label={t.sliced}>
+        {totals ? format.duration(totals.before) : ''}
       </td>
-      <td className="num" data-label="Quiet">
-        {totals ? formatDuration(totals.after) : ''}
+      <td className="num" data-label={t.quiet}>
+        {totals ? format.duration(totals.after) : ''}
       </td>
-      <td className="num" data-label="Jolts">
-        {totals ? `${formatNumber(totals.joltsBefore)} → ${formatNumber(totals.joltsAfter)}` : ''}
+      <td className="num" data-label={t.jolts}>
+        {totals ? `${format.number(totals.joltsBefore)} → ${format.number(totals.joltsAfter)}` : ''}
       </td>
       <td className="many__get">
         {working ? (
-          'Making it'
+          t.making
         ) : run && inFolder ? (
           <>
-            <CheckIcon size={16} /> Saved
+            <CheckIcon size={16} /> {t.done}
           </>
         ) : run ? (
           <button type="button" className="button button--small" onClick={() => onSave(run)}>
-            <DownloadIcon size={16} /> Save
+            <DownloadIcon size={16} /> {t.save}
           </button>
         ) : problem ? null : (
-          'Waiting'
+          t.waiting
         )}
       </td>
     </tr>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRightIcon } from '../../components/icons';
-import { useTexts } from '../../i18n/language';
+import { useLinkLanguage, useTexts } from '../../i18n/language';
 import { EVIDENCE } from '../../lib/evidence';
 import { PATHS } from '../../lib/route';
 
@@ -9,7 +9,8 @@ const ROWS = 9;
 
 /** One square per run. They fill in once, from the left, when they come into view. */
 export function Evidence() {
-  const { evidence: t, number, pages } = useTexts();
+  const { evidence: t, number } = useTexts();
+  const langOf = useLinkLanguage();
   const { accepted, runs, files, movesChecked, capViolations } = EVIDENCE.wider;
   const field = useRef<HTMLDivElement | null>(null);
   const [seen, setSeen] = useState(false);
@@ -51,7 +52,7 @@ export function Evidence() {
           </div>
         </dl>
         <p>
-          <a className="more" href={`#${PATHS.proof}`} hrefLang={pages}>
+          <a className="more" href={`#${PATHS.proof}`} hrefLang={langOf(`#${PATHS.proof}`)}>
             {t.more} <ArrowRightIcon size={16} />
           </a>
         </p>

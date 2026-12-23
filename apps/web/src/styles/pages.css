@@ -346,6 +346,7 @@
 @media (max-width: 640px) {
   .handoff {
     flex-direction: column;
+    align-items: stretch;
   }
 
   .handoff__code {

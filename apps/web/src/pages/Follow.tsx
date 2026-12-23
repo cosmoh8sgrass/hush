@@ -5,9 +5,13 @@ import { Switch } from '../components/Switch';
 import type { Axis } from '../lib/axis';
 import { shareAt } from '../lib/axis';
 import { momentOf, startFromFirstLayer, type Moment } from '../lib/follow';
-import { formatClock, formatClockTick, formatClockWithDay, formatDurationWords, fromDateTimeInputValue, runtimeUtcOffset, toDateTimeInputValue } from '../lib/format';
+import { useCommon } from '../i18n/common';
+import { InCommon } from '../i18n/common/InCommon';
+import { en, type FollowTexts } from '../i18n/follow/en';
+import { usePart } from '../i18n/language';
+import { fromDateTimeInputValue, runtimeUtcOffset, toDateTimeInputValue } from '../lib/format';
 import { useNow } from '../lib/hooks';
-import { levelKey, levelName } from '../lib/levels';
+import { levelKey, levelNameIn } from '../lib/levels';
 import { followedFromRoute, PATHS, type Followed, type Route } from '../lib/route';
 import { skyOver } from '../lib/sky';
 import '../styles/follow.css';
@@ -32,8 +36,19 @@ function readPlan(text: string | undefined): PlanTimeline | null {
   }
 }
 
+const useWords = (): FollowTexts => usePart('follow') ?? en;
+
 /** A print on another screen than the one it was made quiet on: when the noise changes, and when it is done. */
 export function FollowPage({ route }: { route: Route }) {
+  return (
+    <InCommon>
+      <Follow route={route} />
+    </InCommon>
+  );
+}
+
+function Follow({ route }: { route: Route }) {
+  const t = useWords();
   const linked = useMemo(() => followedFromRoute(route), [route]);
   const [print, setPrint] = useState<Followed | null>(null);
   useEffect(() => {
@@ -51,78 +66,72 @@ export function FollowPage({ route }: { route: Route }) {
   }, [print]);
   const plan = useMemo(() => readPlan(print?.plan), [print?.plan]);
   if (print && plan) return <Following print={print} plan={plan} onStart={(startAt) => setPrint({ ...print, startAt })} />;
-  return (
-    <PageTop
-      title="Follow a print"
-      lede={
-        <>
-          Make a print quiet first. Then press “Follow it on your phone” and scan the code. <a href={`#${PATHS.quiet}`}>Quiet a file</a>
-        </>
-      }
-    />
-  );
+  return <PageTop title={t.title} lede={t.lede((words) => <a href={`#${PATHS.quiet}`}>{words}</a>)} />;
 }
 
-function headline({ phase, nextAt, nextLevel, doneAt }: Moment, clock: (at: number) => string): string {
-  if (phase === 'done') return `Done at ${clock(doneAt)}.`;
-  if (phase === 'before') return 'Not started yet.';
-  if (phase === 'quiet') return nextAt === null ? 'Quiet until it is done.' : `Quiet until ${clock(nextAt)}.`;
-  return nextAt === null ? 'Full speed to the end.' : `Full speed until ${clock(nextAt)}, then ${levelName(nextLevel ?? '')}.`;
+function headline(t: FollowTexts, { phase, nextAt, nextLevel, doneAt }: Moment, clock: (at: number) => string, levelName: (id: string) => string): string {
+  if (phase === 'done') return t.done(clock(doneAt));
+  if (phase === 'before') return t.notStarted;
+  if (phase === 'quiet') return nextAt === null ? t.quietToTheEnd : t.quietUntil(clock(nextAt));
+  return nextAt === null ? t.fullToTheEnd : t.fullUntil(clock(nextAt), levelName(nextLevel ?? ''));
 }
 
 function Following({ print, plan, onStart }: { print: Followed; plan: PlanTimeline; onStart: (startAt: number) => void }) {
+  const t = useWords();
+  const { format, levels } = useCommon();
+  const levelName = (id: string): string => levelNameIn(levels, id);
   const now = useNow(1000);
   const { startAt } = print;
   const offset = runtimeUtcOffset(startAt);
-  const clock = (at: number): string => formatClock(at, offset);
+  const clock = (at: number): string => format.clock(at, offset);
   const moment = momentOf(plan, startAt, now);
   const { phase, level, doneAt } = moment;
   const left = (doneAt - now) / 1000;
   return (
     <>
       <PageTop
-        title={headline(moment, clock)}
+        title={headline(t, moment, clock, levelName)}
         lede={
           phase === 'done'
-            ? `${print.name || 'Your print'} should be waiting for you.`
+            ? t.waiting(print.name || null)
             : phase === 'before'
-              ? `It is planned to start at ${formatClockWithDay(startAt, now, offset)} and to be done at ${formatClockWithDay(doneAt, startAt, offset)}.`
-              : `${formatDurationWords(left)} to go, done at ${formatClockWithDay(doneAt, now, offset)}.`
+              ? t.planned(format.clockWithDay(startAt, now, offset), format.clockWithDay(doneAt, startAt, offset))
+              : t.left(format.durationWords(left), format.clockWithDay(doneAt, now, offset))
         }
       />
       <div className="page page--narrow follow">
-        <section aria-label="Tonight">
+        <section aria-label={t.tonight}>
           <NightBar plan={plan} startAt={startAt} now={now} offset={offset} />
           <dl className="follow__facts">
             <div>
-              <dt>Print</dt>
-              <dd>{print.name || 'Your print'}</dd>
+              <dt>{t.print}</dt>
+              <dd>{print.name || t.yours}</dd>
             </div>
             <div>
-              <dt>Now</dt>
+              <dt>{t.now}</dt>
               <dd>
                 <span className={`legend__swatch level-fill--${levelKey(level)}`} aria-hidden="true" />{' '}
-                {phase === 'done' ? 'Finished' : phase === 'before' ? 'Waiting' : level === 'normal' ? 'Full speed' : levelName(level)}
+                {phase === 'done' ? t.states.done : phase === 'before' ? t.states.before : level === 'normal' ? t.states.full : levelName(level)}
               </dd>
             </div>
             {moment.nextAt === null ? null : (
               <div>
-                <dt>{moment.nextLevel === 'normal' ? 'Full speed again' : `${levelName(moment.nextLevel ?? '')} begins`}</dt>
-                <dd>in {formatDurationWords((moment.nextAt - now) / 1000)}</dd>
+                <dt>{moment.nextLevel === 'normal' ? t.fullAgain : t.begins(levelName(moment.nextLevel ?? ''))}</dt>
+                <dd>{t.in(format.durationWords((moment.nextAt - now) / 1000))}</dd>
               </div>
             )}
           </dl>
         </section>
 
         <section className="panel follow__right" aria-labelledby="follow-right">
-          <h2 id="follow-right">Is the time right?</h2>
-          <p>Heating takes a few minutes more or less than planned. Tap when the first layer starts, and every time here is right to within seconds an hour.</p>
+          <h2 id="follow-right">{t.right}</h2>
+          <p>{t.heating}</p>
           <div className="follow__fix">
             <button type="button" className="button button--primary" onClick={() => onStart(startFromFirstLayer(plan, Date.now()))}>
-              The first layer starts now
+              {t.firstLayer}
             </button>
             <label className="follow__start">
-              Or it was started at
+              {t.startedAt}
               <input
                 type="datetime-local"
                 value={toDateTimeInputValue(startAt)}
@@ -134,7 +143,7 @@ function Following({ print, plan, onStart }: { print: Followed; plan: PlanTimeli
             </label>
           </div>
           <KeepAwake />
-          <p className="muted small">This page counts from the plan of your file. It is not connected to the printer, and nothing about your print is sent anywhere.</p>
+          <p className="muted small">{t.offline}</p>
         </section>
       </div>
     </>
@@ -143,6 +152,7 @@ function Following({ print, plan, onStart }: { print: Followed; plan: PlanTimeli
 
 /** The print against the sky of its night. */
 function NightBar({ plan, startAt, now, offset }: { plan: PlanTimeline; startAt: number; now: number; offset: number }) {
+  const { format } = useCommon();
   const length = plan.totalSeconds * 1000;
   const axis: Axis = { from: startAt, to: startAt + length };
   const quiet = plan.segments.filter((segment) => segment.quiet);
@@ -162,7 +172,7 @@ function NightBar({ plan, startAt, now, offset }: { plan: PlanTimeline; startAt:
       <div className="night-bar__times">
         {shown.map((at) => (
           <span key={at} style={{ left: place(at) }}>
-            {formatClockTick(startAt + at * 1000, offset)}
+            {format.clockTick(startAt + at * 1000, offset)}
           </span>
         ))}
       </div>
@@ -172,6 +182,7 @@ function NightBar({ plan, startAt, now, offset }: { plan: PlanTimeline; startAt:
 
 /** Next to the bed the page is a clock, which a phone would switch off after a minute. */
 function KeepAwake() {
+  const t = useWords();
   const [on, setOn] = useState(false);
   useEffect(() => {
     if (!on) return;
@@ -196,5 +207,5 @@ function KeepAwake() {
       void lock?.release();
     };
   }, [on]);
-  return 'wakeLock' in navigator ? <Switch checked={on} onChange={setOn} label="Keep this screen on" /> : null;
+  return 'wakeLock' in navigator ? <Switch checked={on} onChange={setOn} label={t.awake} /> : null;
 }

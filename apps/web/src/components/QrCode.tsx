@@ -1,5 +1,6 @@
 import qrcode from 'qrcode-generator';
 import { useMemo } from 'react';
+import { useCommon } from '../i18n/common';
 
 interface QrCodeProps {
   text: string;
@@ -40,6 +41,7 @@ export function qrSegments(text: string): Array<{ data: string; mode: 'Byte' | '
  * unreadable to many scanners.
  */
 export function QrCode({ text, label }: QrCodeProps) {
+  const { qr: t } = useCommon();
   const drawing = useMemo(() => {
     try {
       const code = qrcode(0, 'M');
@@ -60,7 +62,7 @@ export function QrCode({ text, label }: QrCodeProps) {
   }, [text]);
 
   if (!drawing) {
-    return <p className="qr__fallback">This plan is too long for a QR code. Use the link instead.</p>;
+    return <p className="qr__fallback">{t.tooLong}</p>;
   }
   const size = Math.max(MIN_SIZE, drawing.span * MODULE_PX);
   return (
@@ -78,9 +80,7 @@ export function QrCode({ text, label }: QrCodeProps) {
         <path d={drawing.path} fill="#000000" />
       </svg>
       {drawing.dense ? (
-        <p className="qr__fallback">
-          A long schedule makes a dense code. If your phone cannot read it, copy the link, or use longer blocks.
-        </p>
+        <p className="qr__fallback">{t.dense}</p>
       ) : null}
     </>
   );

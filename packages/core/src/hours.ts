@@ -102,7 +102,7 @@ export function readDayHours<Level>(text: string, levels: readonly Level[], usua
 }
 
 /** Days that follow each other, as [first, last]. A run may go over the end of the week. */
-function runsOf(days: readonly number[]): [number, number][] {
+export function runsOf(days: readonly number[]): [number, number][] {
   if (days.length === 7) return [[0, 6]];
   const on = new Set(days);
   return days

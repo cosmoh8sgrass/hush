@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import { parseHash } from '../lib/route';
+import type { CommonTexts } from './common/en';
 import { en, type Texts } from './en';
+import { isTranslated, TRANSLATED, type Part } from './pages';
+import type { FollowTexts } from './follow/en';
+import type { TestTexts } from './test/en';
+import type { ToolTexts } from './tool/en';
 
 /** `html` is what the document's `lang` says. The names are each language's own. */
 export const LANGUAGES = {
@@ -12,9 +17,35 @@ export type Language = keyof typeof LANGUAGES;
 
 const STORAGE_KEY = 'hush-language';
 
-const load: Record<Exclude<Language, 'en'>, () => Promise<Texts>> = {
-  de: () => import('./de').then((m) => m.de),
-  zh: () => import('./zh').then((m) => m.zh),
+type Translated = Exclude<Language, 'en'>;
+
+/** The texts of the pages behind the start page, by part. */
+export interface Parts extends Record<Part, unknown> {
+  common: CommonTexts;
+  tool: ToolTexts;
+  follow: FollowTexts;
+  test: TestTexts;
+}
+
+const load: Record<Translated, { start: () => Promise<Texts>; parts: { [P in Part]: () => Promise<Parts[P]> } }> = {
+  de: {
+    start: () => import('./de').then((m) => m.de),
+    parts: {
+      common: () => import('./common/de').then((m) => m.de),
+      tool: () => import('./tool/de').then((m) => m.de),
+      follow: () => import('./follow/de').then((m) => m.de),
+      test: () => import('./test/de').then((m) => m.de),
+    },
+  },
+  zh: {
+    start: () => import('./zh').then((m) => m.zh),
+    parts: {
+      common: () => import('./common/zh').then((m) => m.zh),
+      tool: () => import('./tool/zh').then((m) => m.zh),
+      follow: () => import('./follow/zh').then((m) => m.zh),
+      test: () => import('./test/zh').then((m) => m.zh),
+    },
+  },
 };
 
 const isLanguage = (text: unknown): text is Language => typeof text === 'string' && Object.hasOwn(LANGUAGES, text);
@@ -28,15 +59,52 @@ export function pickLanguage(hash: string, chosen: string | null, browser: reado
 interface Current {
   language: Language;
   texts: Texts;
+  /** Empty in English, which the pages have themselves. */
+  parts: Partial<Parts>;
 }
 
-const ENGLISH: Current = { language: 'en', texts: en };
+const ENGLISH: Current = { language: 'en', texts: en, parts: {} };
 let current = ENGLISH;
+/** What the reader asked for last. `current` follows once its texts are here. */
+let wanted: Language = 'en';
+/** Parts of the pages that were opened. */
+const opened = new Set<Part>();
 const listeners = new Set<() => void>();
 
-async function change(language: Language): Promise<void> {
-  current = { language, texts: language === 'en' ? en : await load[language]() };
-  for (const listener of listeners) listener();
+async function fetched(language: Language, names: readonly Part[]): Promise<Current> {
+  if (language === 'en') return ENGLISH;
+  const { start, parts } = load[language];
+  const [texts, ...found] = await Promise.all([start(), ...names.map((name) => parts[name]())]);
+  return { language, texts, parts: Object.fromEntries(names.map((name, i) => [name, found[i]])) };
+}
+
+/** Changes everything at once, so that no page is ever half in one language. */
+async function settle(): Promise<void> {
+  for (;;) {
+    const language = wanted;
+    const names = [...opened];
+    const next = await fetched(language, names).catch((error: unknown) => {
+      // The page stays in the language it is in.
+      if (wanted === language) wanted = current.language;
+      throw error;
+    });
+    // Another language or another page may have been asked for in the meantime.
+    if (language !== wanted || names.length !== opened.size) continue;
+    current = next;
+    for (const listener of listeners) listener();
+    return;
+  }
+}
+
+function change(language: Language): Promise<void> {
+  wanted = language;
+  return settle();
+}
+
+/** The texts of a page, which has to wait for them. */
+export function fetchTexts(path: string): Promise<void> {
+  for (const part of TRANSLATED[path] ?? []) opened.add(part);
+  return settle();
 }
 
 /** Before the first picture. Says which language it is: English when the texts of another one cannot be fetched. */
@@ -71,3 +139,10 @@ const useCurrent = (): Current => useSyncExternalStore(subscribe, () => current,
 
 export const useTexts = (): Texts => useCurrent().texts;
 export const useLanguage = (): Language => useCurrent().language;
+export const usePart = <P extends Part>(part: P): Parts[P] | undefined => useCurrent().parts[part];
+
+/** For `hreflang`: the language of the page at a link, where it is another one than here. */
+export function useLinkLanguage(): (href: string) => 'en' | undefined {
+  const language = useLanguage();
+  return (href) => (language === 'en' || (href.startsWith('#') && isTranslated(href.slice(1).split('?')[0] ?? '')) ? undefined : 'en');
+}

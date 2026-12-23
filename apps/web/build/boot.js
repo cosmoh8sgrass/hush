@@ -20,14 +20,14 @@
   if (language !== 'en' || path !== '/') dataset.elsewhere = '';
 
   const files = '__FILES__';
-  for (const file of [...(files[path] ?? []), ...(files[language] ?? [])]) {
+  for (const file of new Set([path, language, language + path].flatMap((key) => files[key] ?? []))) {
     const link = document.createElement('link');
     link.href = `./${file}`;
     link.crossOrigin = '';
     if (file.endsWith('.css')) Object.assign(link, { rel: 'preload', as: 'style' });
     else link.rel = 'modulepreload';
-    // The start page needs none of its own: these are for the page that most visitors open next.
-    if (path === '/' && language === 'en') link.fetchPriority = 'low';
+    // The start page needs only its language: the rest is for the page that most visitors open next.
+    if (path === '/' && !files[language]?.includes(file)) link.fetchPriority = 'low';
     document.head.append(link);
   }
 })();

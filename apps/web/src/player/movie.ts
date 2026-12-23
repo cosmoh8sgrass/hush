@@ -1,4 +1,5 @@
 /** The replay as a short video for a chat or a forum: drawn on a canvas of its own and recorded while it plays. */
+import type { ToolWords } from '../i18n/tool';
 import { SITE_URL } from '../lib/route';
 import { SIDES, type Side, type TracePair } from './clip';
 import { inkOf, Lane, viewOf, type Ink, type Paper } from './lane';
@@ -11,8 +12,10 @@ export interface Film {
   at: number;
   /** The print's name. */
   title: string;
-  /** "layer 21 of 40". */
-  layer: string;
+  /** Counted from 1. */
+  layer: number;
+  layers: number;
+  words: ToolWords['video'];
   labels: Record<Side, string>;
   /** Colour key of the level (`--level-…`). */
   afterKey: string;
@@ -69,7 +72,8 @@ function backdrop(film: Film, whole: boolean, ink: Ink, token: (name: string) =>
   g.fillStyle = '#dfe3ff';
   g.textAlign = 'right';
   // Seven seconds are not what a layer of a minute takes, so the picture says what they are of.
-  const part = whole ? film.layer.replace(/^l/, 'L') : `Part of ${film.layer}`;
+  const { words } = film;
+  const part = (whole ? words.layer : words.partOfLayer)(film.layer, film.layers);
   g.fillText(part, WIDTH - EDGE, 60);
   const room = WIDTH - 2 * EDGE - g.measureText(part).width - 40;
   g.textAlign = 'left';
@@ -111,16 +115,16 @@ function backdrop(film: Film, whole: boolean, ink: Ink, token: (name: string) =>
 
   g.fillStyle = '#ffffff';
   g.font = `400 30px ${SANS}`;
-  g.fillText(`Calculated from the print file${film.sound ? ', tones too' : ''}. Not a recording of a printer.`, EDGE, 644);
+  g.fillText(film.sound ? words.calculatedWithTones : words.calculated, EDGE, 644);
   g.font = `400 28px ${SANS}`;
   g.fillStyle = '#c3cbff';
   g.fillText(new URL(SITE_URL).host, EDGE, 688);
   const legend = EDGE + g.measureText(new URL(SITE_URL).host).width + 56;
-  g.fillText('slow', legend, 688);
-  const bar = legend + g.measureText('slow').width + 14;
+  g.fillText(words.slow, legend, 688);
+  const bar = legend + g.measureText(words.slow).width + 14;
   const ramp = g.createLinearGradient(bar, 0, bar + 150, 0);
   ink.ramp.forEach((colour, i) => ramp.addColorStop(i / 2, `rgb(${colour.join(' ')})`));
-  g.fillText('fast', bar + 164, 688);
+  g.fillText(words.fast, bar + 164, 688);
   g.fillStyle = ramp;
   g.beginPath();
   g.roundRect(bar, 674, 150, 10, 5);
@@ -195,7 +199,7 @@ export async function record(film: Film, type: string, signal: AbortSignal, onPr
       g.fillStyle = '#ffffff';
       g.textAlign = 'right';
       g.textBaseline = 'alphabetic';
-      g.fillText(t >= length ? `done in ${length.toFixed(1)} s` : `${Math.round(headAt(pair[side], at).speed)} mm/s`, LEFT[side] + PAPER.width, 134);
+      g.fillText(t >= length ? film.words.done(length) : `${Math.round(headAt(pair[side], at).speed)} mm/s`, LEFT[side] + PAPER.width, 134);
     }
   };
   draw(0);

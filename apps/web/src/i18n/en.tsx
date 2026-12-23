@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { formatDuration, formatNumber, formatPercent } from '../lib/format';
+import { PATHS } from '../lib/route';
 import { PLAYER_WORDS } from '../player/MotionPlayer';
 
 /** A link inside a sentence. The page knows where it goes; the sentence only knows its words. */
@@ -20,10 +21,14 @@ export const en = {
   number: formatNumber as (value: number) => string,
   duration: formatDuration as (seconds: number) => string,
   percent: formatPercent as (percent: number) => string,
-  /** The language of the pages behind this one, where it is another one: `hreflang` of the links to them. */
-  pages: undefined as 'en' | undefined,
 
-  title: 'Hush: night mode for the Snapmaker U1',
+  /** Of the pages there are in every language. */
+  titles: {
+    [PATHS.home]: 'Hush: night mode for the Snapmaker U1',
+    [PATHS.quiet]: 'Quiet a file · Hush',
+    [PATHS.follow]: 'Your print · Hush',
+    [PATHS.test]: 'Test print · Hush',
+  },
   skip: 'Skip to content',
 
   header: {

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { REPO_URL } from '../../components/Chrome';
 import type { LinkTo } from '../../i18n/en';
-import { useTexts } from '../../i18n/language';
+import { useLinkLanguage, useTexts } from '../../i18n/language';
 import { EVIDENCE } from '../../lib/evidence';
 import { PATHS } from '../../lib/route';
 import data from '../../scene/ridges.json';
@@ -16,12 +16,12 @@ export function Questions() {
   const {
     questions: { title, list },
     percent,
-    pages,
   } = useTexts();
+  const langOf = useLinkLanguage();
   const linkTo =
     (href: string): LinkTo =>
     (words) => (
-      <a href={href} hrefLang={pages} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
+      <a href={href} hrefLang={langOf(href)} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
         {words}
       </a>
     );

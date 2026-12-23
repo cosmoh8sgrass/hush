@@ -55,7 +55,7 @@ One thing per pull request. Say what an owner gets from it, how you tested it, a
 
 ## If you speak another language
 
-The start page is in English, German and Chinese. Each is one file in [`apps/web/src/i18n`](apps/web/src/i18n), and a text that is missing does not compile. To add one, copy `de.tsx`, translate it, and add a line to `LANGUAGES` in `language.ts`. A correction to a sentence that sounds wrong is just as welcome. The names Evening, Night and Silent stay, because they are the same on the printer and in the file.
+The start page, the page that quiets a file, the one that follows a print and the test prints are in English, German and Chinese. The texts are in [`apps/web/src/i18n`](apps/web/src/i18n): the start page's in its own folder, those of the other pages in `tool/`, `follow/` and `test/`, what they share in `common/`, numbers and times in `formats/`. A text that is missing does not compile. To add a language, copy the six files named `de`, translate them, and add the language to `LANGUAGES` and `load` in `language.ts`. A correction to a sentence that sounds wrong is just as welcome. The names Evening, Night and Silent stay, because they are the same on the printer and in the file.
 
 ## Licence
 
