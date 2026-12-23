@@ -21,7 +21,7 @@ const print = (minutes: number, pauseAfter?: number): StartsOf => (startAt) => {
   }
   const seconds = (time - startAt) / 1000;
   const pause = pauseAfter === undefined ? [] : [startAt + pauseAfter * MINUTE].filter(inNight);
-  return { at: startAt, finish: time, seconds, added: seconds - minutes * 60, quietSeconds, loudStart: inNight(startAt) || inNight(startAt + 10 * MINUTE), nightPauses: pause, loosened: false, late: false };
+  return { at: startAt, finish: time, seconds, added: seconds - minutes * 60, quietSeconds, loudStart: inNight(startAt) || inNight(startAt + 10 * MINUTE), nightPauses: pause, loosened: false, late: false, nightToolChanges: 0 };
 };
 
 const options = (from: number): QueueOptions => ({ from, quietHours: NIGHT, utcOffsetMinutes: 0, changeMinutes: 15 });
