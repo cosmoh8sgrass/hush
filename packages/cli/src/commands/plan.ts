@@ -1,36 +1,38 @@
 import { basename } from 'node:path';
-import { HUSH_VERSION, HushError, HushSession, LEVELS } from '@u1-hush/core';
-import type { HushOptions, QuietWindow } from '@u1-hush/core';
+import { HUSH_VERSION, HushError, HushSession, LEVELS, bestStart } from '@u1-hush/core';
+import type { HushOptions, QuietWindow, Start } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { onePlate, openInput } from '../files.js';
 import { duration, percent, table } from '../format.js';
+import { expandInputs } from '../inputs.js';
 import { HOW_OPTIONS, jobFrom } from '../job.js';
 import { progressLine } from '../progress.js';
 import { PREDICTED } from '../report.js';
 import { usedText } from '../settings.js';
-import { bestStart, daysStarts, latestStart, startFinder } from '../starts.js';
-import type { Start, StartFinder } from '../starts.js';
+import { daysStarts, latestStart, startFinder } from '../starts.js';
+import type { StartFinder } from '../starts.js';
+import { queueCommand } from './queue.js';
 
-export const SPEC = { flags: [...HOW_OPTIONS.flags, 'json'], values: [...HOW_OPTIONS.values, 'plate'] } as const;
+export const SPEC = { flags: [...HOW_OPTIONS.flags, 'json', 'make'], values: [...HOW_OPTIONS.values, 'plate', 'between'] } as const;
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const two = (n: number): string => String(n).padStart(2, '0');
 
 /** "Thu 07:10", on this computer's clock. */
-function when(at: number): string {
+export function when(at: number): string {
   const d = new Date(at);
   return `${DAYS[d.getDay()]} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 /** The same moment the way `--start` takes it. */
-function typed(at: number): string {
+export function typed(at: number): string {
   const d = new Date(at);
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 /** "Night during quiet hours 22:00-07:00". A level that every window replaces with its own is not named. */
-function planText(level: HushOptions['level'], windows: readonly QuietWindow[]): string {
+export function planText(level: HushOptions['level'], windows: readonly QuietWindow[]): string {
   const { label } = typeof level === 'string' ? LEVELS[level] : level;
   const hours = windows.map(({ start, end, level: own }) => `${start}-${end}${own === undefined ? '' : ` at ${LEVELS[own].label}`}`).join(', ');
   return windows.every((window) => window.level !== undefined) ? `Quiet hours ${hours}` : `${label} during quiet hours ${hours}`;
@@ -73,16 +75,20 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
   return lines;
 }
 
-/** `hush plan <file>`: when to start a print, for the next day. Writes nothing. */
-export function planCommand(argv: readonly string[]): number {
+/** `hush plan <file>`: when to start a print, for the next day. With several files, in which order. */
+export async function planCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
-  if (args.positionals.length !== 1) throw new UsageError('hush plan takes one file: hush plan <file> --quiet-hours 22:00-07:00');
+  if (args.positionals.length === 0) throw new UsageError('hush plan needs a file, or several to put in order: hush plan <file> --quiet-hours 22:00-07:00');
   if (args.values.has('wait-until')) throw new UsageError('hush plan looks for the best start, so it takes no --wait-until. Use it when you make the file.');
-  const { options, quietHours, startIsNow, fromSettings } = jobFrom(args, Date.now());
+  const job = jobFrom(args, Date.now());
+  const { options, quietHours, startIsNow, fromSettings } = job;
   if (quietHours === null) {
     throw new UsageError('hush plan needs your quiet hours: --quiet-hours 22:00-07:00, or once for all with hush config quiet-hours 22:00-07:00.');
   }
-  const input = openInput(args.positionals[0] as string);
+  const { paths } = expandInputs(args.positionals);
+  if (paths.length > 1) return queueCommand(paths, args, job);
+  for (const name of ['make', 'between']) if (args.flags.has(name) || args.values.has(name)) throw new UsageError(`--${name} goes with several prints: hush plan <file> <file>`);
+  const input = openInput(paths[0] as string);
   const plate = onePlate(input.file, args.values.get('plate'), 'plan');
   const json = args.flags.has('json');
   const progress = progressLine(!json);

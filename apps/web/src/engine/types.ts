@@ -104,6 +104,8 @@ export interface MeasureRequest extends TimingOptions {
 export interface RunRequest {
   plates: string[];
   options: EngineOptions;
+  /** Tell the layer times at every level of the plan too, also for a print that needs none of them. */
+  times?: boolean;
 }
 
 /** Predicted layer times as they become known, one message for each simulation. */

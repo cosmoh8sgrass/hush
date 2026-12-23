@@ -67,6 +67,8 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   'no-printer': 'leave the printer out',
   'no-open': 'do not open the browser',
   all: 'files already in the folder too',
+  between: 'time to change the plate between two prints, like 15m',
+  make: 'write the quiet files, each for its own start',
   yes: 'do not ask first',
   install: 'put the preset into the slicer',
   check: 'ask GitHub whether there is a newer one',

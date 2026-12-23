@@ -145,6 +145,24 @@ describe('the desk', () => {
     expect(Buffer.compare(await bytesOf(bench.made(1).output), fresh.output)).toBe(0);
   });
 
+  it.each([
+    ['alone', () => []],
+    ['with a helper', (log: string[]) => [helper(log)]],
+    ['with a helper that breaks', (log: string[]) => [broken(log)]],
+  ])('tells the quiet times of a print that needs none of them when asked, before the file, %s', async (_, crew) => {
+    const evening: EngineOptions = { ...hours, quietHours: [{ start: '22:00', end: '07:00' }] };
+    const told = async (times: boolean): Promise<string[]> => {
+      const bench = new Bench(crew([]));
+      await bench.open(BOX, NAME);
+      bench.take({ type: 'make', id: 1, plates: [NAME], options: evening, times });
+      await bench.until((events) => events.some((e) => e.type === 'made'));
+      expect(bench.made(1).plates[0]?.report.quietSeconds).toBe(0);
+      return bench.measured;
+    };
+    expect(await told(true)).toEqual(['sliced', 'night true']);
+    if (crew([]).length === 0) expect(await told(false)).toEqual(['sliced']);
+  });
+
   it('makes the last file asked for and forgets the ones before', async () => {
     const bench = new Bench();
     await bench.open(BOX, NAME);

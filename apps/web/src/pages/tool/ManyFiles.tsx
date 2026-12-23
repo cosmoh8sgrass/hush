@@ -5,12 +5,13 @@ import { saveBlob } from '../../lib/download';
 import { canUseFolders, pickFolder, writeInto } from '../../lib/folder';
 import { formatDuration, formatNumber } from '../../lib/format';
 import { useNow } from '../../lib/hooks';
-import { levelName } from '../../lib/levels';
+import { levelKey, levelName } from '../../lib/levels';
 import { canAskToTell } from '../../lib/notify';
 import { Landscape } from '../../scene/Landscape';
 import { joltsOf, OWN_LIMITS } from '@u1-hush/core';
 import { buildOptions, levelOf, waits, type FormState } from './form';
 import { Extras, LevelPicker, type Patch } from './Options';
+import { Queue } from './Queue';
 import { TimingFields } from './Timing';
 import { useMany, type Many, type Row } from './useMany';
 import { waitingRun, type EngineOptions, type HushRun } from '../../engine';
@@ -60,7 +61,11 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
     const seconds = ((options.startAt ?? 0) - Date.now()) / 1000;
     return waits(form) && seconds > 0 ? waitingRun(run, seconds) : run;
   };
-  const { rows, working, earlier, takeEarlier, problem } = useMany(many, options, form.startMode === 'now', give);
+  const [starts, setStarts] = useState<ReadonlyMap<string, number> | null>(null);
+  // Other settings make another order.
+  const asked = JSON.stringify({ ...options, startAt: null });
+  useEffect(() => setStarts(null), [asked]);
+  const { rows, working, earlier, takeEarlier, problem } = useMany(many, options, form.startMode === 'now', starts, give);
   const [asking, setAsking] = useState(canAskToTell);
   const [saving, setSaving] = useState<string | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
@@ -75,11 +80,15 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
     try {
       const target = canUseFolders() ? await pickFolder() : null;
       if (canUseFolders() && !target) return;
-      for (const { run: finished } of made) {
-        const run = await give(finished);
-        if (target) await writeInto(target, run.fileName, run.output);
+      const order = starts && [...starts.keys()];
+      for (const { key, run: finished } of made) {
+        // A file for a start of its own is not one that waits.
+        const run = order ? finished : await give(finished);
+        const place = order ? order.indexOf(key) + 1 : 0;
+        const name = place > 0 ? `${place}_${run.fileName}` : run.fileName;
+        if (target) await writeInto(target, name, run.output);
         else {
-          saveBlob(run.output, run.fileName);
+          saveBlob(run.output, name);
           await new Promise((resolve) => setTimeout(resolve, BETWEEN_DOWNLOADS_MS));
         }
       }
@@ -194,6 +203,12 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
             </p>
           ) : null}
         </section>
+        {!folder && options.quietHours && options.finishBy === undefined && made.length > 1 && made.length === rows.length ? (
+          <section className="step" aria-labelledby="step-order">
+            <h2 id="step-order">Which one first</h2>
+            <Queue rows={rows} options={options} swatch={levelKey(form.level)} starts={starts} onStarts={setStarts} />
+          </section>
+        ) : null}
         <section className="step" aria-labelledby="step-level">
           <h2 id="step-level">How quiet</h2>
           <LevelPicker form={form} patch={patch} costs={null} />

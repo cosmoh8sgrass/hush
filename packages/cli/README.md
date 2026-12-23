@@ -281,6 +281,23 @@ With `--finish-by 07:30` it also gives the latest start that makes that time wit
 
 A print that pauses for its owner (`M600`: a colour change, a magnet to lay in) would stand still all night if the pause came in the quiet hours. The table says when it would come, the best start keeps it out of them where one can, and `hush <file>` names the layer and the time in its report.
 
+**Several prints: which one first?**
+
+```
+$ hush plan long-4t-pla.gcode box-1t-pla.gcode quad-4t-pla.gcode duo-2t-pla-petg.gcode --quiet-hours 22:00-07:00 --start 16:00
+4 prints. Night during quiet hours 22:00-07:00. 15 min to change the plate, and nobody does it in the quiet hours.
+
+   Print                  Start      Finish          Takes    Added  Quiet
+1  quad-4t-pla.gcode      Wed 16:00  Wed 17:15  1 h 16 min           none
+2  duo-2t-pla-petg.gcode  Wed 17:31  Wed 18:12      42 min           none
+3  box-1t-pla.gcode       Wed 18:28  Wed 18:53      25 min           none
+4  long-4t-pla.gcode      Wed 19:09  Thu 01:29  6 h 20 min  +40 min  3 h 41 min (58 %)
+
+Everything is done Thu 01:29. In the order you gave it would be Thu 10:08, 8 h 40 min later.
+```
+
+A print that ends in the quiet hours stands on the plate until morning, so the long one belongs into the night. Up to 12 prints, every plate of a `.gcode.3mf` counting as one. `--between 20m` is the time you take to change the plate. Every order is weighed, not a guess at a good one. `--make` writes the quiet files, each for its own start.
+
 ### `hush check <file> [<sliced file>]`: is it still my print?
 
 ```

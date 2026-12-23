@@ -57,8 +57,17 @@ calibration are the printer's own, and Hush cannot make them quiet. The layers a
 each one that touches the quiet hours gets its level. With --finish-by, later starts that miss it
 are left out of the table.
 
-It takes the options of hush <file> that say how to quiet, and your settings. It writes nothing.
---plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
+With several files (names, a folder, wildcards; up to 12 prints) it says which one to print first:
+
+  hush plan *.gcode --quiet-hours 22:00-07:00       the order in which everything is done soonest
+  hush plan *.gcode --make                          and the quiet files, each for its own start
+
+Nobody changes a plate in the quiet hours, so a print that ends in them stands on the plate until
+morning. That is why a long one belongs into the night. --between 15m is the time you take to
+change the plate; 15 minutes unless you say so.
+
+It takes the options of hush <file> that say how to quiet, and your settings. Without --make it
+writes nothing. --plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
 `,
   completions: `hush completions <shell>: finish Hush commands with the Tab key
 
