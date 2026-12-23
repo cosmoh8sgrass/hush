@@ -6,9 +6,9 @@ export const de: TestTexts = {
 
   pick: 'Such dir einen Testdruck aus',
   prints: {
-    one: { title: 'Eine Farbe', answers: 'Wie viel leiser ist Night?', needs: (grams) => `${grams} g PLA in Druckkopf 1` },
-    four: { title: 'Vier Farben, mit Werkzeugwechseln', answers: 'Wie viel leiser ist Night, die Werkzeugwechsel eingeschlossen?', needs: (grams) => `${grams} g PLA, verteilt auf alle vier Druckköpfe` },
-    levels: { title: 'Alle drei Stufen', answers: 'Reicht Evening, oder brauche ich Night oder Silent?', needs: (grams) => `${grams} g PLA in Druckkopf 1` },
+    one: { title: 'Eine Farbe', answers: 'Wie viel leiser ist Night?', needs: (grams) => `${grams}\u00a0g PLA in Werkzeugkopf 1` },
+    four: { title: 'Vier Farben, mit Werkzeugwechseln', answers: 'Wie viel leiser ist Night, die Werkzeugwechsel eingeschlossen?', needs: (grams) => `${grams}\u00a0g PLA, verteilt auf alle vier Werkzeugköpfe` },
+    levels: { title: 'Alle drei Stufen', answers: 'Reicht Evening, oder brauche ich Night oder Silent?', needs: (grams) => `${grams}\u00a0g PLA in Werkzeugkopf 1` },
   },
   about: (duration) => `Etwa ${duration}, mit Aufheizen`,
   failed: 'Der Testdruck ließ sich nicht erstellen.',
@@ -22,7 +22,7 @@ export const de: TestTexts = {
   meter: {
     title: 'Öffne den Geräuschmesser auf dem Handy',
     scan: (blocks) =>
-      `Scanne den Code. Darin steckt der Zeitplan dieses Drucks${blocks === null ? '' : ` mit ${blocks} Blöcken`}, damit der Geräuschmesser weiß, wann der Druck leise ist. Leg das Handy etwa 1 m vom Drucker entfernt hin, nicht auf denselben Tisch, und folge den Schritten auf dem Bildschirm. Der Geräuschmesser spricht Englisch.`,
+      `Scanne den Code. Darin steckt der Zeitplan dieses Drucks${blocks === null ? '' : ` mit ${blocks} Blöcken`}, damit der Geräuschmesser weiß, wann der Druck leise ist. Leg das Handy etwa 1\u00a0m vom Drucker entfernt hin, nicht auf denselben Tisch, und folge den Schritten auf dem Bildschirm. Der Geräuschmesser spricht Englisch.`,
     here: (link) => <>{link('Oder öffne den Geräuschmesser hier')}, wenn du das gerade auf dem Handy liest.</>,
     code: 'QR-Code, der den Geräuschmesser für diesen Testdruck öffnet',
   },

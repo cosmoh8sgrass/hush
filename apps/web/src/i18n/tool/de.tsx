@@ -149,10 +149,10 @@ export const de: ToolTexts = {
       night: 'Langsamere Leerfahrten, sanftere Beschleunigung und ein ruhigerer Hilfslüfter, für Drucke, während nebenan jemand schläft.',
       silent: 'Die langsamste und sanfteste Stufe. Der Hilfslüfter ist aus, wo das Filament es erlaubt. Drucke dauern viel länger.',
     },
-    travel: (speed) => `Leerfahrt ${speed} mm/s`,
-    accel: (accel) => `Beschl. ${accel} mm/s²`,
+    travel: (speed) => `Leerfahrt ${speed}\u00a0mm/s`,
+    accel: (accel) => `Beschl. ${accel}\u00a0mm/s²`,
     ownAbout: 'Tempo, Beschleunigung und Lüfter stellst du selbst ein.',
-    joltNote: 'Ein Stoß ist ein Anfahren oder Bremsen, bei dem sich das Tempo des Druckkopfs um mehr als 100 mm/s ändert, mit mehr als 5.000 mm/s². Solche Stöße gibt ein Tisch weiter. Sanftere bleiben.',
+    joltNote: 'Ein Stoß ist ein Anfahren oder Bremsen, bei dem sich das Tempo des Druckkopfs um mehr als 100\u00a0mm/s ändert, mit mehr als 5.000\u00a0mm/s². Solche Stöße gibt ein Tisch weiter. Sanftere bleiben.',
     hills: 'Die Hügel zeigen das geplante Tempo eines Drucks auf jeder Stufe, alle im selben Maßstab.',
     noTime: 'Keine Zeit dazu',
     cost: (added, finish) => (
@@ -208,14 +208,14 @@ export const de: ToolTexts = {
     auxFan: AUX_FAN,
     auxFanAbout: (level, share, partFanFree) => {
       if (share === null) return `${level} lässt den Hilfslüfter wie im Original. Auf dieser Stufe ändert das hier also nichts.`;
-      const what = share <= 0 ? `${level} schaltet den Hilfslüfter aus, wo das Filament es erlaubt.` : `${level} begrenzt den Hilfslüfter auf ${share} %.`;
+      const what = share <= 0 ? `${level} schaltet den Hilfslüfter aus, wo das Filament es erlaubt.` : `${level} begrenzt den Hilfslüfter auf ${share}\u00a0%.`;
       return partFanFree ? `${what} Der Bauteillüfter bleibt wie im Original.` : what;
     },
     coverFan: COVER_FAN,
     coverFanAbout: (level, share) =>
       share === null
         ? `${level} lässt ihn wie im Original. Auf dieser Stufe ändert das hier also nichts.`
-        : `Wenn die obere Abdeckung drauf ist: Ihr Lüfter ${share <= 0 ? 'bleibt zuerst aus' : `beginnt mit ${share} %`}. Jedes Profil von Snapmaker verlangt sonst 60 %. Wird es im Druckraum warm, dreht der Drucker ihn von selbst wieder auf.`,
+        : `Wenn die obere Abdeckung drauf ist: Ihr Lüfter ${share <= 0 ? 'bleibt zuerst aus' : `beginnt mit ${share}\u00a0%`}. Jedes Profil von Snapmaker verlangt sonst 60\u00a0%. Wird es im Druckraum warm, dreht der Drucker ihn von selbst wieder auf.`,
     light: 'Licht im Druckraum aus, solange es leise ist',
     lightAbout: 'Für einen Drucker im Schlafzimmer. Die Kamera sieht dann nichts: Lass das Licht an, wenn du Zeitraffer aufnimmst oder der Drucker einen misslungenen Druck bemerken soll.',
     ab: 'A/B-Test (zum Messen mit dem Geräuschmesser)',
@@ -410,9 +410,9 @@ export const de: ToolTexts = {
     zReversals: (number) => `Gezählt über ${number} Umkehrungen in Z.`,
     of: (some, all) => `${some} von ${all}`,
     noToolChanges: 'Dieser Druck hat keine Werkzeugwechsel.',
-    dock: (speeds) => `Gebremst, am Dock höchstens ${speeds.join(' und ')} mm/s.`,
+    dock: (speeds) => `Gebremst, am Dock höchstens ${speeds.join(' und ')}\u00a0mm/s.`,
     dockFree: 'Diese Stufe lässt die Fahrten am Dock wie im Original.',
-    avoided: (bands) => `Zeit bei ${bands} mm/s, wo dein Drucker laut ist`,
+    avoided: (bands) => `Zeit bei ${bands}\u00a0mm/s, wo dein Drucker laut ist`,
     avoidedAbout: 'In den leisen Schichten. Übrig bleiben das Anfahren und Bremsen durch diesen Bereich hindurch und Bewegungen, deren Tempo Hush nicht bestimmt.',
   },
 
@@ -454,7 +454,7 @@ export const de: ToolTexts = {
     showAll: (number) => `Alle ${number} zeigen`,
     kinds: { speed: 'Tempo', softness: 'Sanfteres Anfahren', bed: 'Bett', tool: 'Werkzeugwechsel', fan: 'Lüfter', light: 'Licht', screen: 'Anzeige' },
     edit: {
-      ownSpeed: (speed) => `Wieder das eigene Tempo, ${speed} mm/s`,
+      ownSpeed: (speed) => `Wieder das eigene Tempo, ${speed}\u00a0mm/s`,
       speed: (change) => `Tempo ${change}`,
       accel: (change) => `Beschleunigung ${change}`,
       corners: (change) => `Tempo in Ecken ${change}`,
@@ -525,8 +525,8 @@ export const de: ToolTexts = {
     zHopByHand: 'Z-Hop gehört zu den Drucker-Einstellungen. Stell das deshalb von Hand ein.',
     tried: (settings) => (
       <>
-        Mit Hops nur über oberen Flächen bewegte sich das Bett bei unseren sieben Testdrucken 78 bis 100 % seltener. Konzentrische und kombinierte Füllung zusammen ergaben 14 bis 72 % weniger Stöße, und
-        Night brauchte 2 bis 18 % weniger Zeit. {settings('Alle Einstellungen, die wir probiert haben')}
+        Mit Hops nur über oberen Flächen bewegte sich das Bett bei unseren sieben Testdrucken 78 bis 100&nbsp;% seltener. Konzentrische und kombinierte Füllung zusammen ergaben 14 bis 72&nbsp;% weniger Stöße, und
+        Night brauchte 2 bis 18&nbsp;% weniger Zeit. {settings('Alle Einstellungen, die wir probiert haben')}
       </>
     ),
   },
@@ -547,7 +547,7 @@ export const de: ToolTexts = {
         wipe: 'Beim Wischen lässt Hush das Tempo wie im Original, denn mit diesem Tempo wird auch das Filament zurückgezogen. Diese Wege sind so lang, dass sie über die Grenze für Leerfahrten kommen. Ein kürzerer Wischweg im Slicer hält sie darunter.',
         other: 'Einige Bewegungen, die Hush hätte bremsen sollen, liegen noch über der Grenze. Das ist ein Fehler in Hush. Bitte melde ihn und häng die Datei an.',
       })[reason],
-    howMuch: (moves, time, speed, accel) => `${count(moves, 'Bewegung', 'Bewegungen')}, zusammen ${time}, mit bis zu ${speed} mm/s und ${accel} mm/s²`,
+    howMuch: (moves, time, speed, accel) => `${count(moves, 'Bewegung', 'Bewegungen')}, zusammen ${time}, mit bis zu ${speed}\u00a0mm/s und ${accel}\u00a0mm/s²`,
     fans: 'Auch an die Lüfter von Hotend, Mainboard und Netzteil kommt eine Datei nicht heran. Hush lässt sie in Ruhe.',
   },
 
@@ -574,7 +574,7 @@ export const de: ToolTexts = {
       coverFanLinesCapped: () => 'Lüfter der Abdeckung gedrosselt, falls der Drucker die Abdeckung hat',
       lightLinesAdded: (number) => `Licht im Druckraum ausgeschaltet${number > 1 ? ' und nach der Ruhezeit wieder an' : ''}`,
       linesInserted: (number) => `${count(number, 'Zeile', 'Zeilen')} eingefügt`,
-      linesChanged: (number) => `insgesamt ${count(number, 'Zeile', 'Zeilen')} geändert`,
+      linesChanged: (number) => `Insgesamt ${count(number, 'Zeile', 'Zeilen')} geändert`,
     },
     settings: (surface, auxFan, coverFan) => `Gemacht mit: „${PROTECT}“ ${surface ? 'an' : 'aus'}, „${AUX_FAN}“ ${auxFan ? 'an' : 'aus'}, „${COVER_FAN}“ ${coverFan ? 'an' : 'aus'}.`,
     marked: (
@@ -592,7 +592,7 @@ export const de: ToolTexts = {
         const [, level, share] = said.match(/so (\S+) limits .+ fan to (\d+) %/) ?? [];
         const list = said.match(/^(.+) relies on the auxiliary fan/)?.[1];
         const why = list === undefined ? 'In der Datei steht nicht, welches Filament sie benutzt.' : `${names(list)} braucht den Hilfslüfter zum Kühlen.`;
-        return level === undefined ? null : `${why} Deshalb begrenzt ${level} den Hilfslüfter auf ${share} %, statt ihn auszuschalten.`;
+        return level === undefined ? null : `${why} Deshalb begrenzt ${level} den Hilfslüfter auf ${share}\u00a0%, statt ihn auszuschalten.`;
       },
       'breaks-off': common.engine.errors['breaks-off'],
       'not-u1': (said) => {
@@ -759,7 +759,7 @@ export const de: ToolTexts = {
     ),
     leave: (
       <>
-        <strong>Lass das Handy etwa 1 m vom Drucker entfernt liegen,</strong> bis der Druck fertig ist, und ändere im Zimmer nichts.
+        <strong>Lass das Handy etwa 1&nbsp;m vom Drucker entfernt liegen,</strong> bis der Druck fertig ist, und ändere im Zimmer nichts.
       </>
     ),
     note: 'Der Zeitplan steht in dem Teil des Links nach dem #. Den behalten Browser für sich, er geht nicht an den Server.',

@@ -71,7 +71,7 @@ export const de: Texts = {
       sliced: 'Original',
       finished: 'fertig',
       motor: 'Motor',
-      path: (side, seconds, speed) => `${side}: Der Weg dauert ${seconds} Sekunden, mit bis zu ${speed} mm/s.`,
+      path: (side, seconds, speed) => `${side}: Der Weg dauert ${seconds} Sekunden, mit bis zu ${speed}\u00a0mm/s.`,
       hear: 'Motoren anhören',
       off: 'Aus',
       play: 'Start',
@@ -116,7 +116,7 @@ export const de: Texts = {
     title: 'Oder einmal am Drucker einstellen',
     lede: 'Gib dem U1 deine Nachtstunden. Ab 22:00 hält er sich zurück, egal was du druckst und aus welchem Slicer es kommt. Am Morgen lässt er wieder los. Keine Datei muss umgeschrieben werden.',
     picture:
-      'Die Druckerseite während eines Drucks, auf Englisch: Der leise Modus ist bis 07:00 an, Höchsttempo 200 mm/s statt der verlangten 500, Beschleunigung 2.500 mm/s² statt 10.000.',
+      'Die Druckerseite während eines Drucks, auf Englisch: Der leise Modus ist bis 07:00 an, Höchsttempo 200\u00a0mm/s statt der verlangten 500, Beschleunigung 2.500\u00a0mm/s² statt 10.000.',
     caption: 'Die Seite von hush ui, verbunden mit der Firmware von Snapmaker auf einem PC. Auf einem echten U1 hat das noch niemand ausprobiert.',
     more: 'Was dabei auf den Drucker kommt',
   },
@@ -254,7 +254,7 @@ export const de: Texts = {
   measure: {
     title: 'Gemessen hat es noch niemand. Machst du den Anfang?',
     text: 'Code macht kein Geräusch, deshalb steht hier keine Dezibelzahl. Wenn du einen U1 hast, drucke den fertigen Test. Er wechselt von selbst zwischen normal und Night, und dein Handy hört den Unterschied.',
-    needs: (grams) => `Einmal tippen, ${grams} g PLA, etwa eine halbe Stunde.`,
+    needs: (grams) => `Einmal tippen, ${grams}\u00a0g PLA, etwa eine halbe Stunde.`,
     get: 'Testdruck holen',
     picture: 'Der Geräuschmesser auf einem Handy, während er einem Testdruck zuhört, auf Englisch, mit einem Knopf: Die erste Schicht beginnt.',
   },

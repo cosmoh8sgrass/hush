@@ -19,10 +19,10 @@ const shifted = (epochMs: number, utcOffsetMinutes: number): Date => new Date(ep
 function duration(seconds: number): string {
   const s = Math.abs(seconds);
   if (!Number.isFinite(s)) return 'unbekannt';
-  if (s < 59.5) return `${Math.round(s)} Sek.`;
+  if (s < 59.5) return `${Math.round(s)}\u00a0Sek.`;
   const minutes = Math.round(s / 60);
   const [h, m] = [Math.floor(minutes / 60), minutes % 60];
-  return [h > 0 ? `${number(h)} Std.` : '', m > 0 ? `${m} Min.` : ''].filter(Boolean).join(' ');
+  return [h > 0 ? `${number(h)}\u00a0Std.` : '', m > 0 ? `${m}\u00a0Min.` : ''].filter(Boolean).join(' ');
 }
 
 /** "37 Minuten", "1 Stunde und 5 Minuten". */
@@ -46,13 +46,13 @@ export const de: Formats = {
   number,
   decimal,
   compact: (value) => (Math.abs(value) < 1000 ? number(value) : `${short(value / 1000)}k`),
-  percent: (percent) => `${Math.abs(percent) < 10 ? short(Math.abs(percent)) : number(Math.abs(percent))} %`,
+  percent: (percent) => `${Math.abs(percent) < 10 ? short(Math.abs(percent)) : number(Math.abs(percent))}\u00a0%`,
   bytes: (bytes) => {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 ** 2) return `${number(bytes / 1024)} KB`;
+    if (bytes < 1024) return `${bytes}\u00a0B`;
+    if (bytes < 1024 ** 2) return `${number(bytes / 1024)}\u00a0KB`;
     const mb = bytes / 1024 ** 2;
-    if (mb < 1024) return `${mb < 10 ? decimal(mb, 1) : number(mb)} MB`;
-    return `${decimal(mb / 1024, 1)} GB`;
+    if (mb < 1024) return `${mb < 10 ? decimal(mb, 1) : number(mb)}\u00a0MB`;
+    return `${decimal(mb / 1024, 1)}\u00a0GB`;
   },
   duration,
   durationWords,
