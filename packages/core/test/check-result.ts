@@ -1,9 +1,9 @@
 /** What every rewritten file must satisfy, whether it came from the slicer or from `fuzz.ts`. */
-import { simulate } from '@u1-hush/sim';
+import { indexGcode, simulate } from '@u1-hush/sim';
 import { expect } from 'vitest';
 import { checkInvariants } from '../src/invariants.js';
 import { dhms } from '../src/retime.js';
-import type { HushResult, QuietPolicy } from '../src/types.js';
+import type { HushReport, HushResult, QuietPolicy } from '../src/types.js';
 import { unhush } from '../src/unhush.js';
 
 export function same(a: Uint8Array, b: Uint8Array): boolean {
@@ -88,6 +88,37 @@ export function atMost(sliced: Float64Array, free: Float64Array): Float64Array {
   return sliced.map((value, i) => (i % FIELDS.length < 3 ? Math.max(value, free[i] as number) : value));
 }
 
+/**
+ * Moves across the plate that a quiet layer still asks to run at a speed its level avoids, read from
+ * the lines of the file alone. Exempt, as documented: an outer wall that is protected, a move that
+ * pulls filament back (its speed is also the speed of the retract), and the end of a file that has
+ * no PRINT_END.
+ */
+export function atAvoidedSpeeds(output: Uint8Array, report: HushReport): string[] {
+  const bands = new Map(report.policies.map(({ id, avoidSpeeds }) => [id as string, avoidSpeeds ?? []]));
+  const found: string[] = [];
+  let layer = -1;
+  let feed = NaN;
+  let outerWall = false;
+  let at: [number, number] = [NaN, NaN];
+  const last = report.endQuiet ? output.length : indexGcode(output).endBlock.byteStart;
+  for (const [i, line] of latin1(output.subarray(0, last)).split(/\r?\n/).entries()) {
+    if (line.startsWith(';LAYER_CHANGE')) layer++;
+    else if (line.startsWith(';TYPE:')) outerWall = line.startsWith(';TYPE:Outer wall');
+    else if (/^\s*PRINT_END/.test(line)) return found;
+    const move = /^\s*G[0123]\s([^;]*)/.exec(line)?.[1];
+    if (move === undefined) continue;
+    const value = (axis: string): number => Number(new RegExp(`${axis}(-?[\\d.]+)`).exec(move)?.[1] ?? NaN);
+    if (!Number.isNaN(value('F'))) feed = value('F');
+    const before = at;
+    at = [Number.isNaN(value('X')) ? at[0] : value('X'), Number.isNaN(value('Y')) ? at[1] : value('Y')];
+    if ((Object.is(at[0], before[0]) && Object.is(at[1], before[1])) || value('E') < 0 || (outerWall && report.protectSurface && value('E') > 0)) continue;
+    const avoided = bands.get(report.layers[layer]?.level ?? '') ?? [];
+    if (avoided.some(({ from, to }) => feed > from * 60 && feed < to * 60)) found.push(`line ${i + 1} in layer ${layer}: ${line}`);
+  }
+  return found;
+}
+
 /** What every hush() result must satisfy, whatever the plan. */
 export function checkResult(source: Uint8Array, result: HushResult, where: string): void {
   const report = result.report;
@@ -115,6 +146,7 @@ export function checkResult(source: Uint8Array, result: HushResult, where: strin
   expect(after.zPeakVelocity, `${where}: peak Z speed`).toBeLessThanOrEqual(policy.zVelocity! * tolerance);
   expect(after.zPeakAccel, `${where}: peak Z acceleration`).toBeLessThanOrEqual(policy.zAccel! * tolerance);
   expect(report.aboveCaps.filter((g) => g.reason === 'other'), `${where}: moves above a cap with no reason`).toEqual([]);
+  expect(atAvoidedSpeeds(result.output, report).slice(0, 3), `${where}: moves at a speed to avoid`).toEqual([]);
   // The quiet stretch only runs on after the last layer when a PRINT_END closes it.
   expect(report.endQuiet, where).toBe(quietLayers[quietLayers.length - 1] && /^PRINT_END/m.test(latin1(source)));
 

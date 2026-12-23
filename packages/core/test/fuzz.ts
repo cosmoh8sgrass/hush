@@ -3,7 +3,7 @@
  * writing, in the shape of a U1 file. The same seed always gives the same file and options.
  */
 import { ownLimits } from '../src/levels.js';
-import type { HushOptions, QuietLevelId } from '../src/types.js';
+import type { HushOptions, QuietLevelId, SpeedBand } from '../src/types.js';
 
 type Random = () => number;
 
@@ -182,6 +182,17 @@ export function fuzzCase(seed: number): FuzzCase {
     if (chance(0.5)) options.finishBy = START_AT + between(1, 40) * 60_000;
     else options.addAtMost = between(0, 600);
   }
+  // Drawn apart from the rest, so that a seed goes on making the file it always made.
+  const more = randomFrom(seed ^ 0x2f6e2b1);
+  const some = (p: number): boolean => more() < p;
+  const band = (): SpeedBand => {
+    const from = Math.round(15 + more() * 300);
+    return { from, to: from + Math.round(5 + more() * 150) };
+  };
+  if (some(0.3)) options.level = ownLimits(level, { avoidSpeeds: some(0.4) ? [band(), band()] : [band()], ...(some(0.5) ? { travelSpeed: 260, printSpeed: 120 } : {}) });
+  if (options.abTest && some(0.6)) options.abLevels = some(0.5) ? [options.level, ...levels.filter((id) => id !== options.level).slice(0, 1)] : levels;
+  // 21 December 2026 is a Monday, and the hours after midnight belong to the day they began on.
+  for (const window of options.quietHours ?? []) if (some(0.2)) window.days = some(0.7) ? [0, 5] : [1, 2];
   return { source: Uint8Array.from(text, (sign) => sign.charCodeAt(0)), options };
 }
 
