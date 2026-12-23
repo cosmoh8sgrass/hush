@@ -146,7 +146,7 @@ export const zh: Texts = {
 
   rest: {
     title: '还有这些，需要时再用',
-    presets: pair('安静预设', '用于 Snapmaker Orca，来自自带的预设，也可以由你自己的预设生成。'),
+    presets: pair('安静预设', '用于 Snapmaker Orca 和 OrcaSlicer，来自自带的预设，也可以由你自己的预设生成。'),
     own: pair('自定限制', '不用档位，自己定速度、加速度和每个风扇。'),
     time: pair('按时打完', '档位只放宽到刚好能按时完成的程度。'),
     start: pair('几点开始好', '未来一天逐小时列出，每个开始时间几点打完、有多少次顿挫。'),

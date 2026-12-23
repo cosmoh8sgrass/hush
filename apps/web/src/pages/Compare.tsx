@@ -49,7 +49,7 @@ const BETTER: ReadonlyArray<{ title: string; text: ReactNode }> = [
     text: (
       <>
         Lower the speeds in the slicer and leave the accelerations. The motors then turn no faster than at Night, for {share(one.speeds, one.stock)} more time on the one-colour print instead of{' '}
-        {share(one.file.night, one.stock)}. Nearly every jolt stays.
+        {share(one.file.night, one.stock)}. Nearly every jolt stays. The meter's <a href={`#${PATHS.meter}?do=speeds`}>speed check</a> says which speeds are loud on your printer.
       </>
     ),
   },

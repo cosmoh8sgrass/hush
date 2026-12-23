@@ -34,6 +34,7 @@ Slowing a print down by hand does not hold: the sliced file sets the acceleratio
 
 - **Quiet hours.** Only the layers between, say, 22:00 and 07:00 are slowed. The rest prints exactly as sliced.
 - **A time to be done by.** Hush loosens the limits just enough to make it.
+- **A start that waits.** Press start at night, and the printer begins in the morning, noisy start routine and all.
 - **The bed, the tool changes and two fans** are quieted too, not only the head.
 - **Nothing lost.** Shape, extrusion and temperatures stay as they are, and `hush undo` gives your file back byte for byte.
 
@@ -48,7 +49,7 @@ Everything it does, and how to set it: **[the guide](docs/GUIDE.md)**.
 | **[Web page](https://u1-hush.cosmocodm2518.workers.dev/#/quiet)** | One print now | Drop the file on the page |
 | **[On the printer](firmware/README.md)** | Every night, whatever you print. Needs Advanced Mode, no root | `hush night 22:00-07:00 --printer 192.168.1.42` |
 | **[Command line](packages/cli/README.md)** | A folder, a script, or the printer's page on your own computer | `hush my-print.gcode.3mf --quiet-hours 22:00-07:00` |
-| **[Slicer presets](presets/README.md)** | Whole prints, always quiet, from Snapmaker Orca | Import one ZIP |
+| **[Slicer presets](presets/README.md)** | Whole prints, always quiet, from Snapmaker Orca or OrcaSlicer | Import one ZIP |
 
 Start the quiet file from the touchscreen: a multi-colour print started from Fluidd does not get the U1's automatic matching of filaments to toolheads. And there are [other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare); some of them cost less time.
 

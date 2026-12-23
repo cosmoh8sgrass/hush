@@ -55,7 +55,7 @@ hush night 22:00-07:00 --printer 192.168.1.42
 
 把 `192.168.1.42` 换成你打开 Fluidd 用的地址。想撤掉就用 `hush night remove --printer …`，全部恢复原样。
 
-**从头到尾一直安静：** 把[安静预设](presets/README.md)导入 Snapmaker Orca（File，Import，Import Configs），用它切片。
+**从头到尾一直安静：** 把[安静预设](presets/README.md)导入 Snapmaker Orca 或 OrcaSlicer（File，Import，Import Configs），用它切片。
 
 **自动处理切片软件导出的文件夹：** `hush watch prints --quiet-hours 22:00-07:00`
 

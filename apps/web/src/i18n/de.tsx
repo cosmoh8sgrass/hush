@@ -142,7 +142,7 @@ export const de: Texts = {
 
   rest: {
     title: 'Und mehr, wenn du es brauchst',
-    presets: pair('Leise Profile', 'Für Snapmaker Orca, aus den mitgelieferten Profilen oder aus deinem eigenen.'),
+    presets: pair('Leise Profile', 'Für Snapmaker Orca und OrcaSlicer, aus den mitgelieferten Profilen oder aus deinem eigenen.'),
     own: pair('Eigene Grenzen', 'Tempo, Beschleunigung und jeder Lüfter, statt einer Stufe.'),
     time: pair('Eine feste Zeit', 'Die Stufe gibt gerade so viel nach, dass der Druck rechtzeitig fertig ist.'),
     start: pair('Wann anfangen?', 'Der nächste Tag Stunde für Stunde, jeweils mit Ende und Stößen.'),

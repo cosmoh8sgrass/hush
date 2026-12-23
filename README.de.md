@@ -55,7 +55,7 @@ hush night 22:00-07:00 --printer 192.168.1.42
 
 Statt `192.168.1.42` nimmst du die Adresse, unter der du Fluidd öffnest. Mit `hush night remove --printer …` ist alles wieder weg.
 
-**Immer leise, von Anfang bis Ende:** Importiere die [leisen Profile](presets/README.md) in Snapmaker Orca (File, Import, Import Configs) und slice damit.
+**Immer leise, von Anfang bis Ende:** Importiere die [leisen Profile](presets/README.md) in Snapmaker Orca oder OrcaSlicer (File, Import, Import Configs) und slice damit.
 
 **Den Ordner überwachen, in den dein Slicer exportiert:** `hush watch prints --quiet-hours 22:00-07:00`
 

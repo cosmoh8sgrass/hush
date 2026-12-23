@@ -23,7 +23,7 @@ Every way to use it, what it changes, and how to set it. New here? The [start pa
 | Cavity fan | Caps the auxiliary fan (optional) | `M106 P2` |
 | Top cover fan | Lowers the fixed 60 % to 30 % (Night) or off (Silent); the printer still turns it up when the chamber gets warm | `SET_PURIFIER_MODE … FAN_SPEED=` |
 
-Geometry, extrusion, temperatures and the start routine are never touched. Every changed line is marked `; hush` with its sliced value, so `hush undo` gives back the original byte for byte.
+Geometry, extrusion, temperatures and the start routine are never touched. Every changed line is marked `; hush` with its sliced value, so `hush undo` gives back the original byte for byte. The page, and `hush check`, hold every quiet file line by line against the sliced one, with a checker that shares no code with the part that writes it.
 
 **What no print file can change.** The dock's acceleration (`switch_accel 5000`) and the 10,000 mm/s² inside each toolhead's first purge are set in the printer's configuration. Owners with Advanced Mode can lower the dock's acceleration with an optional config file: [Softer tool changes](../firmware/README.md#softer-tool-changes-optional).
 
@@ -39,7 +39,7 @@ Geometry, extrusion, temperatures and the start routine are never touched. Every
 | Bed acceleration, mm/s² | 500 | 250 | 200 | 150 |
 | Speed at the dock, mm/s | 400 | 300 | 200 | 170 |
 
-These are starting values, taken from Snapmaker's wiki and owners' reports. They become measured values as [measurements](#measuring-your-own-printer) come in. You can set limits of your own for speed, acceleration and fans, on the page, in the command line and on the printer. All limits, with their sources: [ARCHITECTURE.md](ARCHITECTURE.md#quiet-policies).
+These are starting values, taken from Snapmaker's wiki and owners' reports. They become measured values as [measurements](#measuring-your-own-printer) come in. You can set limits of your own for speed, acceleration and fans, on the page, in the command line and on the printer. If your printer is loud at certain speeds, name them under "Speeds to avoid" (`--avoid 120-180`): a move that would run at one of them runs slower instead. The [speed check](#measuring-your-own-printer) finds them. All limits, with their sources: [ARCHITECTURE.md](ARCHITECTURE.md#quiet-policies).
 
 **What you will hear, counted.** Next to the time it costs, every level says how many jolts it leaves: starts and stops that change the head's speed by more than 100 mm/s at more than 5,000 mm/s². The one-colour sample has 6,841 of them as sliced and none at Night; the four-colour one goes from 16,093 to 60. A chart shows them minute by minute through the print, and which part of the print makes them. [Two slicer settings](SLICE-QUIETER.md) leave fewer from the start.
 
@@ -48,6 +48,10 @@ These are starting values, taken from Snapmaker's wiki and owners' reports. They
 Tell Hush when the print starts and when you need quiet, for example 22:00 to 07:00. Only the layers in that window are slowed; the rest print exactly as sliced. Each window can have its own level, for example Evening from 19:00 and Silent from 22:00, and some days can have hours of their own. In a bedroom, the chamber light can go off for the quiet part too.
 
 Hours are placed by predicted time, with 10 minutes to spare on both sides. If you start much later than you said, make the file again, or let [the printer watch the clock](#four-ways-to-use-it).
+
+**Press start tonight, it begins in the morning.** The start routine, with its heating, homing and bed levelling, is the one part Hush cannot make quiet. Pick a start time in the morning, turn on "Press start now, and let the printer wait", and press start before you go to bed. The printer stands still with its heaters off until then. In the command line it is `--wait-until 07:15`, for up to 24 hours. It begins with nobody there, so clear the plate and close the door before you go.
+
+**Pauses.** A print that pauses for its owner stands still until someone presses Resume. Hush names the layer and the time of each pause, and warns when one falls into your quiet hours.
 
 ## A time to keep to
 
@@ -64,7 +68,7 @@ The result shows any layer of your own print both ways at once, with the motors'
 1. **[The web page](https://u1-hush.cosmocodm2518.workers.dev/#/quiet).** Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. Several files or a watched folder work too. After the first visit it also works with no connection, and a browser can install it as an app. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
 2. **[The command line](../packages/cli/README.md).** `hush my-print.gcode.3mf --level night --quiet-hours 22:00-07:00`. Also `hush undo`, `hush info`, `hush watch` (a folder), `hush send` (upload to the printer on your network) and `hush ui` (the web page on your own computer, with printer upload). Single-file programs for Windows, macOS and Linux.
 3. **[Night hours on the printer itself](../firmware/README.md).** `hush night 22:00-07:00 --printer 192.168.1.42`, or the button on the "On the printer" page of `hush ui`. After that every print between those hours runs quiet, straight from the slicer, with no file to process and nothing to type. It works on stock firmware with Advanced Mode on (no root), survives restarts, takes new hours during a print, and puts everything back if Klipper refuses the file. The hours can have several spans, a level for each and other hours on some days, and quiet mode can switch the chamber light off too. The same macros switch a running print by hand: `HUSH LEVEL=night` in the console, `hush on`, `hush off` and `hush status` on your computer, or the "Right now" panel of `hush ui`. A phone or a smart home can do it too: [recipes](SMART-HOME.md). An optional extra softens the tool change itself (its acceleration, 5,000 → 2,500 mm/s²), which no print file can do.
-4. **[Presets for Snapmaker Orca](../presets/README.md).** A quiet twin of each of the 18 U1 presets the slicer ships, at every level. Import one ZIP and slice as always. A preset slows the toolhead for the whole print; the bed, the tool changes and quiet hours need one of the other three.
+4. **[Presets for Snapmaker Orca and OrcaSlicer](../presets/README.md).** A quiet twin of every U1 preset the slicer ships, 18 and 37 of them, at every level. Import one ZIP and slice as always. A preset slows the toolhead for the whole print; the bed, the tool changes and quiet hours need one of the other three.
 
 How they compare with each other, and with a speed slider or a mat: [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare).
 
@@ -101,6 +105,7 @@ The phone does the analysis; no audio is stored or sent.
 |---|---|
 | A print of your own | Turn on **A/B test mode**. It needs about 40 layers and 20 minutes. |
 | A print that is running anyway | The meter's [quick test](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=quick), about seven minutes. You switch between normal and quiet in the printer's console, and it says when. |
+| No filament | The **[speed check](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=speeds)**, about four minutes. The empty toolhead drives one speed after another, and the meter says which are loud on your printer. |
 | No printer at all | The [meter](https://u1-hush.cosmocodm2518.workers.dev/#/meter) can check in half a minute whether your phone hears differences as large as they are. It plays a noise that steps by 12 dB to itself and says how large a step it heard. |
 | A whole night | The **night log**: open the meter's link from your print's result page on the phone by your bed. In the morning it shows how loud each minute was, the moments that stood out, and which layer the printer was at then. Levels only, no audio, and they stay on the phone. |
 

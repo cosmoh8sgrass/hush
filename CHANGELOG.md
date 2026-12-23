@@ -13,6 +13,10 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - Limits of your own for speed, acceleration and fans.
 - Give a time the print must be done by, or how much longer it may take. Hush loosens the limits just enough.
 - The chamber light can go off for the quiet part.
+- **Press start tonight, it begins in the morning.** The printer stands still with its heaters off until the time you give, so its loud start routine is out of the night too.
+- Speeds to avoid: name the speeds your printer is loud at, and a move that would run at one of them runs slower instead. The speed check of the noise meter finds them.
+- Pauses in a print are named with their layer and time, and Hush warns when one falls into your quiet hours.
+- Every quiet file is held line by line against the sliced one, by a checker that shares no code with the part that writes it.
 - Every level says how many jolts it leaves, and the page shows what makes them. Two settings in the slicer leave fewer from the start, and Hush can write them into a preset for you.
 - A print that breaks off before its end is refused. The lines that switch the heaters off are the last ones.
 - 20,000 made-up files were tried on the engine. They found two faults, both fixed: a file that states no acceleration kept the printer's own at night, and a chamber light switched on late stayed off after the quiet hours.
@@ -31,8 +35,9 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 
 **The command line**
 
-- New: `hush watch` (a folder), `hush relay` (a print host for OrcaSlicer), `hush plan` (when to start), `hush compare` (two prints side by side), `hush slicer` (presets and the script line), `hush doctor` (what is wrong and what to do), `hush config` (your defaults), `hush explorer install` (the right-click menu of Windows), `hush completions`, `hush version --check`.
+- New: `hush watch` (a folder), `hush relay` (a print host for OrcaSlicer), `hush plan` (when to start), `hush compare` (two prints side by side), `hush slicer` (presets and the script line), `hush check` (is it still my print?), `hush doctor` (what is wrong and what to do), `hush config` (your defaults), `hush explorer install` (the right-click menu of Windows), `hush completions`, `hush version --check`.
 - Many files, folders and wildcards in one go, and pipes.
+- `--wait-until`, and `hush plan` looks for a start that keeps the pauses of a print out of the night.
 - `--report` writes the plan as a page to read or print.
 
 **On the printer**
@@ -42,8 +47,13 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - Quiet mode from a phone or Home Assistant: [recipes](docs/SMART-HOME.md).
 - It says whether Snapmaker's Motor Vibration Compensation is calibrated.
 
+**The slicer**
+
+- Quiet presets for OrcaSlicer: a twin of each of its 37 U1 presets, at three levels.
+
 **The noise meter**
 
+- A speed check: the empty printer drives 14 speeds in about four minutes, and the meter says which ones are loud on yours.
 - A quick test of seven minutes during any print, switched by hand.
 - A night log: the phone by your bed shows in the morning when it was loud, and which layer was printing.
 - It checks whether the phone is in the right place and hears right, and counts a moved phone against its blocks only.

@@ -11,6 +11,7 @@ Find what you see. Lines like this are messages, word for word:
 | [It does not sound quieter](#it-does-not-sound-quieter) | [The night came and it stayed loud](#the-night-came-and-the-printer-stayed-loud) | ["No clear difference"](#the-meter-says-no-clear-difference) | [An export is not quiet](#the-exported-file-is-not-quiet) |
 | [Quiet at the wrong time](#it-was-quiet-at-the-wrong-time) | [The next print is slow](#the-next-print-is-slow) | [The phone stopped listening](#the-phone-stopped-listening) | |
 | [Wrong colours, or it will not start](#wrong-colours-or-the-print-will-not-start) | [Klipper does not start](#klipper-does-not-start) | | |
+| [It stands still](#the-printer-stands-still) | | | |
 
 With the [command line tool](../packages/cli/README.md), start here. It looks at your settings, your slicer, your printer and the files you name, says what is wrong and what to do, and changes nothing:
 
@@ -77,13 +78,13 @@ Snapmaker Orca and OrcaSlicer write them. A file that went through another progr
 Work down this list.
 
 1. **Did you print the right file?** The quiet one has `_hush` in its name. `hush info <file>` says whether a file is quiet and which layers.
-2. **Were you listening to a quiet layer?** With quiet hours, the layers outside them are as sliced. The start of a print, with its heating, homing, bed levelling and purging, is never changed.
+2. **Were you listening to a quiet layer?** With quiet hours, the layers outside them are as sliced. The start of a print, with its heating, homing, bed levelling and purging, is never changed. It can be [moved into the morning](GUIDE.md#quiet-hours) instead.
 3. **Is it a fan?** Hush lowers the auxiliary fan and the top cover's fan. It cannot reach the fans of the hotend, the mainboard or the power supply, and it leaves the part fan alone because less cooling changes the print. The cover's fan turns itself up when the chamber gets warm.
 4. **Is it the tool change?** Hush slows the way to the dock. How hard the toolhead starts and stops there is fixed in the printer's configuration. [An optional file](../firmware/README.md#softer-tool-changes-optional) can halve it.
 5. **Is "Protect surface finish" on?** Then the outer walls keep their speed, and stay as loud as sliced. It is on to begin with when you give quiet hours.
 6. **Are the motors calibrated?** Run Motor Vibration Compensation once: on the touchscreen, Settings, Device Calibration. It is Snapmaker's own correction, it is off until you do, and it works together with Hush.
 
-If it still sounds the same, you have found something out. Nobody has measured a U1 with Hush yet, so please [post what you heard or measured](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose). [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare) has more to try.
+If it still sounds the same, you have found something out. Nobody has measured a U1 with Hush yet, so please [post what you heard or measured](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose). [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare) has more to try, and the meter's [speed check](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=speeds) finds the speeds your own printer is loud at.
 
 ### It was quiet at the wrong time
 
@@ -94,6 +95,20 @@ A quiet file does not know the clock. Hush works out which layers fall into your
 - **It drifted.** Heating times are estimates. Hush starts quiet 10 minutes early and ends it 10 minutes late to allow for that.
 
 If this happens often, let the printer watch the clock itself: [night hours on the printer](https://u1-hush.cosmocodm2518.workers.dev/#/printer).
+
+### The printer stands still
+
+**Right after you pressed start.** Hush may have made the file to wait: "Press start now, and let the printer wait" on the page, or `--wait-until`. `hush info <file>` says so. The heaters are off meanwhile, and the file sends this to the printer's display every five minutes:
+
+> Hush: the print begins in
+
+Nobody has seen yet what the U1's touchscreen does with it. A cancel is taken within five seconds. To print at once, make the file again without the wait.
+
+**In the middle of a print.** The print has a pause in it, for a colour change for example, and stands still until someone presses Resume. Hush says so when it makes the file, with the layer and the time:
+
+> stands still until someone presses Resume.
+
+If the pause falls into the night, start at another time. `hush plan <file>` looks for one that keeps the pauses out of your quiet hours.
 
 ### Wrong colours, or the print will not start
 

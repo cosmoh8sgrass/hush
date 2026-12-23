@@ -142,7 +142,7 @@ export const en = {
 
   rest: {
     title: 'And more, when you need it',
-    presets: pair('Quiet presets', 'For Snapmaker Orca, made from the profiles it ships or from your own.'),
+    presets: pair('Quiet presets', 'For Snapmaker Orca and OrcaSlicer, made from the profiles they ship or from your own.'),
     own: pair('Your own limits', 'Speed, acceleration and each fan, in place of a level.'),
     time: pair('A time to keep to', 'The level loosens just enough for the print to be done by then.'),
     start: pair('When to start', 'The next day hour by hour, with the finish and the jolts of each start.'),
