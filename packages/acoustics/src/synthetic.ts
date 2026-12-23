@@ -245,6 +245,8 @@ export interface PlanNoiseOptions {
   normalRms: number;
   quietRms: number;
   idleRms: number;
+  /** RMS of a level that has one of its own, by the level's name in the plan. */
+  rmsOf?: (level: string) => number | undefined;
   seed?: number;
 }
 
@@ -267,7 +269,7 @@ export function* planNoise(o: PlanNoiseOptions): Generator<Float32Array, void, v
       const p = ((start + i) / o.sampleRate - o.leadSeconds) / o.stretch;
       while (j < blocks.length && blocks[j]!.end <= p) j++;
       const block = blocks[j];
-      const rms = block && p >= block.start ? (block.quiet ? o.quietRms : o.normalRms) : o.idleRms;
+      const rms = block && p >= block.start ? (o.rmsOf?.(block.level) ?? (block.quiet ? o.quietRms : o.normalRms)) : o.idleRms;
       chunk[i] = rms * g();
     }
     yield chunk;

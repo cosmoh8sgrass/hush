@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Notice } from '../components/Notice';
 import { statedConditions } from './conditions';
-import { KIND_TITLE, whenText } from './history';
+import { isComparison, KIND_TITLE, whenText } from './history';
 import { deleteMeasurement, listMeasurements, type Measurement } from './store';
 
 const SHOWN_AT_FIRST = 5;
@@ -40,7 +40,7 @@ export function Earlier({ resultOpen, onShow, onCompare }: EarlierProps) {
   // A third choice takes the place of the older one, so the boxes never have to be cleared first.
   const choose = (id: string): void => setChosen((ids) => (ids.includes(id) ? ids.filter((c) => c !== id) : [...ids, id].slice(-2)));
   const pair = all.filter((m) => chosen.includes(m.id)).reverse();
-  const comparable = all.filter((m) => m.kind !== 'night').length > 1;
+  const comparable = all.filter((m) => isComparison(m.kind)).length > 1;
 
   return (
     <section className="panel hm-panel" aria-label="Earlier measurements">
@@ -56,7 +56,7 @@ export function Earlier({ resultOpen, onShow, onCompare }: EarlierProps) {
           return (
             <li key={m.id}>
               <div className="hm-earlier__head">
-                {comparable && m.kind !== 'night' ? (
+                {comparable && isComparison(m.kind) ? (
                   <label className="hm-earlier__pick">
                     <input type="checkbox" checked={chosen.includes(m.id)} onChange={() => choose(m.id)} aria-label={`Compare: ${name}`} />
                     <span>{name}</span>

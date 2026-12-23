@@ -11,6 +11,7 @@ import { statedConditions, unstatedConditions, type Conditions } from './conditi
 import { momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, placeText } from './nightwords';
 import type { Outcome } from './outcome';
+import { speedText, type SpeedOutcome } from './speedwords';
 import { copyText } from './words';
 
 export const RESULT_FORM_URL = `${REPO_URL}/issues/new?template=noise-result.yml`;
@@ -31,6 +32,10 @@ function conditionLines(conditions: Conditions): string[] {
 export function resultText(outcome: Outcome, conditions: Conditions): string {
   const lines = copyText(outcome).split('\n');
   return [...lines.slice(0, -1), ...conditionLines(conditions), lines[lines.length - 1]!].join('\n');
+}
+
+export function speedResultText(outcome: SpeedOutcome, conditions: Conditions): string {
+  return [speedText(outcome), ...conditionLines(conditions), `Hush ${HUSH_VERSION}`].join('\n');
 }
 
 export function nightText(summary: NightSummary, recording: Recording, conditions: Conditions): string {

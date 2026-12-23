@@ -7,7 +7,7 @@ import { decodePlan, encodePlan, exportRecording, importRecording, joinRecording
 import { NO_CONDITIONS, type Conditions } from './conditions';
 import type { Mark } from './flow';
 
-export type MeasurementKind = 'ab' | 'quick' | 'two' | 'night';
+export type MeasurementKind = 'ab' | 'quick' | 'two' | 'night' | 'speeds';
 
 /** A recording that has not been finished: its pieces are in `parts`. */
 export interface Draft {

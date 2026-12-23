@@ -22,8 +22,9 @@
  *  8. logs a night of four minutes, dropping the page in the middle.
  *  9. compares, describes, draws and deletes measurements kept from before.
  * 10. lets the phone hear its own speaker, first as it is and then through gain control.
+ * 11. runs the speed check on a sound with its real schedule and one speed that rings, without a tap.
  *
- * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night, earlier, phone.
+ * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night, earlier, phone, speeds.
  * Screenshots of every step stay in <folder>/shots. Everything else is deleted.
  * Exit code 0 only if every check passed.
  *
@@ -37,6 +38,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { decodeResult, encodePlan, exportRecording, importRecording, makeTestPlan, planAmbiguity, planProgress, QUICK_STRETCHES, recordingFromCsv, syntheticRecording, type PlanTimeline } from '../src/index.js';
+import { CHECKED_SPEEDS, speedCheckFile } from '../../core/src/speedcheck.js';
 import { arg, closeBrowser, evaluate, findChrome, hasText, launch, out, PORT, repo, scrollTo, serve, shot, shots, sleep, tap, waitFor, writeWav, type Report } from './meter-browser.js';
 
 const TRUE_DIFFERENCE_DB = -5;
@@ -316,6 +318,73 @@ async function runQuick(chrome: string, wav: string): Promise<Report> {
   } catch (error) {
     res.failures.push(error instanceof Error ? error.message : String(error));
     await shot(page, 'quick-failed').catch(() => undefined);
+  } finally {
+    await closeBrowser(b);
+  }
+  return res;
+}
+
+/** What the made-up printer of the speed check adds: 30 dB more for ten times the speed, and a ring at 140 mm/s. */
+const SPEED_STILL_RMS = 0.0012;
+const speedRms = (step: string): number | undefined => {
+  const [kind, value] = step.split('-');
+  if (kind === 'speed') return 0.1 * (Number(value) / 500) ** 1.5 * (value === '140' ? 2.5 : 1);
+  return kind === 'accel' ? 0.03 * (Number(value) / 10_000) ** 0.4 : SPEED_STILL_RMS;
+};
+
+/** The speed check: nobody taps after the start, and the page has to find the pattern and stop by itself. */
+async function runSpeeds(chrome: string, wav: string): Promise<Report> {
+  const b = await launch(chrome, wav, 'speeds');
+  const { page } = b;
+  const res: Report = { name: 'speeds', checks: [], failures: [], shown: [] };
+  const check = (ok: boolean, text: string) => (ok ? res.checks : res.failures).push(text);
+  const rows = `[...document.querySelectorAll('.hm-bars')[0].querySelectorAll('tbody tr')].map((r) => [parseInt(r.cells[0].innerText), parseInt(r.cells[1].innerText), r.cells[2].innerText])`;
+  try {
+    await page.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/#/meter` });
+    await waitFor(page, hasText('Speed check'), 'the meter page', 20_000);
+    await tap(page, 'Speed check');
+    await waitFor(page, hasText('First, put this file on the printer.'), 'the speed check', 5_000);
+    const downloads = join(out, 'downloads-speeds');
+    mkdirSync(downloads, { recursive: true });
+    await b.browser.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+    const { fileName, gcode, plan } = speedCheckFile();
+    await tap(page, `Download ${fileName}`);
+    for (let i = 0; i < 40 && !readdirSync(downloads).includes(fileName); i++) await sleep(250);
+    check(readFileSync(join(downloads, fileName), 'utf8') === gcode, 'the page hands over the file that was checked on the firmware');
+    await tap(page, 'Check the microphone');
+    await waitFor(page, `${hasText('Start the meter')}`, 'the microphone check', 30_000);
+    await tap(page, 'Start the meter');
+    await waitFor(page, hasText('Now start hush-speed-check.gcode on the printer.'), 'the recording to start', 15_000);
+    await sleep(3000);
+    await shot(page, 'speeds-1-listening', false);
+    await waitFor(page, `document.querySelector('[data-speeds]')`, 'the page to find the check and stop', (LEAD_SECONDS + plan.totalSeconds + 60) * 1000);
+    await scrollTo(page, '.hm-step--active');
+    await shot(page, 'speeds-2-result');
+    const shown = await evaluate<[number, number, string][]>(page, rows);
+    res.shown.push(shown.map(([speed, db, note]) => `${speed}: ${db} dB${note ? ` (${note})` : ''}`).join(', '));
+    check(shown.length === CHECKED_SPEEDS.length, `all ${CHECKED_SPEEDS.length} speeds have a level`);
+    const off = shown.map(([speed, db]) => db - 20 * Math.log10(speedRms(`speed-${speed}`)! / SPEED_STILL_RMS));
+    check(off.every((db) => Math.abs(db) <= 1), `every level within 1 dB of the true one (furthest off: ${off.reduce((a, x) => Math.max(a, Math.abs(x)), 0).toFixed(1)} dB)`);
+    check(shown.filter(([, , note]) => note.includes('Loud')).map(([speed]) => speed).join() === '140', 'the speed that rings is marked, and no other');
+    const pick = await evaluate<string>(page, `document.querySelector('[data-speeds]').dataset.pick`);
+    check(pick === '230', `the pick is the fastest speed 10 dB below the top (${pick} mm/s)`);
+    const link = await evaluate<string>(page, `document.querySelector('.hm-callout a.button').getAttribute('href')`);
+
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await page.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/#/meter` });
+    await waitFor(page, hasText('Earlier measurements'), 'the list of earlier measurements', 20_000);
+    await tap(page, 'Show');
+    await waitFor(page, `document.querySelector('[data-speeds]')`, 'the kept speed check', 10_000);
+    check(JSON.stringify(await evaluate(page, rows)) === JSON.stringify(shown), 'opened again, it shows the same');
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await page.send('Page.navigate', { url: link });
+    await waitFor(page, hasText('230 mm/s'), 'the quiet page with the limit', 20_000);
+    await shot(page, 'speeds-3-limit');
+    check(true, `its button opens the page with the limit (${link.split('#')[1]})`);
+    check(b.errors.length === 0, `no errors in the page console${b.errors.length ? `: ${b.errors.join(' / ')}` : ''}`);
+  } catch (error) {
+    res.failures.push(error instanceof Error ? error.message : String(error));
+    await shot(page, 'speeds-failed').catch(() => undefined);
   } finally {
     await closeBrowser(b);
   }
@@ -613,6 +682,11 @@ async function main(): Promise<number> {
     progress: planProgress(Array.from({ length: 180 }, (_, i) => 60 + 20 * i), 3660),
   };
   cases.night = () => runNight(chrome, sound('night', bursts, 0.0125, 60, 1), `http://127.0.0.1:${PORT}/#/meter?do=night&plan=${encodeURIComponent(encodePlan(printed))}`);
+  cases.speeds = () => {
+    const path = join(out, 'speeds.wav');
+    writeWav(path, speedCheckFile().plan, { quietRms: SPEED_STILL_RMS, rmsOf: speedRms, leadSeconds: LEAD_SECONDS, stretch: 1, tailSeconds: 60 });
+    return runSpeeds(chrome, path);
+  };
   const only = arg('--only')?.split(',') ?? Object.keys(cases);
   const server = await serve(dist);
   try {

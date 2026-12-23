@@ -38,3 +38,4 @@ export { proofLines, proveFile, type FileProof } from './proof.js';
 export { pauseNote, type PrintPause } from './pauses.js';
 export { withWait, waitOf, LONGEST_WAIT } from './wait.js';
 export { md5, md5Hex } from './md5.js';
+export { CHECKED_ACCELS, CHECKED_SPEEDS, speedCheckFile, type SpeedCheckFile, type SpeedCheckStep } from './speedcheck.js';

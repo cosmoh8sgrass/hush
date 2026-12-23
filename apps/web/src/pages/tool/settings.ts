@@ -166,6 +166,13 @@ export function isDefault(form: FormState): boolean {
   return JSON.stringify(saveSettings(form)) === JSON.stringify(saveSettings(defaultForm()));
 }
 
+/** Opens the page with the settings this browser remembers, and a travel limit of the owner's own. */
+export function travelLink(pageUrl: string, travelSpeed: number, now: number): string {
+  const form = rememberedForm(now) ?? defaultForm();
+  const { base, changes } = form.level === OWN_LIMITS ? form.own : { base: form.level, changes: {} };
+  return settingsLink(pageUrl, { ...form, level: OWN_LIMITS, own: { base, changes: { ...changes, travelSpeed } } });
+}
+
 /** A link that opens the page with these settings. `pageUrl` is any address of the app. */
 export function settingsLink(pageUrl: string, form: FormState): string {
   // These may stand in the part after "#" as they are, and a link people can read is one they trust.
