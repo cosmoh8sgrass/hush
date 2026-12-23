@@ -8,7 +8,7 @@
 
 ### [Im Browser ausprobieren](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=de) · [Welcher Weg passt zu mir?](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=de&ways)
 
-Wenn du gerade keine Datei hast, nimm einen der Beispieldrucke. Deine eigene Datei verlässt den Browser nicht. Die Startseite und die Seite „Datei leise machen“ gibt es auf Deutsch. Die übrigen Seiten und die ausführlichen Dokumente sind auf Englisch.
+Wenn du gerade keine Datei hast, nimm einen der Beispieldrucke. Deine eigene Datei verlässt den Browser nicht. Die Startseite, „Datei leise machen“, „Druck verfolgen“ und „Testdruck“ gibt es auf Deutsch. Die übrigen Seiten und die ausführlichen Dokumente sind auf Englisch.
 
 ![Dieselben Bewegungen eines vierfarbigen Drucks, wie gesliced und auf Night, nebeneinander in Echtzeit](docs/media/replay.gif)
 

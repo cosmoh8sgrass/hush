@@ -31,7 +31,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - [Check Hush yourself](https://u1-hush.cosmocodm2518.workers.dev/#/proof) in the browser, on a sample or your own file.
 - [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare), side by side, with the cases where Hush is not the best one.
 - Three questions that end in the way that fits you.
-- The start page and the page that quiets a file in German and Chinese, down to the warnings and the times. The switch in the header keeps your file and your settings.
+- The start page, the page that quiets a file, the one that follows a print and the test prints in German and Chinese, down to the warnings and the times. The switch in the header keeps your file and your settings.
 - Every page works by keyboard, at four times the size, and in your own colours or with more contrast if your system asks for them.
 
 **The command line**
