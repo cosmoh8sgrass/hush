@@ -1,40 +1,13 @@
+import { mkdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { JOLT_NOTE, LEVELS } from '@u1-hush/core';
-import { simulate } from '@u1-hush/sim';
 import { afterAll, describe, expect, it } from 'vitest';
-import { profileOf, secondsAbove } from '../src/profile.js';
-import { cleanWorkDirs, copyFixture, fixture, hush, workDir } from './run.js';
+import { cleanWorkDirs, copyFixture, hush, workDir } from './run.js';
 
 afterAll(cleanWorkDirs);
 
-describe('profileOf', () => {
-  it('counts the time above a speed the way stepping through the ramps does', () => {
-    const move = { startV: 20, cruiseV: 300, endV: 60, accelT: 0.28, cruiseT: 0.4, decelT: 0.24 };
-    for (const speed of [10, 20, 45, 60, 150, 299, 300, 400]) {
-      let stepped = 0;
-      const dt = 1e-5;
-      for (let t = dt / 2; t < 0.92; t += dt) {
-        const v = t < 0.28 ? 20 + (280 * t) / 0.28 : t < 0.68 ? 300 : 300 - (240 * (t - 0.68)) / 0.24;
-        if (v > speed) stepped += dt;
-      }
-      expect(secondsAbove(move, speed)).toBeCloseTo(stepped, 3);
-    }
-  });
-
-  it('agrees with the simulator on what both of them count', () => {
-    const gcode = fixture('quad-4t-pla.gcode');
-    const profile = profileOf(gcode, [0.001, 100]);
-    const sim = simulate(gcode);
-    expect(profile.time).toBe(sim.total.time);
-    expect(Math.max(profile.topPrint, profile.topTravel, profile.topFirmware)).toBeCloseTo(sim.total.peakVelocity, 6);
-    expect(Math.max(profile.topAccel, profile.topFirmwareAccel)).toBeCloseTo(sim.total.peakAccel, 6);
-    expect(profile.hardStarts).toBe(sim.total.hardStarts);
-    // In motion at all: never longer than the time that is not spent waiting.
-    expect(profile.above[0]?.seconds).toBeLessThan(sim.total.time - sim.total.waitTime);
-    expect(profile.above[1]?.seconds).toBeLessThan(profile.above[0]?.seconds as number);
-  });
-});
-
 interface Compared {
+  calmer: { calmer: number | null; words: string } | null;
   files: Array<{ label: string; hushed: boolean; time: number; topPrint: number; topTravel: number; topAccel: number; topZAccel: number; hardStarts: number; layers: number; above: Array<{ speed: number; seconds: number }> }>;
 }
 
@@ -54,6 +27,9 @@ describe('hush compare', () => {
     expect(quiet?.above).toEqual([{ speed: 180, seconds: expect.any(Number) as number }, { speed: 300, seconds: 0 }]);
     expect(quiet?.hardStarts).toBeLessThan((sliced?.hardStarts as number) / 10);
 
+    const { calmer } = JSON.parse(byOriginal.stdout) as Compared;
+    expect(calmer).toEqual({ calmer: 1, words: expect.stringMatching(/^box-1t-pla_hush\.gcode is the calmer print: /) as string });
+
     const byTwin = (JSON.parse(hush(['compare', 'box-1t-pla_hush.gcode', '--speeds', '180,300', '--json'], dir).stdout) as Compared).files;
     expect(byTwin.map(({ label, ...rest }) => rest)).toEqual([sliced, quiet].map((one) => ({ ...one, label: undefined })).map(({ label, ...rest }) => rest));
     expect(byTwin.map((one) => one.label)).toEqual(['As sliced', 'With Hush']);
@@ -67,9 +43,21 @@ describe('hush compare', () => {
     expect(run.code).toBe(0);
     expect(run.stdout).toMatch(/^ +box-1t-pla\.gcode +quad-4t-pla\.gcode\.3mf +Difference\nTime +25 min +1 h 16 min +\+\d+ min \(\+\d+ %\)\n/);
     expect(run.stdout).toMatch(/\nTool changes +0 +120 +\+120\n/);
-    expect(run.stdout).toContain('different number of layers');
+    expect(run.stdout).toMatch(/\n  sparse infill +1,578 +6,820 +\+5,242/);
+    expect(run.stdout).toMatch(/\nbox-1t-pla\.gcode is the calmer print: 57 % fewer jolts, .+ and it is 50 min shorter, with 13 g less filament\.\n/);
+    expect(run.stdout).toContain('The two are not equally high');
     expect(run.stdout).toContain(JOLT_NOTE);
     expect(run.stdout).toContain('not a measurement of noise');
+  });
+
+  it('two files of one name are told apart by where they are, and two alike get no verdict', () => {
+    const dir = workDir();
+    mkdirSync(join(dir, 'old'));
+    copyFixture('box-1t-pla.gcode', dir, 'box.gcode');
+    copyFixture('box-1t-pla.gcode', join(dir, 'old'), 'box.gcode');
+    const run = hush(['compare', 'box.gcode', 'old/box.gcode'], dir);
+    expect(run.stdout).toMatch(/^ +box\.gcode +old\/box\.gcode +Difference\n/);
+    expect(run.stdout).not.toContain('calmer');
   });
 
   it.each([

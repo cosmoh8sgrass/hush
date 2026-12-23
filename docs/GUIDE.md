@@ -8,6 +8,7 @@ Every way to use it, what it changes, and how to set it. New here? The [start pa
 - [Several prints, one night](#several-prints-one-night)
 - [A time to keep to](#a-time-to-keep-to)
 - [See it and hear it first](#see-it-and-hear-it-first)
+- [Two files next to each other](#two-files-next-to-each-other)
 - [Four ways to use it](#four-ways-to-use-it)
 - [The page on your own computer](#the-page-on-your-own-computer)
 - [Printing the quiet file](#printing-the-quiet-file)
@@ -68,6 +69,12 @@ Say when the print must be done, or how much longer it may take, and Hush loosen
 ## See it and hear it first
 
 The result shows any layer of your own print both ways at once, with the motors' tones worked out from the planned steps. It is not a recording, and both sides play equally loud: pitch and rhythm are the plan's, loudness is for a real U1 to show.
+
+**Save as video** makes a clip of about 13 seconds from it, for a chat or a forum: both sides from the place where the replay stands, with their speeds, the print's name, and the motors of the side you picked, if you picked one. It says in the picture that it is calculated and not a recording of a printer. The browser makes it on your own computer, as an mp4 where it can and as webm elsewhere, in the time it takes to play. A browser that cannot record has no such button.
+
+## Two files next to each other
+
+Sliced a model twice, or not sure which of two prints to run tonight? [Compare two files](https://u1-hush.cosmocodm2518.workers.dev/#/two-files) plans both and puts them side by side: jolts and what makes them, time at high speed, hops of the bed, tool changes, time and filament. One sentence says which is the calmer print and what it costs. When the two differ too little to choose by, it says that. `hush compare a.gcode.3mf b.gcode.3mf` gives the same figures in a terminal.
 
 ## Four ways to use it
 

@@ -36,6 +36,7 @@ export const de: Texts = {
     source: 'Quellcode',
     check: 'Selbst nachprüfen',
     compare: 'Andere Wege zum leisen Druck',
+    twoFiles: 'Zwei Dateien vergleichen',
     help: 'Wenn etwas nicht klappt',
     documents: 'Dokumente',
     downloads: 'Downloads',

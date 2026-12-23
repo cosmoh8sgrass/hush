@@ -120,6 +120,7 @@ export function Footer() {
       title: t.use,
       links: [
         [`#${PATHS.quiet}`, header.quiet],
+        [`#${PATHS.twoFiles}`, t.twoFiles],
         [`#${PATHS.meter}`, header.meter],
         [`#${PATHS.test}`, header.test],
         [`#${PATHS.printer}`, header.printer],

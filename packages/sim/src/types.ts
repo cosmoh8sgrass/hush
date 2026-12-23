@@ -97,6 +97,8 @@ export interface GcodeMeta {
   declaredLayers: number | null;
   /** The slicer's own time estimate in seconds, if present. */
   slicerEstimateSec: number | null;
+  /** Filament of the whole print in grams, prime tower included, as stated by the slicer. */
+  filamentGrams: number | null;
   /** True when the file targets a Snapmaker U1. */
   isU1: boolean;
   /** Raw `; key = value` pairs from the CONFIG block. */

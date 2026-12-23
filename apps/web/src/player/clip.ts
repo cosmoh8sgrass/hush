@@ -6,6 +6,9 @@ export interface TracePair {
   after: MotionTrace;
 }
 
+export type Side = keyof TracePair;
+export const SIDES: readonly Side[] = ['before', 'after'];
+
 /** Little-endian 32-bit floats: moves per trace, both durations, then the moves of each trace. */
 export function encodeClip(pair: TracePair): Uint8Array<ArrayBuffer> {
   const count = pair.before.moves.length / TRACE_STRIDE;

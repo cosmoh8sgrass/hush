@@ -7,7 +7,7 @@ import { EngineError, isCancelled, levelsOf, waitingRun, warmUp, type EngineOpti
 import { saveBlob } from '../lib/download';
 import { formatBytes, formatClock, formatDuration, plateFileName } from '../lib/format';
 import { keepFolder, lastFolder, pickFolder, reopenFolder } from '../lib/folder';
-import { useNow, useOnScreen } from '../lib/hooks';
+import { useDroppedFiles, useNow, useOnScreen } from '../lib/hooks';
 import { onOpenedWith, takeShared } from '../lib/incoming';
 import { QUIET_LEVELS } from '../lib/levels';
 import { LOCAL_MODE } from '../printer/local';
@@ -58,7 +58,6 @@ export function ToolPage({ active, query }: ToolPageProps) {
   const [many, setMany] = useState<Many | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [loadingSample, setLoadingSample] = useState<string | null>(null);
-  const [dragging, setDragging] = useState(false);
   const sampleAbort = useRef<AbortController | null>(null);
 
   // Settings from a link are not the owner's until they change one.
@@ -137,35 +136,7 @@ export function ToolPage({ active, query }: ToolPageProps) {
     [selectFile],
   );
 
-  // A file dropped anywhere on the page is taken, and a miss never makes the browser
-  // navigate to the file and throw the page away.
-  useEffect(() => {
-    if (!active) return;
-    const hasFiles = (event: DragEvent): boolean => Array.from(event.dataTransfer?.types ?? []).includes('Files');
-    const onOver = (event: DragEvent): void => {
-      if (!hasFiles(event)) return;
-      event.preventDefault();
-      setDragging(true);
-    };
-    const onLeave = (event: DragEvent): void => {
-      if (event.relatedTarget === null) setDragging(false);
-    };
-    const onDrop = (event: DragEvent): void => {
-      if (!hasFiles(event)) return;
-      event.preventDefault();
-      setDragging(false);
-      const files = [...(event.dataTransfer?.files ?? [])];
-      if (files.length > 0) selectFiles(files);
-    };
-    window.addEventListener('dragover', onOver);
-    window.addEventListener('dragleave', onLeave);
-    window.addEventListener('drop', onDrop);
-    return () => {
-      window.removeEventListener('dragover', onOver);
-      window.removeEventListener('dragleave', onLeave);
-      window.removeEventListener('drop', onDrop);
-    };
-  }, [active, selectFiles]);
+  const dragging = useDroppedFiles(active, selectFiles);
 
   if (many) return <ManyFiles key={manyKey(many)} many={many} form={form} patch={patch} onClose={() => setMany(null)} />;
   if (picked) return <OpenFile key={`${picked.file.name}-${picked.file.lastModified}`} picked={picked} form={form} patch={patch} onReplace={() => setPicked(null)} />;

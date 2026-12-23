@@ -47,6 +47,13 @@ export const DownloadIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const FilmIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <path d="m10 9.2 4.8 2.8-4.8 2.8Z" />
+  </Icon>
+);
+
 export const BellIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15Z" />

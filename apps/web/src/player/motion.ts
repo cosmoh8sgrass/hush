@@ -174,6 +174,19 @@ export function motorSound(trace: MotionTrace, sampleRate: number): Float32Array
   return samples;
 }
 
+/** High enough for the highest tone a U1 motor makes at 500 mm/s on a diagonal, 3.5 kHz. */
+const SOUND_RATE = 16000;
+
+/** The hum of a whole trace, ready to be started at any moment of it. */
+export function motorSource(context: AudioContext, trace: MotionTrace): AudioBufferSourceNode {
+  const samples = motorSound(trace, SOUND_RATE);
+  const buffer = context.createBuffer(1, samples.length, SOUND_RATE);
+  buffer.copyToChannel(samples, 0);
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  return source;
+}
+
 export interface Bounds {
   minX: number;
   maxX: number;
@@ -199,4 +212,10 @@ export function clip(trace: MotionTrace, count: number): MotionTrace {
   const n = Math.min(count, moveCount(trace));
   const next = n < moveCount(trace) ? (trace.moves[n * TRACE_STRIDE + START] as number) : trace.duration;
   return { moves: trace.moves.slice(0, n * TRACE_STRIDE), duration: next };
+}
+
+/** The moves that begin between two moments, at the times they have in the whole trace. */
+export function partOf(trace: MotionTrace, from: number, to: number): MotionTrace {
+  const last = Math.max(0, moveIndexAt(trace, to - 1e-3));
+  return { moves: trace.moves.subarray(Math.max(0, moveIndexAt(trace, from)) * TRACE_STRIDE, (last + 1) * TRACE_STRIDE), duration: trace.duration };
 }

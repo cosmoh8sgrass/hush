@@ -14,10 +14,12 @@ interface LayerReplayProps {
   shape: PrintShape | undefined;
   level: string;
   swatch: string;
+  /** The print's name, for a video of a layer. */
+  name: string;
 }
 
 /** The quiet part of the owner's own print: how often it jolts, and any layer of it as sliced and as rewritten. */
-export function LayerReplay({ trace, outcome, shape, level, swatch }: LayerReplayProps) {
+export function LayerReplay({ trace, outcome, shape, level, swatch, name }: LayerReplayProps) {
   const { report } = outcome;
   const { layers } = report;
   const quiet = useMemo(() => layers.filter((l) => l.level !== 'normal').map((l) => l.index), [layers]);
@@ -94,7 +96,12 @@ export function LayerReplay({ trace, outcome, shape, level, swatch }: LayerRepla
       </label>
       {state && 'trace' in state ? (
         <>
-          <MotionPlayer pair={state.trace.pair} afterLabel={level} afterKey={swatch} />
+          <MotionPlayer
+            pair={state.trace.pair}
+            afterLabel={level}
+            afterKey={swatch}
+            video={{ title: name, layer: `layer ${state.layer + 1} of ${layers.length}`, fileName: `${name}_layer-${state.layer + 1}` }}
+          />
           <details className="disclosure" onToggle={(event) => setLines(event.currentTarget.open)}>
             <summary>What Hush changed in this layer, line by line</summary>
             <div className="lines-panel">{lines ? <ChangedLines trace={state.trace} layer={state.layer} /> : null}</div>

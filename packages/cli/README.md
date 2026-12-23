@@ -255,6 +255,7 @@ Time                              1 h 16 min              1 h 26 min       +11 m
   travelling                          15 min                  21 min        +6 min (+43 %)
   tool changes                         8 min                  11 min        +2 min (+26 %)
   waiting                             17 min                  11 min        -7 min (-37 %)
+Filament                                21 g                    21 g                  same
 Layers                                    40                      40                  same
 Tool changes                             120                     120                  same
 Top speed, printing                 225 mm/s                140 mm/s      -85 mm/s (-38 %)
@@ -263,14 +264,25 @@ Top speed, travelling               500 mm/s                200 mm/s     -300 mm
 Highest acceleration            10,000 mm/s²             2,500 mm/s²  -7,500 mm/s² (-75 %)
   printer's own moves           10,000 mm/s²            10,000 mm/s²                  same
 Highest Z acceleration             500 mm/s²               200 mm/s²    -300 mm/s² (-60 %)
+Hops of the bed                          969                     969                  same
 Jolts                                 16,093                      60     -16,033 (-99.6 %)
+  sparse infill                        6,820                       0       -6,820 (-100 %)
+  internal solid infill                4,347                       0       -4,347 (-100 %)
+  travel                               3,855                       0       -3,855 (-100 %)
+  tool changes                            66                      60           -6 (-9.1 %)
 Time above 100 mm/s                   16 min                  20 min        +4 min (+28 %)
 Time above 200 mm/s                    6 min                    none       -6 min (-100 %)
 Time above 300 mm/s                    4 min                    none       -4 min (-100 %)
 ...
+
+quad-4t-pla_hush.gcode is the calmer print: 99.6 % fewer jolts and no time above 200 mm/s instead of 6 min, for 11 min more.
 ```
 
-Any two files, sliced or quiet. With one file, Hush finds the other: a quiet file is set against the sliced print inside it, and a sliced file against its `_hush` copy in the same folder. `--speeds "150,250"` picks other speeds, `--plate N` a plate, `--json` prints the exact numbers. The numbers are predictions of the motion and not a measurement of noise.
+Any two files, sliced or quiet. With one file, Hush finds the other: a quiet file is set against the sliced print inside it, and a sliced file against its `_hush` copy in the same folder.
+
+Under the table one sentence says which print is the calmer one and what it costs. It goes by the jolts, the time above 200 mm/s, the hops of the bed and the tool changes, and calls a print calmer only when it has clearly less of one of them (a tenth or more) and nothing clearly more. When the two differ too little to choose by, there is no sentence. [Compare two files](https://u1-hush.cosmocodm2518.workers.dev/#/two-files) on the web page does the same without a terminal, and names the slicer settings the two files do not share.
+
+`--speeds "150,250"` picks other speeds, `--plate N` a plate, `--json` prints the exact numbers, and the sentence as `calmer`. The numbers are predictions of the motion and not a measurement of noise.
 
 ### `hush plan <file>`: when to start a print
 

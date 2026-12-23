@@ -234,6 +234,7 @@ describe('unusual files', () => {
       nozzleDiameter: null,
       declaredLayers: null,
       slicerEstimateSec: null,
+      filamentGrams: null,
       isU1: false,
       config: {},
     });
