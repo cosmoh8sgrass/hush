@@ -31,25 +31,25 @@ export function Evidence() {
           ref={field}
           className={`runs${seen ? ' runs--seen' : ''}`}
           role="img"
-          aria-label={`${EVIDENCE.accepted} of ${EVIDENCE.runs} runs accepted`}
+          aria-label={`${EVIDENCE.wider.accepted} of ${EVIDENCE.wider.runs} runs accepted`}
         >
-          {Array.from({ length: EVIDENCE.runs }, (_, i) => (
+          {Array.from({ length: EVIDENCE.wider.runs }, (_, i) => (
             <span key={i} className={`runs__run runs__run--${Math.floor((i % ROWS) / 3)}`} style={{ transitionDelay: `${Math.floor(i / ROWS) * 14 + (i % ROWS) * 9}ms` }} />
           ))}
         </div>
         <dl className="figures">
           <div>
             <dd>
-              {EVIDENCE.accepted} <span>of {EVIDENCE.runs}</span>
+              {EVIDENCE.wider.accepted} <span>of {EVIDENCE.wider.runs}</span>
             </dd>
-            <dt>quiet files accepted, from {EVIDENCE.files} sliced files at three levels</dt>
+            <dt>quiet files accepted, from {EVIDENCE.wider.files} sliced files at three levels</dt>
           </div>
           <div>
-            <dd>{formatNumber(EVIDENCE.moves)}</dd>
+            <dd>{formatNumber(EVIDENCE.wider.movesChecked)}</dd>
             <dt>moves in quiet layers compared with the level's caps</dt>
           </div>
           <div>
-            <dd>{EVIDENCE.overCap}</dd>
+            <dd>{EVIDENCE.wider.capViolations}</dd>
             <dt>moves over a cap</dt>
           </div>
         </dl>

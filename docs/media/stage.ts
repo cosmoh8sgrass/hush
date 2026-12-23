@@ -52,16 +52,18 @@ export async function openStage(work: string, microphone?: string) {
   await once(server, 'listening');
   const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
+  /** Another one, when a second stage runs on this computer. */
+  const port = argument('--port') ?? '9333';
   const chrome = argument('--chrome') ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const sound = microphone ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${join(work, microphone)}`] : [];
-  spawn(chrome, ['--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${join(work, 'profile')}`, '--force-color-profile=srgb', '--hide-scrollbars', ...sound, 'about:blank'], { stdio: 'ignore' });
+  spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${join(work, 'profile')}`, '--force-color-profile=srgb', '--hide-scrollbars', ...sound, 'about:blank'], { stdio: 'ignore' });
   const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
   let ws: WebSocket | undefined;
   for (let i = 0; i < 200 && !ws; i++) {
     await sleep(200);
     try {
-      const pages = (await (await fetch('http://127.0.0.1:9333/json')).json()) as Array<{ type: string; webSocketDebuggerUrl: string }>;
+      const pages = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as Array<{ type: string; webSocketDebuggerUrl: string }>;
       const socket = new WebSocket(pages.find((p) => p.type === 'page')!.webSocketDebuggerUrl);
       await new Promise((ok, no) => ((socket.onopen = ok), (socket.onerror = no)));
       ws = socket;

@@ -8,6 +8,7 @@ export const REPO_URL = 'https://github.com/cosmoh8sgrass/u1-hush';
 
 const NAV: Array<{ path: string; label: string }> = [
   { path: PATHS.how, label: 'How it works' },
+  { path: PATHS.proof, label: 'Proof' },
   { path: PATHS.meter, label: 'Noise meter' },
   { path: PATHS.printer, label: 'On the printer' },
   { path: PATHS.test, label: 'Test print' },
@@ -101,7 +102,7 @@ const FOOTER: Array<{ title: string; links: Array<{ href: string; label: string 
     title: 'Read',
     links: [
       { href: `#${PATHS.how}`, label: 'How it works' },
-      { href: `${REPO_URL}/blob/main/verify/EVIDENCE.md`, label: 'Test evidence' },
+      { href: `#${PATHS.proof}`, label: 'Check it yourself' },
       { href: `${REPO_URL}/tree/main/docs`, label: 'Documents' },
     ],
   },

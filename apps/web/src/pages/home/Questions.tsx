@@ -57,7 +57,7 @@ const QUESTIONS: ReadonlyArray<{ question: string; answer: ReactNode }> = [
     question: 'Has it run on a real U1?',
     answer: (
       <>
-        Not yet. {EVIDENCE.accepted} of {EVIDENCE.runs} quiet files were accepted by Snapmaker's own firmware code on a PC, but nobody has printed one. Stay near the printer for the
+        Not yet. {EVIDENCE.wider.accepted} of {EVIDENCE.wider.runs} quiet files were accepted by Snapmaker's own firmware code on a PC, but nobody has printed one. Stay near the printer for the
         first layers, as with any new file.
       </>
     ),

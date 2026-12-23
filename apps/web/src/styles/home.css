@@ -29,7 +29,8 @@
   background: var(--bg-tint);
 }
 
-.home h2 {
+.home h2,
+.grand h2 {
   font-size: clamp(2.125rem, 1.3rem + 2.9vw, 3.5rem);
   line-height: 1.04;
   letter-spacing: -0.045em;
@@ -47,7 +48,8 @@
   max-width: 17em;
 }
 
-.home .section-head {
+.home .section-head,
+.grand .section-head {
   max-width: none;
 }
 

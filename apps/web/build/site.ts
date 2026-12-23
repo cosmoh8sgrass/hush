@@ -3,6 +3,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { createServer, type Plugin, type ResolvedConfig } from 'vite';
+import { evidence } from './evidence';
 import { presetZips } from './presets';
 
 /** Marks the page that most visitors open next, so its code is on the way before they do. */
@@ -12,7 +13,7 @@ const NOT_KEPT = /^(samples\/quad.*|og\.png|robots\.txt|_headers|sw\.js|index\.h
 
 /** The start page as HTML. The rest of the site has no address of its own that a server could see: routes come after the `#`. */
 async function startPage(root: string): Promise<string> {
-  const server = await createServer({ root, configFile: false, plugins: [react()], server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
+  const server = await createServer({ root, configFile: false, plugins: [react(), evidence(join(root, '../../verify'))], server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom', logLevel: 'error' });
   try {
     const { render } = (await server.ssrLoadModule('/src/prerender.tsx')) as typeof import('../src/prerender');
     return render();
