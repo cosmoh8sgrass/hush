@@ -1,4 +1,4 @@
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { HushReport } from '@u1-hush/core';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -118,5 +118,24 @@ describe('hush plan', () => {
     const refused = hush(['plan', cut, ...NIGHT]);
     expect(refused.code).toBe(1);
     expect(refused.stderr).toContain('This print is not complete');
+  });
+});
+
+describe('hush plan for a print that pauses for its owner', () => {
+  it('finds a start that keeps the pause out of the quiet hours, and says when it would come', () => {
+    const text = readFileSync(DUO, 'latin1').split(';LAYER_CHANGE\n');
+    const file = join(workDir(), 'paused.gcode');
+    writeFileSync(file, text.map((part, i) => (i === text.length - 5 ? `;PAUSE_PRINT\nM600\n${part}` : part)).join(';LAYER_CHANGE\n'), 'latin1');
+    const args = [file, ...NIGHT, '--start', '2026-12-22T21:20'];
+    const { starts, best } = JSON.parse(hush(['plan', ...args, '--json']).stdout) as Plan;
+    const [first] = starts as [Start];
+    expect(first.loudStart).toBe(false);
+    expect(first.nightPauses).toHaveLength(1);
+    expect(best!.nightPauses).toEqual([]);
+    expect(best!.at).toBeGreaterThan(first.at);
+
+    const run = hush(['plan', ...args]);
+    expect(run.stdout).toMatch(/^Tue 21:20 .*pauses for you at (Tue|Wed) \d\d:\d\d$/m);
+    expect(run.stdout).toContain('No other start with the start routine and the pauses outside the quiet hours is done sooner.');
   });
 });

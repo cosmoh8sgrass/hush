@@ -278,6 +278,8 @@ One row for every hour of the next day, from now or from `--start`: when the pri
 
 With `--finish-by 07:30` it also gives the latest start that makes that time without loosening the limits, and leaves later starts that miss it out of the table. It takes the options that say how to quiet, and your settings; quiet hours from `hush config` are used when none are typed. The print is simulated once at each level, and every start is then worked out from the layer times, so a row can differ by a few seconds from the report of the finished file. It writes nothing. `--json` has all rows with exact seconds, `best` and `latest`.
 
+A print that pauses for its owner (`M600`: a colour change, a magnet to lay in) would stand still all night if the pause came in the quiet hours. The table says when it would come, the best start keeps it out of them where one can, and `hush <file>` names the layer and the time in its report.
+
 ### `hush info <file>`: what a file is
 
 ```

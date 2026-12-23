@@ -124,6 +124,7 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
     [
       ...(waiting && now < startAt ? [{ at: now, note: 'press start' }] : []),
       { at: startAt, note: startsNow ? 'now' : waiting ? 'begins' : 'start' },
+      ...(preview?.pauses ?? []).map((pause) => ({ at: end(pause.at), note: 'pauses' })),
       ...bars.flatMap((bar, i) => (i > 0 && bars[i - 1]!.level !== bar.level ? [{ at: end(bar.start), note: `layer ${bar.firstLayer + 1}` }] : [])),
     ].map((item) => ({ item, anchor: shareAt(axis, item.at) * width, width: LABEL_WIDTH })),
     Math.max(width, LABEL_WIDTH),
@@ -194,6 +195,9 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
                 {pixels(now, startAt) > 190 ? <span>Stands still for {formatDuration((startAt - now) / 1000)}</span> : null}
               </span>
             ) : null}
+            {(id === level ? (lane?.pauses ?? []) : []).map((pause) => (
+              <span key={pause.at} className="timeline__pause" style={{ left: left(end(pause.at)) }} title={`Pauses at layer ${pause.layer + 1}`} />
+            ))}
             {(lane ? barsOf(lane) : []).map((bar) => (
               <span
                 key={`${bar.level}-${bar.firstLayer}`}

@@ -268,6 +268,8 @@ export interface Simulation {
   end: MotionStats;
   /** Every tool change inside a layer, in print order. */
   toolChanges: ToolChangeResult[];
+  /** Layers in which the file pauses the print for its owner, a change of filament for one. One entry for each pause. */
+  pauses: number[];
   warnings: SimWarning[];
 }
 

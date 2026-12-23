@@ -375,7 +375,10 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
               {code === NOT_U1 ? <p>If you know this file is for a U1, you can process it anyway.</p> : null}
             </Notice>
           ) : (
-            <Timing form={form} patch={patch} options={options} previews={previews} preview={current} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} planAt={planAt} />
+            <>
+              {answer?.pause ? <Notice tone="warning">{answer.pause}</Notice> : null}
+              <Timing form={form} patch={patch} options={options} previews={previews} preview={current} sliced={sliced} now={now} held={held} onHold={setHeld} fullSpeedAt={fullSpeedAt} planAt={planAt} />
+            </>
           )}
           {built.ok ? null : (
             <Notice tone="error" title="One thing is missing" live>

@@ -16,7 +16,8 @@ import { isHushed } from './marker.js';
 import { ProgressClock, retime } from './retime.js';
 import { allLayers, emptyEdits, rewrite } from './rewrite.js';
 import { AS_SLICED, levelDuring } from './schedule.js';
-import type { HardStarts } from './preview.js';
+import { pauseNote, type PrintPause } from './pauses.js';
+import type { HardStarts, PrintTimes } from './preview.js';
 import type { LevelTimes } from './schedule.js';
 import type {
   AbBlock,
@@ -341,9 +342,9 @@ export class HushSession {
   }
 
   /** Predicted seconds of every layer as sliced. Also counts what every later question needs, so none of them simulates the sliced print again. */
-  slicedTimes(onProgress?: Progress): SlicedTimes & HardStarts {
+  slicedTimes(onProgress?: Progress): Omit<PrintTimes, 'quiet'> {
     const { lead, normal, tail, before } = this.sliced([false, true], reporting(onProgress));
-    return { lead, normal, tail, hardStarts: layerHardStarts(before) };
+    return { lead, normal, tail, hardStarts: layerHardStarts(before), pauses: before.pauses };
   }
 
   /** Predicted seconds of every layer with the whole print at `level`. With `slicedTimes`, this is all a plan is made from. */
@@ -737,6 +738,13 @@ export class HushSession {
       quietSlots.push(layerCount);
     }
 
+    const pauses: PrintPause[] = before.pauses.map((layer) => {
+      const { startTime, level } = layers[layer] as LayerPlan;
+      return { layer, at: startTime, quiet: level !== 'normal' };
+    });
+    const paused = pauseNote(pauses, (seconds) => clockText(startAt + seconds * 1000, utcOffsetMinutes), windows.length > 0);
+    if (paused !== null) warnings.push({ code: 'pauses', message: paused });
+
     let quietControlled: HushReport['quietControlled'] = null;
     let aboveCaps: HushReport['aboveCaps'] = [];
     if (anyQuiet) {
@@ -825,6 +833,7 @@ export class HushSession {
       lightOff: dark,
       layers,
       switches,
+      pauses,
       edits,
       finishBy,
       budget: budgetOutcome,

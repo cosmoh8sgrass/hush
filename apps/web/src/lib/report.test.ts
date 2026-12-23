@@ -73,6 +73,7 @@ function report(patch: Partial<HushReport> = {}): HushReport {
     finishBy: null,
     budget: null,
     lightOff: false,
+    pauses: [],
     warnings: [],
     startAt: START,
     utcOffsetMinutes: IST,

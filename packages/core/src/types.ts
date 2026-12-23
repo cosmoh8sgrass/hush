@@ -3,6 +3,7 @@
  * post-processing script all call.
  */
 import type { GcodeIndex, MotionStats, SimOptions, Simulation } from '@u1-hush/sim';
+import type { PrintPause } from './pauses.js';
 
 export type LevelId = 'normal' | 'evening' | 'night' | 'silent';
 export type QuietLevelId = Exclude<LevelId, 'normal'>;
@@ -321,6 +322,8 @@ export interface HushReport {
   lightOff: boolean;
   layers: LayerPlan[];
   switches: SwitchPoint[];
+  /** Where the print waits for its owner. */
+  pauses: PrintPause[];
   edits: EditCounts;
   finishBy: FinishByOutcome | null;
   budget: BudgetOutcome | null;
