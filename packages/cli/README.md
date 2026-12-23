@@ -327,7 +327,7 @@ $ hush plan long-4t-pla.gcode box-1t-pla.gcode quad-4t-pla.gcode duo-2t-pla-petg
 Everything is done Thu 01:29. In the order you gave it would be Thu 10:08, 8 h 40 min later.
 ```
 
-A print that ends in the quiet hours stands on the plate until morning, so the long one belongs into the night. Up to 12 prints, every plate of a `.gcode.3mf` counting as one. `--between 20m` is the time you take to change the plate. Every order is weighed, not a guess at a good one. `--make` writes the quiet files, each for its own start.
+A print that ends in the quiet hours stands on the plate until morning, so the long one belongs into the night. Up to 12 prints, every plate of a `.gcode.3mf` counting as one. `--between 20m` is the time you take to change the plate. Every order is weighed, not a guess at a good one. `--make` writes the quiet files, each for its own start. `--calendar prints.ics` writes the prints for your calendar, on the computer and on the phone: it calls you at every plate change, says what to take off and what to start, and never calls in your quiet hours. What is done in the night is told in the morning.
 
 ### `hush check <file> [<sliced file>]`: is it still my print?
 

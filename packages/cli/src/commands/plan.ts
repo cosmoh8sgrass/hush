@@ -14,7 +14,7 @@ import { daysStarts, latestStart, startFinder } from '../starts.js';
 import type { StartFinder } from '../starts.js';
 import { queueCommand } from './queue.js';
 
-export const SPEC = { flags: [...HOW_OPTIONS.flags, 'json', 'make'], values: [...HOW_OPTIONS.values, 'plate', 'between'] } as const;
+export const SPEC = { flags: [...HOW_OPTIONS.flags, 'json', 'make'], values: [...HOW_OPTIONS.values, 'plate', 'between', 'calendar'] } as const;
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const two = (n: number): string => String(n).padStart(2, '0');
@@ -87,7 +87,7 @@ export async function planCommand(argv: readonly string[]): Promise<number> {
   }
   const { paths } = expandInputs(args.positionals);
   if (paths.length > 1) return queueCommand(paths, args, job);
-  for (const name of ['make', 'between']) if (args.flags.has(name) || args.values.has(name)) throw new UsageError(`--${name} goes with several prints: hush plan <file> <file>`);
+  for (const name of ['make', 'between', 'calendar']) if (args.flags.has(name) || args.values.has(name)) throw new UsageError(`--${name} goes with several prints: hush plan <file> <file>`);
   const input = openInput(paths[0] as string);
   const plate = onePlate(input.file, args.values.get('plate'), 'plan');
   const json = args.flags.has('json');

@@ -75,13 +75,15 @@ With several files (names, a folder, wildcards; up to 12 prints) it says which o
 
   hush plan *.gcode --quiet-hours 22:00-07:00       the order in which everything is done soonest
   hush plan *.gcode --make                          and the quiet files, each for its own start
+  hush plan *.gcode --calendar prints.ics           and a calendar file that calls you at every
+                                                    plate change
 
 Nobody changes a plate in the quiet hours, so a print that ends in them stands on the plate until
 morning. That is why a long one belongs into the night. --between 15m is the time you take to
 change the plate; 15 minutes unless you say so.
 
-It takes the options of hush <file> that say how to quiet, and your settings. Without --make it
-writes nothing. --plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
+It takes the options of hush <file> that say how to quiet, and your settings. Without --make and
+--calendar it writes nothing. --plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
 `,
   completions: `hush completions <shell>: finish Hush commands with the Tab key
 

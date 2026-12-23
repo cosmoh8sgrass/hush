@@ -1,9 +1,9 @@
 import { basename } from 'node:path';
-import { HUSH_VERSION, HushError, HushSession, MOST_QUEUED, bestQueue, queueAsGiven } from '@u1-hush/core';
+import { HUSH_VERSION, HushError, HushSession, MOST_QUEUED, bestQueue, queueAsGiven, queueCalendar } from '@u1-hush/core';
 import type { QueuedPrint } from '@u1-hush/core';
 import type { ParsedArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
-import { choosePlates, openInput, plateNumber } from '../files.js';
+import { choosePlates, openInput, plateNumber, splitName, writeWhole } from '../files.js';
 import type { Opened } from '../files.js';
 import { duration, percent, table } from '../format.js';
 import type { Job } from '../job.js';
@@ -24,6 +24,8 @@ interface Print {
   plate: { name: string; gcode: Uint8Array };
   /** What it is called in the table. */
   name: string;
+  /** The same without the file's extension. */
+  short: string;
 }
 
 /** `hush plan <files>`: the order in which several prints are done first, without anyone up at night. */
@@ -33,11 +35,16 @@ export async function queueCommand(paths: readonly string[], args: ParsedArgs, j
   const json = args.flags.has('json');
   const make = args.flags.has('make');
   const between = args.values.get('between');
+  const calendar = args.values.get('calendar');
+  if (calendar !== undefined && !/\.ics$/i.test(calendar)) throw new UsageError(`--calendar "${calendar}" is not the name of a calendar file. It ends in .ics, like prints.ics.`);
   const changeMinutes = between === undefined ? CHANGE_MINUTES : parseLength(between, '--between') / 60;
 
   const prints: Print[] = paths.map(openInput).flatMap((input) => {
     const plates = choosePlates(input.file, args.values.get('plate'));
-    return plates.map((plate) => ({ input, plate, name: `${basename(input.path)}${plates.length > 1 ? `, plate ${plateNumber(plate)}` : ''}` }));
+    return plates.map((plate) => {
+      const which = plates.length > 1 ? `, plate ${plateNumber(plate)}` : '';
+      return { input, plate, name: `${basename(input.path)}${which}`, short: `${splitName(basename(input.path), input.file.kind).stem}${which}` };
+    });
   });
   if (prints.length > MOST_QUEUED) throw new UsageError(`hush plan puts at most ${MOST_QUEUED} prints in order, and these are ${prints.length}.`);
   const several = prints.find((print, i) => prints[i + 1]?.input === print.input);
@@ -76,9 +83,13 @@ export async function queueCommand(paths: readonly string[], args: ParsedArgs, j
     }
   }
 
+  if (calendar !== undefined) {
+    writeWhole(calendar, new TextEncoder().encode(queueCalendar(queue, ({ index }) => (prints[index] as Print).short, setting, (at) => when(at).slice(4), Date.now())));
+  }
+
   if (json) {
     const shown = queue.map(({ index, ...start }) => ({ input: (prints[index] as Print).input.path, plate: (prints[index] as Print).plate.name, ...start, ...(make ? { output: made.get(index) } : {}) }));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'plan', quietHours, changeMinutes, prints: shown, finish, asGiven: (given.at(-1) as QueuedPrint).finish, ...usedJson(job) }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'plan', quietHours, changeMinutes, prints: shown, ...(calendar === undefined ? {} : { calendar }), finish, asGiven: (given.at(-1) as QueuedPrint).finish, ...usedJson(job) }, null, 2)}\n`);
     return EXIT.ok;
   }
 
@@ -115,6 +126,7 @@ export async function queueCommand(paths: readonly string[], args: ParsedArgs, j
     const [first] = queue;
     lines.push(`  hush ${basename((prints[(first as QueuedPrint).index] as Print).input.path)} --start ${typed((first as QueuedPrint).at)}`);
   }
+  if (calendar !== undefined) lines.push(`Wrote ${calendar}. Open it and your calendar calls you at every plate change.`);
   lines.push(...usedText(job), PREDICTED);
   process.stdout.write(`${lines.join('\n')}\n`);
   return EXIT.ok;

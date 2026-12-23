@@ -58,7 +58,7 @@ Hours are placed by predicted time, with 10 minutes to spare on both sides. If y
 
 ## Several prints, one night
 
-With two to twelve files, on the page or with `hush plan first.3mf second.3mf third.3mf`, Hush finds which to print first. It looks for the order in which everything is done soonest without anybody taking a plate off in your quiet hours, and shows it on a clock. Then it makes each file for its own start, because the same print is quiet at other layers when it starts at another time.
+With two to twelve files, on the page or with `hush plan first.3mf second.3mf third.3mf`, Hush finds which to print first. `--calendar prints.ics` writes a file for your calendar that calls you at every plate change. It looks for the order in which everything is done soonest without anybody taking a plate off in your quiet hours, and shows it on a clock. Then it makes each file for its own start, because the same print is quiet at other layers when it starts at another time.
 
 ## A time to keep to
 

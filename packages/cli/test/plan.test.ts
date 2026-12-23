@@ -170,6 +170,18 @@ describe('hush plan with several prints', () => {
     expect(Math.abs(made.finish - report.after.finishAt)).toBeLessThan(5000);
   });
 
+  it('writes the prints for the calendar, with a call when the plate has to be changed', () => {
+    const dir = workDir();
+    files(dir);
+    const run = hush(['plan', 'long.gcode', 'short.gcode', '--start', '2026-12-22T20:50', ...NIGHT, '--between', '20m', '--calendar', 'evening.ics'], dir);
+    expect(run).toMatchObject({ code: 0 });
+    expect(run.stdout).toContain('Wrote evening.ics.');
+    expect(readdirSync(dir).sort()).toEqual(['evening.ics', 'long.gcode', 'short.gcode']);
+    const calendar = readFileSync(join(dir, 'evening.ics'), 'utf8').replace(/\r\n /g, '');
+    expect(calendar.match(/^SUMMARY:.*/gm)?.map((line) => line.trim())).toEqual(['SUMMARY:Start the 3D print short', 'SUMMARY:Change the plate: short off\\, long on', 'SUMMARY:3D print done: long']);
+    expect(calendar).toMatch(/DESCRIPTION:Start long at 21:\d\d\. It is done at 2[23]:\d\d/);
+  });
+
   it('says in words how much sooner everything is done, and writes nothing unless asked', () => {
     const dir = workDir();
     files(dir);
@@ -185,6 +197,7 @@ describe('hush plan with several prints', () => {
   it.each([
     [['--finish-by', '08:00'], '--finish-by goes with one print'],
     [['--between', 'soon'], 'is not a length of time'],
+    [['--calendar', 'evening.txt'], 'It ends in .ics'],
   ])('refuses %j', (options, message) => {
     const dir = workDir();
     files(dir);

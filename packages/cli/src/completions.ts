@@ -77,6 +77,7 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   'no-open': 'do not open the browser',
   all: 'files already in the folder too',
   between: 'time to change the plate between two prints, like 15m',
+  calendar: 'where to write the prints for your calendar, like prints.ics',
   make: 'write the quiet files, each for its own start',
   yes: 'do not ask first',
   install: 'put the preset into the slicer',
@@ -88,7 +89,7 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
 
 const CHOICES: Readonly<Record<string, readonly string[]>> = { level: LEVEL_IDS };
 /** Options that take a file or a folder. */
-const PATHS = ['output', 'report', 'folder'];
+const PATHS = ['output', 'report', 'folder', 'calendar'];
 
 interface Option {
   long: string;

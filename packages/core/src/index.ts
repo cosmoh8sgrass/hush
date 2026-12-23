@@ -30,6 +30,8 @@ export { planTimeline } from './plan.js';
 export { previewPlan } from './preview.js';
 export { bestStart, startOf } from './starts.js';
 export type { Clock, Start } from './starts.js';
+export { printCalendar, queueCalendar } from './calendar.js';
+export type { PrintNight } from './calendar.js';
 export { MOST_QUEUED, bestQueue, queueAsGiven } from './queue.js';
 export type { QueuedPrint, QueueOptions, StartsOf } from './queue.js';
 export type { HardStarts, Preview, PreviewOptions, PreviewStretch, PrintTimes } from './preview.js';

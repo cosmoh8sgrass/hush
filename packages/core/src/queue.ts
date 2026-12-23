@@ -34,6 +34,17 @@ const MINUTE = 60_000;
 const STEP = 5 * MINUTE;
 const DAY = 24 * 60 * MINUTE;
 
+/** The end of the quiet hours that `at` falls into, or `at` itself. */
+export function firstUp(at: number, { quietHours, utcOffsetMinutes }: Pick<QueueOptions, 'quietHours' | 'utcOffsetMinutes'>): number {
+  const windows = parseWindows(quietHours);
+  const last = at + 7 * DAY;
+  let time = at;
+  // The quiet hours end on the minute, and somebody is up from that minute on.
+  const quiet = (moment: number): boolean => levelDuring(moment + 1, moment + 1, windows, utcOffsetMinutes, 0) !== AS_SLICED;
+  while (time < last && quiet(time)) time = Math.floor(time / STEP) * STEP + STEP;
+  return time;
+}
+
 class Bench {
   private readonly known = new Map<string, QueuedPrint>();
 
@@ -42,20 +53,9 @@ class Bench {
     private readonly options: QueueOptions,
   ) {}
 
-  /** The end of the quiet hours that `at` falls into, or `at` itself. */
-  private up(at: number): number {
-    const windows = parseWindows(this.options.quietHours);
-    const last = at + 7 * DAY;
-    let time = at;
-    // The quiet hours end on the minute, and somebody is up from that minute on.
-    const quiet = (moment: number): boolean => levelDuring(moment + 1, moment + 1, windows, this.options.utcOffsetMinutes, 0) !== AS_SLICED;
-    while (time < last && quiet(time)) time = Math.floor(time / STEP) * STEP + STEP;
-    return time;
-  }
-
   /** On a whole minute: the time the owner reads is the time the file is made for. */
   ready(finish: number): number {
-    return Math.ceil((this.up(finish) + this.options.changeMinutes * MINUTE) / MINUTE) * MINUTE;
+    return Math.ceil((firstUp(finish, this.options) + this.options.changeMinutes * MINUTE) / MINUTE) * MINUTE;
   }
 
   /** The start of a print that is done first, from `ready` on. */
