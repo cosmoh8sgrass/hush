@@ -10,6 +10,7 @@ export const TOPICS: Readonly<Record<string, string>> = {
   hush config <name>                show one and what it can be
   hush config <name> default        put one back to what Hush does by itself
   hush config clear                 forget them all
+  hush config printer.bedroom 192.168.1.50      one of several printers, by a name
 
 Settings carry the names of the options: level, quiet-hours, printer, light-off, travel,
 print-speed, accel, aux-fan, part-fan, cover-fan, add-at-most, protect-surface, keep-aux-fan,
@@ -19,6 +20,10 @@ printer for every command that talks to one.
   hush config quiet-hours 22:00-07:00
   hush config printer 192.168.1.50
   hush config light-off yes
+
+With more than one printer, give each a name. The name then goes wherever an address does, for
+example --printer bedroom or --send bedroom. hush status shows them all. hush config printer bedroom
+makes one the usual printer; without a usual one, Hush asks you to say which.
 
 What you type wins. For one run: --quiet-hours off quiets the whole print, --no-light-off (and
 --no-keep-aux-fan, --no-keep-cover-fan) turns a yes off, and --no-settings leaves all of them out.

@@ -12,10 +12,11 @@ import type { Inputs } from '../inputs.js';
 import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
 import type { Job, PlateOutcome } from '../job.js';
 import { printerUrl } from '../moonraker.js';
+import { addressOf, usualPrinter } from '../printers.js';
 import { terminalQr } from '../qr.js';
 import { reportPage } from '../report-page.js';
 import { reportText } from '../report.js';
-import { printerFrom, usedText } from '../settings.js';
+import { readSettings, usedText } from '../settings.js';
 import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
 
@@ -300,9 +301,9 @@ export async function quietCommand(argv: readonly string[]): Promise<number> {
 /** Where the result is uploaded to: the address typed after `--send`, or the printer in the settings. */
 export function sendAddress(typed: string | undefined, toPrinter: boolean): string | undefined {
   if (typed !== undefined && toPrinter) throw new UsageError('Use either --send <address> or --to-printer, not both.');
-  const address = toPrinter ? printerFrom(undefined) : typed;
+  const address = toPrinter ? usualPrinter(readSettings()) : typed === undefined ? undefined : addressOf(typed);
   if (toPrinter && address === undefined) {
-    throw new UsageError('--to-printer sends to the printer in your settings, and there is none yet. Set it with: hush config printer <address>');
+    throw new UsageError('--to-printer sends to the printer in your settings, and there is none yet. Set it with: hush config printer <address>, or look for it with: hush find');
   }
   if (address !== undefined) printerUrl(address);
   return address;

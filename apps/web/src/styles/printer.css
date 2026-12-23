@@ -270,6 +270,11 @@
   }
 }
 
+/* The owner's printers, and keeping a new one. */
+.printer-chooser .button {
+  overflow-wrap: anywhere;
+}
+
 /* The files on the printer. */
 .print-files {
   display: flex;

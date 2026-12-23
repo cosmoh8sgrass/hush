@@ -18,6 +18,8 @@ type Sending =
  */
 export function SendToPrinter({ run, outcome }: { run: HushRun; outcome: PlateOutcome }) {
   const printer = usePrinter();
+  const { arrive } = printer;
+  useEffect(() => void arrive(), [arrive]);
   const [sending, setSending] = useState<Sending>({ status: 'idle' });
   const live = useRef(true);
   useEffect(

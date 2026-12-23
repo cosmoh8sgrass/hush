@@ -9,9 +9,10 @@ import { plateNumber, quietPath } from '../files.js';
 import { clock, duration, percent } from '../format.js';
 import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
 import { greet, printerUrl, shownUrl, startPrint, uploadGcode } from '../moonraker.js';
+import { withPrinter } from '../printers.js';
 import { relayServer } from '../relay.js';
 import type { Incoming, PassedOn } from '../relay.js';
-import { usedText, withPrinter } from '../settings.js';
+import { usedText } from '../settings.js';
 import { uploadName } from './send.js';
 
 export const SPEC = { flags: [...HOW_OPTIONS.flags, 'lan', 'no-start', 'quiet'], values: [...HOW_OPTIONS.values, 'printer', 'port'] } as const;

@@ -54,6 +54,32 @@ export const SETTINGS: Readonly<Record<string, Setting>> = {
   'keep-cover-fan': { without: 'no', about: 'yes leaves the fan of the top cover as sliced', ...YES_NO },
 };
 
+/** One of several printers: `printer.bedroom`. */
+export const PRINTER_PREFIX = 'printer.';
+
+/** Words that mean something else where a printer's name can stand. */
+const TAKEN = ['default', 'off', 'all', 'localhost'];
+
+function printerName(key: string): void {
+  const name = key.slice(PRINTER_PREFIX.length);
+  if (!/^[a-z][a-z0-9_-]{0,31}$/.test(name) || TAKEN.includes(name)) {
+    throw new UsageError(`"${name}" cannot be a printer's name. Use a word that starts with a letter, for example printer.bedroom.`);
+  }
+}
+
+/** The setting of that name, or undefined when there is none. */
+export function settingOf(name: string): Setting | undefined {
+  if (!name.startsWith(PRINTER_PREFIX)) return SETTINGS[name];
+  return {
+    without: 'none',
+    about: "that printer's address",
+    check: (text) => {
+      printerName(name);
+      printerAddress(text);
+    },
+  };
+}
+
 export type Settings = Readonly<Record<string, string>>;
 
 /** `HUSH_CONFIG` names another file, for a second set of defaults or a test. */
@@ -77,7 +103,7 @@ export function readSettings(path = settingsPath()): Settings {
   }
   if (typeof data !== 'object' || data === null || Array.isArray(data)) throw wrong('is not a list of settings.');
   for (const [name, value] of Object.entries(data)) {
-    const setting = SETTINGS[name];
+    const setting = settingOf(name);
     if (!setting) throw wrong(`has "${name}" in it, which Hush does not know.`);
     if (typeof value !== 'string') throw wrong(`has a value for "${name}" that is not text in quotes.`);
     try {
@@ -91,8 +117,10 @@ export function readSettings(path = settingsPath()): Settings {
 }
 
 export function writeSettings(settings: Settings, path = settingsPath()): void {
-  // In the order they are explained in, whatever order they were set in.
-  const ordered = Object.fromEntries(Object.keys(SETTINGS).flatMap((name) => (settings[name] === undefined ? [] : [[name, settings[name]]])));
+  // In the order they are explained in, whatever order they were set in. Printers with a name come after the usual one.
+  const named = Object.keys(settings).filter((name) => name.startsWith(PRINTER_PREFIX));
+  const names = Object.keys(SETTINGS).flatMap((name) => (name === 'printer' ? [name, ...named] : [name]));
+  const ordered = Object.fromEntries(names.flatMap((name) => (settings[name] === undefined ? [] : [[name, settings[name]]])));
   try {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, `${JSON.stringify(ordered, null, 2)}\n`);
@@ -137,17 +165,4 @@ export function fillIn(args: ParsedArgs, settings: Settings): Record<string, str
 export function usedText(used: Record<string, string>): string[] {
   const names = Object.entries(used).map(([name, value]) => `${name} ${value}`);
   return names.length === 0 ? [] : [`From your settings: ${names.join(', ')}. "hush config" shows and changes them.`];
-}
-
-/** The printer to talk to: the one typed, or the one in the settings. */
-export function printerFrom(typed: string | undefined): string | undefined {
-  return typed ?? readSettings()['printer'];
-}
-
-/** For a command that reads its own options: the same arguments, with the printer from the settings added when none was typed. */
-export function withPrinter(argv: readonly string[], unless: readonly string[] = []): string[] {
-  const has = (name: string): boolean => argv.some((arg) => arg === name || arg.startsWith(`${name}=`));
-  if (['--printer', ...unless].some(has)) return [...argv];
-  const printer = readSettings()['printer'];
-  return printer === undefined ? [...argv] : [...argv, '--printer', printer];
 }

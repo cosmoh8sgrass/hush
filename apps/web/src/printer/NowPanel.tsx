@@ -125,12 +125,9 @@ function Panel({ base }: { base: string }) {
 
 /** Local mode: the printer as it is now, with quiet mode's switch. It never starts or stops a print. */
 export function NowSection() {
-  const { connection, address, check } = usePrinter();
-  // A stored address is tested once on arrival, so everything below is ready without a click.
-  useEffect(() => {
-    if (address.trim() !== '' && connection.status === 'idle') void check();
-    // Only on arrival: later address edits wait for the owner to press the button.
-  }, []);
+  const { connection, arrive } = usePrinter();
+  // Everything below is ready without a click. Later edits of the address wait for the button.
+  useEffect(() => void arrive(), [arrive]);
   return (
     <div className="now-section">
       <PrinterAddress />

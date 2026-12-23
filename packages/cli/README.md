@@ -504,6 +504,29 @@ travel           the level's own                      Hush
 - With a printer set, `hush send` and `hush night` need no `--printer`, and `hush <file> --to-printer` uploads the result there.
 - The file is plain text on this computer (Windows `%APPDATA%\hush\settings.json`, macOS `~/Library/Application Support/hush/`, Linux `~/.config/hush/`; `HUSH_CONFIG` names another). Hush refuses to keep an address with a login in it. A settings file with a mistake in it stops the run, because a default that is skipped without a word would print loud at night.
 
+#### More than one printer
+
+Give each a name, and use the name wherever an address goes: `--printer bedroom`, `--send bedroom`.
+
+```
+$ hush config printer.bedroom 127.0.0.1:17229
+$ hush config printer.workshop 127.0.0.1:1
+$ hush status
+bedroom
+  Quiet mode: off. Hush is not on this printer yet.
+  Nothing is printing.
+  Limits in force: 500 mm/s and 20,000 mm/s².
+  Chamber 31 °C. Top cover fan off. Chamber light off.
+
+workshop
+  No answer from http://127.0.0.1:1. Check the address, that the printer is on, and that this computer is on the same network.
+```
+
+- `hush status` and `hush doctor` look at all of them. Every other command needs to know which: say it with `--printer`, or make one the usual with `hush config printer bedroom`. With no usual printer, Hush asks and does nothing.
+- A name that is not in your settings is refused, not taken for a host.
+- `hush config printer.bedroom default` takes a printer out again.
+- The page that `hush ui` opens has a button for each of them, and can keep a new one in the same settings.
+
 ### `hush explorer install`: a right-click on Windows
 
 Adds "Make quiet with Hush" to the right-click menu of `.gcode` and `.gcode.3mf` files. On Windows 11 it is under "Show more options". A `.3mf` that is only a project does not get it. The entry does what `hush <file>` does, with your settings from `hush config`, and keeps its window open until you press Enter. It is added for your Windows account only, needs no administrator, and `hush explorer remove` takes it out. It starts the program from where it is now, so run it again after moving that.

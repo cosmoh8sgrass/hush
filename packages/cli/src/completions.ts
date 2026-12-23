@@ -19,6 +19,8 @@ export interface Command {
 }
 
 export interface Commands {
+  /** What can be offered after an option, by its name, from the owner's own settings. */
+  own: Readonly<Record<string, readonly string[]>>;
   /** `hush <file>`, without a command word. */
   main: Command;
   commands: Readonly<Record<string, Command>>;
@@ -56,7 +58,7 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   report: 'write the plan as a page',
   json: 'print JSON, for programs',
   quiet: 'print nothing unless something is wrong',
-  printer: "the printer's address",
+  printer: "the printer's address or its name in your settings",
   port: 'port to listen on',
   lan: 'let other computers in your network use it',
   'no-start': 'never start a print',
@@ -94,15 +96,16 @@ export function optionsOf({ options }: Command, extra: readonly string[] = []): 
 }
 
 /** Every option that takes a value, sorted by what can be offered for it. */
-function values({ main, commands }: Commands): { choices: [string, readonly string[]][]; paths: string[]; open: string[] } {
+function values({ main, commands, own }: Commands): { choices: [string, readonly string[]][]; paths: string[]; open: string[] } {
   const all = [main, ...Object.values(commands)].flatMap((command) => optionsOf(command)).filter(({ value }) => value);
+  const choices = { ...CHOICES, ...own };
   const typed = (pick: (name: string) => boolean): string[] => [
     ...new Set(all.filter(({ long }) => pick(long.slice(2))).flatMap(({ long, short }) => (short === undefined ? [long] : [long, `-${short}`]))),
   ];
   return {
-    choices: Object.entries(CHOICES).map(([name, words]) => [`--${name}`, words]),
+    choices: Object.entries(choices).filter(([, words]) => words.length > 0).map(([name, words]) => [`--${name}`, words]),
     paths: typed((name) => PATHS.includes(name)),
-    open: typed((name) => !PATHS.includes(name) && !(name in CHOICES)),
+    open: typed((name) => !PATHS.includes(name) && (choices[name] ?? []).length === 0),
   };
 }
 
@@ -205,7 +208,8 @@ function fish(names: readonly string[], all: Commands): string {
   const options = (when: string, command: Command, extra?: readonly string[]): void => {
     for (const { long, short, about, value } of optionsOf(command, extra)) {
       const name = long.slice(2);
-      const takes = !value ? '' : PATHS.includes(name) ? ' -r -F' : ` -x${name in CHOICES ? ` -a ${text((CHOICES[name] as readonly string[]).join(' '))}` : ''}`;
+      const words = CHOICES[name] ?? all.own[name] ?? [];
+      const takes = !value ? '' : PATHS.includes(name) ? ' -r -F' : ` -x${words.length > 0 ? ` -a ${text(words.join(' '))}` : ''}`;
       add(when, `${short === undefined ? '' : `-s ${short} `}-l ${name}${takes} -d ${text(about)}`);
     }
   };

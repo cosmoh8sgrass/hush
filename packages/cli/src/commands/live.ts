@@ -4,6 +4,8 @@ import type { PrintNow, PrinterNow } from '@u1-hush/printer';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { duration, whole } from '../format.js';
+import { allPrinters, askEach, withPrinter } from '../printers.js';
+import { readSettings } from '../settings.js';
 
 /** `hush on`, `hush off` and `hush status`: quiet mode of a printer that is running, through its macros. */
 
@@ -37,6 +39,23 @@ export function nowText({ print, quiet, reason, limits, chamber, coverFan, light
   return [`Quiet mode: ${mode}. ${reason}`, printText(print), `Limits in force: ${whole(limits.velocity)} mm/s and ${whole(limits.accel)} mm/s².${asked}`, ...(room.length === 0 ? [] : [room.join(' ')])];
 }
 
+function baseOf(address: string): string {
+  const found = printerBase(address);
+  if (!found.ok) throw new UsageError(found.error);
+  return found.base;
+}
+
+/** Run something that talks to a printer, and turn what it could not do into one plain sentence. */
+async function plainly<T>(address: string, run: () => Promise<T>): Promise<T> {
+  try {
+    return await run();
+  } catch (error) {
+    if (!(error instanceof PrinterError)) throw error;
+    const missing = error.message.startsWith('Hush is not on this printer');
+    throw new RefusedError(missing ? `${error.message.split('. ')[0]}. Put it there with: hush night 22:00-07:00 --printer ${address}` : error.message);
+  }
+}
+
 async function live(command: 'on' | 'off' | 'status', argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
   const [word, ...more] = args.positionals;
@@ -52,21 +71,34 @@ async function live(command: 'on' | 'off' | 'status', argv: readonly string[]): 
   if (until !== undefined && minuteOf(until) === null) throw new UsageError(`--until "${until}" is not a time. Write it like 07:00.`);
   const address = args.values.get('printer');
   if (address === undefined) throw new UsageError(`hush ${command} needs the printer's address: --printer 192.168.1.50`);
-  const found = printerBase(address);
-  if (!found.ok) throw new UsageError(found.error);
-
-  try {
-    const now = command === 'status' ? await printerNow(found.base) : await switchQuiet(found.base, { on: command === 'on', level, until: until?.trim() });
-    if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command, printer: found.base, now }, null, 2)}\n`);
-    else if (!args.flags.has('quiet')) process.stdout.write(`${nowText(now).join('\n')}\n`);
-  } catch (error) {
-    if (!(error instanceof PrinterError)) throw error;
-    const missing = error.message.startsWith('Hush is not on this printer');
-    throw new RefusedError(missing ? `${error.message.split('. ')[0]}. Put it there with: hush night 22:00-07:00 --printer ${address}` : error.message);
-  }
+  const base = baseOf(address);
+  const now = await plainly(address, () => (command === 'status' ? printerNow(base) : switchQuiet(base, { on: command === 'on', level, until: until?.trim() })));
+  if (args.flags.has('json')) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command, printer: base, now }, null, 2)}\n`);
+  else if (!args.flags.has('quiet')) process.stdout.write(`${nowText(now).join('\n')}\n`);
   return EXIT.ok;
+}
+
+/** Without a printer on the command line: every one the owner has, each under its name. */
+async function statusOfAll(argv: readonly string[]): Promise<number | null> {
+  const args = parseArgs(argv, SPEC);
+  if (args.values.has('printer') || args.positionals.length > 0 || args.values.size > 0) return null;
+  const printers = allPrinters(readSettings());
+  if (printers.length < 2) return null;
+  const answers = await askEach(printers, async ({ address }) => {
+    const base = baseOf(address);
+    return { printer: base, now: await plainly(address, () => printerNow(base)) };
+  });
+  if (args.flags.has('json')) {
+    const all = answers.map(({ name, address, ...one }) => ({ name, ...('error' in one ? { printer: baseOf(address), error: one.error } : one.answer) }));
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'status', printers: all }, null, 2)}\n`);
+  } else if (!args.flags.has('quiet')) {
+    const lines = answers.map(({ name, address, ...one }) => [name ?? address, ...('error' in one ? [one.error] : nowText(one.answer.now)).map((line) => `  ${line}`)]);
+    process.stdout.write(`${lines.map((block) => block.join('\n')).join('\n\n')}\n`);
+  }
+  // One that is switched off is no mistake. None at all is.
+  return answers.every((one) => 'error' in one) ? EXIT.refused : EXIT.ok;
 }
 
 export const onCommand = (argv: readonly string[]): Promise<number> => live('on', argv);
 export const offCommand = (argv: readonly string[]): Promise<number> => live('off', argv);
-export const statusCommand = (argv: readonly string[]): Promise<number> => live('status', argv);
+export const statusCommand = async (argv: readonly string[]): Promise<number> => (await statusOfAll(argv)) ?? live('status', withPrinter(argv));

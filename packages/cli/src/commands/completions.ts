@@ -4,8 +4,10 @@ import { parseArgs } from '../args.js';
 import { SHELLS, scriptFor } from '../completions.js';
 import type { Command } from '../completions.js';
 import { EXIT, UsageError } from '../errors.js';
+import { namedPrinters } from '../printers.js';
 import { selfCommand } from '../self.js';
-import { SETTINGS } from '../settings.js';
+import { PRINTER_PREFIX, SETTINGS, readSettings } from '../settings.js';
+import type { Settings } from '../settings.js';
 import { SPEC as COMPARE } from './compare.js';
 import { SPEC as CONFIG } from './config.js';
 import { SPEC as DOCTOR } from './doctor.js';
@@ -64,6 +66,21 @@ export const COMMANDS: Readonly<Record<string, Command>> = {
   help: { about: 'more about one command', options: SPEC, words: Object.fromEntries(Object.keys(WITH_WORK).map((name) => [name, []])) },
 };
 
+/** The names the owner has given. They are read when a shell starts, so a mistake in the settings must not spoil the shell. */
+function ownNames(): { own: Record<string, readonly string[]>; config: Record<string, readonly string[]> } {
+  let settings: Settings = {};
+  try {
+    settings = readSettings();
+  } catch {
+    // "hush config" says what is wrong with them.
+  }
+  const printers = namedPrinters(settings).map(({ name }) => name as string);
+  return {
+    own: { printer: printers, send: printers },
+    config: printers.length === 0 ? {} : { printer: [...printers, 'default'], ...Object.fromEntries(printers.map((name) => [`${PRINTER_PREFIX}${name}`, ['default']])) },
+  };
+}
+
 /** How each shell reads the script when it starts, for the owner to copy. */
 const SETUP: Readonly<Record<(typeof SHELLS)[number], { file: string; line: string }>> = {
   powershell: { file: 'the file that $PROFILE names', line: 'hush completions powershell | Out-String | Invoke-Expression' },
@@ -81,7 +98,10 @@ export function completionsCommand(argv: readonly string[]): number {
   // A release file may still have its long name. Only a program can be completed, not a script behind node.
   const self = selfCommand();
   const own = self.length === 1 ? basename(self[0] as string).replace(/\.exe$/i, '') : 'hush';
-  process.stdout.write(scriptFor(shell, [...new Set(['hush', own])], { main: MAIN, commands: COMMANDS }));
+  const names = ownNames();
+  const config = { ...(COMMANDS['config'] as Command) };
+  config.words = { ...config.words, ...names.config };
+  process.stdout.write(scriptFor(shell, [...new Set(['hush', own])], { main: MAIN, commands: { ...COMMANDS, config }, own: names.own }));
   if (process.stdout.isTTY) {
     const { file, line } = SETUP[shell];
     process.stderr.write(`\nTo use it in every new window, put this line into ${file}:\n  ${line}\n`);

@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
+import { answerOwnPage } from '../own-page.js';
 import { loadWebAssets } from '../web-assets.js';
 
 export const SPEC = { flags: ['no-open'], values: ['port'] } as const;
@@ -110,15 +111,19 @@ export function uiCommand(argv: readonly string[]): Promise<number> {
   }
 
   const handle = (request: IncomingMessage, response: ServerResponse): void => {
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      response.writeHead(405, { Allow: 'GET, HEAD' }).end();
-      return;
-    }
     let path: string;
     try {
       path = decodeURIComponent(new URL(request.url ?? '/', 'http://localhost').pathname);
     } catch {
       response.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Bad request\n');
+      return;
+    }
+    if (path.startsWith('/hush/')) {
+      void answerOwnPage(request, response, path);
+      return;
+    }
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      response.writeHead(405, { Allow: 'GET, HEAD' }).end();
       return;
     }
     // Files are looked up by name in memory, never on disk, so no path can reach outside the build.

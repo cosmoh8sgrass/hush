@@ -20,7 +20,7 @@ import { watchCommand } from './commands/watch.js';
 import { EXIT, ISSUES_URL, RefusedError, UsageError, reasonFor } from './errors.js';
 import { HELP } from './help.js';
 import { calledBySlicer, keepProblem } from './last-problem.js';
-import { withPrinter } from './settings.js';
+import { withPrinter } from './printers.js';
 import { TOPICS } from './topics.js';
 import { keepWindow } from './window.js';
 
@@ -57,7 +57,7 @@ async function run(argv: readonly string[]): Promise<number> {
     case 'off':
       return offCommand(withPrinter(rest));
     case 'status':
-      return statusCommand(withPrinter(rest));
+      return statusCommand(rest);
     case 'send':
       return sendCommand(withPrinter(rest));
     case 'printer':

@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
-import { isIP } from 'node:net';
 import { posix } from 'node:path';
 import { finished } from 'node:stream/promises';
 import { reasonFor } from './errors.js';
+import { isLocalName } from './own-page.js';
 import { page, escapeHtml } from './page.js';
 
 /**
@@ -79,12 +79,8 @@ function refusePages(request: IncomingMessage): void {
   }
 }
 
-/** A page can make its own name point at this computer. Such a request carries that name, so only addresses and local names pass. */
 function refuseOtherNames(request: IncomingMessage): void {
-  const host = (request.headers.host ?? '').replace(/:\d+$/, '').replace(/^\[|\]$/g, '').toLowerCase();
-  if (isIP(host) === 0 && host !== 'localhost' && host.includes('.') && !/\.(local|lan|home|internal|home\.arpa)$/.test(host)) {
-    throw new Answer(403, `The Hush relay does not answer to the name ${host}. Use this computer's address.`);
-  }
+  if (!isLocalName(request)) throw new Answer(403, `The Hush relay does not answer to the name ${request.headers.host}. Use this computer's address.`);
 }
 
 async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {

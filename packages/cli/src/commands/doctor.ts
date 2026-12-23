@@ -13,6 +13,7 @@ import { MACRO_PACK } from '../macro-pack.js';
 import { findSlicers, hushPresets, installedPresets, ownPresets } from '../orca.js';
 import type { Slicer } from '../orca.js';
 import { commandLine, selfCommand, splitLine } from '../self.js';
+import { addressOf, allPrinters } from '../printers.js';
 import { readSettings, settingsPath } from '../settings.js';
 import type { Settings } from '../settings.js';
 
@@ -206,13 +207,16 @@ export async function doctorCommand(argv: readonly string[]): Promise<number> {
     findings.push(wrong('Last export', `at ${at} Hush refused the file the slicer gave it: ${problem.message}`, 'Correct that and export again. This note goes away with the next export that works.'));
   }
 
-  const address = args.values.get('printer') ?? settings['printer'];
+  const typed = args.values.get('printer');
+  const printers = typed === undefined ? allPrinters(settings) : [{ name: null, address: addressOf(typed, () => settings) }];
   if (args.flags.has('no-printer')) {
     if (args.values.has('printer')) throw new UsageError('Use either --printer or --no-printer, not both.');
-  } else if (address === undefined) {
+  } else if (printers.length === 0) {
     findings.push(note('Printer', 'no address is set, so it was not looked at.', 'Set it once with: hush config printer <address>'));
   } else {
-    findings.push(...(await checkPrinter(address)));
+    const looked = await Promise.all(printers.map(({ address }) => checkPrinter(address)));
+    // With several, each line says which one it is about.
+    findings.push(...printers.flatMap(({ name, address }, i) => (looked[i] as Finding[]).map((one) => (printers.length > 1 ? { ...one, about: `${name ?? address}: ${one.about}` } : one))));
   }
   for (const path of args.positionals) findings.push(...checkFile(path));
 
