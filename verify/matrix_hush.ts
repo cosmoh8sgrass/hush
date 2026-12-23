@@ -75,7 +75,8 @@ function clock(ms: number): string {
 
 /**
  * A window over the middle of the print as sliced: from 40 % to 55 % of the time spent in
- * layers unless told otherwise, on whole minutes. The quiet layers advance the clock more slowly, so the stretch
+ * layers unless told otherwise, on whole minutes, and never before the second layer: the first
+ * one of a print with few large layers can take a quarter of its time. The quiet layers advance the clock more slowly, so the stretch
  * ends a little earlier in layers than in time; the check in matrix.py says whether normal
  * layers are left on both sides.
  */
@@ -84,10 +85,11 @@ function middleWindow(gcode: Uint8Array, begin = 0.4, finish = 0.55): { start: s
   const layers = sim.layers;
   if (layers.length < 3) throw new Error(`${fileName}: ${layers.length} layers, too few for a quiet stretch in the middle`);
   const first = (layers[0] as (typeof layers)[number]).startTime;
+  const second = (layers[1] as (typeof layers)[number]).startTime;
   const last = layers[layers.length - 1] as (typeof layers)[number];
   const span = last.startTime + last.stats.time - first;
   const minute = 60_000;
-  const from = Math.ceil((START_AT + (first + begin * span) * 1000) / minute) * minute;
+  const from = Math.ceil((START_AT + Math.max(first + begin * span, second) * 1000) / minute) * minute;
   let to = Math.floor((START_AT + (first + finish * span) * 1000) / minute) * minute;
   if (to <= from) to = from + minute;
   return { start: clock(from), end: clock(to) };
