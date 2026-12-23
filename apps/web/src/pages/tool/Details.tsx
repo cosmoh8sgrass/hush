@@ -121,12 +121,12 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
 });
 
 /** The shown plate as a plain `.gcode` download, which is what the upload route needs. */
-export function PlainGcode({ run, outcome }: { run: HushRun; outcome: PlateOutcome }) {
+export function PlainGcode({ run, outcome, onSave }: { run: HushRun; outcome: PlateOutcome; onSave: () => void }) {
   if (run.kind === 'gcode') return <>Your quiet file is plain G-code already.</>;
   const name = plateFileName(run.fileName, outcome.name, run.plates.length);
   return (
     <span className="plain-gcode">
-      <button type="button" className="button button--small" onClick={() => saveBlob(outcome.gcode, name)}>
+      <button type="button" className="button button--small" onClick={onSave}>
         <DownloadIcon size={16} /> Save {run.plates.length > 1 ? outcome.name : 'the plate'} as plain G-code
       </button>
       <span className="muted small mono">{name}</span>

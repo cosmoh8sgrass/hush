@@ -1,7 +1,7 @@
 import type { Preview } from '@u1-hush/core';
 import { describe, expect, it } from 'vitest';
 import { learn, previewOf, type KnownTimes } from './answer';
-import { freeStarts, startChoices } from './starts';
+import { freeStarts, quietOver, startChoices } from './starts';
 
 const at = (hour: number, minute = 0): number => Date.UTC(2026, 11, 22, hour, minute);
 const HOURS = 3600;
@@ -43,5 +43,23 @@ describe('the starts of the next day', () => {
 
   it('wait for the times', () => {
     expect(startChoices(() => null, at(12), 0)).toBeNull();
+  });
+});
+
+describe('the end of the quiet hours a start falls into', () => {
+  const night = { level: 'night', utcOffsetMinutes: 0, marginMinutes: 10, quietHours: [{ start: '19:00', end: '22:00', level: 'evening' as const }, { start: '22:00', end: '07:00' }] } as const;
+  const over = (startAt: number): number | null => quietOver({ ...night, quietHours: [...night.quietHours], startAt });
+
+  it('is the morning, with the margin, also from the hours before the night', () => {
+    expect(over(at(23, 12))).toBe(at(24 + 7, 10));
+    expect(over(at(20))).toBe(at(24 + 7, 10));
+    expect(over(at(2))).toBe(at(7, 10));
+  });
+
+  it('counts a start whose routine would run into the quiet hours, and no other', () => {
+    expect(over(at(18, 55))).toBe(at(24 + 7, 10));
+    expect(over(at(18, 45))).toBeNull();
+    expect(over(at(12))).toBeNull();
+    expect(quietOver({ level: 'night', startAt: at(23) })).toBeNull();
   });
 });

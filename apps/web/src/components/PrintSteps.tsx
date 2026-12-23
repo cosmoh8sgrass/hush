@@ -9,6 +9,8 @@ interface PrintStepsProps {
   plainFile: ReactNode;
   /** True when the plan depends on the start time, so the reader is reminded to keep to it. */
   timed: boolean;
+  /** Said instead when the file holds the printer until its start: how long. */
+  waits?: string | null;
 }
 
 /**
@@ -16,7 +18,7 @@ interface PrintStepsProps {
  * Moonraker source for the upload and the file list (only `.gcode` is listed), and the
  * forum for where to press start. Nothing is added here that those two do not say.
  */
-export function PrintSteps({ plainFile, timed }: PrintStepsProps) {
+export function PrintSteps({ plainFile, timed, waits = null }: PrintStepsProps) {
   return (
     <>
       <p className="muted">
@@ -44,7 +46,12 @@ export function PrintSteps({ plainFile, timed }: PrintStepsProps) {
           </a>
           .
         </li>
-        {timed ? (
+        {waits !== null ? (
+          <li>
+            <strong>Press start as soon as you can, then go to bed.</strong> The printer stands still with its heaters off
+            for {waits}, counted from when you press start, and shows how long is left. Cancel works all the time.
+          </li>
+        ) : timed ? (
           <li>
             <strong>Start close to the time you gave.</strong> The quiet stretches were placed from that start time. If
             you start much later, run the file through Hush again.

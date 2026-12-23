@@ -41,6 +41,8 @@ interface TimelineProps {
   options: EngineOptions;
   now: number;
   startsNow: boolean;
+  /** Start is pressed now and the printer stands still until the print starts. */
+  waiting: boolean;
   /** Empty when the whole print is quiet. */
   windows: readonly QuietWindow[];
   held: boolean;
@@ -58,7 +60,7 @@ interface TimelineProps {
  * quiet hours and the finish-by time can be dragged. While something is dragged the axis stands
  * still, so the handle stays under the finger; it fits itself to the print again after that.
  */
-export function Timeline({ previews, level, preview, sliced, options, now, startsNow, windows, held, onHold, onLevel, onStart, onWindows, onFinishBy }: TimelineProps) {
+export function Timeline({ previews, level, preview, sliced, options, now, startsNow, waiting, windows, held, onHold, onLevel, onStart, onWindows, onFinishBy }: TimelineProps) {
   const name = useId();
   const [ref, width] = useWidth<HTMLDivElement>();
   const { startAt = now, utcOffsetMinutes: offset = 0, finishBy, abTest } = options;
@@ -70,11 +72,12 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
     for (const lane of Object.values(previews)) ends.push(end(lane.after));
     if (finishBy !== undefined) ends.push(finishBy);
     const room = Math.max(width, 320);
+    const from = waiting ? Math.min(now, startAt) : startAt;
     return {
-      axis: fitAxis({ startAt, ends, windows, utcOffsetMinutes: offset, left: LEFT / room, right: RIGHT / room }),
-      spans: nearOccurrences(windows, startAt, ends, offset),
+      axis: fitAxis({ startAt: from, ends, windows, utcOffsetMinutes: offset, left: LEFT / room, right: RIGHT / room }),
+      spans: nearOccurrences(windows, from, ends, offset),
     };
-  }, [previews, sliced, startAt, offset, finishBy, windows, width]);
+  }, [previews, sliced, waiting ? now : null, startAt, offset, finishBy, windows, width]);
   const frozen = useRef(fitted);
   if (!held) frozen.current = fitted;
   const { axis, spans } = frozen.current;
@@ -119,7 +122,8 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
   const bars = preview ? barsOf(preview) : [];
   const labels = placeLabels(
     [
-      { at: startAt, note: startsNow ? 'now' : 'start' },
+      ...(waiting && now < startAt ? [{ at: now, note: 'press start' }] : []),
+      { at: startAt, note: startsNow ? 'now' : waiting ? 'begins' : 'start' },
       ...bars.flatMap((bar, i) => (i > 0 && bars[i - 1]!.level !== bar.level ? [{ at: end(bar.start), note: `layer ${bar.firstLayer + 1}` }] : [])),
     ].map((item) => ({ item, anchor: shareAt(axis, item.at) * width, width: LABEL_WIDTH })),
     Math.max(width, LABEL_WIDTH),
@@ -185,6 +189,11 @@ export function Timeline({ previews, level, preview, sliced, options, now, start
             from={left(startAt)}
             onPick={() => onLevel(id)}
           >
+            {id === level && waiting && now < startAt ? (
+              <span className="timeline__still" style={{ left: left(now), width: wide(now, startAt) }}>
+                {pixels(now, startAt) > 190 ? <span>Stands still for {formatDuration((startAt - now) / 1000)}</span> : null}
+              </span>
+            ) : null}
             {(lane ? barsOf(lane) : []).map((bar) => (
               <span
                 key={`${bar.level}-${bar.firstLayer}`}

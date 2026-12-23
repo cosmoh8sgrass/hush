@@ -3,9 +3,9 @@ import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { PrintSteps } from '../components/PrintSteps';
 import { DownloadIcon } from '../components/icons';
-import { EngineError, isCancelled, levelsOf, warmUp, type EngineOptions, type HushErrorCode, type MeasureRequest } from '../engine';
+import { EngineError, isCancelled, levelsOf, waitingRun, warmUp, type EngineOptions, type HushErrorCode, type HushRun, type MeasureRequest } from '../engine';
 import { saveBlob } from '../lib/download';
-import { formatBytes, formatClock, formatDuration } from '../lib/format';
+import { formatBytes, formatClock, formatDuration, plateFileName } from '../lib/format';
 import { keepFolder, lastFolder, pickFolder, reopenFolder } from '../lib/folder';
 import { useNow, useOnScreen } from '../lib/hooks';
 import { onOpenedWith, takeShared } from '../lib/incoming';
@@ -17,7 +17,7 @@ import { answerOf, fileKey, fullSpeedStart, previewFrom, previewOf, shownDelay, 
 import { OWN_LIMITS, type Preview } from '@u1-hush/core';
 import { Details, PlainGcode } from './tool/Details';
 import { DropZone, FileCard } from './tool/DropZone';
-import { acceptsFileName, buildOptions, defaultForm, levelOf, type FormState, type LevelPick } from './tool/form';
+import { acceptsFileName, buildOptions, defaultForm, levelOf, waits, type FormState, type LevelPick } from './tool/form';
 import { Extras, LevelPicker, type LevelCosts } from './tool/Options';
 import { ManyFiles } from './tool/ManyFiles';
 import { Reuse } from './tool/Reuse';
@@ -206,6 +206,8 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const [onlyShown, setOnlyShown] = useState(false);
   const [held, setHeld] = useState(false);
   const [wanted, setWanted] = useState(false);
+  const [giving, setGiving] = useState(false);
+  const [giveProblem, setGiveProblem] = useState<string | null>(null);
   const [printOpen, setPrintOpen] = useState(false);
   const printSteps = useRef<HTMLDetailsElement | null>(null);
   const heading = useRef<HTMLHeadingElement | null>(null);
@@ -276,15 +278,27 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   const answer = preview ? answerOf(preview, options) : null;
-  const unchanged = preview !== null && preview.quietSeconds === 0;
+  const waiting = waits(form);
+  const unchanged = preview !== null && preview.quietSeconds === 0 && !waiting;
   const error = desk.error ?? makeError;
   const code = error instanceof EngineError ? error.code : null;
 
-  const save = (): void => {
+  /** The file as it is now, and with the wait in it when the printer is to wait, which counts from this moment. */
+  const give = (run: HushRun): Promise<HushRun> => (waiting ? waitingRun(run, (startAt - Date.now()) / 1000) : Promise.resolve(run));
+  const giveAway = (then: (run: HushRun) => void): void => {
     if (!made) return;
-    saveBlob(made.run.output, made.run.fileName);
-    setPrintOpen(true);
+    setGiving(true);
+    setGiveProblem(null);
+    give(made.run)
+      .then(then, (reason: unknown) => setGiveProblem(messageOf(reason)))
+      .finally(() => setGiving(false));
   };
+  const save = (): void =>
+    giveAway((run) => {
+      saveBlob(run.output, run.fileName);
+      setPrintOpen(true);
+    });
+  const plateOf = (run: HushRun): Blob => (run.plates.find((plate) => plate.name === shown) as HushRun['plates'][number]).gcode;
   useEffect(() => {
     if (!wanted || !fresh) return;
     setWanted(false);
@@ -292,8 +306,8 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   }, [wanted, fresh]);
 
   const download = (
-    <button type="button" className="button button--light button--large" data-fresh={fresh} disabled={preview === null || unchanged || error !== null} onClick={() => (fresh ? save() : setWanted(true))}>
-      <DownloadIcon size={18} /> {wanted ? 'One moment' : 'Download the quiet file'}
+    <button type="button" className="button button--light button--large" data-fresh={fresh} disabled={preview === null || unchanged || error !== null || giving || (waiting && !built.ok)} onClick={() => (fresh ? save() : setWanted(true))}>
+      <DownloadIcon size={18} /> {wanted || giving ? 'One moment' : waiting ? 'Download the waiting file' : 'Download the quiet file'}
     </button>
   );
 
@@ -328,7 +342,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                     'Nothing to change: print the file you have.'
                   ) : printOpen ? (
                     <>
-                      Saved.{' '}
+                      {waiting ? `Saved. Press start now and it begins at ${formatClock(startAt, utcOffsetMinutes)}.` : 'Saved.'}{' '}
                       <button type="button" className="link-button" onClick={() => printSteps.current?.scrollIntoView({ block: 'center', behavior: 'smooth' })}>
                         How to print it
                       </button>
@@ -366,6 +380,11 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
           {built.ok ? null : (
             <Notice tone="error" title="One thing is missing" live>
               {built.errors.join(' ')}
+            </Notice>
+          )}
+          {giveProblem === null ? null : (
+            <Notice tone="error" title="The waiting file could not be made." live>
+              {giveProblem}
             </Notice>
           )}
           {info && info.plates.length > 1 ? (
@@ -407,8 +426,12 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
               <details ref={printSteps} className="disclosure" open={printOpen} onToggle={(event) => setPrintOpen(event.currentTarget.open)}>
                 <summary>How to print the quiet file</summary>
                 <div className="print-panel">
-                  <PrintSteps timed={options.quietHours !== undefined} plainFile={<PlainGcode run={made.run} outcome={outcome} />} />
-                  {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} /> : null}
+                  <PrintSteps
+                    timed={options.quietHours !== undefined}
+                    waits={waiting ? formatDuration((startAt - now) / 1000) : null}
+                    plainFile={<PlainGcode run={made.run} outcome={outcome} onSave={() => giveAway((run) => saveBlob(plateOf(run), plateFileName(run.fileName, outcome.name, run.plates.length)))} />}
+                  />
+                  {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} gcode={async () => plateOf(await give(made.run))} /> : null}
                 </div>
               </details>
               <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} answer={answer} sourceName={info?.fileName ?? file.name} stale={!fresh} />

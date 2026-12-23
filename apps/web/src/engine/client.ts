@@ -1,5 +1,6 @@
 import type { DeskEvent, DeskRequest } from './protocol';
 import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type LayerTrace, type MeasureRequest, type RunRequest } from './types';
+import type { WaitingAnswer } from './waiting-worker';
 
 const startWorker = (): Worker => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
 
@@ -142,4 +143,17 @@ export async function runHush(file: File, options: EngineOptions, signal: AbortS
   } finally {
     (desk as Desk | null)?.close();
   }
+}
+
+/** The same quiet file for a printer that is started now and is to begin in `seconds`. */
+export function waitingRun(run: HushRun, seconds: number): Promise<HushRun> {
+  const worker = new Worker(new URL('./waiting-worker.ts', import.meta.url), { type: 'module' });
+  return new Promise<HushRun>((resolve, reject) => {
+    worker.onmessage = ({ data }: MessageEvent<WaitingAnswer>) => ('run' in data ? resolve(data.run) : reject(new Error(data.problem)));
+    worker.onerror = (event) => {
+      event.preventDefault();
+      reject(new Error(event.message || 'The engine could not be started.'));
+    };
+    worker.postMessage({ run, seconds });
+  }).finally(() => worker.terminate());
 }
