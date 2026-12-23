@@ -33,7 +33,7 @@ describe('hush doctor, with a printer', () => {
     const during = await configFiles(STOCK);
     const found = look(STOCK);
     expect(found).toMatchObject({ Macros: { verdict: 'ok' }, 'Printer clock': { verdict: 'ok' }, 'Night hours': { verdict: 'ok' } });
-    expect(found['Night hours']?.text).toBe('22:00 to 07:00, level night.');
+    expect(found['Night hours']?.text).toBe('every day 22:00 to 07:00 night.');
     expect(await configFiles(STOCK)).toBe(during);
     expect(hush(['night', 'remove', '--printer', STOCK]).code).toBe(0);
   });

@@ -10,7 +10,7 @@ import {
   queryObjects,
   readConfig,
   removeNight,
-  restartKlipper,
+  restartAndWait,
   runCommand,
   setNight,
   settingsIn,
@@ -143,7 +143,7 @@ describe('a printer on stock firmware', () => {
   });
 
   it('still knows the hours after a restart', async () => {
-    await restartKlipper(STOCK);
+    expect(await restartAndWait(STOCK)).toBeNull();
     await ready(STOCK);
     const status = await until('armed', async () => {
       const s = await nightStatus(STOCK);
@@ -159,7 +159,7 @@ describe('a printer on stock firmware', () => {
     expect(Math.abs(change.clockCorrected + 960)).toBeLessThanOrEqual(3);
     expect(settingsIn((await readConfig(STOCK, 'hush.cfg')) as string)?.clockOffset).toBe(change.clockCorrected);
     expect(change.status).toMatchObject({ mode: 'off' });
-    await restartKlipper(STOCK);
+    expect(await restartAndWait(STOCK)).toBeNull();
     await ready(STOCK);
     await wait(1500);
     const clock = (await nightStatus(STOCK)).clock as string;
@@ -204,7 +204,7 @@ describe('a printer on the Extended Firmware', () => {
       '',
     ].join('\n');
     await writeConfig(EXTENDED, 'extended/klipper/hush.cfg', old);
-    await restartKlipper(EXTENDED);
+    expect(await restartAndWait(EXTENDED)).toBeNull();
     await ready(EXTENDED);
     expect(await nightStatus(EXTENDED)).toMatchObject({ installed: true, outdated: true, hours: '22:00-07:00=silent', clock: '12:00' });
     expect(settingsIn(old)).toEqual({ ...NO_SETTINGS, hours: '22:00-07:00=silent', clockOffset: 45 });

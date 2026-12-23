@@ -20,11 +20,11 @@ start hush-stock 17225 & start hush-locked 17226 -e HUSH_RIG_WRITABLE=0 & start 
 names=("hush-stock-$$" "hush-locked-$$" "hush-extended-$$" "hush-now-$$")
 wait
 
-for port in 17225 17226 17227 17228; do
-  for _ in $(seq 60); do
-    curl -fsS "http://127.0.0.1:$port/server/info" 2>/dev/null | grep -q '"klippy_state": "ready"' && break
-    sleep 0.5
-  done
+is_ready() { curl -fsS "http://127.0.0.1:$1/server/info" 2>/dev/null | grep -q '"klippy_state": "ready"'; }
+for i in 0 1 2 3; do
+  port=$((17225 + i))
+  for _ in $(seq 240); do is_ready "$port" && break; sleep 0.5; done
+  is_ready "$port" || { echo "The printer on port $port did not start:" >&2; docker logs --tail 30 "${names[$i]}" >&2; exit 1; }
 done
 
 "$@"

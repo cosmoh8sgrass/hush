@@ -37,7 +37,9 @@ const EXTENDED_FOLDER = 'extended/klipper';
 
 /** A U1 has five controllers to bring up after a restart. This has not been timed on one. */
 const RESTART_TIMEOUT_MS = 120_000;
-const POLL_MS = 500;
+const POLL_MS = 250;
+/** A restart that was not seen to begin by then was over between two looks. */
+const GONE_WITHIN_MS = 10_000;
 
 /** Two clocks closer than this are taken as the same: both are read to the minute. */
 const CLOCK_TOLERANCE_MIN = 2;
@@ -190,20 +192,23 @@ async function refuseWhilePrinting(base: string): Promise<void> {
 }
 
 /** Restart Klipper and wait until it says it is ready. Returns what is wrong, or null when all is well. */
-async function restartAndWait(base: string): Promise<string | null> {
+export async function restartAndWait(base: string): Promise<string | null> {
   await restartKlipper(base);
-  const deadline = Date.now() + RESTART_TIMEOUT_MS;
+  const asked = Date.now();
+  // A busy printer goes on answering for a moment as it was before the restart. That answer is not the one waited for.
+  let gone = false;
   for (;;) {
     await sleep(POLL_MS);
     try {
       const info = await printerInfo(base);
-      if (info.state === 'ready') return null;
-      if (info.state === 'error' || info.state === 'shutdown') return info.stateMessage;
+      if (info.state === 'startup') gone = true;
+      else if (gone || Date.now() - asked > GONE_WITHIN_MS) return info.state === 'ready' ? null : info.stateMessage;
     } catch (error) {
       // Moonraker answers with an error until Klipper is back, and a weak Wi-Fi link drops a request now and then.
       if (!(error instanceof PrinterError)) throw error;
+      gone = true;
     }
-    if (Date.now() > deadline) return `it did not come back within ${RESTART_TIMEOUT_MS / 1000} seconds.`;
+    if (Date.now() - asked > RESTART_TIMEOUT_MS) return `it did not come back within ${RESTART_TIMEOUT_MS / 1000} seconds.`;
   }
 }
 
@@ -268,7 +273,7 @@ export async function matchClock(base: string, now: () => Date): Promise<{ corre
   const apart = printers === null ? null : ((mine - printers + 5040 + 10080) % 10080) - 5040;
   if (apart !== null && Math.abs(apart) < CLOCK_TOLERANCE_MIN) return { corrected: 0, offset: Number(state['offset'] ?? 0), keep: true };
   // Time zones differ by whole quarters of an hour. What is left over is the two clocks read a moment apart.
-  const zone = apart === null ? 0 : Math.round(apart / 15) * 15;
+  const zone = apart === null ? 0 : Math.round(apart / 15) * 15 + 0;
   const corrected = apart !== null && Math.abs(apart - zone) <= CLOCK_TOLERANCE_MIN ? zone : apart;
   await runCommand(base, clockCommand(printers === null || corrected === null ? mine : (printers + corrected + 10080) % 10080));
   state = await read();
@@ -351,7 +356,7 @@ export async function setNight(base: string, pack: string, wish: NightWish, opti
   }
 
   // The pack loads its hours a second after Klipper is ready.
-  for (let i = 0; restarted && hours !== null && i < 20 && (await nightStatus(base)).hours === null; i++) await sleep(POLL_MS);
+  for (let i = 0; restarted && hours !== null && i < 40 && (await nightStatus(base)).hours === null; i++) await sleep(POLL_MS);
 
   options.onStep?.("Checking the printer's clock");
   const clock = await matchClock(base, now);

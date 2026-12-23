@@ -30,7 +30,7 @@ const PRINT = [
   'M83',
   'G1 X10 Y10 F6000',
   'SET_PRINT_STATS_INFO TOTAL_LAYER=400 CURRENT_LAYER=0',
-  'G4 P4000',
+  'G4 P8000',
   ...Array.from({ length: 400 }, (_, i) => [
     `SET_PRINT_STATS_INFO CURRENT_LAYER=${i + 1}`,
     'SET_VELOCITY_LIMIT ACCEL=10000',
