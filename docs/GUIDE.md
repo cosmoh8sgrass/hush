@@ -173,6 +173,7 @@ Nobody on this project owns a U1 yet, so every claim below was checked against *
 | `undo` gives back the original | byte for byte, 54 of 54 |
 | Files no slicer would write: random moves, limits, fans, tool changes and habits of writing, with random settings | 20,000 of 20,000 within every rule and restored byte for byte ([how to try more](ARCHITECTURE.md#files-nobody-sliced)) |
 | `.gcode.3mf` checksum the firmware verifies | 18 of 18 correct |
+| Browsers | Every page, a file made quiet, the comparison of two files and the saved picture work in Chrome 159, Firefox 132 and WebKit 18.2, the engine of Safari, on a wide window and at phone size. Chrome and Firefox make the same video and run the meter with a simulated microphone |
 
 Every check in that matrix was shown to fail on a deliberately broken file. CI runs the matrix on every push.
 
@@ -180,6 +181,6 @@ Every check in that matrix was shown to fail on a deliberately broken file. CI r
 
 - A print on a real U1, and so any sound level. Hush reports changes in motion, never a decibel figure of its own.
 - Upload to a real printer (`hush send`, local mode in the web app). It was tested against Snapmaker's Moonraker fork running in Docker.
-- The meter on real phones (iPhone, Android); Chrome with a fake microphone only.
+- The meter on real phones (iPhone, Android), and in Safari at all: the WebKit it was tried in has no sound. Chrome and Firefox with a simulated microphone only.
 - Whether the touchscreen shows the remaining time Hush writes (`M73 R`); Klipper itself reads only the percentage.
 - [What the command line tool lists](../packages/cli/README.md#not-tested) and [what the macros on the printer list](../firmware/README.md#what-was-not-verified).
