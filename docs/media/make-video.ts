@@ -74,7 +74,7 @@ await shoot(join(work, 'phone.png'));
 
 // ── Cards ─────────────────────────────────────────────────────────────────
 await stage.view(desktop);
-for (const card of ['problem', 'evidence', 'measure', 'end']) {
+for (const card of ['problem', 'printer', 'evidence', 'measure', 'end']) {
   await open(`/repo/docs/media/cards.html#${card}`, 500);
   await shoot(join(work, `${card}.png`));
 }
@@ -186,10 +186,11 @@ still('problem', 6);
 ffmpeg('-framerate', String(FPS), '-i', 'frames/replay-%05d.jpg', '-i', 'motors.wav', '-shortest', '-vf', `scale=${WIDTH}:${HEIGHT}:flags=lanczos`, ...out, 'replay.mp4');
 const toolSeconds = toolFrame / FPS;
 ffmpeg('-framerate', String(FPS), '-i', 'frames/tool-%05d.jpg', '-loop', '1', '-t', String(toolSeconds), '-i', 'caption.png', ...quiet, '-shortest', '-filter_complex', `[0:v]scale=${WIDTH}:-1:flags=lanczos,crop=${WIDTH}:${HEIGHT}:0:0[page];[1:v]scale=${WIDTH}:76:flags=lanczos[words];[page][words]overlay=0:${HEIGHT - 76},${fades(toolSeconds)}[v]`, '-map', '[v]', '-map', '2:a', ...out, 'tool.mp4');
+still('printer', 6);
 still('evidence', 6);
 still('measure', 8);
 still('end', 5);
-const parts = ['intro', 'problem', 'replay', 'tool', 'evidence', 'measure', 'end'];
+const parts = ['intro', 'problem', 'replay', 'tool', 'printer', 'evidence', 'measure', 'end'];
 ffmpeg(...parts.flatMap((p) => ['-i', `${p}.mp4`]), '-filter_complex', `${parts.map((_, i) => `[${i}:v]setsar=1[v${i}];`).join('')}${parts.map((_, i) => `[v${i}][${i}:a]`).join('')}concat=n=${parts.length}:v=1:a=1[v][a]`, '-map', '[v]', '-map', '[a]', '-r', String(FPS), '-c:v', 'libx264', '-crf', '25', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-ac', '1', '-b:a', '80k', '-movflags', '+faststart', 'hush-demo.mp4');
 // The first pass only, small enough for a forum post, where a GIF plays by itself.
 ffmpeg('-framerate', String(FPS), '-i', 'frames/replay-%05d.jpg', '-t', '16', '-vf', 'fps=12,scale=800:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none', 'replay.gif');

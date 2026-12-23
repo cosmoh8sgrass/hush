@@ -86,6 +86,8 @@ export async function openStage(work: string, microphone?: string) {
   const waiting = new Map<number, (v: any) => void>();
   socket.onmessage = (event) => {
     const m = JSON.parse(String(event.data));
+    // The meter asks before one leaves it while it listens.
+    if (m.method === 'Page.javascriptDialogOpening') void send('Page.handleJavaScriptDialog', { accept: true });
     waiting.get(m.id)?.(m.result ?? m);
     waiting.delete(m.id);
   };

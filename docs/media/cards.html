@@ -72,6 +72,9 @@
   ol li::before { counter-increment: s; content: counter(s); font-family: var(--font-mono); color: #ffe9bd; }
   .phone { position: absolute; right: 84px; top: 44px; height: 632px; border: 9px solid #070b36; border-radius: 46px; box-shadow: 0 30px 80px rgb(7 11 54 / 0.5); }
 
+  .panel { position: absolute; right: 64px; top: 84px; width: 640px; border-radius: 30px; box-shadow: 0 30px 80px rgb(7 11 54 / 0.5); }
+  #printer .scene__orb { display: none; }
+
   #end .scene__orb { top: 62%; left: 50%; }
   #end h1 { font-size: 84px; }
   #end .hero { top: 76px; text-align: center; }
@@ -152,11 +155,21 @@
   <img class="phone" src="/work/phone.png" alt="">
 </section>
 
+<section id="printer">
+  <div class="scene scene--dusk" data-sky="deep" data-hills="7" data-lie="0.86 0.97 0.08 0.1" data-night="-2 -1"></div>
+  <div class="on" style="top: 84px; width: 470px">
+    <h2>Or set it once, on the printer</h2>
+    <p class="sub" style="margin-top: 26px">Every print keeps your night hours. Quiet for the next hour is one press, in the browser, on the phone or in OrcaSlicer.</p>
+  </div>
+  <img class="panel" src="/repo/apps/web/src/pages/home/product/printer.webp" alt="">
+  <p class="on" style="bottom: 34px; font-size: 21px">The page of <span class="mono">hush ui</span>, connected to Snapmaker's firmware on a PC. Nobody has tried it on a real U1 yet.</p>
+</section>
+
 <section id="end">
   <div class="scene scene--dawn" data-sky="dawn" data-hills="8" data-lie="0.78 0.88 0.1 0.1" data-night="-2 -1"></div>
   <div class="on hero">
     <h1>Try it with your own file</h1>
-    <p class="sub">Free and open source. No printer needed, nothing to install,<br>and your file never leaves your browser.</p>
+    <p class="sub">Free and open source. No printer needed, nothing to install,<br>and your file never leaves your browser. English, Deutsch, 简体中文.</p>
   </div>
   <div class="on links">
     <p class="mono">u1-hush.cosmocodm2518.workers.dev</p>

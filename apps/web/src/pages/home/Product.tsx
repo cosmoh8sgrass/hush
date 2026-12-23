@@ -69,7 +69,7 @@ export function OnPrinter() {
           <More href={`#${PATHS.printer}`}>{t.more}</More>
         </div>
         <figure className="shot shot--printer">
-          <Shot src={printer} size={[760, 514]} phone={printerPhone} phoneSize={[350, 723]} alt={t.picture} />
+          <Shot src={printer} size={[760, 566]} phone={printerPhone} phoneSize={[350, 775]} alt={t.picture} />
           <figcaption>{t.caption}</figcaption>
         </figure>
       </div>
