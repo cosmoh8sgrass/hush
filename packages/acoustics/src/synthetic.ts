@@ -12,7 +12,7 @@ import { THIRD_OCTAVE_A_WEIGHTS_DB, THIRD_OCTAVE_CENTRES_HZ } from './bands.js';
 import { FAST_FRAME_SECONDS } from './levels.js';
 import { planBlocks } from './plan.js';
 import { gaussianFrom, seededRandom } from './stats.js';
-import type { BandTrace, LevelTrace, PlanTimeline, Recording } from './types.js';
+import type { BandTrace, LevelTrace, PlanTimeline, Recording, ToneTrace } from './types.js';
 
 export interface SyntheticTraceOptions {
   plan: PlanTimeline;
@@ -100,6 +100,12 @@ export interface SyntheticRecordingOptions extends Omit<SyntheticTraceOptions, '
    * 2 kHz, dB. 0 gives the same drop in every band.
    */
   highBandExtraDb?: number;
+  /** Level of a fan that runs while the print does, added in energy terms. Default: none. */
+  fanDb?: number;
+  /** The print stands still this often, for two seconds each time, as at a tool change. Default 0. */
+  stopsPerMinute?: number;
+  /** Range the pitch of the motors wanders over in each condition, Hz. Default: no tones. */
+  toneHz?: { normal: [number, number]; quiet: [number, number] };
   /** ISO 8601. Default: the first second of 2000, which no real recording carries. */
   startedAt?: string;
   note?: string;
@@ -148,6 +154,15 @@ export function syntheticRecording(o: SyntheticRecordingOptions): Recording {
     }
   }
 
+  if (o.stopsPerMinute) {
+    const stop = Math.round(2 / frameSeconds);
+    for (let i = 0; i < levels.length; i++) {
+      if (conditionAt((i + 0.5) * frameSeconds) === 'idle' || random() >= (o.stopsPerMinute / 60) * frameSeconds) continue;
+      levels.fill(o.backgroundDb ?? -60, i, i + stop);
+      i += stop;
+    }
+  }
+
   const extra = o.highBandExtraDb ?? 0;
   const hump = (hz: number) => -1.2 * Math.pow(Math.log2(hz / 800), 2);
   const shapes = {
@@ -155,6 +170,7 @@ export function syntheticRecording(o: SyntheticRecordingOptions): Recording {
     quiet: normalisedShape((hz) => hump(hz) - extra * Math.exp(-0.5 * Math.pow(Math.log2(hz / 2000), 2))),
     idle: normalisedShape((hz) => -4 * Math.log2(hz / 50)),
   };
+  const fan = o.fanDb === undefined ? 0 : Math.pow(10, o.fanDb / 10);
   const framesPerSecond = Math.round(1 / frameSeconds);
   const seconds = Math.floor(levels.length / framesPerSecond);
   const bandCount = THIRD_OCTAVE_CENTRES_HZ.length;
@@ -163,10 +179,28 @@ export function syntheticRecording(o: SyntheticRecordingOptions): Recording {
     let energy = 0;
     for (let i = s * framesPerSecond; i < (s + 1) * framesPerSecond; i++) energy += Math.pow(10, levels[i]! / 10);
     const secondDb = 10 * Math.log10(energy / framesPerSecond);
-    const shape = shapes[conditionAt(s + 0.5)];
-    for (let b = 0; b < bandCount; b++) bandLevels[s * bandCount + b] = secondDb + shape[b]! + 0.7 * g();
+    const condition = conditionAt(s + 0.5);
+    const shape = shapes[condition];
+    const fanHere = condition === 'idle' ? 0 : fan;
+    for (let b = 0; b < bandCount; b++) {
+      const db = secondDb + shape[b]! + 0.7 * g();
+      bandLevels[s * bandCount + b] = fanHere > 0 ? 10 * Math.log10(Math.pow(10, db / 10) + fanHere * Math.pow(10, shapes.idle[b]! / 10)) : db;
+    }
   }
+  if (fan > 0) for (let i = 0; i < levels.length; i++) if (conditionAt((i + 0.5) * frameSeconds) !== 'idle') levels[i] = 10 * Math.log10(Math.pow(10, levels[i]! / 10) + fan);
   const bands: BandTrace = { frameSeconds: 1, centresHz: [...THIRD_OCTAVE_CENTRES_HZ], levels: bandLevels };
+
+  let tones: ToneTrace | undefined;
+  if (o.toneHz) {
+    tones = { frameSeconds: 1, frequencyHz: new Float32Array(seconds).fill(NaN), prominenceDb: new Float32Array(seconds).fill(NaN) };
+    for (let s = 0; s < seconds; s++) {
+      const condition = conditionAt(s + 0.5);
+      if (condition === 'idle' || random() < 0.3) continue;
+      const [low, high] = o.toneHz[condition];
+      tones.frequencyHz[s] = low + (high - low) * random();
+      tones.prominenceDb[s] = 11 + 2 * random();
+    }
+  }
 
   let peakDb = -Infinity;
   for (let i = 0; i < levels.length; i++) if (levels[i]! > peakDb) peakDb = levels[i]!;
@@ -192,6 +226,7 @@ export function syntheticRecording(o: SyntheticRecordingOptions): Recording {
     frameSeconds,
     levels,
     bands,
+    ...(tones ? { tones } : {}),
     note: o.note ?? 'Simulated recording. Not a printer.',
     plan: o.plan,
   };
@@ -237,4 +272,85 @@ export function* planNoise(o: PlanNoiseOptions): Generator<Float32Array, void, v
     }
     yield chunk;
   }
+}
+
+export interface PrinterSoundOptions {
+  sampleRate: number;
+  seconds: number;
+  /** RMS of each part while it sounds, 1 = full scale. */
+  fanRms: number;
+  motorRms: number;
+  /** Print speed, mm/s. Sets the pitch: 5 motor steps per mm of belt. */
+  speed: number;
+  /** Seconds of printing between two stops of about two seconds, as at a tool change. Infinity: never stops. */
+  stopEvery: number;
+  knocksPerMinute: number;
+  /** Peak of a knock. */
+  knockPeak: number;
+  seed?: number;
+}
+
+/** The parts of a made-up printer's sound, apart from each other so that the share of each is known. */
+export interface PrinterSound {
+  fan: Float32Array;
+  motor: Float32Array;
+  knocks: Float32Array;
+}
+
+/**
+ * A made-up printer: a fan as low-passed noise, two CoreXY motors that sing at their step rate and
+ * change it with every move, and knocks that ring out in a tenth of a second. For checking what
+ * the meter can tell apart. It is built from how such a printer moves, not from a recording of one.
+ */
+export function printerSound(o: PrinterSoundOptions): PrinterSound {
+  const random = seededRandom(o.seed ?? 1);
+  const g = gaussianFrom(random);
+  const n = Math.round(o.seconds * o.sampleRate);
+  const fan = new Float32Array(n);
+  const motor = new Float32Array(n);
+  const knocks = new Float32Array(n);
+
+  const smooth = Math.exp((-2 * Math.PI * 1200) / o.sampleRate);
+  // White noise loses this much of its RMS in the one-pole low-pass.
+  const gain = o.fanRms * Math.sqrt((1 + smooth) / (1 - smooth)) * (1 - smooth);
+  for (let i = 0, y = 0; i < n; i++) {
+    y = smooth * y + g();
+    fan[i] = gain * y;
+  }
+
+  const phase = [0, 0];
+  let nextStop = o.stopEvery;
+  for (let i = 0; i < n; ) {
+    if (i / o.sampleRate >= nextStop) {
+      i += Math.round((1.5 + random()) * o.sampleRate);
+      nextStop = i / o.sampleRate + o.stopEvery * (0.7 + 0.6 * random());
+      continue;
+    }
+    // Half of the printing is infill, whose lines run at 45 degrees: one motor turns, √2 times as fast.
+    const infill = random() < 0.5;
+    const angle = infill ? Math.PI / 4 : 2 * Math.PI * random();
+    const length = Math.round((infill ? 1 + 4 * random() : 0.1 + random()) * o.sampleRate);
+    const rates = [Math.abs(Math.cos(angle) + Math.sin(angle)), Math.abs(Math.cos(angle) - Math.sin(angle))].map((r) => 5 * o.speed * r);
+    const end = Math.min(n, i + length);
+    for (; i < end; i++) {
+      let v = 0;
+      for (let m = 0; m < 2; m++) {
+        phase[m] = phase[m]! + (2 * Math.PI * rates[m]!) / o.sampleRate;
+        // A motor that stands still is silent.
+        if (rates[m]! > 50) v += Math.sin(phase[m]!) + 0.4 * Math.sin(phase[m]! / 4);
+      }
+      motor[i] = o.motorRms * v;
+    }
+  }
+
+  const ring = Math.round(0.4 * o.sampleRate);
+  for (let i = 0; i < n; i++) {
+    if (random() >= o.knocksPerMinute / 60 / o.sampleRate) continue;
+    for (let k = 0, y = 0; k < ring && i + k < n; k++) {
+      y = smooth * y + (1 - smooth) * g() * 3;
+      knocks[i + k] = knocks[i + k]! + o.knockPeak * y * Math.exp(-k / (0.04 * o.sampleRate));
+    }
+    i += ring;
+  }
+  return { fan, motor, knocks };
 }

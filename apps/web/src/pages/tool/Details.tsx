@@ -12,6 +12,7 @@ import { levelKey, levelName } from '../../lib/levels';
 import { aboveCapLines, comparisonOf, controlledPeaks, editLines, limitLines, quietLevelLabel, reportText, SCOPE_NOTE, type PeakChange } from '../../lib/report';
 import { followLink, meterLink } from '../../lib/route';
 import { levelRuns } from '../../lib/timeline';
+import { NightHandOff } from '../../meter/HandOff';
 import { LOCAL_MODE } from '../../printer/local';
 import { LayerReplay } from '../../player/LayerReplay';
 import { shareCard } from '../../player/shareCard';
@@ -82,6 +83,8 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
       </div>
 
       {report.switches.length > 0 ? <Switches report={report} /> : null}
+
+      {report.abBlocks === null ? <NightHandOff encodedPlan={outcome.meterPlan} /> : null}
 
       <div className="result__foot">
         <div className="result__actions">

@@ -1,0 +1,9 @@
+.hm-handoff > summary {
+  cursor: pointer;
+  font-weight: 550;
+}
+
+.hm-handoff[open] > .handoff {
+  margin-top: 16px;
+  display: flex;
+}

@@ -12,24 +12,26 @@ export type PlanFlow =
   | { phase: 'place' }
   | { phase: 'opening' }
   | { phase: 'checking' }
-  | { phase: 'checked'; check: AcquireCheckResult }
+  /** `shake`: how much the phone shook then, m/s²; null when it has no sensor. */
+  | { phase: 'checked'; check: AcquireCheckResult; shake: number | null }
   | { phase: 'starting' }
   /** `marks` in the order they were tapped. Empty until the first layer starts. */
   | { phase: 'recording'; startedAt: number; marks: Mark[] }
   | { phase: 'analysing' }
-  | { phase: 'done'; outcome: Outcome }
+  /** `outcome` is null when the measurement is not a comparison and keeps its own result. */
+  | { phase: 'done'; outcome: Outcome | null }
   | { phase: 'failed'; message: string };
 
 export type FlowEvent =
   | { type: 'open' }
   | { type: 'opened' }
-  | { type: 'checked'; check: AcquireCheckResult }
+  | { type: 'checked'; check: AcquireCheckResult; shake: number | null }
   | { type: 'start' }
   | { type: 'started'; at: number }
   | { type: 'mark'; mark: Mark }
   | { type: 'undo-mark' }
   | { type: 'stop' }
-  | { type: 'analysed'; outcome: Outcome }
+  | { type: 'analysed'; outcome: Outcome | null }
   | { type: 'failed'; message: string }
   | { type: 'reset' };
 
@@ -50,7 +52,7 @@ export function flowReducer(state: PlanFlow, event: FlowEvent): PlanFlow {
     case 'opened':
       return state.phase === 'opening' ? { phase: 'checking' } : state;
     case 'checked':
-      return state.phase === 'checking' ? { phase: 'checked', check: event.check } : state;
+      return state.phase === 'checking' ? { phase: 'checked', check: event.check, shake: event.shake } : state;
     case 'start':
       return state.phase === 'checked' ? { phase: 'starting' } : state;
     case 'started':

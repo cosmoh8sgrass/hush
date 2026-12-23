@@ -90,6 +90,7 @@ export {
   standardDeviation,
   studentTCdf,
   studentTQuantile,
+  welchInterval,
   type MeanInterval,
 } from './stats.js';
 
@@ -104,6 +105,23 @@ export {
   type PlanBlock,
   type TestPlanOptions,
 } from './plan.js';
+
+export { QUICK_SETTLE_SECONDS, QUICK_STRETCHES, planOfStretches, type Stretch } from './stretches.js';
+
+export { clockFromMarks, type PlanClock } from './clock.js';
+export { clockError, planPlace, planProgress, type PlanPlace } from './progress.js';
+export { joinRecordings, sliceRecording } from './join.js';
+export { MIN_KIND_SECONDS, kindsOfConditions, soundKinds, speedsOfTone, type KindSplit, type SoundKind, type ToneRange } from './kinds.js';
+
+export { CSV_COLUMNS, isRecordingCsv, recordingFromCsv, recordingToCsv, type CsvColumn } from './csv.js';
+
+export { StillnessWatch, type PhoneMove } from './stillness.js';
+
+export { STEP_DB, STEP_TEST_SECONDS, assessSteps, bendsLevels, readStepTest, stepTestSound, type StepTest, type StepVerdict } from './steptest.js';
+
+export { KnockCounter, compareKnocks, type KnockComparison, type KnockRate } from './knocks.js';
+
+export { NIGHT_HEAD_SECONDS, NIGHT_TAIL_SECONDS, summariseNight, type Moment, type MomentSound, type NightMinute, type NightPart, type NightSummary } from './night.js';
 
 export {
   DEFAULT_OUTLIER_DB,
@@ -152,6 +170,10 @@ export {
 
 export { compareTwoRecordings, type CompareOptions, type CompareReason, type ComparisonResult } from './compare.js';
 
+export { contrastFigures, contrastLevels, type MeasuredContrast } from './contrast.js';
+
+export { aboveRoom } from './room.js';
+
 export { base64ToBytes, bytesToBase64 } from './base64.js';
 
 export {
@@ -185,9 +207,12 @@ export { HUSH_VERSION } from './version.js';
 export {
   SYNTHETIC_PROCESSOR,
   planNoise,
+  printerSound,
   syntheticRecording,
   syntheticTrace,
   type PlanNoiseOptions,
+  type PrinterSound,
+  type PrinterSoundOptions,
   type SyntheticRecordingOptions,
   type SyntheticTraceOptions,
 } from './synthetic.js';

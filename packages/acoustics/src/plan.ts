@@ -6,7 +6,7 @@
 
 import { base64ToBytes } from './base64.js';
 import { seededRandom } from './stats.js';
-import type { PlanSegment, PlanTimeline } from './types.js';
+import type { PlanSegment, PlanStep, PlanTimeline } from './types.js';
 
 /** A run of consecutive segments in the same condition. Times are plan seconds. */
 export interface PlanBlock {
@@ -52,9 +52,17 @@ export function validatePlan(value: unknown): PlanTimeline {
     const level = typeof s.level === 'string' ? s.level : s.quiet ? 'quiet' : 'normal';
     return { quiet: s.quiet, level, start: s.start, end: s.end, ...(typeof s.layer === 'number' ? { layer: s.layer } : {}) };
   });
+  const progress = Array.isArray(v.progress)
+    ? v.progress.map((p, i): PlanStep => {
+        if (!p || typeof p.layer !== 'number' || typeof p.start !== 'number') throw new Error(`plan step ${i} needs layer and start`);
+        return { layer: p.layer, start: p.start, toolChanges: typeof p.toolChanges === 'number' ? p.toolChanges : 0 };
+      })
+    : [];
   return {
     totalSeconds: v.totalSeconds,
     ...(typeof v.firstLayerSeconds === 'number' ? { firstLayerSeconds: v.firstLayerSeconds } : {}),
+    ...(v.switchedByHand === true ? { switchedByHand: true } : {}),
+    ...(progress.length > 0 ? { progress } : {}),
     segments,
   };
 }
@@ -64,12 +72,13 @@ const PLAN_PREFIX = 'hp2';
 /**
  * Compact, URL-safe text form of a plan, short enough for a QR code:
  *
- *   hp2~<total>~<first layer>~<level>,<level>…~<segment>-<segment>…
+ *   hp2~<total>~<first layer>~<level>,<level>…~<segment>-<segment>…[~<step>-<step>…]
  *
  * Times are tenths of a second in base 36; the first layer's is empty when unknown.
  * A segment is `<duration>.<n|q><level index>`, preceded by `<gap>_` when it does not
  * start where the previous one ended and followed by `.<layer>` when its layer is known. Tenths of a second are ample: the analysis
- * discards 8 s around every switch.
+ * discards 8 s around every switch. A step of the progress is `<layers>.<seconds>`, both counted
+ * from the step before, and `.<tool changes>` when there are any.
  */
 export function encodePlan(plan: PlanTimeline): string {
   const tenths = (seconds: number) => Math.max(0, Math.round(seconds * 10)).toString(36);
@@ -93,12 +102,39 @@ export function encodePlan(plan: PlanTimeline): string {
     plan.firstLayerSeconds === undefined ? '' : tenths(plan.firstLayerSeconds),
     levels.map((l) => encodeURIComponent(l).replace(/~/g, '%7E')).join(','),
     parts.join('-'),
+    ...(plan.progress && plan.progress.length > 0 ? [encodeProgress(plan.progress)] : []),
   ].join('~');
+}
+
+function encodeProgress(steps: readonly PlanStep[]): string {
+  let layer = 0;
+  let second = 0;
+  return steps
+    .map((s) => {
+      const start = Math.round(s.start);
+      const text = `${(s.layer - layer).toString(36)}.${(start - second).toString(36)}${s.toolChanges > 0 ? `.${s.toolChanges.toString(36)}` : ''}`;
+      layer = s.layer;
+      second = start;
+      return text;
+    })
+    .join('-');
+}
+
+function decodeProgress(text: string): PlanStep[] {
+  let layer = 0;
+  let start = 0;
+  return text.split('-').map((part) => {
+    const m = /^([0-9a-z]+)\.([0-9a-z]+)(?:\.([0-9a-z]+))?$/.exec(part);
+    if (!m) throw new Error(`malformed plan step "${part}"`);
+    layer += parseInt(m[1]!, 36);
+    start += parseInt(m[2]!, 36);
+    return { layer, start, toolChanges: m[3] ? parseInt(m[3], 36) : 0 };
+  });
 }
 
 function decodeCompactPlan(text: string): PlanTimeline {
   const fields = text.split('~');
-  if (fields.length !== 5) throw new Error('malformed plan text');
+  if (fields.length !== 5 && fields.length !== 6) throw new Error('malformed plan text');
   const totalSeconds = parseInt(fields[1]!, 36) / 10;
   const firstLayerSeconds = fields[2] === '' ? undefined : parseInt(fields[2]!, 36) / 10;
   if (firstLayerSeconds !== undefined && !Number.isFinite(firstLayerSeconds)) throw new Error('malformed first layer time');
@@ -123,7 +159,12 @@ function decodeCompactPlan(text: string): PlanTimeline {
     cursor = end;
   }
   if (!Number.isFinite(totalSeconds)) throw new Error('malformed plan total');
-  return { totalSeconds, ...(firstLayerSeconds === undefined ? {} : { firstLayerSeconds }), segments };
+  return {
+    totalSeconds,
+    ...(firstLayerSeconds === undefined ? {} : { firstLayerSeconds }),
+    ...(fields[5] ? { progress: decodeProgress(fields[5]) } : {}),
+    segments,
+  };
 }
 
 /**

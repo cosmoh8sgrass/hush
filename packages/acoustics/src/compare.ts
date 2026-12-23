@@ -17,7 +17,8 @@ import {
   type ConditionStats,
 } from './frames.js';
 import { leq, MIN_BACKGROUND_EXCESS_DB } from './levels.js';
-import { standardDeviation, studentTQuantile } from './stats.js';
+import { welchInterval } from './stats.js';
+import { bendsLevels } from './steptest.js';
 import type { LevelTrace } from './types.js';
 
 export interface CompareOptions {
@@ -41,6 +42,8 @@ export type CompareReason =
   | 'near-background'
   | 'clipping'
   | 'agc-on'
+  /** One of the phones heard a step from its own speaker smaller, or larger, than it was. */
+  | 'step-wrong'
   /** The two recordings differ in sample rate or in reported microphone processing. */
   | 'setup-differs'
   | 'quiet-louder';
@@ -131,13 +134,8 @@ export function compareTwoRecordings(normalTrace: LevelTrace, quietTrace: LevelT
   }
 
   const meanDb = a.stats.leqDb - b.stats.leqDb;
-  const va = Math.pow(standardDeviation(a.chunks), 2) / a.chunks.length;
-  const vb = Math.pow(standardDeviation(b.chunks), 2) / b.chunks.length;
-  const se = Math.sqrt(va + vb);
-  // Welch–Satterthwaite degrees of freedom for two samples of unequal variance.
-  const df = se > 0 ? Math.pow(va + vb, 2) / (Math.pow(va, 2) / (a.chunks.length - 1) + Math.pow(vb, 2) / (b.chunks.length - 1)) : a.chunks.length + b.chunks.length - 2;
-  const t = studentTQuantile(0.975, Math.max(1, df));
-  const ci95: [number, number] = [meanDb - t * se, meanDb + t * se];
+  const { standardError: se, halfWidth } = welchInterval(a.chunks, b.chunks);
+  const ci95: [number, number] = [meanDb - halfWidth, meanDb + halfWidth];
 
   const quietLouder = meanDb < 0;
   const lower = Math.min(a.stats.leqDb, b.stats.leqDb);
@@ -159,6 +157,7 @@ export function compareTwoRecordings(normalTrace: LevelTrace, quietTrace: LevelT
   else if (lower - backgroundDb < SAFE_BACKGROUND_EXCESS_DB) reasons.push('background-close');
   if (clipping) reasons.push('clipping');
   if (agcOn) reasons.push('agc-on');
+  if (bendsLevels(normalTrace.stepTest) || bendsLevels(quietTrace.stepTest)) reasons.push('step-wrong');
   if (sameSetup === false) reasons.push('setup-differs');
 
   const normalSpectrum = conditionSpectrum(normalTrace, a.series, a.screen, a.use);

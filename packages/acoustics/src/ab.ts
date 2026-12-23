@@ -18,6 +18,7 @@
  */
 
 import { searchAlignment, type AlignFit, type AlignParams } from './align.js';
+import { clockFromMarks } from './clock.js';
 import {
   applyMask,
   conditionSpectrum,
@@ -34,6 +35,8 @@ import {
 import { leq, percentileLevel, subtractBackground, MIN_BACKGROUND_EXCESS_DB } from './levels.js';
 import { planBlocks, type PlanBlock } from './plan.js';
 import { mean, meanInterval, median, standardDeviation } from './stats.js';
+import { bendsLevels, type StepTest } from './steptest.js';
+import type { PhoneMove } from './stillness.js';
 import type { LevelTrace, PlanTimeline, SyncPoint } from './types.js';
 import { aWeightingDb } from './weighting.js';
 
@@ -137,7 +140,11 @@ export type ABReason =
   /** The moments the owner marked are not in the order, or not at the pace, the plan allows. */
   | 'marks-disagree'
   /** One mark, and a long print after it: a pace a little off the plan's adds up to blocks heard in the wrong place. */
-  | 'single-mark';
+  | 'single-mark'
+  /** The phone was moved during the print. What it heard while it moved, and across the move, is left out. */
+  | 'phone-moved'
+  /** The phone heard a step from its own speaker smaller, or larger, than it was. */
+  | 'step-wrong';
 
 export interface ABFlags {
   /** The plan's block pattern was found in the recording. */
@@ -155,8 +162,8 @@ export interface ABFlags {
 }
 
 export interface ABAlignment {
-  /** How the plan was placed: by moments the owner marked, or by its pattern in the sound. */
-  timing: 'marks' | 'sound';
+  /** How the plan was placed: by moments the owner marked, by its pattern in the sound, or not at all, because it records switches made by hand. */
+  timing: 'marks' | 'sound' | 'hand';
   /** Recording time of the print start, seconds. */
   offsetSeconds: number;
   /** Real over predicted duration. */
@@ -235,6 +242,8 @@ export interface ABResult {
   flags: ABFlags;
   /** Whether the browser reported automatic gain control as on, as passed in with the trace or the options. */
   agcActive: boolean | 'unknown';
+  /** What the phone made of a step of known size, if it was asked. */
+  stepTest?: StepTest;
   alignment: ABAlignment | null;
   /** Null unless status is 'ok'. */
   difference: ABDifference | null;
@@ -265,35 +274,14 @@ interface LocatedBlock {
   kept: number;
   leqDb: number;
   used: boolean;
+  /** The phone was moved while the frames of this block were heard. */
+  moved: boolean;
+  /** It was moved after the frames of the block before, and before the frames of this one. */
+  movedBefore: boolean;
 }
 
 /** Recording time of a moment of the plan. */
 type Clock = (planSeconds: number) => number;
-
-/**
- * The clock through the owner's marks: straight lines between neighbouring marks, and beyond
- * them the average pace of the marked stretch, or the plan's own pace when there is one mark.
- * Null when two marks are out of order or imply a pace outside `paceRange`, which a print does
- * not reach but a mistaken tap does.
- */
-function clockFromMarks(marks: readonly SyncPoint[], paceRange: [number, number]): Clock | null {
-  const sorted = marks.slice().sort((a, b) => a.planSeconds - b.planSeconds);
-  const paceBetween = (a: SyncPoint, b: SyncPoint): number => (b.recordingSeconds - a.recordingSeconds) / (b.planSeconds - a.planSeconds);
-  for (let i = 1; i < sorted.length; i++) {
-    const pace = paceBetween(sorted[i - 1]!, sorted[i]!);
-    if (!(pace >= paceRange[0] && pace <= paceRange[1])) return null;
-  }
-  const first = sorted[0]!;
-  const last = sorted[sorted.length - 1]!;
-  const average = sorted.length > 1 ? paceBetween(first, last) : 1;
-  return (p) => {
-    if (p <= first.planSeconds) return first.recordingSeconds + average * (p - first.planSeconds);
-    if (p >= last.planSeconds) return last.recordingSeconds + average * (p - last.planSeconds);
-    const i = sorted.findIndex((m) => m.planSeconds > p);
-    const a = sorted[i - 1]!;
-    return a.recordingSeconds + paceBetween(a, sorted[i]!) * (p - a.planSeconds);
-  };
-}
 
 function locateBlocks(
   blocks: readonly PlanBlock[],
@@ -301,8 +289,12 @@ function locateBlocks(
   series: AnalysisSeries,
   guard: number,
   minBlockSeconds: number,
+  moves: readonly PhoneMove[],
 ): LocatedBlock[] {
   const { dt, values } = series;
+  const moved = (from: number, to: number): boolean => moves.some((m) => m.atSeconds < to && m.atSeconds + m.seconds > from);
+  // Whatever happened before the first block changes nothing.
+  let heardUntil = Infinity;
   const n = values.length;
   const minKept = Math.min(10, minBlockSeconds / 2) / dt;
   return blocks.map((block) => {
@@ -318,8 +310,12 @@ function locateBlocks(
       const v = values[i]!;
       if (v === v) keptValues.push(v);
     }
-    const used = nominal * dt >= minBlockSeconds && keptValues.length >= 0.5 * nominal && keptValues.length >= minKept;
-    return { block, start, end, from, to, nominal, kept: keptValues.length, leqDb: used ? leq(keptValues) : NaN, used };
+    const movedInside = moved(start + guard, end - guard);
+    // A phone that was moved hears another level, whatever the printer does: such a block is about two places.
+    const used = nominal * dt >= minBlockSeconds && keptValues.length >= 0.5 * nominal && keptValues.length >= minKept && !movedInside;
+    const movedBefore = moved(heardUntil, start + guard);
+    heardUntil = end - guard;
+    return { block, start, end, from, to, nominal, kept: keptValues.length, leqDb: used ? leq(keptValues) : NaN, used, moved: movedInside, movedBefore };
   });
 }
 
@@ -333,7 +329,7 @@ function pairUp(located: readonly LocatedBlock[]): { pairDifferences: number[]; 
     const current = located[j]!;
     const previous = j > 0 ? located[j - 1]! : null;
     if (previous && previous.block.quiet !== current.block.quiet) possible++;
-    const linked = previous !== null && previous.used && current.used && previous.block.quiet !== current.block.quiet;
+    const linked = previous !== null && previous.used && current.used && !current.movedBefore && previous.block.quiet !== current.block.quiet;
     if (linked) {
       pairDifferences.push(current.block.quiet ? previous!.leqDb - current.leqDb : current.leqDb - previous!.leqDb);
       run++;
@@ -462,6 +458,7 @@ const MIN_SCALED_GUARD_SECONDS = 1.5;
 export function abOptionsForPlan(plan: PlanTimeline): ABOptions {
   let shortest = Infinity;
   for (const b of planBlocks(plan)) shortest = Math.min(shortest, b.end - b.start);
+  if (plan.switchedByHand) return { guardSeconds: 0, minBlockSeconds: Math.min(DEFAULT_MIN_BLOCK_SECONDS, shortest / 2) };
   if (!(shortest < SHORT_BLOCK_SECONDS)) return {};
   return {
     guardSeconds: Math.max(MIN_SCALED_GUARD_SECONDS, shortest / 6),
@@ -484,6 +481,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   };
   const guard = settings.guardSeconds;
   const agcActive = options.agcActive ?? trace.agcActive ?? 'unknown';
+  const moves = trace.moves ?? [];
   const blocks = planBlocks(plan);
   const raw = toAnalysisSeries(trace);
   const dt = raw.dt;
@@ -497,7 +495,11 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   const clean = applyMask(raw, screen.mask);
 
   const lineUp = trace.sync && trace.sync.length > 0 ? byMarks(trace.sync) : bySound();
-  if ('failed' in lineUp) return lineUp.failed;
+  if ('failed' in lineUp) {
+    if (moves.length > 0 && lineUp.failed.status === 'too-short') lineUp.failed.reasons.push('phone-moved');
+    if (bendsLevels(trace.stepTest)) lineUp.failed.reasons.push('step-wrong');
+    return { ...lineUp.failed, stepTest: trace.stepTest };
+  }
   const { alignment, located, pairDifferences, independent, orderConfirmed } = lineUp;
 
   interface LineUp {
@@ -511,14 +513,14 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   }
 
   function byMarks(marks: readonly SyncPoint[]): LineUp | { failed: ABResult } {
-    const clock = clockFromMarks(marks, settings.stretchRange);
+    const clock = clockFromMarks(marks, settings.stretchRange)?.recordingAt;
     if (!clock) return { failed: emptyResult('not-aligned', 'marks-disagree', settings, screen, dt, agcActive) };
-    const located = locateBlocks(blocks, clock, clean, guard, settings.minBlockSeconds);
+    const located = locateBlocks(blocks, clock, clean, guard, settings.minBlockSeconds, moves);
     const paired = pairUp(located);
     const from = blocks[0]?.start ?? 0;
     const to = blocks[blocks.length - 1]?.end ?? plan.totalSeconds;
     const alignment: ABAlignment = {
-      timing: 'marks',
+      timing: plan.switchedByHand ? 'hand' : 'marks',
       offsetSeconds: clock(0),
       stretch: to > from ? (clock(to) - clock(from)) / (to - from) : 1,
       contrastDb: paired.pairDifferences.length > 0 ? mean(paired.pairDifferences) : NaN,
@@ -551,7 +553,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     const fitScore = swapped ? negativeScore : positiveScore;
     const oppositeScore = swapped ? positiveScore : negativeScore;
 
-    const located = locateBlocks(blocks, (p) => fit.offsetSeconds + fit.stretch * p, clean, guard, settings.minBlockSeconds);
+    const located = locateBlocks(blocks, (p) => fit.offsetSeconds + fit.stretch * p, clean, guard, settings.minBlockSeconds, moves);
     const { pairDifferences, independent, coverage } = pairUp(located);
 
     // The pattern removed is the median pair difference, not the mean: one pair
@@ -686,7 +688,9 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
   if (clipping) reasons.push('clipping');
   if (agcActive === true) reasons.push('agc-on');
   if (agcSuspected) reasons.push('agc-suspected');
+  if (bendsLevels(trace.stepTest)) reasons.push('step-wrong');
   const discardedShare = (c: ConditionStats) => c.discardedSeconds / Math.max(dt, c.seconds + c.discardedSeconds);
+  if (located.some((b) => b.moved || b.movedBefore)) reasons.push('phone-moved');
   if (Math.max(discardedShare(normal), discardedShare(quiet)) > MANY_OUTLIERS_FRACTION) reasons.push('many-outliers');
 
   const normalSpectrum = conditionSpectrum(trace, raw, screen, useNormal);
@@ -699,6 +703,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     reasons,
     flags: { aligned: true, enoughBlocks, aboveBackground, clipping, orderConfirmed, agcSuspected, quietLouder },
     agcActive,
+    stepTest: trace.stepTest,
     alignment,
     difference,
     normal,

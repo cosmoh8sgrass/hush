@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { assessCheck, decodeResult, exportRecording, importRecording, makeTestPlan, syntheticRecording, type Recording } from '@u1-hush/acoustics';
+import { assessCheck, decodeResult, exportRecording, importRecording, makeTestPlan, planOfStretches, syntheticRecording, type Recording } from '@u1-hush/acoustics';
 import { abOutcome } from './outcome';
 import { sampleOutcome } from './sample';
-import { checkAdvice, copyText } from './words';
+import { blockerText, checkAdvice, copyText, roomText, trustSentence } from './words';
 
 const plan = makeTestPlan({ blocks: 22, seed: 7 });
 
@@ -47,6 +47,37 @@ describe('copy text', () => {
   });
 });
 
+describe('what the result says about the phone and the room', () => {
+  it('names the step the phone got wrong instead of a figure', () => {
+    const outcome = abOutcome({ ...phoneRecording(-45), stepTest: { verdict: 'squeezed', playedDb: 12, heardDb: 7.31 } }, plan);
+    expect(outcome.verdict.figure).toBeNull();
+    expect(outcome.verdict.blockers.map((b) => blockerText(b, outcome))).toEqual([expect.stringContaining('heard a step of 12 dB as 7.3 dB')]);
+    expect(copyText(outcome)).toContain('Speaker test: 12 dB step heard as 7.3 dB');
+  });
+
+  it('says how far printing stood above the room, and when quiet printing hardly did', () => {
+    expect(roomText(abOutcome(phoneRecording(-45), plan))).toMatch(/dBFS\(A\); normal printing 2\d dB above it, quiet 1\d dB above it$/);
+    expect(roomText(abOutcome({ ...phoneRecording(-45), backgroundDb: -47 }, plan))).toMatch(/quiet hardly above it$/);
+  });
+});
+
+describe('a quick test', () => {
+  it('is named as one, with stretches instead of blocks and no print timing', () => {
+    const byHand = makeTestPlan({ blocks: 8, minSeconds: 40, maxSeconds: 41, leadSeconds: 0, seed: 3 });
+    const r = syntheticRecording({ plan: byHand, offsetSeconds: 0, stretch: 1, normalDb: -40, quietDb: -46, noiseDb: 1, seed: 4 });
+    const { plan: hand, sync } = planOfStretches(byHand.segments, '200 mm/s');
+    const outcome = abOutcome({ ...r, processor: 'worklet', plan: hand, sync }, hand);
+    expect(outcome.verdict.figure!.quietMinusNormalDb).toBeLessThan(-5);
+    const text = copyText(outcome);
+    expect(text).toContain('Hush noise meter result (quick test)');
+    expect(text).toContain('Stretches used: 4 normal, 4 quiet');
+    expect(text).toContain('Quiet side: 200 mm/s');
+    expect(text).not.toMatch(/tapped|found in the sound/);
+    expect(trustSentence(outcome)).toContain('You switched the printer yourself');
+    expect(decodeResult(text).plan!.byHand).toBe(true);
+  });
+});
+
 describe('a saved recording', () => {
   it('opens again to the result the owner was shown', () => {
     for (let seed = 1; seed <= 5; seed++) {
@@ -67,6 +98,7 @@ describe('checkAdvice', () => {
     processor: 'worklet',
     seconds: 5,
     levelDb: -55,
+    loudDb: -53,
     floorDb: -60,
     peak: 0.05,
     clippedSamples: 0,
@@ -75,6 +107,22 @@ describe('checkAdvice', () => {
   it('is ready when the browser confirms processing off and the level is sound', () => {
     const advice = checkAdvice(assessCheck({ ...base, granted: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }));
     expect(advice).toEqual({ ready: true, problems: [], notes: [] });
+  });
+
+  const off = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+
+  it('says what to do about a phone too close, a room that is not still and a shelf that shakes', () => {
+    const near = checkAdvice(assessCheck({ ...base, granted: off, peak: 0.5 }));
+    expect(near.ready).toBe(true);
+    expect(near.notes).toEqual([expect.stringMatching(/within 6 dB of what this microphone can take.*further from the printer/)]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off, loudDb: -42 })).notes).toEqual([expect.stringMatching(/up and down by 18 dB.*quieter moment/)]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off }), 0.3).notes).toEqual([expect.stringMatching(/does not lie still/)]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off }), 0.09).notes).toEqual([]);
+  });
+
+  it('speaks of no headroom when the microphone is silent or already overloaded', () => {
+    expect(checkAdvice(assessCheck({ ...base, granted: off, peak: 0, levelDb: -200, loudDb: -200, floorDb: -200 })).notes).toEqual([]);
+    expect(checkAdvice(assessCheck({ ...base, granted: off, peak: 1, clippedSamples: 9 })).notes).toEqual([]);
   });
 
   it('is not ready when gain control stays on, though the signal itself is usable', () => {
@@ -89,5 +137,13 @@ describe('checkAdvice', () => {
     const advice = checkAdvice(assessCheck({ ...base, granted: {} }));
     expect(advice.ready).toBe(true);
     expect(advice.notes.join(' ')).toContain('does not say whether automatic gain control is off');
+  });
+
+  it('goes by the speaker test where the browser says nothing, and against the browser where the phone failed it', () => {
+    const passed = { verdict: 'true', playedDb: 12, heardDb: 11.9 } as const;
+    expect(checkAdvice(assessCheck({ ...base, granted: {} }), null, passed)).toEqual({ ready: true, problems: [], notes: [] });
+    const failed = checkAdvice(assessCheck({ ...base, granted: off }), null, { verdict: 'squeezed', playedDb: 12, heardDb: 6 });
+    expect(failed.ready).toBe(false);
+    expect(failed.problems).toEqual([expect.stringMatching(/changes loud and quiet.*a step of 12 dB as 6\.0 dB/)]);
   });
 });

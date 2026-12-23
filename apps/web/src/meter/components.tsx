@@ -1,16 +1,22 @@
+import { useCallback } from 'react';
 import { THIRD_OCTAVE_A_WEIGHTS_DB, planBlocks, type ABSpectra, type PlanTimeline } from '@u1-hush/acoustics';
-import { CheckIcon, CopyIcon, DownloadIcon, InfoIcon, WarningIcon } from '../components/icons';
+import { CheckIcon, InfoIcon, WarningIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
-import { useCopy } from '../lib/hooks';
 import { levelKey, levelName } from '../lib/levels';
-import { downloadRecording } from './files';
+import type { Conditions } from './conditions';
+import { CopyResult } from './CopyResult';
+import { Keep, type KeepAs } from './Keep';
+import { Kinds } from './Kinds';
+import { Knocks } from './Knocks';
 import type { Outcome } from './outcome';
-import { blockerText, copyText, interval, level, meaningSentence, processingText, signed, timedByTap, trustSentence } from './words';
+import { pictureOf } from './picture';
+import { formLevel, resultText } from './send';
+import { blockerText, headline, interval, level, meaningSentence, processingText, roomText, signed, speakerTestText, switchedByHand, timedByTap, trustSentence } from './words';
 
 /** The bar runs from here to full scale; quieter rooms all look empty, which is fine for a live view. */
 const BAR_FLOOR_DB = -90;
 
-export function LevelMeter({ db, clipping }: { db: number | null; clipping: boolean }) {
+export function LevelMeter({ db, clipping, knocks = null }: { db: number | null; clipping: boolean; knocks?: number | null }) {
   const fraction = db === null ? 0 : Math.min(1, Math.max(0, (db - BAR_FLOOR_DB) / -BAR_FLOOR_DB));
   return (
     <div className="hm-level">
@@ -30,6 +36,11 @@ export function LevelMeter({ db, clipping }: { db: number | null; clipping: bool
         <div className="hm-level__fill" style={{ width: `${fraction * 100}%` }} />
       </div>
       <p className="hm-level__note">Relative to this phone, not a true sound level. Only differences count.</p>
+      {knocks === null ? null : (
+        <p className="hm-level__knocks">
+          Knocks in the last minute: <span className="hm-num">{knocks}</span>
+        </p>
+      )}
       {clipping ? (
         <p className="hm-level__clip" role="alert">
           Too loud for the microphone. Move the phone further from the printer.
@@ -65,29 +76,36 @@ function TrustIcon({ trust }: { trust: Outcome['verdict']['trust'] }) {
 }
 
 function Facts({ outcome }: { outcome: Outcome }) {
-  const { shared, verdict, result } = outcome;
+  const { shared, verdict, result, plan } = outcome;
   const figure = verdict.figure !== null;
+  const byHand = switchedByHand(outcome);
   const rows: { term: string; value: string }[] = [];
   if (figure && shared.normal && shared.quiet) {
     if (shared.kind === 'ab') {
-      rows.push({ term: 'Blocks used', value: `${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)` });
+      rows.push({ term: byHand ? 'Stretches used' : 'Blocks used', value: `${shared.normal.blocks} normal, ${shared.quiet.blocks} quiet (${shared.pairs} independent pairs)` });
     }
     rows.push({ term: 'Level on this phone', value: `normal ${level(shared.normal.leqDb)}, quiet ${level(shared.quiet.leqDb)} dBFS(A)` });
-    if (shared.normal.thumpsPerMinute !== null && shared.quiet.thumpsPerMinute !== null) {
-      rows.push({ term: 'Thumps per minute', value: `normal ${shared.normal.thumpsPerMinute.toFixed(1)}, quiet ${shared.quiet.thumpsPerMinute.toFixed(1)}` });
+    if (!outcome.knocks && shared.normal.thumpsPerMinute !== null && shared.quiet.thumpsPerMinute !== null) {
+      rows.push({ term: 'Knocks a minute', value: `normal ${shared.normal.thumpsPerMinute.toFixed(1)}, quiet ${shared.quiet.thumpsPerMinute.toFixed(1)}` });
     }
-    if (result.kind === 'ab' && result.alignment) {
+    if (byHand && plan) {
+      const first = planBlocks(plan)[0];
+      rows.push({ term: 'Switched by hand', value: `${shared.plan?.blocks ?? 0} stretches${first ? ` of ${Math.round(first.end - first.start)} s` : ''}, quiet side: ${levelName(shared.plan?.quietLevel ?? '')}` });
+    } else if (result.kind === 'ab' && result.alignment) {
       rows.push({
         term: timedByTap(outcome) ? 'Timed by tap' : 'Print found in the sound',
         value: `started ${formatElapsed(Math.max(0, result.alignment.offsetSeconds))} into the recording, at ${Math.round(result.alignment.stretch * 100)} % of the planned time`,
       });
     }
-    if (shared.backgroundDb !== null) rows.push({ term: 'Room with the printer idle', value: `${level(shared.backgroundDb)} dBFS(A)` });
+    const room = roomText(outcome);
+    if (room) rows.push({ term: 'Room with the printer idle', value: room });
   }
   const missing = verdict.missingSeconds > 0 ? `${formatDuration(verdict.missingSeconds)} missing` : 'nothing missing';
   const clipped = shared.clippedSeconds > 0 ? `, overloaded in ${shared.clippedSeconds} s` : '';
   rows.push({ term: outcome.recordings.length > 1 ? 'Recordings' : 'Recording', value: `${formatDuration(shared.durationSeconds)}, ${missing}${clipped}` });
   rows.push({ term: 'Microphone processing', value: processingText(outcome) });
+  const speaker = speakerTestText(outcome);
+  if (speaker) rows.push({ term: 'Speaker test', value: speaker });
   return (
     <dl className="hm-facts">
       {rows.map((row) => (
@@ -102,6 +120,9 @@ function Facts({ outcome }: { outcome: Outcome }) {
 
 export interface ResultViewProps {
   outcome: Outcome;
+  /** Null for the sample, and for a file somebody opened. */
+  keep?: KeepAs | null;
+  onKept?: () => void;
   /** Names for downloaded files, one per recording. */
   fileLabels: string[];
   /** The in-page sample: nothing to copy or keep. */
@@ -109,10 +130,10 @@ export interface ResultViewProps {
   onAgain?: () => void;
 }
 
-export function ResultView({ outcome, fileLabels, sample = false, onAgain }: ResultViewProps) {
-  const [copyState, copy] = useCopy();
+export function ResultView({ outcome, keep = null, onKept, fileLabels, sample = false, onAgain }: ResultViewProps) {
   const { verdict, summary, result } = outcome;
   const figure = verdict.figure;
+  const picture = useCallback((conditions: Conditions) => pictureOf(outcome, conditions), [outcome]);
   return (
     <div
       className={`hm-result hm-result--${verdict.trust}`}
@@ -144,7 +165,7 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
         <span>{trustSentence(outcome)}</span>
       </p>
       {figure ? (
-        <p className="hm-meaning">{meaningSentence(figure)}</p>
+        <p className="hm-meaning">{meaningSentence(outcome)}</p>
       ) : (
         <div className="hm-why">
           <p>No figure is shown, because:</p>
@@ -156,6 +177,8 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
         </div>
       )}
       <Facts outcome={outcome} />
+      {outcome.kinds ? <Kinds {...outcome.kinds} /> : null}
+      {outcome.knocks ? <Knocks knocks={outcome.knocks} /> : null}
       {figure && result.spectra ? <BandChart spectra={result.spectra} /> : null}
       {figure && summary.cautions.length > 0 ? (
         <div className="hm-cautions">
@@ -177,34 +200,18 @@ export function ResultView({ outcome, fileLabels, sample = false, onAgain }: Res
           </ul>
         </details>
       ) : null}
-      <div className="hm-actions">
-        {sample ? null : (
-          <>
-            <button type="button" className="button button--primary button--large" onClick={() => copy(copyText(outcome))}>
-              <CopyIcon size={18} /> Copy result
-            </button>
-            {outcome.recordings.map((recording, i) => (
-              <button key={i} type="button" className="button button--large" onClick={() => downloadRecording(recording, fileLabels[i] ?? 'recording')}>
-                <DownloadIcon size={18} /> {outcome.recordings.length > 1 ? `Download ${fileLabels[i] ?? 'recording'} data` : 'Download data'}
-              </button>
-            ))}
-          </>
-        )}
-        {onAgain ? (
+      {sample ? null : (
+        <Keep as={keep} recordings={outcome.recordings} labels={fileLabels} headline={headline(outcome)} picture={picture} onKept={onKept}>
+          {(conditions) => <CopyResult text={resultText(outcome, conditions)} level={formLevel(outcome)} form={!outcome.simulated} />}
+        </Keep>
+      )}
+      {onAgain ? (
+        <div className="hm-actions">
           <button type="button" className="button button--quiet button--large" onClick={onAgain}>
             Measure again
           </button>
-        ) : null}
-      </div>
-      <p className="hm-copy-state" role="status">
-        {copyState === 'copied' ? 'Copied. Paste it into the forum thread.' : copyState === 'failed' ? 'This browser did not allow copying.' : ''}
-      </p>
-      {sample ? null : (
-        <p className="small muted">
-          Copy result puts a short text on the clipboard: the figures and a result code, ready to paste into the project's forum
-          thread. Download data saves the levels as a file on this phone. Neither holds any audio, and nothing is sent anywhere.
-        </p>
-      )}
+        </div>
+      ) : null}
     </div>
   );
 }

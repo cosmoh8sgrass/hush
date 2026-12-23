@@ -3,10 +3,17 @@
  * measurement. The self-test and the recording share one stream and one AudioContext, so
  * the owner is asked for permission once and both measure the same track.
  */
-import { acquireCheck, MeterSession, openMicrophone, type AcquireCheckResult, type PlanTimeline } from '@u1-hush/acoustics';
+import { acquireCheck, assessSteps, MeterSession, openMicrophone, STEP_TEST_SECONDS, stepTestSound, type AcquireCheckResult, type PlanTimeline, type StepTest } from '@u1-hush/acoustics';
+import { keptStepTest } from './steptest';
 import tapUrl from './tap.worklet.ts?worker&url';
 
 export const CHECK_SECONDS = 5;
+/** The sound comes back late, and the last step has to be heard to its end. */
+const LATE_SECONDS = 2.5;
+/** With more than this missing, the steps no longer lie where they were played. */
+const LOST_SECONDS = 0.5;
+
+const wait = (seconds: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, 1000 * seconds));
 
 function audioContextConstructor(): typeof AudioContext | undefined {
   const g = window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
@@ -43,7 +50,34 @@ export class MicInput {
 
   session(plan: PlanTimeline | null): MeterSession {
     const { context, stream } = this.require();
-    return new MeterSession({ stream, audioContext: context, workletUrl: tapUrl, plan: plan ?? undefined });
+    return new MeterSession({ stream, audioContext: context, workletUrl: tapUrl, plan: plan ?? undefined, stepTest: keptStepTest() });
+  }
+
+  /** The phone plays a step in loudness of known size through its speaker, and says how large it heard it. */
+  async playSteps(onPlaying: () => void): Promise<StepTest> {
+    const { context, stream } = this.require();
+    const session = new MeterSession({ stream, audioContext: context, workletUrl: tapUrl });
+    await session.start();
+    // Phones lock after half a minute without a touch, which is as long as this takes.
+    void session.requestWakeLock();
+    const sound = stepTestSound(context.sampleRate);
+    const buffer = context.createBuffer(1, sound.length, context.sampleRate);
+    buffer.getChannelData(0).set(sound);
+    const player = context.createBufferSource();
+    player.buffer = buffer;
+    player.connect(context.destination);
+    const ended = new Promise<void>((resolve) => player.addEventListener('ended', () => resolve()));
+    player.start();
+    onPlaying();
+    // A context that the system stops never ends its sound.
+    await Promise.race([ended, wait(STEP_TEST_SECONDS + 10)]);
+    await wait(LATE_SECONDS);
+    player.disconnect();
+    const recording = await session.stop();
+    if (recording.gaps.reduce((sum, g) => sum + g.seconds, 0) > LOST_SECONDS) {
+      throw new Error('The phone stopped listening for a moment. Keep the screen on and this page in front, then play it again.');
+    }
+    return assessSteps(recording.levels, recording.frameSeconds, recording.clippedSamples);
   }
 
   close(): void {

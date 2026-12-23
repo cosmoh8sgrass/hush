@@ -251,11 +251,11 @@ Nothing above is a measurement of sound. These are the causes, sized exactly. Wh
 2. **The phone meter.** Open the meter link (or scan the QR code) from the result on a phone, and put the phone about 1 m from the printer. Tap once when the first layer starts, so it knows when each block prints. It weights the sound roughly the way the ear does (A-weighting) and reports quiet minus normal with a 95 % interval, also when that interval includes zero. The phone does the analysis; no audio is stored or sent.
 3. **Post the result** in a [noise result issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml).
 
-Three predictions a measurement can prove wrong:
+Three predictions a measurement can prove wrong. The meter's result speaks to each of them:
 
 - **Level.** Quiet blocks read lower than normal blocks on the meter.
-- **Pitch.** If the whine comes from the motors turning, a spectrum analyser app shows its main line move down in proportion to travel speed in the quiet blocks: at Night, to 0.4 times its stock frequency. If it is the full-step line, it sits between 2.5 and 3.5 kHz during stock travel, depending on the direction of the move. A tone that does not move with speed is not from motion, and Hush will change it little.
-- **Z.** The thump on each hop is softer in quiet blocks. Night uses the 200 mm/s² Snapmaker's own wiki recommends.
+- **Pitch.** The meter names the tone that stood out most in normal and in quiet blocks; a spectrum analyser app shows it live. If the whine comes from the motors turning, it moves down in proportion to travel speed in the quiet blocks: at Night, to 0.4 times its stock frequency. If it is the full-step line, it sits between 2.5 and 3.5 kHz during stock travel, depending on the direction of the move. A tone that does not move with speed is not from motion, and Hush will change it little.
+- **Z.** The thump on each hop is softer in quiet blocks. The meter counts knocks in both and says how much softer the typical one was, though it cannot tell a hop from another knock. Night uses the 200 mm/s² Snapmaker's own wiki recommends.
 
 ## Left out, because we could not verify it
 

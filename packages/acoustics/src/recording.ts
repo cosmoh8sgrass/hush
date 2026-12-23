@@ -11,6 +11,8 @@
 import type { StreamAnalyzer } from './analyzer.js';
 import { base64ToBytes, bytesToBase64 } from './base64.js';
 import { validatePlan } from './plan.js';
+import { readStepTest, type StepTest } from './steptest.js';
+import type { PhoneMove } from './stillness.js';
 import type { AudioProcessingSettings, BandTrace, Impulse, PlanTimeline, Recording, RecordingGap, SyncPoint, ToneTrace } from './types.js';
 
 /** Stored for a level that is NaN (no audio). */
@@ -92,9 +94,24 @@ const round = (value: number, digits: number) => {
   return Math.round(value * f) / f;
 };
 
-/** The JSON text of a recording. */
-export function exportRecording(recording: Recording): string {
+/** What the parts of the file are, for whoever opens it without this package. */
+const ABOUT = {
+  file: 'What a phone heard, measured by the Hush noise meter. Levels only, never audio. The meter can also save the same numbers as a plain table (CSV).',
+  levels: 'One level per 125 ms, dBFS(A): decibels below the loudest this phone can record, weighted like hearing. Not a true sound level; only differences count. Base64 of signed 16-bit integers, low byte first, in hundredths of a dB; -32768 means nothing was heard.',
+  bands: 'Third-octave levels, one row per second, a value for each of centresHz, dBFS without weighting. Base64 of bytes: 0 means no data, n means -120 + (n - 1) / 2 dB.',
+  tones: 'Per second, the tone that stood out most. hz: base64 of unsigned 16-bit integers, low byte first, 0 for none. prominence: base64 of bytes, quarters of a dB above the noise around it.',
+  gaps: 'When the phone did not listen: [seconds from the start, seconds long].',
+  clippedSeconds: 'Seconds in which the sound was too loud for the microphone.',
+  moves: 'When the phone was moved: [seconds from the start, seconds long]. Missing when the phone could not tell.',
+  stepTest: 'Speaker test, if it was made: how large a step in loudness the phone played to itself and how large it heard it, dB.',
+  sync: 'Times the owner marked: [seconds of the print, seconds of the recording].',
+  plan: 'What the print does when, in seconds from its start.',
+};
+
+/** The JSON text of a recording. `about` adds a description of every part, for a file that an owner keeps. */
+export function exportRecording(recording: Recording, options: { about?: boolean } = {}): string {
   const out: Record<string, unknown> = {
+    ...(options.about ? { about: ABOUT } : {}),
     format: 'hush-recording',
     version: 1,
     startedAt: recording.startedAt,
@@ -131,6 +148,11 @@ export function exportRecording(recording: Recording): string {
   if (recording.userAgent !== undefined) out.userAgent = recording.userAgent;
   if (recording.note !== undefined) out.note = recording.note;
   if (recording.plan) out.plan = recording.plan;
+  if (recording.moves) out.moves = recording.moves.map((m) => [round(m.atSeconds, 1), round(m.seconds, 1)]);
+  if (recording.stepTest) {
+    const { verdict, playedDb, heardDb } = recording.stepTest;
+    out.stepTest = { verdict, playedDb, heardDb: heardDb === null ? null : round(heardDb, 2) };
+  }
   if (recording.sync) out.sync = recording.sync.map((p) => [round(p.planSeconds, 1), round(p.recordingSeconds, 1)]);
   return JSON.stringify(out);
 }
@@ -186,6 +208,9 @@ export function importRecording(input: string | object): Recording {
   if (Array.isArray(o.sync)) {
     recording.sync = o.sync.map((p: number[]): SyncPoint => ({ planSeconds: Number(p[0]), recordingSeconds: Number(p[1]) }));
   }
+  if (Array.isArray(o.moves)) recording.moves = o.moves.map((m: number[]): PhoneMove => ({ atSeconds: Number(m[0]), seconds: Number(m[1]) }));
+  const stepTest = readStepTest(o.stepTest);
+  if (stepTest) recording.stepTest = stepTest;
   return recording;
 }
 
@@ -200,24 +225,26 @@ export interface TrackInterpretation {
 /**
  * Reads what the browser actually granted. Asking for processing to be off is
  * only a request: some browsers ignore it and some do not report the outcome.
+ * What a browser leaves open is no warning once the phone passed the speaker test.
  */
-export function interpretTrackSettings(granted: AudioProcessingSettings): TrackInterpretation {
+export function interpretTrackSettings(granted: AudioProcessingSettings, stepTest?: StepTest): TrackInterpretation {
   const agcActive = flag(granted.autoGainControl);
   const noiseSuppressionActive = flag(granted.noiseSuppression);
   const echoCancellationActive = flag(granted.echoCancellation);
   const warnings: string[] = [];
+  const tested = stepTest?.verdict === 'true';
   if (agcActive === true) {
     warnings.push(
       'Automatic gain control is on and the browser would not turn it off. It turns quiet sounds up and loud sounds down, so differences will read smaller than they are.',
     );
-  } else if (agcActive === 'unknown') {
+  } else if (agcActive === 'unknown' && !tested) {
     warnings.push(
       'This browser does not report whether automatic gain control is off. If it is on, differences will read smaller than they are.',
     );
   }
   if (noiseSuppressionActive === true) {
     warnings.push('Noise suppression is on and the browser would not turn it off. It removes steady noise such as fans and motors, which is the sound being measured.');
-  } else if (noiseSuppressionActive === 'unknown') {
+  } else if (noiseSuppressionActive === 'unknown' && !tested) {
     warnings.push('This browser does not report whether noise suppression is off.');
   }
   if (echoCancellationActive === true) {
@@ -235,6 +262,7 @@ export interface RecordingMeta {
   note?: string;
   backgroundDb?: number;
   plan?: PlanTimeline;
+  stepTest?: StepTest;
 }
 
 /** Packages what an analyzer has reduced so far as a Recording. */
@@ -267,5 +295,6 @@ export function buildRecording(analyzer: StreamAnalyzer, meta: RecordingMeta): R
   if (meta.note !== undefined) recording.note = meta.note;
   if (meta.backgroundDb !== undefined) recording.backgroundDb = meta.backgroundDb;
   if (meta.plan) recording.plan = meta.plan;
+  if (meta.stepTest) recording.stepTest = meta.stepTest;
   return recording;
 }

@@ -5,9 +5,11 @@ import { CheckIcon, MicIcon, UploadIcon } from '../components/icons';
 import { formatDuration, formatElapsed } from '../lib/format';
 import { describeMicrophoneError, type MicInput } from './audio';
 import { LevelMeter, ResultView } from './components';
-import { readRecordingFile } from './files';
+import { readRecordingFile, RECORDING_FILES } from './files';
+import type { KeepAs } from './Keep';
 import { useLive } from './live';
 import { compareOutcome, type Outcome } from './outcome';
+import { newId } from './store';
 
 type SlotName = 'normal' | 'quiet' | 'room';
 
@@ -38,15 +40,33 @@ function roomLevel(recording: Recording): number | null {
   return db === db ? db : null;
 }
 
-export function CompareMeter({ mic }: { mic: MicInput }) {
+export function CompareMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: boolean) => void }) {
   const [slots, setSlots] = useState<Record<SlotName, Filled | null>>({ normal: null, quiet: null, room: null });
   const [active, setActive] = useState<{ slot: SlotName; session: MeterSession } | null>(null);
   const [starting, setStarting] = useState<SlotName | null>(null);
   const [wakeLock, setWakeLock] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [keep, setKeep] = useState<KeepAs | null>(null);
   const live = useLive(active?.session ?? null);
   const stopping = useRef(false);
+
+  const listening = active !== null;
+  useEffect(() => {
+    onBusy(listening);
+    return () => onBusy(false);
+  }, [listening, onBusy]);
+
+  const running = useRef<MeterSession | null>(null);
+  running.current = active?.session ?? null;
+  // Leaving the page part-way must not leave a microphone open behind it.
+  useEffect(
+    () => () => {
+      if (running.current?.state === 'running') void running.current.stop().catch(() => undefined);
+      mic.close();
+    },
+    [mic],
+  );
 
   const record = async (slot: SlotName): Promise<void> => {
     setError(null);
@@ -99,6 +119,7 @@ export function CompareMeter({ mic }: { mic: MicInput }) {
     if (!slots.normal || !slots.quiet) return;
     const room = slots.room ? roomLevel(slots.room.recording) : null;
     setOutcome(compareOutcome(slots.normal.recording, slots.quiet.recording, room));
+    setKeep({ id: newId('two', Date.now()), kind: 'two', roomDb: room });
   };
 
   const again = (): void => {
@@ -110,7 +131,7 @@ export function CompareMeter({ mic }: { mic: MicInput }) {
     return (
       <section className="panel hm-panel">
         <h2>Result: two prints compared</h2>
-        <ResultView outcome={outcome} fileLabels={['normal', 'quiet']} onAgain={again} />
+        <ResultView outcome={outcome} keep={keep} fileLabels={['normal', 'quiet']} onAgain={again} />
       </section>
     );
   }
@@ -183,7 +204,7 @@ export function CompareMeter({ mic }: { mic: MicInput }) {
                     {name === 'room' ? null : (
                       <label className="button button--large button--quiet hm-file">
                         <UploadIcon size={18} /> Open a saved file
-                        <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void load(name, e.currentTarget.files?.[0])} />
+                        <input type="file" accept={RECORDING_FILES} className="sr-only" onChange={(e) => void load(name, e.currentTarget.files?.[0])} />
                       </label>
                     )}
                   </div>

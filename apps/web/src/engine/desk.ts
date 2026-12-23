@@ -1,4 +1,4 @@
-import { encodePlan } from '@u1-hush/acoustics';
+import { encodePlan, planProgress, type PlanTimeline } from '@u1-hush/acoustics';
 import { HushError, HushSession, lineEdits, openPrintFile, planTimeline, presetsFor, QUIET_ORDER, restorePrintFile, savePrintFile, sliceAdvice } from '@u1-hush/core';
 import type { HushResult, LineEdit, PrintFile, SliceAdvice, WholeRun } from '@u1-hush/core';
 import { indexGcode, traceLayers, type GcodeIndex, type MotionTrace } from '@u1-hush/sim';
@@ -313,6 +313,17 @@ class Replay {
   }
 }
 
+/**
+ * The schedule for the meter. A night log also wants to know which layer printed when; an A/B
+ * test does not, and its code stays easier to scan without.
+ */
+function meterPlan({ report, after }: HushResult): PlanTimeline {
+  const plan = planTimeline(report);
+  const last = report.layers[report.layers.length - 1];
+  if (report.abBlocks || !last) return plan;
+  return { ...plan, progress: planProgress(report.layers.map((l) => l.startTime), last.endTime, after.toolChanges.map((c) => c.startTime)) };
+}
+
 function summarise(run: number, name: string, result: HushResult): PlateOutcome {
   const advice = sliceAdvice(result.before.index.meta, result.before.total);
   return {
@@ -326,6 +337,6 @@ function summarise(run: number, name: string, result: HushResult): PlateOutcome 
     advice,
     presets: presetsFor(result, advice),
     simWarnings: result.after.warnings.slice(0, 50),
-    meterPlan: encodePlan(planTimeline(result.report)),
+    meterPlan: encodePlan(meterPlan(result)),
   };
 }

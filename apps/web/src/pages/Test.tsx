@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { REPO_URL } from '../components/Chrome';
 import { DownloadIcon } from '../components/icons';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
@@ -8,9 +7,8 @@ import { isCancelled, runHush, type PlateOutcome } from '../engine';
 import { formatDuration, runtimeUtcOffset } from '../lib/format';
 import { MAPPING_TOPIC_URL } from '../components/PrintSteps';
 import { meterLink, PATHS } from '../lib/route';
+import { RESULT_FORM_URL } from '../meter/send';
 import { fetchSample, SAMPLE_PRINTS, type SamplePrint } from './tool/samples';
-
-const RESULT_FORM_URL = `${REPO_URL}/issues/new?template=noise-result.yml`;
 
 interface TestPrint {
   sample: SamplePrint;

@@ -2,6 +2,9 @@
  * Data contracts shared by the capture controller, the analysis and the UI.
  */
 
+import type { StepTest } from './steptest.js';
+import type { PhoneMove } from './stillness.js';
+
 /**
  * Predicted schedule of an A/B test print, as exported by the Hush planner.
  * Times are seconds from print start.
@@ -13,7 +16,22 @@ export interface PlanTimeline {
    * can take minutes more or less than predicted, so this is the first moment worth timing.
    */
   firstLayerSeconds?: number;
+  /**
+   * The segments are a record of what the owner switched by hand, not a prediction: the wait after
+   * each switch is already outside them, and nothing has to be left out at their ends.
+   */
+  switchedByHand?: boolean;
+  /** Layer numbers and tool changes along the print, from `planProgress`. For saying what printed when, not for the A/B analysis. */
+  progress?: PlanStep[];
   segments: PlanSegment[];
+}
+
+/** A point of the print: a layer begins, and so many tool changes follow before the next point. */
+export interface PlanStep {
+  /** As the printer shows it, counted from 1. */
+  layer: number;
+  start: number;
+  toolChanges: number;
 }
 
 /** A moment the owner marked: something the plan predicts, seen at a known time of the recording. */
@@ -80,6 +98,10 @@ export interface LevelTrace {
   agcActive?: boolean | 'unknown';
   /** Moments the owner marked during the recording, in any order. */
   sync?: SyncPoint[];
+  /** When the phone was moved, if it could tell. Missing: it could not. Empty: it was not. */
+  moves?: PhoneMove[];
+  /** What this phone made of a step of known size from its own speaker, if it was asked. */
+  stepTest?: StepTest;
 }
 
 /** Microphone processing switches, as requested or as the browser reports them. */

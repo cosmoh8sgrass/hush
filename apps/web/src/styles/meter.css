@@ -54,6 +54,10 @@
   gap: 10px;
 }
 
+p + .hm-actions {
+  margin-top: 10px;
+}
+
 @media (max-width: 559px) {
   .hm-actions > .button {
     flex: 1 1 100%;
@@ -219,6 +223,17 @@
 
 .hm-callout p {
   color: var(--text);
+}
+
+.hm-speaker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.hm-speaker > .notice {
+  align-self: stretch;
 }
 
 .hm-callout--set svg {
@@ -404,6 +419,297 @@
 
 /* ---------- Band chart ---------- */
 
+/* ---------- Keeping and sharing a measurement ---------- */
+
+.hm-keep {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hm-conditions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+}
+
+.hm-conditions h3 {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.hm-conditions > label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9375rem;
+}
+
+.hm-picture {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hm-picture canvas {
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  border-radius: var(--radius-small);
+}
+
+/* ---------- Sending a result ---------- */
+
+.hm-send {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hm-send__text {
+  max-height: 320px;
+  margin: 8px 0;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hm-send__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-left: 1.25rem;
+}
+
+/* ---------- Earlier measurements ---------- */
+
+.hm-earlier {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hm-earlier > li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 0;
+  border-top: 1px solid var(--border);
+}
+
+.hm-earlier__head {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+
+.hm-earlier__pick {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.hm-earlier__pick input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+}
+
+/* Two short words fit next to each other on any phone. */
+.hm-earlier .hm-actions > .button {
+  flex: 0 1 auto;
+}
+
+.hm-sides {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hm-sides__figures {
+  color: var(--text);
+  font-size: 1.125rem;
+}
+
+.hm-sides__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  table-layout: fixed;
+}
+
+.hm-sides__table th,
+.hm-sides__table td {
+  padding: 10px 8px 10px 0;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.hm-sides__table thead > tr > * {
+  border-top: 0;
+}
+
+.hm-sides__table tbody th {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.hm-sides__mark {
+  display: block;
+  color: var(--accent);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+/* ---------- Saving the data ---------- */
+
+.hm-save h4 {
+  margin: 14px 0 6px;
+  font-size: 0.95rem;
+}
+
+.hm-save h4::first-letter {
+  text-transform: uppercase;
+}
+
+.hm-save__columns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+}
+
+.hm-save__columns dt {
+  font-size: 0.85rem;
+}
+
+.hm-save__columns dd {
+  color: var(--text-2);
+}
+
+/* ---------- Kinds of sound, knocks ---------- */
+
+.hm-knocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hm-knocks__pair {
+  display: flex;
+  gap: 32px;
+}
+
+.hm-knocks__pair dt {
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.hm-knocks__pair strong {
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.hm-level__knocks {
+  color: var(--text-2);
+}
+
+.hm-kinds {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hm-kinds__row {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  align-items: center;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+
+.hm-kinds__bar {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+
+.hm-kinds__part {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* A kind with no share at all still must not push the others. */
+  flex-basis: 0;
+  min-width: 0;
+  border-radius: 3px;
+  color: var(--on-level);
+  font-size: 0.8rem;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.hm-kinds__part--steady {
+  background: #8f9ac4;
+}
+
+.hm-kinds__part--movement {
+  background: #6f9cf5;
+}
+
+.hm-kinds__part--knocks {
+  background: var(--level-evening);
+}
+
+.hm-kinds__swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 8px;
+  border-radius: 3px;
+}
+
+.hm-kinds__list,
+.hm-knocks__pair,
+.hm-save__columns {
+  margin: 0;
+}
+
+.hm-kinds__list dd,
+.hm-knocks__pair dd,
+.hm-save__columns dd {
+  margin: 0;
+}
+
+.hm-kinds__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hm-kinds__list dt {
+  font-weight: 550;
+}
+
+.hm-kinds__list dd {
+  padding-left: 18px;
+}
+
+.hm-kinds__what {
+  color: var(--text-2);
+}
+
 .hm-bands {
   display: flex;
   flex-direction: column;
@@ -486,4 +792,244 @@
 
 .hm-slot__filled svg {
   color: var(--good);
+}
+
+/* ---------- What to measure ---------- */
+
+.hm-modes {
+  display: grid;
+  gap: 10px;
+}
+
+.hm-mode {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 14px;
+  padding: clamp(16px, 4vw, 22px);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.hm-mode:hover {
+  border-color: var(--accent);
+}
+
+.hm-mode > * {
+  grid-column: 1;
+}
+
+.hm-mode strong {
+  color: var(--text);
+  font-size: 1.25rem;
+}
+
+.hm-mode__takes {
+  color: var(--text);
+  font-size: 0.9375rem;
+  font-weight: 550;
+}
+
+.hm-mode svg {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  color: var(--text);
+}
+
+.hm-back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+}
+
+.hm-back::before {
+  content: '\2190';
+  margin-right: 8px;
+}
+
+/* ---------- Quick test ---------- */
+
+.hm-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.hm-choice > p {
+  color: var(--text);
+  font-weight: 550;
+}
+
+.hm-countdown {
+  font-size: clamp(3rem, 2.2rem + 5vw, 4.2rem);
+  font-weight: 550;
+  line-height: 1;
+}
+
+.hm-stretches {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+}
+
+.hm-stretch {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border-bottom: 4px solid var(--level-normal);
+  border-radius: 8px;
+  background: var(--surface-2);
+  font-size: 0.875rem;
+}
+
+.hm-stretch--quiet {
+  border-bottom-color: var(--level-night);
+}
+
+.hm-stretch strong {
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+
+.hm-stretch[aria-current] {
+  outline: 2px solid var(--accent);
+}
+
+/* ---------- Night log ---------- */
+
+.hm-bedside {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  border: 0;
+  background: #000;
+  color: #4a4a55;
+  cursor: none;
+}
+
+.hm-bedside > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+
+.hm-bedside__clock {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.hm-bedside:focus-visible {
+  outline: 0;
+}
+
+.hm-panel .hm-night__headline,
+.hm-night__headline {
+  color: var(--text);
+  font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2rem);
+  font-weight: 550;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.hm-night {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+}
+
+.hm-night figcaption {
+  font-size: 0.9375rem;
+}
+
+.hm-night strong {
+  color: var(--text);
+}
+
+.hm-night svg {
+  width: 100%;
+  height: auto;
+}
+
+/* The drawing shrinks with the page, so its text is set larger where the page is narrow. */
+@media (max-width: 559px) {
+  .hm-night .hm-bands__tick {
+    font-size: 20px;
+  }
+
+  .hm-night .hm-night__mark {
+    font-size: 24px;
+  }
+}
+
+.hm-night__mean {
+  fill: var(--level-night);
+}
+
+.hm-night__peak {
+  fill: var(--level-normal);
+  opacity: 0.55;
+}
+
+.hm-night__gap {
+  fill: var(--surface-2);
+}
+
+.hm-night__mark {
+  fill: var(--text);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hm-moments h3,
+.hm-kinds h3,
+.hm-knocks h3 {
+  margin-bottom: 8px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.hm-moments ol {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 10px;
+  padding-left: 1.6em;
+}
+
+.hm-moments li strong {
+  display: block;
+  color: var(--text);
+}
+
+.hm-times {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.hm-times label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text);
+  font-size: 0.9375rem;
+}
+
+.hm-times__link {
+  flex: 1 1 240px;
 }

@@ -5,17 +5,22 @@
 import {
   abOptionsForPlan,
   analyzeAB,
+  compareKnocks,
   compareTwoRecordings,
   encodeResult,
   exportRecording,
   HUSH_VERSION,
   importRecording,
   judge,
+  kindsOfConditions,
   shareResult,
+  soundKinds,
   summarise,
   SYNTHETIC_PROCESSOR,
   type ABResult,
   type ComparisonResult,
+  type KindSplit,
+  type KnockComparison,
   type PlanTimeline,
   type Recording,
   type SharedResult,
@@ -30,11 +35,21 @@ export interface Outcome {
   /** One recording for an A/B test; normal, then quiet, for two recordings. */
   recordings: Recording[];
   plan: PlanTimeline | null;
+  /** What the sound was made of. Null when there is no figure, or too little sound to split. */
+  kinds: { normal: KindSplit; quiet: KindSplit } | null;
+  /** Null when there is no figure, and for two separate recordings, which have no blocks to compare. */
+  knocks: KnockComparison | null;
   /** Made up by the page or a script, not heard by a microphone. */
   simulated: boolean;
   shared: SharedResult;
   /** The compact result code, `hr1~…`. */
   code: string;
+}
+
+function kindsOf(result: ABResult | ComparisonResult, recordings: Recording[]): Outcome['kinds'] {
+  if (result.kind === 'ab') return kindsOfConditions(recordings[0]!, result);
+  const [normal, quiet] = recordings.map((recording) => soundKinds(recording));
+  return normal && quiet ? { normal, quiet } : null;
 }
 
 function finish(result: ABResult | ComparisonResult, recordings: Recording[], plan: PlanTimeline | null): Outcome {
@@ -46,6 +61,8 @@ function finish(result: ABResult | ComparisonResult, recordings: Recording[], pl
     summary: summarise(result),
     recordings,
     plan,
+    kinds: verdict.figure ? kindsOf(result, recordings) : null,
+    knocks: verdict.figure && result.kind === 'ab' ? compareKnocks(recordings[0]!, result) : null,
     simulated: recordings.some((r) => r.processor === SYNTHETIC_PROCESSOR),
     shared,
     code: encodeResult(shared),
