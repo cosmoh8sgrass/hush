@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { ArrowRightIcon } from '../components/icons';
 import { useLinkLanguage, useTexts } from '../i18n/language';
 import { PATHS } from '../lib/route';
@@ -15,11 +16,43 @@ import '../styles/home.css';
 
 const MORNING = { horizon: 0.8, front: 1.05, tall: [0.12, 0.26] } as const;
 
+/**
+ * The browser lays out a section only when it comes near (`home.css`). Once there is time the others follow, one by one,
+ * so that a picture of the whole page has all of it.
+ */
+function useWholePage() {
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const later = window.requestIdleCallback ?? ((work: () => void) => window.setTimeout(work, 200));
+    const sections = [...page.current!.querySelectorAll<HTMLElement>(':scope > section')];
+    let left = false;
+    const next = () => {
+      const section = sections.shift();
+      if (left || !section) return;
+      section.style.contentVisibility = 'visible';
+      for (const picture of section.querySelectorAll('img')) {
+        picture.loading = 'eager';
+        picture.decoding = 'sync';
+      }
+      later(next);
+    };
+    const start = () => later(next);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+    return () => {
+      left = true;
+      window.removeEventListener('load', start);
+    };
+  }, []);
+  return page;
+}
+
 export function HomePage() {
   const { replay, hours, hero, morning } = useTexts();
   const langOf = useLinkLanguage();
+  const page = useWholePage();
   return (
-    <div className="home">
+    <div className="home" ref={page}>
       <Hero />
 
       <section className="band" aria-labelledby="replay-title">
