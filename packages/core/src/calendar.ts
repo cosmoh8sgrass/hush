@@ -79,27 +79,54 @@ export interface PrintNight {
   quiet: ReadonlyArray<{ start: number; end: number }>;
 }
 
+/** What the entries say. Times come as the reader writes them. */
+export interface CalendarWords {
+  done: (name: string) => string;
+  start: (name: string) => string;
+  change: (off: string, on: string) => string;
+  /** `quiet`: from and to, for each quiet stretch. */
+  printed: (print: { start: string; finish: string; quiet: ReadonlyArray<[string, string]> }) => string;
+  next: (print: { name: string; start: string; finish: string; number: number; of: number }) => string;
+  last: (print: { finish: string; of: number }) => string;
+}
+
+export const CALENDAR_ENGLISH: CalendarWords = {
+  done: (name) => `3D print done: ${name}`,
+  start: (name) => `Start the 3D print ${name}`,
+  change: (off, on) => `Change the plate: ${off} off, ${on} on`,
+  printed: ({ start, finish, quiet }) => `Started at ${start}, ${quiet.length > 0 ? `quiet from ${quiet.map(([from, to]) => `${from} to ${to}`).join(', ')}, ` : ''}done at ${finish}, as Hush predicts it.`,
+  next: ({ name, start, finish, number, of }) => `Start ${name} at ${start}. It is done at ${finish}, as Hush predicts it. Print ${number} of ${of}.`,
+  last: ({ finish, of }) => `The last of ${of}, done at ${finish}, as Hush predicts it.`,
+};
+
 /** One print: a call when it is predicted to be done. */
-export function printCalendar({ name, startAt, finishAt, quiet }: PrintNight, hours: Hours, clock: Clock, now: number): string {
-  const spans = quiet.map(({ start, end }) => `${clock(start)} to ${clock(end)}`).join(', ');
+export function printCalendar({ name, startAt, finishAt, quiet }: PrintNight, hours: Hours, clock: Clock, now: number, words = CALENDAR_ENGLISH): string {
   const at = firstUp(finishAt, hours);
-  return calendar([{ at, until: at + CALL, title: `3D print done: ${name}`, text: `Started at ${clock(startAt)}, ${spans ? `quiet from ${spans}, ` : ''}done at ${clock(finishAt)}, as Hush predicts it.` }], now);
+  const text = words.printed({ start: clock(startAt), finish: clock(finishAt), quiet: quiet.map(({ start, end }) => [clock(start), clock(end)]) });
+  return calendar([{ at, until: at + CALL, title: words.done(name), text }], now);
 }
 
 /** Several prints in their order: a call for each change of the plate, before the start it is for, and one when the last is done. */
-export function queueCalendar(queue: readonly QueuedPrint[], nameOf: (print: QueuedPrint) => string, options: Hours & Pick<QueueOptions, 'changeMinutes'>, clock: Clock, now: number): string {
+export function queueCalendar(
+  queue: readonly QueuedPrint[],
+  nameOf: (print: QueuedPrint) => string,
+  options: Hours & Pick<QueueOptions, 'changeMinutes'>,
+  clock: Clock,
+  now: number,
+  words = CALENDAR_ENGLISH,
+): string {
   const change = options.changeMinutes * MINUTE;
   const visits = queue.map((print, i): Visit => {
     const [name, before] = [nameOf(print), queue[i - 1]];
-    const text = `Start ${name} at ${clock(print.at)}. It is done at ${clock(print.finish)}, as Hush predicts it. Print ${i + 1} of ${queue.length}.`;
+    const text = words.next({ name, start: clock(print.at), finish: clock(print.finish), number: i + 1, of: queue.length });
     return before
-      ? { at: print.at - change, until: print.at, title: `Change the plate: ${nameOf(before)} off, ${name} on`, text }
-      : { at: print.at, until: print.at + CALL, title: `Start the 3D print ${name}`, text };
+      ? { at: print.at - change, until: print.at, title: words.change(nameOf(before), name), text }
+      : { at: print.at, until: print.at + CALL, title: words.start(name), text };
   });
   const last = queue.at(-1);
   if (last) {
     const at = firstUp(last.finish, options);
-    visits.push({ at, until: at + CALL, title: `3D print done: ${nameOf(last)}`, text: `The last of ${queue.length}, done at ${clock(last.finish)}, as Hush predicts it.` });
+    visits.push({ at, until: at + CALL, title: words.done(nameOf(last)), text: words.last({ finish: clock(last.finish), of: queue.length }) });
   }
   return calendar(visits, now);
 }
