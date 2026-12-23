@@ -2,12 +2,23 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import react from '@vitejs/plugin-react';
-import { createServer, type Plugin, type ResolvedConfig } from 'vite';
+import { createServer, type Plugin, type ResolvedConfig, type Rollup } from 'vite';
+import { PATHS } from '../src/lib/route';
 import { evidence } from './evidence';
 import { presetZips } from './presets';
 
-/** Marks the page that most visitors open next, so its code is on the way before they do. */
-const NEXT_PAGE = '/src/pages/Tool.tsx';
+/** Where the code of each page is. The start page is in the first script, so it stands for the page that most visitors open next. */
+const PAGES: Record<(typeof PATHS)[keyof typeof PATHS], string> = {
+  [PATHS.home]: 'Tool',
+  [PATHS.quiet]: 'Tool',
+  [PATHS.test]: 'Test',
+  [PATHS.meter]: 'Meter',
+  [PATHS.follow]: 'Follow',
+  [PATHS.printer]: 'Printer',
+  [PATHS.how]: 'How',
+  [PATHS.proof]: 'Proof',
+  [PATHS.compare]: 'Compare',
+};
 /** Not needed to run the page, or known to the worker as "./". It keeps the four-colour sample too, but only once that has been asked for. */
 const NOT_KEPT = /^(samples\/quad.*|og\.png|robots\.txt|_headers|sw\.js|index\.html)$/;
 
@@ -20,6 +31,36 @@ async function startPage(root: string): Promise<string> {
   } finally {
     await server.close();
   }
+}
+
+/** The server that draws the start page knows a picture by its place in the source. The browser keeps what the document says, so it has to be the built file. */
+export function withBuiltNames(page: string, files: (Rollup.OutputAsset | Rollup.OutputChunk)[]): string {
+  return page.replace(/(?<=\ssrc(?:Set)?=")\/(src\/[^"\s,]+)/g, (_, source: string) => {
+    const built = files.find((file) => file.type === 'asset' && file.originalFileNames.includes(source));
+    if (!built) throw new Error(`The start page shows ${source}, which is not in the build.`);
+    return `./${built.fileName}`;
+  });
+}
+
+/** For each address, and each language but English, the files needed besides the first script, so that `boot.js` can ask for them at once. */
+function filesAhead(bundle: Rollup.OutputBundle): Record<string, string[]> {
+  const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+  const needs = (chunk: Rollup.OutputChunk, seen = new Set<string>()): Set<string> => {
+    if (chunk.isEntry || seen.has(chunk.fileName)) return seen;
+    // Vite takes out the scripts that have nothing but styles in them.
+    if (!Object.keys(chunk.modules).every((id) => id.endsWith('.css'))) seen.add(chunk.fileName);
+    for (const css of chunk.viteMetadata?.importedCss ?? []) seen.add(css);
+    for (const name of chunk.imports) needs(chunks.find((c) => c.fileName === name)!, seen);
+    return seen;
+  };
+  const modules = [...Object.entries(PAGES).map(([path, page]) => [path, `pages/${page}.tsx`] as const), ...(['de', 'zh'] as const).map((language) => [language, `i18n/${language}.tsx`] as const)];
+  return Object.fromEntries(
+    modules.map(([key, module]) => {
+      const chunk = chunks.find((c) => c.facadeModuleId?.endsWith(`/src/${module}`));
+      if (!chunk) throw new Error(`The build has no ${module}.`);
+      return [key, [...needs(chunk)]];
+    }),
+  );
 }
 
 function filesIn(folder: string): string[] {
@@ -39,14 +80,17 @@ function filesIn(folder: string): string[] {
 export function site(): Plugin {
   let config: ResolvedConfig;
   let page = '';
+  let ahead: Record<string, string[]> = {};
   return {
     name: 'hush-site',
     apply: 'build',
     configResolved: (resolved) => {
       config = resolved;
     },
-    async generateBundle() {
-      this.emitFile({ type: 'asset', name: 'boot.js', source: readFileSync(join(config.root, 'build/boot.js')) });
+    async generateBundle(_, bundle) {
+      ahead = filesAhead(bundle);
+      const boot = readFileSync(join(config.root, 'build/boot.js'), 'utf8').replace("'__FILES__'", () => JSON.stringify(ahead));
+      this.emitFile({ type: 'asset', name: 'boot.js', source: boot });
       for (const { fileName, bytes } of presetZips(join(config.root, '../../presets/snapmaker-orca'))) this.emitFile({ type: 'asset', fileName, source: bytes });
     },
     transformIndexHtml: {
@@ -54,16 +98,12 @@ export function site(): Plugin {
       async handler(html, { bundle = {} }) {
         const files = Object.values(bundle);
         const boot = files.find((file) => file.type === 'asset' && file.names.includes('boot.js'))?.fileName;
-        const next = files.find((file) => file.type === 'chunk' && file.facadeModuleId?.endsWith(NEXT_PAGE))?.fileName;
-        if (!boot || !next) throw new Error('The build has no boot script or no tool page.');
+        if (!boot) throw new Error('The build has no boot script.');
         const holder = '<div id="root"></div>';
         if (!html.includes(holder)) throw new Error(`index.html has no ${holder}`);
         return {
-          html: html.replace(holder, () => `<div id="root">${page}</div>`),
-          tags: [
-            { tag: 'script', attrs: { src: `./${boot}` }, injectTo: 'head-prepend' },
-            { tag: 'link', attrs: { rel: 'modulepreload', href: `./${next}` }, injectTo: 'head' },
-          ],
+          html: html.replace(holder, () => `<div id="root">${withBuiltNames(page, files)}</div>`),
+          tags: [{ tag: 'script', attrs: { src: `./${boot}` }, injectTo: 'head-prepend' }],
         };
       },
     },
@@ -73,6 +113,8 @@ export function site(): Plugin {
     closeBundle() {
       const dist = resolve(config.root, config.build.outDir);
       const kept = filesIn(dist).filter((file) => !NOT_KEPT.test(file));
+      const missing = Object.values(ahead).flat().find((file) => !kept.includes(file));
+      if (missing) throw new Error(`boot.js asks for ${missing}, which is not in the build.`);
       const version = createHash('sha256');
       for (const file of ['index.html', ...kept]) version.update(file).update(readFileSync(join(dist, file)));
       const worker = readFileSync(join(config.root, 'build/sw.js'), 'utf8')

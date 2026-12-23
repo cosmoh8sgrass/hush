@@ -7,26 +7,30 @@ import { HomePage } from './pages/Home';
 
 // The start page is in the document; the others are fetched when they are wanted, or once it has settled.
 const pages = {
-  tool: () => import('./pages/Tool'),
-  test: () => import('./pages/Test'),
-  meter: () => import('./pages/Meter'),
-  follow: () => import('./pages/Follow'),
-  printer: () => import('./pages/Printer'),
-  how: () => import('./pages/How'),
-  proof: () => import('./pages/Proof'),
-  compare: () => import('./pages/Compare'),
+  [PATHS.quiet]: () => import('./pages/Tool'),
+  [PATHS.test]: () => import('./pages/Test'),
+  [PATHS.meter]: () => import('./pages/Meter'),
+  [PATHS.follow]: () => import('./pages/Follow'),
+  [PATHS.printer]: () => import('./pages/Printer'),
+  [PATHS.how]: () => import('./pages/How'),
+  [PATHS.proof]: () => import('./pages/Proof'),
+  [PATHS.compare]: () => import('./pages/Compare'),
 };
-const ToolPage = lazy(() => pages.tool().then((m) => ({ default: m.ToolPage })));
-const TestPage = lazy(() => pages.test().then((m) => ({ default: m.TestPage })));
-const MeterPage = lazy(() => pages.meter().then((m) => ({ default: m.MeterPage })));
-const FollowPage = lazy(() => pages.follow().then((m) => ({ default: m.FollowPage })));
-const PrinterPage = lazy(() => pages.printer().then((m) => ({ default: m.PrinterPage })));
-const HowPage = lazy(() => pages.how().then((m) => ({ default: m.HowPage })));
-const ProofPage = lazy(() => pages.proof().then((m) => ({ default: m.ProofPage })));
-const ComparePage = lazy(() => pages.compare().then((m) => ({ default: m.ComparePage })));
+const ToolPage = lazy(() => pages['/quiet']().then((m) => ({ default: m.ToolPage })));
+const TestPage = lazy(() => pages['/test']().then((m) => ({ default: m.TestPage })));
+const MeterPage = lazy(() => pages['/meter']().then((m) => ({ default: m.MeterPage })));
+const FollowPage = lazy(() => pages['/follow']().then((m) => ({ default: m.FollowPage })));
+const PrinterPage = lazy(() => pages['/printer']().then((m) => ({ default: m.PrinterPage })));
+const HowPage = lazy(() => pages['/how']().then((m) => ({ default: m.HowPage })));
+const ProofPage = lazy(() => pages['/proof']().then((m) => ({ default: m.ProofPage })));
+const ComparePage = lazy(() => pages['/compare']().then((m) => ({ default: m.ComparePage })));
 
-/** With no connection these fail quietly; opening the page then asks again. */
-export function loadOtherPages(): void {
+/**
+ * The page at this address comes first: on a slow line the others would take their share of it.
+ * With no connection these fail quietly; opening the page then asks again.
+ */
+export async function loadOtherPages(path: string): Promise<void> {
+  if (path in pages) await pages[path as keyof typeof pages]().catch(() => {});
   for (const load of Object.values(pages)) load().catch(() => {});
 }
 

@@ -37,7 +37,7 @@ void startLanguage().then((language) => {
 function settle(): void {
   const later = window.requestIdleCallback ?? ((work: () => void) => setTimeout(work, 1000));
   later(() => {
-    loadOtherPages();
+    void loadOtherPages(parseHash(location.hash).path);
     // `hush ui` is on this computer already, and a kept copy would outlive an update of it.
     if (import.meta.env.PROD && !LOCAL_MODE) void navigator.serviceWorker?.register('./sw.js');
   });
