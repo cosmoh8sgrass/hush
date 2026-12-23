@@ -23,14 +23,14 @@ export function isLocalName(request: IncomingMessage): boolean {
 /** The page adds this. Another site's page cannot: a browser first asks the server whether it may, and this one never says yes. */
 const MARK = 'x-hush-page';
 
-function isOwnPage(request: IncomingMessage): boolean {
+export function isOwnPage(request: IncomingMessage): boolean {
   const { origin, host } = request.headers;
   return isLocalName(request) && request.headers[MARK] !== undefined && (origin === undefined || origin === `http://${host}`);
 }
 
 const TOO_LONG = 100_000;
 
-async function jsonOf(request: IncomingMessage): Promise<Record<string, unknown>> {
+export async function jsonOf(request: IncomingMessage): Promise<Record<string, unknown>> {
   let text = '';
   for await (const part of request) {
     text += String(part);

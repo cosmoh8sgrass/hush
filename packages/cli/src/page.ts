@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import tokens from '../../../apps/web/src/styles/tokens.css' with { type: 'text' };
 
 /**
@@ -28,14 +29,17 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
+/** Only the page's own script may run, and it may only ask the program that served it. */
+const allowed = (script: string): string => (script === '' ? '' : `; script-src 'sha256-${createHash('sha256').update(script).digest('base64')}'; connect-src 'self'`);
+
 /** `body` is HTML; the title is plain text. */
-export function page(title: string, body: string, css = ''): string {
+export function page(title: string, body: string, css = '', script = ''): string {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:${allowed(script)}">
 <title>${escapeHtml(title)}</title>
 <style>
 ${TOKENS}
@@ -45,7 +49,7 @@ ${BASE}${css}</style>
 <main>
 ${body}
 </main>
-</body>
+${script === '' ? '' : `<script>${script}</script>\n`}</body>
 </html>
 `;
 }

@@ -112,6 +112,7 @@ Start it once and export from Snapmaker Orca to that folder as usual. It takes t
 $ hush relay --printer 192.168.1.50
 Hush relay for the printer at http://192.168.1.50:7125. Files sent to it are made quiet and passed on.
 In OrcaSlicer, open the printer's connection settings: Host Type "Octo/Klipper", Hostname http://127.0.0.1:4875, no API key.
+Its Device tab then shows the printer and the quiet mode switch.
 Snapmaker Orca does not send U1 prints to such an address: use "hush watch" there.
 Press Ctrl+C to stop.
 22:31  box.gcode: 32 min, 6 min longer (+25 %). On the printer as box_hush.gcode.
@@ -122,8 +123,9 @@ For [OrcaSlicer](https://github.com/OrcaSlicer/OrcaSlicer), which prints to a U1
 - It answers what OrcaSlicer 2.4.2 asks of the host types "Octo/Klipper" and "Moonraker", and nothing else. A `.gcode.3mf` goes to the printer as the G-code of the plate the slicer names.
 - A print starts only when the slicer asked for it. The request is passed on after the upload, the printer decides, and its reason for a no is shown in the slicer. `--no-start` never passes it on. A print started over the network does not get the U1's automatic filament-to-toolhead mapping, with or without Hush.
 - A file Hush cannot use is not passed on, and the slicer shows why.
-- Only programs on this computer can reach it. `--lan` opens it to your network. Requests from web pages are turned away in both cases. `--port` picks another port than 4875.
-- http://127.0.0.1:4875 in a browser lists what was passed on.
+- Only programs on this computer can reach it. `--lan` opens it to your network. Files from web pages are turned away in both cases, and only the relay's own page can switch the printer. `--port` picks another port than 4875.
+- OrcaSlicer opens the address of its print host as its Device tab, so that tab becomes the relay's page: what the printer does, whether quiet mode is on, waiting or off and why, buttons to switch it for the running print, and the files that were passed on. Any browser shows it too, at http://127.0.0.1:4875. The buttons need Hush's macros on the printer (`hush night`). To keep Fluidd in the Device tab, put the printer's own address in "Device UI" in the same connection settings.
+- "Sync filaments" in OrcaSlicer keeps working: the relay passes the slicer's question about the loaded filaments on to the printer. It only passes on questions, never commands.
 
 Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moonraker and firmware in Docker. It has not been used with the OrcaSlicer program itself or a real U1.
 

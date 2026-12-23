@@ -49,6 +49,7 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
   const say = (text: string): void => void (silent || process.stdout.write(`${text}\n`));
   // A mistake in the options is found now, not when the first file comes.
   const usual = jobFrom(args, Date.now());
+  const hours = args.values.get('quiet-hours') ?? usual.fromSettings['quiet-hours'];
 
   const passOn = async ({ fileName, folder, bytes, plate }: Incoming): Promise<PassedOn> => {
     let file: PrintFile;
@@ -71,6 +72,7 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
 
   const server = relayServer({
     printer: shownUrl(base),
+    how: `Files from the slicer are made quiet on their way, ${typeof usual.options.level === 'string' ? `at level ${usual.options.level}` : 'at your own limits'}${hours === undefined || hours === 'off' ? '' : `, in the hours ${hours}`}.`,
     greet: () => greet(base),
     passOn,
     start: args.flags.has('no-start') ? null : (path) => startPrint(base, path),
@@ -90,8 +92,9 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
       const hosts = lan ? ['127.0.0.1', ...ownAddresses()] : ['127.0.0.1'];
       say(`Hush relay for the printer at ${shownUrl(base)}. Files sent to it are made quiet and passed on.`);
       say(`In OrcaSlicer, open the printer's connection settings: Host Type "Octo/Klipper", Hostname ${hosts.map((host) => `http://${host}:${open}`).join(' or ')}, no API key.`);
+      say('Its Device tab then shows the printer and the quiet mode switch.');
       say("Snapmaker Orca does not send U1 prints to such an address: use \"hush watch\" there.");
-      if (lan) say('It is open to your whole network: anyone on it can send files to the printer through this computer.');
+      if (lan) say('It is open to your whole network: anyone on it can send files to the printer through this computer, and switch its quiet mode.');
       for (const line of usedText(usual)) say(line);
       say('Press Ctrl+C to stop.');
       // The printer may be off now and on when the first file comes.

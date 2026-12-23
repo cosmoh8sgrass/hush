@@ -1,4 +1,5 @@
 import type { ChildProcess } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -183,8 +184,26 @@ describe('hush relay', () => {
     expect(html).not.toContain('<b>x');
   });
 
+  it('its buttons are for its own page only', async () => {
+    const press = (headers: Record<string, string>): Promise<Response> => fetch(`${one.url}/hush/panel`, { method: 'POST', headers, body: '{"press":"silent"}' });
+    const mark = { 'X-Hush-Page': '1' };
+    // A page elsewhere cannot add the mark; one that could would still carry its own origin.
+    expect((await press({ Origin: 'https://example.com' })).status).toBe(403);
+    expect((await press({ ...mark, Origin: 'https://example.com' })).status).toBe(403);
+    expect((await fetch(`${one.url}/hush/panel`, { method: 'OPTIONS', headers: { Origin: 'https://example.com', 'Access-Control-Request-Headers': 'x-hush-page' } })).status).toBe(404);
+    // And a button it does not have changes nothing.
+    expect((await fetch(`${one.url}/hush/panel`, { method: 'POST', headers: { ...mark, Origin: one.url }, body: '{"press":"M112"}' })).status).toBe(400);
+  });
+
+  it('the page lets only its own script run, and asks only the relay', async () => {
+    const html = await (await fetch(one.url)).text();
+    const script = /<script>([\s\S]*)<\/script>/.exec(html)?.[1] as string;
+    const hash = createHash('sha256').update(script).digest('base64');
+    expect(/Content-Security-Policy" content="([^"]*)"/.exec(html)?.[1]).toBe(`default-src 'none'; style-src 'unsafe-inline'; img-src data:; script-src 'sha256-${hash}'; connect-src 'self'`);
+  });
+
   it('says what is missing', () => {
-    expect(hush(['relay'])).toMatchObject({ code: 2, stderr: expect.stringContaining('hush config printer') as string });
+    expect(hush(['relay'])).toMatchObject({ code: 2, stderr: expect.stringContaining('hush find') as string });
     expect(hush(['relay', '--printer', '127.0.0.1:1', '--level', 'loud']).code).toBe(2);
   });
 });

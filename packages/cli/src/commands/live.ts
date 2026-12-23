@@ -19,7 +19,7 @@ const DONE: Record<Exclude<PrintNow['state'], 'printing' | 'paused'>, string> = 
   error: 'The last print stopped with an error.',
 };
 
-function printText({ state, file, layer, layers, secondsLeft, unloads }: PrintNow): string {
+export function printText({ state, file, layer, layers, secondsLeft, unloads }: PrintNow): string {
   if (state !== 'printing' && state !== 'paused') return DONE[state];
   const where = layer === null ? '' : `, layer ${layer}${layers === null ? '' : ` of ${layers}`}`;
   const left = secondsLeft === null ? '' : `, about ${duration(secondsLeft)} left at the pace so far`;

@@ -3,8 +3,9 @@ import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { posix } from 'node:path';
 import { finished } from 'node:stream/promises';
 import { reasonFor } from './errors.js';
-import { isLocalName } from './own-page.js';
-import { page, escapeHtml } from './page.js';
+import { isLocalName, isOwnPage, jsonOf } from './own-page.js';
+import { RelayPanel, isPress } from './relay-panel.js';
+import type { PassedNote } from './relay-panel.js';
 
 /**
  * A print host for the slicer: the few requests OrcaSlicer makes of a printer, answered here, with
@@ -19,6 +20,8 @@ import { page, escapeHtml } from './page.js';
  *     GET  /server/files/roots   wants a root it may write to
  *     POST /server/files/upload  multipart `root`, `file`, `plateindex`; reads `result.item.path`
  *     POST /printer/print/start  JSON `{ "filename": … }`, only when a start was asked for
+ *   SnapmakerPrinterAgent.cpp, "Sync filaments" with either host type
+ *     GET  /printer/objects/query?print_task_config&filament_detect   what is loaded, from the printer itself
  * An error's body is shown to the owner as it is, so it is one plain sentence and not JSON.
  */
 
@@ -40,8 +43,10 @@ export interface PassedOn {
 }
 
 export interface RelayEnd {
-  /** The printer's address, for people. */
+  /** The printer's address, without a slash at its end. */
   printer: string;
+  /** One sentence for the page: how files are made quiet. */
+  how: string;
   /** The state the printer says it is in. Throws when it cannot be reached. */
   greet: () => Promise<string>;
   /** Make the file quiet and upload it. Throws one plain sentence when that cannot be done. */
@@ -92,6 +97,9 @@ async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>
 /** An upload that is turned away is read to its end for this long, in milliseconds. */
 const PATIENCE = 60_000;
 
+/** The slicer itself gives up after ten seconds. */
+const LOOK_MS = 8000;
+
 /** A sender that is still writing when the connection closes reports a broken line, and its owner never sees the reason. */
 async function heardOut(request: IncomingMessage): Promise<void> {
   request.resume();
@@ -122,7 +130,8 @@ async function uploadOf(request: IncomingMessage): Promise<Incoming & { start: b
 }
 
 export function relayServer(end: RelayEnd): Server {
-  const recent: Array<{ at: Date; text: string }> = [];
+  const recent: PassedNote[] = [];
+  const panel = new RelayPanel(end.printer, end.how);
   /** What the slicer may ask to start: the files that went through here, by the names it knows them under. */
   const passed = new Map<string, string>();
   let line: Promise<unknown> = Promise.resolve();
@@ -163,28 +172,39 @@ export function relayServer(end: RelayEnd): Server {
     return { result, started: wanted && end.start !== null };
   };
 
-  const home = (): string =>
-    page(
-      'Hush relay',
-      `<h1>Hush relay</h1>
-<p>Files a slicer sends here are made quiet and passed on to the printer at <a href="${escapeHtml(end.printer)}">${escapeHtml(end.printer)}</a>.</p>
-<h2>Passed on since it was started</h2>
-${
-  recent.length === 0
-    ? '<p class="quiet">Nothing yet.</p>'
-    : `<table><tbody>${recent.map(({ at, text }) => `<tr><td>${escapeHtml(at.toTimeString().slice(0, 5))}</td><td>${escapeHtml(text)}</td></tr>`).join('')}</tbody></table>`
-}`,
-    );
+  /** What the printer says of itself, as it says it. Only ever read: nothing the relay is asked here changes anything. */
+  const look = async (path: string, response: ServerResponse): Promise<void> => {
+    let said: Response;
+    try {
+      said = await fetch(`${end.printer}${path}`, { signal: AbortSignal.timeout(LOOK_MS) });
+    } catch {
+      throw new Answer(502, `No printer answered at ${end.printer}.`);
+    }
+    const bytes = Buffer.from(await said.arrayBuffer());
+    response.writeHead(said.status, { 'Content-Type': said.headers.get('content-type') ?? 'application/json', 'Content-Length': bytes.length }).end(bytes);
+  };
 
   const answer = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     refuseOtherNames(request);
-    const { pathname } = new URL(request.url ?? '/', 'http://relay');
+    const { pathname, search } = new URL(request.url ?? '/', 'http://relay');
     switch (`${request.method} ${pathname}`) {
       case 'GET /': {
-        const text = home();
-        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(text) }).end(text);
+        const text = panel.page(recent);
+        // An older copy of the page would not know the buttons of a newer relay.
+        response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store' }).end(text);
         return;
       }
+      case 'GET /hush/panel':
+        if (!isOwnPage(request)) throw new Answer(403, 'Only the page of the Hush relay may ask this.');
+        return sendJson(response, 200, await panel.parts(recent));
+      case 'POST /hush/panel': {
+        if (!isOwnPage(request)) throw new Answer(403, 'Only the page of the Hush relay may ask this.');
+        const { press } = await jsonOf(request);
+        if (!isPress(press)) throw new Answer(400, 'The Hush relay does not know that button.');
+        return sendJson(response, 200, await panel.press(press, recent));
+      }
+      case 'GET /printer/objects/query':
+        return look(`${pathname}${search}`, response);
       case 'GET /api/version':
         await end.greet();
         return sendJson(response, 200, { server: '1.5.0', api: '0.1', text: 'OctoPrint (Hush relay)' });
@@ -228,7 +248,8 @@ ${
     answer(request, response).catch(async (error: unknown) => {
       const status = error instanceof Answer ? error.status : 502;
       const text = error instanceof Answer ? error.message : reasonFor(error);
-      if (status !== 404) note(text);
+      // The page and the slicer's questions show their own troubles. The list is about files.
+      if (status !== 404 && request.method === 'POST' && !request.url?.startsWith('/hush/')) note(text);
       await heardOut(request);
       // After an upload that took longer than that, the connection cannot be used again.
       if (!response.headersSent) response.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', Connection: 'close' });

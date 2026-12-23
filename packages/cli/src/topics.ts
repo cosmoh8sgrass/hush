@@ -220,6 +220,10 @@ For OrcaSlicer (the one that is not Snapmaker's). Open the printer's connection 
 set Host Type to "Octo/Klipper" and Hostname to http://127.0.0.1:4875, with no API key. Then use
 Print or Send as usual. The Moonraker host type works too.
 
+The Device tab of OrcaSlicer then shows the relay's page: what the printer does, buttons for quiet
+mode, and the files that were passed on. The same page is at http://127.0.0.1:4875 in a browser. To
+keep Fluidd there, put the printer's own address in "Device UI" in the same settings.
+
 Snapmaker Orca sends U1 prints through its own window and never to such an address. There, use
 hush watch, or the post-processing script.
 
@@ -228,6 +232,6 @@ when the slicer asked for it and the printer allows it, just as without Hush. A 
 the network does not get the U1's automatic filament-to-toolhead mapping. A file Hush cannot use is
 not passed on, and the slicer shows the reason.
 
-Only this computer can reach the relay, unless you add --lan. Web pages are always turned away.
+Only this computer can reach the relay, unless you add --lan. Other web pages are always turned away.
 `,
 };
