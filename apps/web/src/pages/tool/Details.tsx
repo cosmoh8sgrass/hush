@@ -69,7 +69,7 @@ export const Details = memo(function Details({ run, outcome, trace, shape, answe
     <div className={`result${stale ? ' result--stale' : ''}`} aria-busy={stale}>
       {report.abBlocks !== null && changed ? <MeterHandOff outcome={outcome} /> : null}
       <Tiles outcome={outcome} />
-      {changed ? <LayerReplay key={outcome.name} trace={trace} shape={shape} outcome={outcome} level={level} swatch={swatch} /> : null}
+      {changed ? <LayerReplay key={outcome.name} trace={trace} shape={shape} outcome={outcome} level={level} swatch={swatch} name={name} /> : null}
       <WhereFrom outcome={outcome} sliced={sliced} sourceName={sourceName} />
       {changed ? <NotChanged outcome={outcome} /> : null}
       {changed ? <BandCharts outcome={outcome} level={level} swatch={swatch} /> : null}

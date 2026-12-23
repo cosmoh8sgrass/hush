@@ -109,6 +109,38 @@
   padding: 0 10px;
 }
 
+.save-video {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.save-video p {
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+
+.save-video .button {
+  min-height: 44px;
+}
+
+.save-video__buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.save-video video {
+  display: block;
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #080c26;
+}
+
 .player__legend {
   display: flex;
   flex-wrap: wrap;
