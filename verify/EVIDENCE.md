@@ -209,7 +209,7 @@ Engine: the working tree at `v0.2.0-145-gcc06486-dirty`, Hush version 0.3.0, for
 | Planned moves in quiet layers checked against the caps | 1,836,663 |
 | Moves in the same layers of the input that break the caps | 1,601,817 |
 | Moves there that ask for a speed to avoid (plan "every option") | 52,388 |
-| Violations in Hush's output, of a cap or a speed to avoid | 0 |
+| Cap violations in Hush's output, speeds to avoid included | 0 |
 | Normal layers timed against the input | 3,535, 0 different |
 | `unhush` gives back the input byte for byte | 72 of 72 |
 | `.gcode.3mf`: `.md5` matches, other members untouched | 24 of 24 |
@@ -313,8 +313,8 @@ Written by `bash verify/matrix.sh --firmware <version>`; do not edit by hand. Th
 |---|---|---:|---:|---:|---:|---:|---:|---:|
 | 2.2.0 | `ec74215d` | 72 | 72 | 1,836,663 | 0 | -0.008 % | 72 | 0 |
 | 2.1.0 | `7ac453b5` | 72 | 72 | 1,836,663 | 0 | -0.008 % | 72 | 0 |
-| 2.0.0 | `93cb12fa` | 54 | 54 | 1,362,546 | 0 | -0.008 % | 54 | 0 |
-| 1.6.0 | `10f2f697` | 54 | 54 | 1,362,546 | 0 | -0.008 % | 54 | 0 |
+| 2.0.0 | `93cb12fa` | 72 | 72 | 1,836,663 | 0 | -0.008 % | 72 | 0 |
+| 1.6.0 | `10f2f697` | 72 | 72 | 1,836,663 | 0 | -0.008 % | 72 | 0 |
 <!-- /matrix:firmwares -->
 
 ### Every check can fail

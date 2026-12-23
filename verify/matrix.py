@@ -950,7 +950,7 @@ def evidence_section(kind, data):
     w("| Planned moves in quiet layers checked against the caps | %s |" % fmt_int(s["movesChecked"]))
     w("| Moves in the same layers of the input that break the caps | %s |" % fmt_int(s["aboveCapsInInput"]))
     w("| Moves there that ask for a speed to avoid (plan \"every option\") | %s |" % fmt_int(s["avoidedInInput"]))
-    w("| Violations in Hush's output, of a cap or a speed to avoid | %s |" % fmt_int(s["capViolations"]))
+    w("| Cap violations in Hush's output, speeds to avoid included | %s |" % fmt_int(s["capViolations"]))
     w("| Normal layers timed against the input | %s, %s different |" % (
         fmt_int(s["normalLayersCompared"]), fmt_int(s["normalLayersDifferent"])))
     w("| `unhush` gives back the input byte for byte | %d of %d |" % (s["unhushIdentical"], s["runs"]))

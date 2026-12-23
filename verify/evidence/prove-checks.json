@@ -1359,7 +1359,7 @@
         "container": {
           "ok": false,
           "problems": [
-            "Metadata/plate_1.gcode.md5 is b'00000000000000000000000000000000', the member's MD5 is 782F8BD56EEA64917B6D07D9DD44708C"
+            "Metadata/plate_1.gcode.md5 is b'00000000000000000000000000000000', the member's MD5 is 68FFCC4858900CBAD617C14CFA22EB48"
           ]
         }
       }
@@ -1459,40 +1459,40 @@
       "caught": true,
       "detail": {
         "caps": {
-          "checked": 2701,
+          "checked": 12596,
           "violations": 1,
           "byCap": {
             "speed to avoid": 1
           },
           "categories": {
             "Z only": {
-              "moves": 52,
+              "moves": 203,
               "maxSpeed": 11.02,
               "maxAccel": 200.0
             },
             "extrude only": {
-              "moves": 98,
+              "moves": 385,
               "maxSpeed": 30.0,
               "maxAccel": 5000.0
             },
             "outer wall, left as sliced": {
-              "moves": 409,
+              "moves": 3221,
               "maxSpeed": 200.0,
               "maxAccel": 5000.0
             },
             "print": {
-              "moves": 1246,
+              "moves": 7120,
               "maxSpeed": 140.0,
               "maxAccel": 2500.0
             },
             "travel": {
-              "moves": 899,
+              "moves": 1464,
               "maxSpeed": 170.0,
               "maxAccel": 2500.0
             },
             "wipe": {
-              "moves": 95,
-              "maxSpeed": 50.159,
+              "moves": 588,
+              "maxSpeed": 50.163,
               "maxAccel": 2500.0
             }
           },
@@ -1503,8 +1503,8 @@
           },
           "examples": [
             {
-              "layer": 27,
-              "line": 18167,
+              "layer": 6,
+              "line": 5110,
               "category": "travel",
               "broken": [
                 "speed to avoid"
@@ -1521,8 +1521,8 @@
             }
           ],
           "protectSurface": true,
-          "avoidedInInput": 458,
-          "aboveCapsInInput": 2282,
+          "avoidedInInput": 5138,
+          "aboveCapsInInput": 9260,
           "ok": false
         }
       }
