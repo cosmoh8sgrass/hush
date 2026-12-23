@@ -1,6 +1,6 @@
 import type { DeskEvent, DeskRequest } from './protocol';
 import type { FileProof } from '@u1-hush/core';
-import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type LayerTrace, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
+import { CancelledError, EngineError, type Desk, type DeskListener, type EngineOptions, type HushRun, type LayerTrace, type Measured, type MeasureRequest, type PlateOutcome, type RunRequest } from './types';
 import type { ProofAnswer, ProofQuestion } from './proof-worker';
 import type { WaitingAnswer } from './waiting-worker';
 
@@ -130,8 +130,8 @@ export function isQuietFile(file: File): Promise<boolean> {
   });
 }
 
-/** Make every plate of one file quiet and be done with the original. */
-export async function runHush(file: File, options: EngineOptions, signal: AbortSignal): Promise<HushRun> {
+/** Make every plate of one file quiet and be done with the original. `onMeasured` hears the layer times on the way. */
+export async function runHush(file: File, options: EngineOptions, signal: AbortSignal, onMeasured?: (measured: Measured) => void): Promise<HushRun> {
   let desk: Desk | null = null;
   try {
     return await new Promise<HushRun>((resolve, reject) => {
@@ -139,7 +139,8 @@ export async function runHush(file: File, options: EngineOptions, signal: AbortS
       signal.addEventListener('abort', () => reject(new CancelledError()), { once: true });
       desk = openDesk(file, {
         onFail: reject,
-        onOpen: (info) => desk?.make({ plates: info.plates.map((plate) => plate.name), options }).then(resolve, reject),
+        ...(onMeasured ? { onMeasured } : {}),
+        onOpen: (info) => desk?.make({ plates: info.plates.map((plate) => plate.name), options, times: onMeasured !== undefined }).then(resolve, reject),
       });
     });
   } finally {

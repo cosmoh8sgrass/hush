@@ -28,6 +28,10 @@ export type { WindowSpan, LayerTimes, LevelTimes, QuietPlan, AbPlan } from './sc
 export type { SlicedTimes } from './choice.js';
 export { planTimeline } from './plan.js';
 export { previewPlan } from './preview.js';
+export { bestStart, startOf } from './starts.js';
+export type { Clock, Start } from './starts.js';
+export { MOST_QUEUED, bestQueue, queueAsGiven } from './queue.js';
+export type { QueuedPrint, QueueOptions, StartsOf } from './queue.js';
 export type { HardStarts, Preview, PreviewOptions, PreviewStretch, PrintTimes } from './preview.js';
 export { openPrintFile, savePrintFile } from './container.js';
 export * from './jolts.js';

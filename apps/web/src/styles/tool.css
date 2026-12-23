@@ -1038,6 +1038,53 @@ label.timeline__name:hover {
   cursor: pointer;
 }
 
+.queue {
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+}
+
+.queue__clock {
+  width: 100%;
+  min-height: 68px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.queue__clock svg {
+  display: block;
+}
+
+.queue__night {
+  fill: var(--text-3);
+  opacity: 0.28;
+}
+
+.chart svg .queue__number {
+  fill: var(--on-level, #0b1033);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.queue__list {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding-left: 1.6em;
+}
+
+.queue__list li {
+  padding-left: 4px;
+}
+
+.queue__list li > span {
+  display: inline-block;
+  margin-right: 16px;
+}
+
 .preset {
   display: flex;
   flex-wrap: wrap;
