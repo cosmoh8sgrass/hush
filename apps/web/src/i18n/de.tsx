@@ -36,6 +36,7 @@ export const de: Texts = {
     source: 'Quellcode',
     check: 'Selbst nachprüfen',
     compare: 'Andere Wege zum leisen Druck',
+    help: 'Wenn etwas nicht klappt',
     documents: 'Dokumente',
     downloads: 'Downloads',
     problem: 'Problem melden',

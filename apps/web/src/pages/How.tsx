@@ -18,6 +18,7 @@ import { PATHS } from '../lib/route';
 
 const EVIDENCE_URL = `${REPO_URL}/blob/main/verify/EVIDENCE.md`;
 const WHY_URL = `${REPO_URL}/blob/main/docs/WHY-QUIETER.md`;
+const HELP_URL = `${REPO_URL}/blob/main/docs/HELP.md`;
 const DOCK_URL = `${REPO_URL}/blob/main/firmware/README.md#softer-tool-changes-optional`;
 
 interface Source {
@@ -538,6 +539,13 @@ export function HowPage() {
                 </dd>
               </div>
             </dl>
+            <p>
+              Something else went wrong?{' '}
+              <a href={HELP_URL} rel="noreferrer">
+                Find it by what you see
+              </a>
+              . Looking for another way to print quietly? <a href={`#${PATHS.compare}`}>Here they are side by side</a>.
+            </p>
           </section>
 
           <section>

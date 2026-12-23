@@ -41,7 +41,7 @@ function dotsOf(print: PrintId): { slider: Dot[]; slicer: Dot; hush: Dot[] } {
     quietly,
   });
   return {
-    slider: [dot('stock', stock, 'As sliced', 'normal', 'above', true), ...PERCENTS.map((p) => dot(p, slider[p], `${p} %`, 'normal', 'beside', Number(p) > 70))],
+    slider: [dot('stock', stock, 'As sliced', 'normal', 'above', true), ...PERCENTS.map((p) => dot(p, slider[p], `${p} %`, 'normal', 'beside', Number(p) > 60))],
     slicer: dot('speeds', speeds, 'Slower in the slicer', 'slicer', 'beside'),
     hush: (['evening', 'night', 'silent'] as const).map((level) => dot(level, file[level], LEVEL_LOOK[level].name, level, level === 'evening' ? 'beside' : 'above')),
   };

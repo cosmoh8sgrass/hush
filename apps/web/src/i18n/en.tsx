@@ -51,6 +51,7 @@ export const en = {
     check: 'Check it yourself',
     compare: 'Other ways to print quietly',
     documents: 'Documents',
+    help: 'When something goes wrong',
     downloads: 'Downloads',
     problem: 'Report a problem',
     privacy: 'No analytics, no cookies, no uploads.',

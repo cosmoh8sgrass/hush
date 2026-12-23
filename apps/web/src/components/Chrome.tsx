@@ -131,6 +131,7 @@ export function Footer() {
         [`#${PATHS.how}`, header.how],
         [`#${PATHS.proof}`, t.check],
         [`#${PATHS.compare}`, t.compare],
+        [`${REPO_URL}/blob/main/docs/HELP.md`, t.help],
         [`${REPO_URL}/tree/main/docs`, t.documents],
       ],
     },
