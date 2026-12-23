@@ -35,6 +35,7 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   'quiet-hours': 'only these hours, like 22:00-07:00',
   until: 'the time it ends, like 07:00',
   start: 'when the print starts, like 22:30',
+  'wait-until': 'press start now, the print begins then, like 07:15',
   'finish-by': 'latest finish, like 07:00',
   'add-at-most': 'the most time a print may gain, like 45m',
   'protect-surface': 'leave outer walls as sliced',

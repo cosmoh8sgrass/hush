@@ -135,6 +135,7 @@ Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moon
 | `--travel`, `--print-speed <mm/s>`, `--accel <mm/s²>`, `--aux-fan`, `--part-fan`, `--cover-fan <%>` | Your own number in place of the level's. `sliced` leaves that one as sliced. |
 | `--quiet-hours 22:00-07:00` | Only layers that fall in these hours (on this computer's clock) are changed; the rest print as sliced. Several windows, each with a level if you like: `"19:00-22:00=evening,22:00-07:00=silent"`. PowerShell needs the quotes. |
 | `--start <time>` | When the print will start: `22:30` (the next 22:30) or `2026-12-22T22:30`. Default now. Quiet hours are placed from this time. |
+| `--wait-until <time>` | Press start now, and the printer begins at this time by itself: [see below](#press-start-tonight-it-begins-in-the-morning). |
 | `--finish-by <time>` | Latest finish. When the level would be late, its limits are loosened just enough to finish 10 minutes before this time. |
 | `--add-at-most 45m` | The same for the time a print may gain: `45m`, `1h30m`. Not together with `--finish-by`. |
 | `--protect-surface`, `--no-protect-surface` | Keep outer walls at their sliced speed and acceleration, or slow them too. Default: protected only when some layers stay as sliced, because a change part-way up is what can show on the surface. |
@@ -190,6 +191,26 @@ Quiet hours 20:00-21:00 at Evening, 21:00-07:00 at Silent
   Switches   20:49, layer 52 at 10.45 mm: Evening to Silent
   ...
 ```
+
+#### Press start tonight, it begins in the morning
+
+```
+$ hush duo-2t-pla-petg.gcode --quiet-hours 22:00-07:00 --start 22:30 --wait-until 07:15
+Wrote duo-2t-pla-petg_hush.gcode
+Night during quiet hours 22:00-07:00
+  Waits      8 h 45 min after you press start, cold and still. Press it at 22:30 and the print begins at 07:15
+  Changed    nothing; every layer prints as sliced
+  Time       42 min, finishing at 07:56
+  ...
+It begins with nobody there: clear the plate, check the filament and close the door before you go. Every minute you press start later, it begins a minute later.
+```
+
+The printer's start routine (heating, homing, calibration: 7 minutes on this print) is the one part of a print Hush cannot make quiet. This moves it out of the night. You start the print on the touchscreen as always, so the filament mapping is kept, and the printer stands still with its heaters off until the time comes. `hush plan` finds that time.
+
+- What holds it is a row of five-second pauses in front of the first command, so a cancel on the printer is taken within five seconds. The time left is sent to the printer's display.
+- Up to 24 hours. The wait counts from the moment you press start, not from a clock.
+- `hush undo` takes it out again like everything else.
+- Run in Snapmaker's own Klipper and Moonraker in Docker, cancel included. What the touchscreen shows meanwhile has not been seen on a real U1.
 
 An A/B test print for the noise meter:
 
@@ -248,7 +269,8 @@ Thu 23:00  Thu 23:51  51 min  +9 min  44 min (86 %)  start routine in quiet hour
 
 Best start: Thu 07:15, done Thu 07:56. No other start with the start routine outside the quiet hours is done sooner.
 Started Wed 23:30 it would be done Thu 00:21, with the printer's start routine (heating, homing, calibration: 7 min) in the quiet hours. Hush cannot make that part quiet.
-Make the file for the best start: hush <file> with the same options and --start 2026-12-24T07:15
+Make the file for the best start: hush <file> with the same options and --wait-until 2026-12-24T07:15
+You then press start whenever you go to bed, and the printer begins by itself. To press start at that time yourself, use --start in its place.
 Times are predicted with a model of the firmware's motion planner. Heating and the start routine are estimates.
 ```
 

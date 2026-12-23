@@ -98,7 +98,7 @@ describe('hush plan', () => {
     expect(run.stdout).toContain('duo-2t-pla-petg.gcode: Silent during quiet hours 22:00-07:00.');
     expect(run.stdout).toMatch(/^Best start: Wed 07:\d\d, done Wed 0\d:\d\d\./m);
     expect(run.stdout).toContain('Started Tue 23:30 it would be done Wed 00:');
-    expect(run.stdout).toMatch(/with the same options and --start 2026-12-23T07:\d\d$/m);
+    expect(run.stdout).toMatch(/with the same options and --wait-until 2026-12-23T07:\d\d$/m);
     expect(run.stdout).toContain('From your settings: level silent, quiet-hours 22:00-07:00');
   });
 

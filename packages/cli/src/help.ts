@@ -41,6 +41,8 @@ Options for hush <file>
                                  20:00-22:00=evening,22:00-07:00=silent; other hours on some days:
                                  "22:00-07:00 fri-sat 23:00-09:00"; "off" for the whole print
   --start <time>                 when the print starts: HH:MM or 2026-12-22T22:30 (default now)
+  --wait-until <time>            you press start now (or at --start), the printer stands still and
+                                 begins at this time by itself, for up to 24 hours
   --finish-by <time>             latest finish; limits are loosened just enough to make it
   --add-at-most 45m              the same for the time a print may gain: 45m, 1h30m
   --protect-surface              leave outer walls as sliced

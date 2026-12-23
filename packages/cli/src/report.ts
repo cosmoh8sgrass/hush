@@ -2,6 +2,7 @@ import { LEVELS, dayWords } from '@u1-hush/core';
 import { joltsOf } from '@u1-hush/core';
 import type { HushReport, JoltSource, QuietPolicy, QuietWindow, SliceAdvice } from '@u1-hush/core';
 import { clock, duration, height, percent, whole } from './format.js';
+import type { Wait } from './job.js';
 
 export interface PlateReport {
   /** Plate member name for a package; the file name for a plain G-code file. */
@@ -22,6 +23,7 @@ export interface ReportContext {
   quietHours: QuietWindow[] | null;
   /** True when no `--start` was given, so the start time is the moment Hush ran. */
   startIsNow: boolean;
+  wait: Wait | null;
 }
 
 /** More switches than this are counted, not listed: an A/B test has dozens. */
@@ -72,6 +74,8 @@ export function notesOf(report: HushReport): string[] {
   return [...(outcome === null ? [] : [outcome.note]), ...report.warnings.map((warning) => warning.message)];
 }
 
+export const WAIT_NOTE = 'It begins with nobody there: clear the plate, check the filament and close the door before you go. Every minute you press start later, it begins a minute later.';
+
 export const PREDICTED = "Times are predicted with a model of the firmware's motion planner. Heating and the start routine are estimates.";
 
 /** Where most jolts of the sliced print come from, and what to set in the slicer so that the next one has fewer. */
@@ -93,6 +97,11 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
   const mode = modeText(report, context.quietHours);
   lines.push(context.showPlateNames ? `${plate.name}: ${mode}` : mode);
 
+  const now = context.startIsNow ? ' (now)' : '';
+  if (context.wait !== null) {
+    const { seconds, pressedAt } = context.wait;
+    lines.push(row('Waits', `${duration(seconds)} after you press start, cold and still. Press it at ${clock(pressedAt, pressedAt, offset)}${now} and the print begins at ${clock(report.startAt, pressedAt, offset)}`));
+  }
   if (quietLayers === 0) {
     lines.push(row('Changed', 'nothing; every layer prints as sliced'));
     lines.push(row('Time', `${duration(report.before.time)}, finishing at ${clock(report.before.finishAt, report.startAt, offset)}`));
@@ -100,7 +109,7 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
     const added = report.timeAddedSeconds;
     const cost = Math.abs(added) < 0.5 ? 'no longer' : `${duration(added)} ${added > 0 ? 'longer' : 'shorter'} (${added > 0 ? '+' : '-'}${percent(report.timeAddedPercent)})`;
     lines.push(row('Time', `${duration(report.after.time)} with Hush, ${duration(report.before.time)} as sliced: ${cost}`));
-    const start = `${clock(report.startAt, report.startAt, offset)}${context.startIsNow ? ' (now)' : ''}`;
+    const start = `${clock(report.startAt, report.startAt, offset)}${context.wait === null ? now : ''}`;
     lines.push(
       row('Finish', `${clock(report.after.finishAt, report.startAt, offset)} if it starts at ${start}; as sliced ${clock(report.before.finishAt, report.startAt, offset)}`),
     );
@@ -152,6 +161,7 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
 export function reportText(context: ReportContext): string[] {
   const lines: string[] = [];
   for (const plate of context.plates) lines.push(...plateLines(plate, context));
+  if (context.wait !== null) lines.push(WAIT_NOTE);
   lines.push(PREDICTED);
   return lines;
 }

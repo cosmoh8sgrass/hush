@@ -63,7 +63,11 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
         : `Latest start to be done by ${when(finishBy)} without loosening the limits: ${when(latest.at)}${latest.loudStart ? ', with the start routine in the quiet hours' : ''}.`,
     );
   }
-  if (best !== null) lines.push(`Make the file${best.at === first.at && startsNow ? ': hush <file> with the same options.' : ` for the best start: hush <file> with the same options and --start ${typed(best.at)}`}`);
+  if (best !== null && best.at === first.at && startsNow) lines.push('Make the file: hush <file> with the same options.');
+  else if (best !== null) {
+    lines.push(`Make the file for the best start: hush <file> with the same options and --wait-until ${typed(best.at)}`);
+    lines.push('You then press start whenever you go to bed, and the printer begins by itself. To press start at that time yourself, use --start in its place.');
+  }
   return lines;
 }
 
@@ -71,6 +75,7 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
 export function planCommand(argv: readonly string[]): number {
   const args = parseArgs(argv, SPEC);
   if (args.positionals.length !== 1) throw new UsageError('hush plan takes one file: hush plan <file> --quiet-hours 22:00-07:00');
+  if (args.values.has('wait-until')) throw new UsageError('hush plan looks for the best start, so it takes no --wait-until. Use it when you make the file.');
   const { options, quietHours, startIsNow, fromSettings } = jobFrom(args, Date.now());
   if (quietHours === null) {
     throw new UsageError('hush plan needs your quiet hours: --quiet-hours 22:00-07:00, or once for all with hush config quiet-hours 22:00-07:00.');

@@ -103,7 +103,7 @@ describe('hush <file>', () => {
     const run = hush(['quad-4t-pla.gcode.3mf', '--quiet-hours', '23:00-06:00', '--start', START, '--json'], dir);
     expect(run.code).toBe(0);
     const json = JSON.parse(run.stdout) as Record<string, unknown>;
-    expect(Object.keys(json).sort()).toEqual(['changed', 'command', 'hush', 'inPlace', 'input', 'kind', 'output', 'plates', 'sent', 'settings'].sort());
+    expect(Object.keys(json).sort()).toEqual(['changed', 'command', 'hush', 'inPlace', 'input', 'kind', 'output', 'plates', 'sent', 'settings', 'waitSeconds'].sort());
     expect(json).toMatchObject({
       hush: HUSH_VERSION,
       command: 'quiet',

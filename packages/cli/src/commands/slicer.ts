@@ -175,7 +175,7 @@ export async function slicerCommand(argv: readonly string[]): Promise<number> {
   if (word === 'preset') {
     const [path, ...rest] = more;
     if (path === undefined || rest.length > 0) throw new UsageError('hush slicer preset takes one print: hush slicer preset <file> [--level night]');
-    for (const name of ['send', 'quiet-hours', 'start', 'finish-by', 'add-at-most']) if (args.values.has(name)) throw new UsageError(`--${name} does not go with hush slicer preset.`);
+    for (const name of ['send', 'quiet-hours', 'start', 'wait-until', 'finish-by', 'add-at-most']) if (args.values.has(name)) throw new UsageError(`--${name} does not go with hush slicer preset.`);
     if (args.flags.has('install') && args.values.has('output')) throw new UsageError('Use either --install or --output, not both.');
     process.stdout.write(`${(await preset(args, path)).join('\n')}\n`);
     return EXIT.ok;

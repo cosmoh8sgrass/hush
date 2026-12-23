@@ -195,7 +195,7 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
         writeWhole(to, bytes);
         if (inPlace) handled = stampOf(path) ?? stamp;
       });
-      if (json) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'watch', settings, ...resultOf(done, inPlace) })}\n`);
+      if (json) process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'watch', settings, ...resultOf(done, { inPlace, job }) })}\n`);
       say(`${time()}  ${doneText(done)}`);
     } catch (error) {
       if (error instanceof Overtaken) return;

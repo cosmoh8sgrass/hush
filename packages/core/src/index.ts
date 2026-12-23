@@ -34,4 +34,5 @@ export * from './jolts.js';
 export { sliceAdvice, type SliceAdvice } from './advice.js';
 export { presetsFor, slicerPreset, ACCELERATION_SETTINGS, PRINT_SPEED_SETTINGS, type OwnPresets, type SlicerPreset } from './preset.js';
 export { restorePrintFile, type RestoredFile } from './restore.js';
+export { withWait, waitOf, LONGEST_WAIT } from './wait.js';
 export { md5, md5Hex } from './md5.js';
