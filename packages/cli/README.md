@@ -456,7 +456,7 @@ In the slicer: File, Import, Import Configs. Or let Hush put it there: the same 
 ```
 
 - `hush slicer` prints the post-processing line for this computer, with the options you give it checked and in it, and the same line for PowerShell and cmd to try by hand. It changes nothing.
-- `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
+- `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. Snapmaker Orca and OrcaSlicer each get the set made for them. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
 - `hush slicer preset <file>` reads your own process profile from a print you sliced and writes it as a preset with the settings that jolt less. `--level night`, or a limit such as `--travel 200`, puts those limits on top. `--install` puts it into the slicer in place of writing a file.
 - `install`, `remove` and `preset --install` ask first (`--yes` answers) and keep a copy of all your process presets. `remove` takes out Hush's presets only.
 - Nobody has yet looked in the slicer whether they show up; where they go and what makes the slicer skip one was read in its source.

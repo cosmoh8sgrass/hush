@@ -1,0 +1,57 @@
+{
+    "type": "process",
+    "name": "Hush Night 0.24 Draft @Snapmaker U1 (0.4 nozzle)",
+    "inherits": "0.24 Draft @Snapmaker U1 (0.4 nozzle)",
+    "from": "User",
+    "version": "02.04.00.23",
+    "print_settings_id": "Hush Night 0.24 Draft @Snapmaker U1 (0.4 nozzle)",
+    "travel_speed_z": "15",
+    "travel_speed": "200",
+    "outer_wall_speed": [
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140"
+    ],
+    "inner_wall_speed": [
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140"
+    ],
+    "sparse_infill_speed": [
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140"
+    ],
+    "internal_solid_infill_speed": [
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140",
+        "140"
+    ],
+    "top_surface_speed": "140",
+    "gap_infill_speed": "140",
+    "support_speed": "140",
+    "default_acceleration": "2500",
+    "outer_wall_acceleration": "2500",
+    "inner_wall_acceleration": "2500",
+    "travel_acceleration": "2500"
+}

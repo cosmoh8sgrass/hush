@@ -6,6 +6,7 @@
   "defaults": {
     "machine": "Snapmaker U1 (0.4 nozzle)",
     "process": "0.20mm Standard @Snapmaker U1 (0.4 nozzle)",
+    "presets": "snapmaker-orca",
     "center": [
       135.5,
       136.0

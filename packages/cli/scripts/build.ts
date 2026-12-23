@@ -12,7 +12,7 @@
  *   SHA256SUMS             checksums of all of the above, in `sha256sum` format
  *
  * The web app (default apps/web/dist) is carried inside both, for `hush ui`. Build it first.
- * So are the slicer presets of presets/snapmaker-orca, for `hush slicer install`.
+ * So are the slicer presets of presets/, for `hush slicer install`.
  */
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -78,7 +78,7 @@ function embeddedWebAssets(): string {
 /** The same for src/preset-assets.ts, which reads the preset files of the repository. */
 function embeddedPresets(): string {
   const files = [...loadPresetFiles()];
-  if (files.length === 0) fail('presets/snapmaker-orca has no presets.');
+  if (files.length === 0) fail('presets/ has no presets.');
   return `const FILES: Array<[string, string]> = ${JSON.stringify(files)};\nexport function loadPresetFiles(): Map<string, string> {\n  return new Map(FILES);\n}\n`;
 }
 

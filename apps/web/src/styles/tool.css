@@ -685,6 +685,11 @@ label.timeline__name:hover {
 
 /* ---------- Presets for the slicer ---------- */
 
+/* The column of the step would stretch the switch over the page. */
+.step > .segments {
+  align-self: start;
+}
+
 .presets {
   display: flex;
   flex-wrap: wrap;

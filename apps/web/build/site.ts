@@ -46,7 +46,7 @@ export function site(): Plugin {
     },
     async generateBundle() {
       this.emitFile({ type: 'asset', name: 'boot.js', source: readFileSync(join(config.root, 'build/boot.js')) });
-      for (const { fileName, bytes } of presetZips(join(config.root, '../../presets/snapmaker-orca'))) this.emitFile({ type: 'asset', fileName, source: bytes });
+      for (const { fileName, bytes } of presetZips(join(config.root, '../../presets'))) this.emitFile({ type: 'asset', fileName, source: bytes });
     },
     transformIndexHtml: {
       order: 'post',

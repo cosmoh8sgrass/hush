@@ -110,7 +110,7 @@ The script line is looked for in your saved process presets. One that is only in
 not found. --no-printer leaves the printer out. --json is for programs.
 Exit code 0 when nothing is wrong, 1 when something is.
 `,
-  slicer: `hush slicer: Hush in Snapmaker Orca
+  slicer: `hush slicer: Hush in Snapmaker Orca or OrcaSlicer
 
   hush slicer                               the post-processing line for this computer, ready to paste
   hush slicer --level silent --light-off    the same with your options in it
@@ -126,8 +126,8 @@ copy all your process presets to a folder of Hush's and say where. Your own pres
 Close the slicer and open it again to see the change.
 
 --folder <folder> names the data folder of a portable copy; in the slicer, Help, Show Configuration
-Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works too, when it has
-the U1 presets of the same names.
+Folder opens it. --yes answers the question, for use in a script. OrcaSlicer works the same: its U1
+presets have other names, and Hush has a set of twins for those too.
 `,
   explorer: `hush explorer: Hush in the right-click menu of Windows
 
