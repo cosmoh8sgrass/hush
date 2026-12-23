@@ -45,6 +45,7 @@ export function previewFrom(report: HushReport): Preview {
     quietSeconds: report.quietSeconds,
     hardStarts: joltsOf(report),
     pauses: report.pauses,
+    toolChanges: report.toolChanges,
     deadlineMet: report.finishBy?.met ?? null,
   };
 }

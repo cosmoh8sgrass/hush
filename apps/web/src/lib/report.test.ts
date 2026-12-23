@@ -75,6 +75,7 @@ function report(patch: Partial<HushReport> = {}): HushReport {
     budget: null,
     lightOff: false,
     pauses: [],
+    toolChanges: { all: 121, quiet: 121 },
     warnings: [],
     startAt: START,
     utcOffsetMinutes: IST,

@@ -38,16 +38,16 @@ export function planText(level: HushOptions['level'], windows: readonly QuietWin
   return windows.every((window) => window.level !== undefined) ? `Quiet hours ${hours}` : `${label} during quiet hours ${hours}`;
 }
 
-function row(start: Start, now: boolean): string[] {
+function row(start: Start, now: boolean, colours: boolean): string[] {
   const added = Math.abs(start.added) < 30 ? '' : `${start.added > 0 ? '+' : '-'}${duration(start.added)}`;
   const quiet = start.quietSeconds === 0 ? 'none' : `${duration(start.quietSeconds)} (${percent((100 * start.quietSeconds) / start.seconds)})`;
   const [pause] = start.nightPauses;
   const notes = [start.loudStart ? 'start routine in quiet hours' : '', pause === undefined ? '' : `pauses for you at ${when(pause)}`, start.late ? 'too late' : '', start.loosened && !start.late ? 'limits loosened' : ''];
-  return [`${when(start.at)}${now ? ' (now)' : ''}`, when(start.finish), duration(start.seconds), added, quiet, notes.filter(Boolean).join(', ')];
+  return [`${when(start.at)}${now ? ' (now)' : ''}`, when(start.finish), duration(start.seconds), added, quiet, ...(colours ? [start.nightToolChanges === 0 ? 'none' : String(start.nightToolChanges)] : []), notes.filter(Boolean).join(', ')];
 }
 
 /** What to do, in words: the start that is done first, and the last one that still makes the finish time. */
-function advice(best: Start | null, latest: Start | null, first: Start, lead: number, startsNow: boolean, finishBy: number | undefined): string[] {
+function advice(best: Start | null, latest: Start | null, first: Start, lead: number, startsNow: boolean, finishBy: number | undefined, calmer: readonly string[]): string[] {
   const routine = `the printer's start routine (heating, homing, calibration: ${duration(lead)})`;
   const lines: string[] = [];
   if (best === null) {
@@ -67,12 +67,24 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
         : `Latest start to be done by ${when(finishBy)} without loosening the limits: ${when(latest.at)}${latest.loudStart ? ', with the start routine in the quiet hours' : ''}.`,
     );
   }
+  lines.push(...calmer);
   if (best !== null && best.at === first.at && startsNow) lines.push('Make the file: hush <file> with the same options.');
   else if (best !== null) {
     lines.push(`Make the file for the best start: hush <file> with the same options and --wait-until ${typed(best.at)}`);
     lines.push('You then press start whenever you go to bed, and the printer begins by itself. To press start at that time yourself, use --start in its place.');
   }
   return lines;
+}
+
+/** A start that is done later and leaves the night at least half of its tool changes less, when there is one. */
+function calmerNight(best: Start | null, starts: readonly Start[], all: number): string[] {
+  if (best === null || best.nightToolChanges === 0) return [];
+  const calm = starts
+    .filter((start) => !start.loudStart && !start.late && start.nightPauses.length === best.nightPauses.length)
+    .reduce((fewest, start) => (start.nightToolChanges < fewest.nightToolChanges ? start : fewest), best);
+  if (calm.nightToolChanges > best.nightToolChanges / 2) return [];
+  const left = calm.nightToolChanges === 0 ? 'none' : String(calm.nightToolChanges);
+  return [`Of its ${all} tool changes, ${best.nightToolChanges} fall into the quiet hours with the best start, and ${left} when started ${when(calm.at)} (done ${when(calm.finish)}). Hush slows the way to the dock; the clunk there it can only soften.`];
 }
 
 /** `hush plan <file>`: when to start a print, for the next day. With several files, in which order. */
@@ -119,13 +131,14 @@ export async function planCommand(argv: readonly string[]): Promise<number> {
 
   // With a finish time, the starts that miss it are no choice. The first one asked about stays, to say so.
   const shown = hourly.filter((start, i) => i === 0 || !start.late);
-  const rows = table([['Start', 'Finish', 'Takes', 'Added', 'Quiet', ''], ...shown.map((start, i) => row(start, i === 0 && startIsNow))], [2, 3]);
+  const colours = finder.toolChanges > 0;
+  const rows = table([['Start', 'Finish', 'Takes', 'Added', 'Quiet', ...(colours ? ['Tool changes in it'] : []), ''], ...shown.map((start, i) => row(start, i === 0 && startIsNow, colours))], [2, 3]);
   const lines = [
     `${basename(input.path)}: ${planText(options.level, quietHours)}. ${duration(finder.sliced)} as sliced.`,
     '',
     ...rows,
     '',
-    ...advice(best, latest, hourly[0] as Start, finder.lead, startIsNow, options.finishBy),
+    ...advice(best, latest, hourly[0] as Start, finder.lead, startIsNow, options.finishBy, calmerNight(best, fine, finder.toolChanges)),
     ...usedText(job),
     PREDICTED,
   ];

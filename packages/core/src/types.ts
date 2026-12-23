@@ -346,6 +346,8 @@ export interface HushReport {
   switches: SwitchPoint[];
   /** Where the print waits for its owner. */
   pauses: PrintPause[];
+  /** How often the print changes tools, and how often in the quiet layers. */
+  toolChanges: { all: number; quiet: number };
   edits: EditCounts;
   finishBy: FinishByOutcome | null;
   budget: BudgetOutcome | null;

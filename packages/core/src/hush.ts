@@ -344,7 +344,7 @@ export class HushSession {
   /** Predicted seconds of every layer as sliced. Also counts what every later question needs, so none of them simulates the sliced print again. */
   slicedTimes(onProgress?: Progress): Omit<PrintTimes, 'quiet'> {
     const { lead, normal, tail, before } = this.sliced([false, true], reporting(onProgress));
-    return { lead, normal, tail, hardStarts: layerHardStarts(before), pauses: before.pauses };
+    return { lead, normal, tail, hardStarts: layerHardStarts(before), pauses: before.pauses, toolChanges: before.toolChanges.map(({ layer }) => layer) };
   }
 
   /** Predicted seconds of every layer with the whole print at `level`. With `slicedTimes`, this is all a plan is made from. */
@@ -842,6 +842,7 @@ export class HushSession {
       layers,
       switches,
       pauses,
+      toolChanges: { all: before.toolChanges.length, quiet: before.toolChanges.filter(({ layer }) => layers[layer]?.level !== 'normal').length },
       edits,
       finishBy,
       budget: budgetOutcome,

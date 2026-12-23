@@ -37,7 +37,7 @@ describe('one print in the calendar', () => {
 });
 
 describe('several prints in the calendar', () => {
-  const print = (index: number, start: number, finish: number): QueuedPrint => ({ index, at: start, ready: start, finish, seconds: (finish - start) / 1000, added: 0, quietSeconds: 0, loudStart: false, nightPauses: [], loosened: false, late: false });
+  const print = (index: number, start: number, finish: number): QueuedPrint => ({ index, at: start, ready: start, finish, seconds: (finish - start) / 1000, added: 0, quietSeconds: 0, loudStart: false, nightPauses: [], nightToolChanges: 0, loosened: false, late: false });
   const names = ['short', 'long'];
   const queue = [print(1, at(22, 20), at(23, 3)), print(0, at(23, 6, 20), at(23, 7))];
   const file = queueCalendar(queue, ({ index }) => names[index] as string, { ...HOURS, changeMinutes: 20 }, clock, at(22, 19));

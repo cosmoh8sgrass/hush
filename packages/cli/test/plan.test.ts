@@ -139,6 +139,22 @@ describe('hush plan for a print that pauses for its owner', () => {
   });
 });
 
+describe('hush plan for a print with several colours', () => {
+  const lines = (start: string): string => hush(['plan', join(CORPUS, 'quad-4t-pla.gcode'), ...NIGHT, '--start', start]).stdout;
+
+  it('says how many tool changes each start puts into the night, and which start leaves far fewer there', () => {
+    const evening = lines('2026-12-22T21:15');
+    expect(evening).toMatch(/^Start +Finish +Takes +Added +Quiet +Tool changes in it$/m);
+    expect(evening).toMatch(/^Wed 02:00 .* 120 +start routine in quiet hours$/m);
+    expect(evening).toMatch(/^Wed 12:00 .*none +none$/m);
+    expect(evening).toMatch(/^Of its 120 tool changes, \d\d fall into the quiet hours with the best start, and none when started Wed 07:\d\d \(done Wed 08:\d\d\)\./m);
+  });
+
+  it('has nothing to say of a print that is done before the night', () => {
+    expect(lines('2026-12-22T12:00')).not.toContain('Of its 120 tool changes');
+  });
+});
+
 describe('hush plan with several prints', () => {
   const files = (dir: string): void => {
     copyFixture('quad-4t-pla.gcode', dir, 'long.gcode');

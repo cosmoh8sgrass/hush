@@ -17,6 +17,8 @@ export interface Start {
   loudStart: boolean;
   /** When it pauses for its owner in the quiet hours. */
   nightPauses: number[];
+  /** Tool changes in the quiet hours. Hush slows the way to the dock; the start and stop there are the printer's own. */
+  nightToolChanges: number;
   /** Limits loosened to be done in time. */
   loosened: boolean;
   /** Not done by the finish time asked for, not even as sliced. */
@@ -42,6 +44,7 @@ export function startOf(preview: Preview, lead: number, at: number, { quietHours
     quietSeconds: preview.quietSeconds + end,
     loudStart: lead > 0 && levelDuring(at, at + lead * 1000, parseWindows(quietHours), utcOffsetMinutes, marginMinutes) !== AS_SLICED,
     nightPauses: preview.pauses.filter((pause) => pause.quiet).map((pause) => at + pause.at * 1000),
+    nightToolChanges: preview.toolChanges.quiet,
     loosened: preview.loosened,
     late: preview.deadlineMet === false,
   };

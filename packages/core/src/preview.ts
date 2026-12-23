@@ -25,6 +25,8 @@ export interface HardStarts {
 export interface PrintTimes extends SlicedTimes, HardStarts {
   /** Layers in which the file pauses the print, one entry for each pause. */
   pauses?: readonly number[];
+  /** Layers in which the print changes tools, one entry for each change. */
+  toolChanges?: readonly number[];
   quiet: Partial<Record<string, LevelTimes & HardStarts>>;
 }
 
@@ -53,6 +55,8 @@ export interface Preview {
   /** Hard starts and stops in the quiet layers, as sliced and with the plan. Null for limits loosened here: how many they leave takes a simulation. */
   hardStarts: { before: number; after: number } | null;
   pauses: PrintPause[];
+  /** How often the print changes tools, and how often in the quiet layers. */
+  toolChanges: { all: number; quiet: number };
   /** Null without a deadline. */
   deadlineMet: boolean | null;
 }
@@ -102,6 +106,7 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
     hardStarts.before += times.hardStarts[i] as number;
     hardStarts.after += (levels[level] as HardStarts).hardStarts[i] as number;
   });
+  const { toolChanges = [] } = times;
   const loosened = plan.policies.some((policy, i) => policy !== choice.policies[i]);
   return {
     policies: plan.policies,
@@ -112,6 +117,7 @@ export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview
     quietSeconds,
     hardStarts: loosened ? null : hardStarts,
     pauses,
+    toolChanges: { all: toolChanges.length, quiet: toolChanges.filter((layer) => plan.level[layer] !== AS_SLICED).length },
     deadlineMet: abTest || options.finishBy === undefined ? null : plan.totalSeconds <= limit,
   };
 }

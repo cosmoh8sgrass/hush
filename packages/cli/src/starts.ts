@@ -19,6 +19,8 @@ export interface StartFinder {
   /** Seconds the print takes as sliced, and the part of them before the first layer. */
   sliced: number;
   lead: number;
+  /** How often the print changes tools. */
+  toolChanges: number;
   at: (startAt: number) => Start;
 }
 
@@ -36,7 +38,7 @@ export function startFinder(session: HushSession, options: HushOptions, onProgre
     if (preview.stretches.length === 1 && preview.stretches[0]?.quiet) preview = plan(wholly);
     return startOf(preview, sliced.lead, startAt, { quietHours: options.quietHours ?? [], utcOffsetMinutes, marginMinutes: DEFAULT_MARGIN_MINUTES });
   };
-  return { sliced: sliced.lead + sliced.normal.reduce((sum, seconds) => sum + seconds, 0) + sliced.tail, lead: sliced.lead, at };
+  return { sliced: sliced.lead + sliced.normal.reduce((sum, seconds) => sum + seconds, 0) + sliced.tail, lead: sliced.lead, toolChanges: sliced.toolChanges?.length ?? 0, at };
 }
 
 /** `from`, and then every round `minutes` of the clock on the wall for a day. */

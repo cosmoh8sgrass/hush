@@ -290,14 +290,14 @@ Under the table one sentence says which print is the calmer one and what it cost
 $ hush plan duo-2t-pla-petg.gcode --quiet-hours 22:00-07:00 --start 2026-12-23T23:30
 duo-2t-pla-petg.gcode: Night during quiet hours 22:00-07:00. 42 min as sliced.
 
-Start      Finish      Takes   Added  Quiet
-Wed 23:30  Thu 00:21  51 min  +9 min  44 min (86 %)  start routine in quiet hours
-Thu 00:00  Thu 00:51  51 min  +9 min  44 min (86 %)  start routine in quiet hours
+Start      Finish      Takes   Added  Quiet          Tool changes in it
+Wed 23:30  Thu 00:21  51 min  +9 min  44 min (86 %)  10                  start routine in quiet hours
+Thu 00:00  Thu 00:51  51 min  +9 min  44 min (86 %)  10                  start routine in quiet hours
 ...
-Thu 07:00  Thu 07:42  42 min   +34 s  4 min (8.9 %)  start routine in quiet hours
-Thu 08:00  Thu 08:41  42 min          none
+Thu 07:00  Thu 07:42  42 min   +34 s  4 min (8.9 %)  none                start routine in quiet hours
+Thu 08:00  Thu 08:41  42 min          none           none
 ...
-Thu 23:00  Thu 23:51  51 min  +9 min  44 min (86 %)  start routine in quiet hours
+Thu 23:00  Thu 23:51  51 min  +9 min  44 min (86 %)  10                  start routine in quiet hours
 
 Best start: Thu 07:15, done Thu 07:56. No other start with the start routine outside the quiet hours is done sooner.
 Started Wed 23:30 it would be done Thu 00:21, with the printer's start routine (heating, homing, calibration: 7 min) in the quiet hours. Hush cannot make that part quiet.
@@ -307,6 +307,8 @@ Times are predicted with a model of the firmware's motion planner. Heating and t
 ```
 
 One row for every hour of the next day, from now or from `--start`: when the print is done, how long it takes, how much longer than as sliced, and how much of it is quiet. The best start is the one that is done first with the printer's start routine outside the quiet hours. Heating, homing and calibration are the printer's own moves and Hush cannot make them quiet; the layers are never the problem, because each one that touches the quiet hours gets its level.
+
+A print with several colours has one more column: how many of its tool changes fall into the quiet hours. Hush slows the way to the dock, but the clunk there it can only soften. When another start leaves at least half of them out of the night, the plan names it and says when that print would be done.
 
 With `--finish-by 07:30` it also gives the latest start that makes that time without loosening the limits, and leaves later starts that miss it out of the table. It takes the options that say how to quiet, and your settings; quiet hours from `hush config` are used when none are typed. The print is simulated once at each level, and every start is then worked out from the layer times, so a row can differ by a few seconds from the report of the finished file. It writes nothing. `--json` has all rows with exact seconds, `best` and `latest`.
 
