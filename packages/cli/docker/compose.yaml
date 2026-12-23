@@ -1,0 +1,52 @@
+# Hush on a home server: a NAS, a Raspberry Pi, any computer with Docker that is always on.
+#
+#   1. Put this file and the Dockerfile next to it into a folder.
+#   2. Write a file named .env next to them, with your own values:
+#        PRINTER=192.168.1.50
+#        TZ=Europe/Berlin
+#   3. Start the one you want:
+#        docker compose up -d page     the Hush page for the whole home, phones too
+#        docker compose up -d relay    OrcaSlicer prints to it, the printer gets the quiet file
+#        docker compose up -d watch    quiets every sliced file that lands in a shared folder
+#
+# "docker compose logs page" says what it is doing. "docker compose down" stops it.
+# Every print is made quiet at level night. Another level, for all three from then on:
+#   docker compose run --rm page config level silent
+
+x-hush: &hush
+  build: .
+  restart: unless-stopped
+  # The user who owns the files in PRINTS. On a Synology or a QNAP, "id" shows yours.
+  user: "${PUID:-1000}:${PGID:-1000}"
+  environment:
+    # Quiet hours go by this clock.
+    TZ: "${TZ:?Write your time zone into the file .env next to compose.yaml, for example TZ=Europe/Berlin}"
+  # Hush writes to its settings and to PRINTS, and to nothing else.
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  # Open http://<address of the server>:4874 by its number address.
+  page:
+    <<: *hush
+    command: ui --lan --no-open
+    ports: ["4874:4874"]
+    volumes: ["settings:/settings"]
+
+  # In OrcaSlicer: Host Type "Octo/Klipper", Hostname http://<address of the server>:4875.
+  relay:
+    <<: *hush
+    command: relay --lan --printer ${PRINTER:?Write the address of the printer into the file .env next to compose.yaml, for example PRINTER=192.168.1.50}
+    ports: ["4875:4875"]
+    volumes: ["settings:/settings"]
+
+  # Export from any slicer into PRINTS. The quiet copy appears next to the file and on the printer.
+  watch:
+    <<: *hush
+    command: watch /prints --send ${PRINTER:?Write the address of the printer into the file .env next to compose.yaml, for example PRINTER=192.168.1.50}
+    volumes: ["settings:/settings", "${PRINTS:-./prints}:/prints"]
+
+volumes:
+  settings:

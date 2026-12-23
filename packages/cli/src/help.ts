@@ -88,7 +88,7 @@ Forms of hush night (the printer needs Advanced Mode on; prints need no processi
   hush night 22:00-07:00 -o hush.cfg      write the macro file here instead
 
 undo takes -o, --in-place, --json, --quiet. info takes --json. send takes --plate, --json, --quiet.
-night, on, off and status take --json, --quiet. ui takes --port (default 4874) and --no-open.
+night, on, off and status take --json, --quiet. ui takes --port (default 4874), --no-open, and --lan for the other computers and phones in your network.
 
 Exit codes: 0 done, 1 bad input or file refused, 2 wrong command line.
 Web app: ${SITE_URL}

@@ -539,7 +539,7 @@ $ hush ui
 Hush is open at http://localhost:4874 (this computer only). Press Ctrl+C to stop.
 ```
 
-It serves the web app that is built into the program and opens the browser. The hosted site lets the page connect only to itself (`connect-src 'self'`), which is how it can promise that a file never leaves the browser; that also means it cannot reach the printer, and the printer's CORS list refuses it anyway. Served from `localhost`, the same page gets the same security policy with one change, `connect-src 'self' http:`, and the printer's CORS list (`*://localhost:*` in its `moonraker.conf`) lets it upload. Both were checked against Snapmaker's Moonraker in Docker, and the page uploaded a file to it. It listens on 127.0.0.1 only. `--no-open` skips opening the browser. If the port is taken, it says so and suggests the next one.
+It serves the web app that is built into the program and opens the browser. The hosted site lets the page connect only to itself (`connect-src 'self'`), which is how it can promise that a file never leaves the browser; that also means it cannot reach the printer, and the printer's CORS list refuses it anyway. Served from `localhost`, the same page gets the same security policy with one change, `connect-src 'self' http:`, and the printer's CORS list (`*://localhost:*` in its `moonraker.conf`) lets it upload. Both were checked against Snapmaker's Moonraker in Docker, and the page uploaded a file to it. It listens on 127.0.0.1 only, unless you add `--lan`. `--no-open` skips opening the browser. If the port is taken, it says so and suggests the next one.
 
 Its "On the printer" page shows the printer as it is now: what it prints and how long is left, whether quiet mode is on, waiting or off and why, the limits in force next to what the print asked for, the chamber and the top cover fan. The buttons next to it switch quiet mode. The page asks the printer once every 5 seconds, and not at all while you look at another tab.
 
@@ -552,6 +552,17 @@ On a laptop beside the printer, the quick test of its noise meter runs by itself
 Tested in Chrome with a made-up sound against Snapmaker's Klipper in Docker: a whole test, a hand on the switch, a page closed, a network that fails and a browser that is killed. Not with a real printer.
 
 How the web app gets into the program: `scripts/build.ts` replaces `src/web-assets.ts` with a module that holds every file of `apps/web/dist` as base64, so `hush.mjs` and every program carry it (it makes `hush.mjs` about 1.1 MB larger). From a source checkout, `hush ui` reads `apps/web/dist` instead; build the web app first with `pnpm --filter @u1-hush/web build`. Both refuse a web build that still sets its security policy in `index.html`, because a policy in the page cannot be loosened by the header and the page would not reach the printer.
+
+With `--lan` the same page opens on your phone and on every other computer at home:
+
+```
+$ hush ui --lan
+Hush is open to your whole network at http://192.168.1.20:4874. Open it by this number address, also on your phone.
+Anyone in your network can open it, and change which printers it knows. Press Ctrl+C to stop.
+```
+
+- Use the number. The printer answers pages from addresses of a home network and from names ending in `.local` or `.lan`, but not from such a name with a port behind it. The page says so when you opened it by a name.
+- Phones give a page the microphone only over https, so the noise meter stays with the hosted site there.
 
 ### `hush config`: your defaults
 
@@ -621,6 +632,30 @@ workshop
 - `hush config printer.bedroom default` takes a printer out again.
 - The page that `hush ui` opens has a button for each of them, and can keep a new one in the same settings.
 
+### Hush on a home server
+
+[`docker/`](docker/) has two files for a NAS, a Raspberry Pi or any computer with Docker that is always on: a `Dockerfile` that downloads `hush.mjs` from the release and checks it against `SHA256SUMS`, and a `compose.yaml` that runs it. Put both into a folder, with a file named `.env`:
+
+```
+PRINTER=192.168.1.50
+TZ=Europe/Berlin
+```
+
+Then start the one you want, or several:
+
+| | |
+| --- | --- |
+| `docker compose up -d page` | `hush ui` for the whole home, at `http://<address of the server>:4874`. Phones too. |
+| `docker compose up -d relay` | `hush relay` on port 4875: OrcaSlicer prints to it and the printer gets the quiet file. |
+| `docker compose up -d watch` | `hush watch` on a shared folder (`PRINTS=/volume1/prints` in `.env`): the quiet copy appears next to the file and on the printer. |
+
+- `docker compose run --rm page config level silent` changes your settings, for all three.
+- `TZ` matters: quiet hours go by the clock of the container, and that is UTC until you set it. Each says at the start which time it goes by.
+- `PUID` and `PGID` in `.env` name the user who owns the shared folder (`id` on the server shows yours; 1000 if you leave them out).
+- It runs without administrator rights and can write to its settings, the shared folder and nothing else. `docker compose ps` shows whether it is healthy; `watch` is unhealthy while its folder is gone.
+- "Find my printer" sees only Docker's own network from in there. Type the address.
+- The image is about 65 MB to download. It was built and run on an ordinary PC (amd64) with Snapmaker's Moonraker as the printer. The same files should do for a Raspberry Pi (`hush.mjs` is plain JavaScript and Node's image exists for arm64 and arm/v7), but nobody has run it on one yet.
+
 ### `hush explorer install`: a right-click on Windows
 
 Adds "Make quiet with Hush" to the right-click menu of `.gcode` and `.gcode.3mf` files. On Windows 11 it is under "Show more options". A `.3mf` that is only a project does not get it. The entry does what `hush <file>` does, with your settings from `hush config`, and keeps its window open until you press Enter. It is added for your Windows account only, needs no administrator, and `hush explorer remove` takes it out. It starts the program from where it is now, so run it again after moving that.
@@ -684,6 +719,7 @@ An expected error is one line on stderr starting with `hush:`, with what to do n
 | `HUSH_CLI=dist/<file> pnpm exec vitest run --config vitest.release.config.ts` | The same tests against a built file, plus `hush ui` serving the built-in web app |
 | `pnpm --filter u1-hush test:rig` | `hush send` and `hush relay` against Snapmaker's Moonraker fork in Docker (`test/moonraker-rig/`), with the printer's own `moonraker.conf`: upload byte for byte, the file list, the metadata the printer reads (only the time estimate differs from the original), and the CORS answers |
 | `pnpm --filter u1-hush test:live` | `hush night`, `hush on`, `off`, `status`, `hush printer`, `hush find` (on loopback addresses) and `hush doctor` against live printers in Docker: stock, stock with Advanced Mode off, and Extended Firmware. What each step does to the printer is tested in `packages/printer` (`pnpm --filter @u1-hush/printer test:live`) |
+| `pnpm --filter u1-hush test:docker` | The home server image (`docker/`), built from `dist/hush.mjs` as if it were a release and started with its `compose.yaml` in front of Snapmaker's Moonraker: a changed or unlisted download is refused, all three commands do their work, settings outlive the container, health, time zone, user and a quick stop. It takes about a minute and needs the `u1-hush-moonraker` image of `test:rig` |
 
 The release workflow (`.github/workflows/release.yml`) runs the source tests, builds everything on Linux, runs the release tests against each program on its own kind of machine and `hush.mjs` on Node 20, and only then publishes.
 

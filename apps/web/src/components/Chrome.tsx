@@ -144,7 +144,7 @@ export function Footer() {
           <p>
             No analytics, no cookies, no uploads.{' '}
             {LOCAL_MODE
-              ? 'This copy runs on your computer. It connects only to your computer and to the printer address you give it.'
+              ? 'This copy runs in your home. It connects only to the computer it runs on and to the printer address you give it.'
               : 'The page connects only to this site.'}
           </p>
           <p>Not affiliated with Snapmaker. Snapmaker and U1 are trademarks of their owner.</p>

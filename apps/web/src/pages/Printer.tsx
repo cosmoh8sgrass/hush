@@ -97,7 +97,7 @@ function HostedLocalModeNote() {
         <a href={CLI_URL} rel="noreferrer">
           the command-line tool
         </a>{' '}
-        on a computer on the same network as the printer. It opens this same page with the controls switched on.
+        on a computer on the same network as the printer. It opens this same page with the controls switched on. <code>hush ui --lan</code> opens it to your phone too.
       </p>
       <p>
         This copy cannot do that, on purpose. It may only connect to the site it came from, which is how it keeps your print files in your browser. The printer would refuse

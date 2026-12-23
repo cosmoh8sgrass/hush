@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -31,6 +32,10 @@ async function check(status: number, body: string): Promise<Run & { asked: strin
 }
 
 describe('hush version', () => {
+  it('is the one that the image for a home server downloads', () => {
+    expect(readFileSync(new URL('../docker/Dockerfile', import.meta.url), 'utf8')).toContain(`ARG HUSH_VERSION=${HUSH_VERSION}\n`);
+  });
+
   it('names the version, and asks nobody unless told to', () => {
     // Nothing listens there, so asking would show as an error.
     const nobody = { HUSH_RELEASES: 'http://127.0.0.1:9/latest' };

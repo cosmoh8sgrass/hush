@@ -2,6 +2,7 @@ import { closeSync, mkdirSync, openSync, readdirSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { HUSH_VERSION, isHushed } from '@u1-hush/core';
+import { stillAlive } from '../alive.js';
 import { parseArgs } from '../args.js';
 import type { ParsedArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError, reasonFor } from '../errors.js';
@@ -9,6 +10,7 @@ import { isFolder, openInput, quietPath, writeWhole } from '../files.js';
 import { clock, duration, percent } from '../format.js';
 import { isPrintName, isQuietName } from '../inputs.js';
 import { HOW_OPTIONS, jobFrom } from '../job.js';
+import { clockNote, onStop } from '../serve.js';
 import { usedText } from '../settings.js';
 import type { FromSettings } from '../settings.js';
 import { quietOne, resultOf, sendAddress } from './quiet.js';
@@ -167,7 +169,7 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
   const what = inPlace ? 'is changed in place' : `gets a quiet copy ${into === undefined ? 'next to it' : `in ${into}`}`;
   say(`Watching ${resolve(folder.path)}. Every sliced file that lands there ${what}${sendTo === undefined ? '' : ' and goes to the printer'}. Press Ctrl+C to stop.`);
   if (left > 0) say(args.flags.has('all') ? `${left} already ${left === 1 ? 'has its quiet copy' : 'have their quiet copies'}.` : `${left} already there ${left === 1 ? 'is' : 'are'} left alone. Start with --all to quiet ${left === 1 ? 'it' : 'those without a quiet copy'} too.`);
-  for (const line of usedText(settings)) say(line);
+  for (const line of [...usedText(settings), ...clockNote()]) say(line);
 
   const one = async (path: string): Promise<void> => {
     const stamp = folder.stamp(path) as string;
@@ -206,8 +208,7 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
   };
 
   const stop = new AbortController();
-  process.once('SIGINT', () => stop.abort());
-  process.once('SIGTERM', () => stop.abort());
+  onStop(() => stop.abort());
   let away = false;
   while (!stop.signal.aborted) {
     try {
@@ -216,6 +217,7 @@ export async function watchCommand(argv: readonly string[]): Promise<number> {
       }
       if (away) say(`${time()}  The folder is back.`);
       away = false;
+      stillAlive();
     } catch (error) {
       if (!away) complain(folder.path, `the folder cannot be read (${error instanceof Error ? error.message : String(error)}). Waiting for it to come back.`);
       away = true;

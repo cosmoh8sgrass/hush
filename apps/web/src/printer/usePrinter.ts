@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { PrinterError, printerBase, printerInfo, type PrinterInfo } from '@u1-hush/printer';
+import { PrinterError, originProblem, printerBase, printerInfo, type PrinterInfo } from '@u1-hush/printer';
 import { LOCAL_MODE } from './local';
 import { savePrinter, savedPrinters, type SavedPrinter, type SavedPrinters } from './program';
 
@@ -65,7 +65,7 @@ async function check(): Promise<void> {
   try {
     connection = { status: 'ok', base: parsed.base, info: await printerInfo(parsed.base) };
   } catch (error) {
-    connection = { status: 'failed', message: error instanceof PrinterError ? error.message : String(error) };
+    connection = { status: 'failed', message: originProblem(location.origin) ?? (error instanceof PrinterError ? error.message : String(error)) };
   }
   // A newer check or a changed address wins over a slow answer.
   if (mine === latestCheck) update({ ...state, connection });

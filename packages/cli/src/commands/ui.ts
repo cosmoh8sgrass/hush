@@ -2,12 +2,13 @@ import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { parseArgs } from '../args.js';
-import { EXIT, RefusedError, UsageError } from '../errors.js';
+import { RefusedError, UsageError } from '../errors.js';
 import { rangesFrom } from './find.js';
 import { answerOwnPage } from '../own-page.js';
+import { serve } from '../serve.js';
 import { loadWebAssets } from '../web-assets.js';
 
-export const SPEC = { flags: ['no-open'], values: ['port', 'network'] } as const;
+export const SPEC = { flags: ['no-open', 'lan'], values: ['port', 'network'] } as const;
 
 const DEFAULT_PORT = 4874;
 
@@ -55,9 +56,9 @@ export function parseHeaderRules(text: string): HeaderRule[] {
 
 /**
  * The hosted page may only fetch from its own origin (`connect-src 'self'`), which is what lets
- * it promise that a print file never leaves the browser. The copy served from this computer
- * may talk to the printer, whose own access list admits pages from localhost, so here the
- * same policy is sent with that one directive opened to plain HTTP on the home network.
+ * it promise that a print file never leaves the browser. The copy served at home may talk to
+ * the printer, whose own access list admits pages from localhost and from addresses of the home
+ * network, so here the same policy is sent with that one directive opened to plain HTTP.
  */
 export function localPolicy(hosted: string): string {
   const directives = hosted
@@ -92,7 +93,7 @@ function openBrowser(url: string): void {
 
 export function uiCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
-  if (args.positionals.length > 0) throw new UsageError('hush ui takes no file: hush ui [--port N]');
+  if (args.positionals.length > 0) throw new UsageError('hush ui takes no file: hush ui [--port N] [--lan]');
   const portText = args.values.get('port');
   const port = portText === undefined ? DEFAULT_PORT : Number(portText);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new UsageError(`--port "${portText}" is not a port number between 1 and 65535.`);
@@ -145,25 +146,21 @@ export function uiCommand(argv: readonly string[]): Promise<number> {
     response.end(request.method === 'HEAD' ? undefined : body);
   };
 
-  return new Promise<number>((resolve, reject) => {
-    const server = createServer(handle);
-    server.on('error', (error: NodeJS.ErrnoException) => {
-      reject(
-        error.code === 'EADDRINUSE'
-          ? new RefusedError(`Port ${port} is already in use on this computer. Choose another: hush ui --port ${port + 1}`)
-          : new RefusedError(`The page could not be served on port ${port}: ${error.message}`),
-      );
-    });
-    // Loopback only: the page is for this computer and is not offered to the rest of the network.
-    server.listen(port, '127.0.0.1', () => {
-      // "localhost" is the name the printer's CORS list (`cors_domains` in its moonraker.conf) admits.
-      const url = `http://localhost:${port}`;
-      process.stdout.write(`Hush is open at ${url} (this computer only). Press Ctrl+C to stop.\n`);
+  const lan = args.flags.has('lan');
+  return serve(createServer(handle), {
+    command: 'ui',
+    port,
+    lan,
+    opened: (open, others) => {
+      const url = `http://localhost:${open}`;
+      if (lan) {
+        // By number: the printer turns away a page that was opened by a name with a port behind it.
+        process.stdout.write(`Hush is open to your whole network at ${others.map((host) => `http://${host}:${open}`).join(' or ')}. Open it by this number address, also on your phone.\n`);
+        process.stdout.write('Anyone in your network can open it, and change which printers it knows. Press Ctrl+C to stop.\n');
+      } else {
+        process.stdout.write(`Hush is open at ${url} (this computer only). Press Ctrl+C to stop.\n`);
+      }
       if (!args.flags.has('no-open')) openBrowser(url);
-    });
-    process.once('SIGINT', () => {
-      server.close(() => resolve(EXIT.ok));
-      server.closeAllConnections();
-    });
+    },
   });
 }

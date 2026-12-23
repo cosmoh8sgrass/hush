@@ -1,10 +1,8 @@
-import { networkInterfaces } from 'node:os';
-import type { AddressInfo } from 'node:net';
 import { basename } from 'node:path';
 import { openPrintFile } from '@u1-hush/core';
 import type { PrintFile } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
-import { EXIT, RefusedError, UsageError } from '../errors.js';
+import { RefusedError, UsageError } from '../errors.js';
 import { plateNumber, quietPath } from '../files.js';
 import { clock, duration, percent } from '../format.js';
 import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
@@ -12,20 +10,13 @@ import { greet, printerUrl, shownUrl, startPrint, uploadGcode } from '../moonrak
 import { withPrinter } from '../printers.js';
 import { relayServer } from '../relay.js';
 import type { Incoming, PassedOn } from '../relay.js';
+import { clockNote, serve } from '../serve.js';
 import { usedText } from '../settings.js';
 import { uploadName } from './send.js';
 
 export const SPEC = { flags: [...HOW_OPTIONS.flags, 'lan', 'no-start', 'quiet'], values: [...HOW_OPTIONS.values, 'printer', 'port'] } as const;
 
 const DEFAULT_PORT = 4875;
-
-/** Addresses of this computer in the home network, for the owner to type into a slicer on another one. */
-function ownAddresses(): string[] {
-  return Object.values(networkInterfaces())
-    .flatMap((list) => list ?? [])
-    .filter((one) => one.family === 'IPv4' && !one.internal)
-    .map((one) => one.address);
-}
 
 /** The one plate a printer gets: the slicer names it for a package with several. */
 function plateOf(file: PrintFile, wanted: string | undefined): string | undefined {
@@ -79,30 +70,20 @@ export async function relayCommand(argv: readonly string[]): Promise<number> {
     say: (line) => say(`${clock(Date.now(), Date.now(), -new Date().getTimezoneOffset())}  ${line}`),
   });
 
-  return new Promise<number>((resolve, reject) => {
-    server.on('error', (error: NodeJS.ErrnoException) => {
-      reject(
-        error.code === 'EADDRINUSE'
-          ? new RefusedError(`Port ${port} is already in use on this computer. Choose another: hush relay --port ${port + 1}`)
-          : new RefusedError(`The relay could not be opened on port ${port}: ${error.message}`),
-      );
-    });
-    server.listen(port, lan ? '0.0.0.0' : '127.0.0.1', () => {
-      const open = (server.address() as AddressInfo).port;
-      const hosts = lan ? ['127.0.0.1', ...ownAddresses()] : ['127.0.0.1'];
+  return serve(server, {
+    command: 'relay',
+    port,
+    lan,
+    opened: (open, others) => {
       say(`Hush relay for the printer at ${shownUrl(base)}. Files sent to it are made quiet and passed on.`);
-      say(`In OrcaSlicer, open the printer's connection settings: Host Type "Octo/Klipper", Hostname ${hosts.map((host) => `http://${host}:${open}`).join(' or ')}, no API key.`);
+      say(`In OrcaSlicer, open the printer's connection settings: Host Type "Octo/Klipper", Hostname ${['127.0.0.1', ...others].map((host) => `http://${host}:${open}`).join(' or ')}, no API key.`);
       say('Its Device tab then shows the printer and the quiet mode switch.');
       say("Snapmaker Orca does not send U1 prints to such an address: use \"hush watch\" there.");
       if (lan) say('It is open to your whole network: anyone on it can send files to the printer through this computer, and switch its quiet mode.');
-      for (const line of usedText(usual)) say(line);
+      for (const line of [...usedText(usual), ...clockNote()]) say(line);
       say('Press Ctrl+C to stop.');
       // The printer may be off now and on when the first file comes.
       greet(base).catch((error: unknown) => say(`Note: ${error instanceof Error ? error.message : String(error)}`));
-    });
-    process.once('SIGINT', () => {
-      server.close(() => resolve(EXIT.ok));
-      server.closeAllConnections();
-    });
+    },
   });
 }
