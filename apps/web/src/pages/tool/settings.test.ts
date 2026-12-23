@@ -12,7 +12,7 @@ const NIGHTS: Array<[string, FormState]> = [
   ['quiet hours with a level each', form({ when: 'hours', windows: [{ start: '19:00', end: '22:00', level: 'evening' }, { start: '22:00', end: '07:00' }], lightOff: true })],
   ['other hours at the weekend', form({ when: 'hours', windows: [{ start: '22:00', end: '07:00' }], otherDays: { days: [4, 5], windows: [{ start: '23:00', end: '09:00', level: 'silent' }] } })],
   ['no quiet hours on some days', form({ when: 'hours', windows: [{ start: '22:00', end: '07:00' }], otherDays: { days: [1, 6], windows: [] } })],
-  ['own limits', form({ level: 'own', own: { base: 'evening', changes: { travelSpeed: 180, accel: null, auxFanMax: 0.35, coverFanMax: 0 } } })],
+  ['own limits', form({ level: 'own', own: { base: 'evening', changes: { travelSpeed: 180, accel: null, auxFanMax: 0.35, coverFanMax: 0, avoidSpeeds: [{ from: 120, to: 180 }, { from: 280, to: 320 }] } } })],
   ['own limits kept for later', form({ level: 'night', own: { base: 'silent', changes: { printSpeed: 90 } } })],
   ['a time budget and every switch', form({ timeLimit: 'addAtMost', addAtMost: 45, protectSurface: true, limitAuxFan: false, limitCoverFan: false })],
   ['a finish time', form({ timeLimit: 'finishBy', finishByValue: '2026-12-23T07:00' })],
@@ -60,7 +60,7 @@ describe('settings', () => {
     expect(commandFor(weekend, 'a.gcode')).toBe('hush a.gcode --level night --quiet-hours "22:00-07:00 fri-sat 23:00-09:00=silent"');
     expect(commandFor(defaultForm(), 'benchy.gcode')).toBe('hush benchy.gcode --level night');
     expect(commandFor(hours, 'Dragon v2.gcode.3mf')).toBe('hush "Dragon v2.gcode.3mf" --level night --quiet-hours "19:00-22:00=evening,22:00-07:00" --light-off');
-    expect(commandFor(own, 'a.gcode')).toBe('hush a.gcode --level evening --travel 180 --accel sliced --aux-fan 35 --cover-fan 0');
+    expect(commandFor(own, 'a.gcode')).toBe('hush a.gcode --level evening --travel 180 --accel sliced --aux-fan 35 --cover-fan 0 --avoid "120-180,280-320"');
     expect(commandFor(form({ timeLimit: 'addAtMost', addAtMost: 45, limitAuxFan: false, protectSurface: false }), 'a.gcode')).toBe('hush a.gcode --level night --add-at-most 45m --no-protect-surface --keep-aux-fan');
   });
 

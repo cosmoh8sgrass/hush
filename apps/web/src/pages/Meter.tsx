@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { decodePlan, planBlocks, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
+import { decodePlan, isSpeedCheck, planBlocks, type PlanTimeline, type Recording } from '@u1-hush/acoustics';
 import { Notice } from '../components/Notice';
 import { PageTop } from '../components/PageTop';
 import { UploadIcon } from '../components/icons';
@@ -21,9 +21,11 @@ import { NightView } from '../meter/NightView';
 import { abOutcome, type Outcome } from '../meter/outcome';
 import { PlanMeter } from '../meter/PlanMeter';
 import { QuickMeter } from '../meter/QuickMeter';
-import { sampleOutcome } from '../meter/sample';
+import { sampleOutcome, sampleSpeeds } from '../meter/sample';
 import { SideBySideView } from '../meter/SideBySide';
 import { SpeakerTestPanel } from '../meter/SpeakerTest';
+import { SpeedMeter } from '../meter/SpeedMeter';
+import { SpeedView } from '../meter/SpeedView';
 import { deleteDraft, readRecordings, type Measurement } from '../meter/store';
 import '../styles/meter.css';
 
@@ -40,14 +42,15 @@ function readPlan(encoded: string | null): PlanState {
 
 /** A result that did not come from a measurement on this page just now: the sample, a saved file, an unfinished recording, an earlier one. */
 type Shown =
-  | ({ title: string; keep: KeepAs | null; onKept?: () => void } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night'; recording: Recording }))
+  | ({ title: string; keep: KeepAs | null; onKept?: () => void } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night' | 'speeds'; recording: Recording }))
   | { title: string; kind: 'sides'; sides: SideBySide };
 
 /** A plan of alternating blocks is an A/B test; any other print is not one, and its link is for the night. */
-const isTest = (plan: PlanTimeline): boolean => !plan.progress && planBlocks(plan).length >= 4;
+const isTest = (plan: PlanTimeline): boolean => !plan.progress && !isSpeedCheck(plan) && planBlocks(plan).length >= 4;
 
-/** What a recording shows: a comparison when it holds an A/B test, a log of its hours otherwise. */
-function resultOf(recording: Recording, plan: PlanTimeline | null): { kind: 'outcome'; outcome: Outcome; sample: false } | { kind: 'night'; recording: Recording } {
+/** What a recording shows: a comparison when it holds an A/B test, the speeds of a speed check, a log of its hours otherwise. */
+function resultOf(recording: Recording, plan: PlanTimeline | null): { kind: 'outcome'; outcome: Outcome; sample: false } | { kind: 'night' | 'speeds'; recording: Recording } {
+  if (recording.plan && isSpeedCheck(recording.plan)) return { kind: 'speeds', recording };
   if (plan && isTest(plan)) return { kind: 'outcome', outcome: abOutcome(recording, plan), sample: false };
   return { kind: 'night', recording };
 }
@@ -81,6 +84,11 @@ export function MeterPage({ route }: { route: Route }) {
     setShown({ kind: 'outcome', outcome: sampleOutcome(), title: 'Sample result', keep: null, sample: true });
   };
 
+  const showSampleSpeeds = (): void => {
+    setFileError(null);
+    setShown({ kind: 'speeds', recording: sampleSpeeds(), title: 'Sample result', keep: null });
+  };
+
   const openFile = async (file: File | undefined): Promise<void> => {
     if (!file) return;
     setFileError(null);
@@ -110,7 +118,7 @@ export function MeterPage({ route }: { route: Route }) {
       const recordings = await readRecordings(measurement.id);
       const { id, kind, roomDb, conditions } = measurement;
       const head = { title: `${KIND_TITLE[kind]}, ${whenText(measurement.startedAt)}`, keep: { id, kind, roomDb, conditions } };
-      setShown(kind === 'night' ? { ...head, kind: 'night', recording: recordings[0]! } : { ...head, kind: 'outcome', outcome: outcomeOf(measurement, recordings), sample: false });
+      setShown(kind === 'night' || kind === 'speeds' ? { ...head, kind, recording: recordings[0]! } : { ...head, kind: 'outcome', outcome: outcomeOf(measurement, recordings), sample: false });
     } catch (error) {
       fail(error);
     }
@@ -155,10 +163,12 @@ export function MeterPage({ route }: { route: Route }) {
             </div>
             {shown.kind === 'sides' ? (
               <SideBySideView sides={shown.sides} />
-            ) : shown.kind === 'night' ? (
-              <NightView key={shown.keep?.id ?? shown.title} recording={shown.recording} keep={shown.keep} onKept={shown.onKept} onChange={(recording) => setShown({ ...shown, recording })} />
-            ) : (
+            ) : shown.kind === 'outcome' ? (
               <ResultView key={shown.keep?.id ?? shown.title} outcome={shown.outcome} keep={shown.keep} onKept={shown.onKept} fileLabels={shown.outcome.recordings.length > 1 ? ['normal', 'quiet'] : [shown.keep?.kind ?? 'ab']} sample={shown.sample} />
+            ) : shown.kind === 'speeds' ? (
+              <SpeedView key={shown.keep?.id ?? shown.title} recording={shown.recording} keep={shown.keep} onKept={shown.onKept} />
+            ) : (
+              <NightView key={shown.keep?.id ?? shown.title} recording={shown.recording} keep={shown.keep} onKept={shown.onKept} onChange={(recording) => setShown({ ...shown, recording })} />
             )}
           </section>
         ) : null}
@@ -203,6 +213,29 @@ export function MeterPage({ route }: { route: Route }) {
           </>
         ) : null}
 
+        {mode === 'speeds' ? (
+          <>
+            <section className="panel hm-panel">
+              <h2>Speed check</h2>
+              <p>
+                Every printer rings at speeds of its own, so a slower move can be louder than a faster one. The printer drives its empty toolhead at 14 speeds and 4 accelerations, each
+                twice, and the phone hears how loud each is. Then you know which limit is worth its time on your printer.
+              </p>
+              <p className="small muted">
+                New, and not yet run on a real U1. Snapmaker's own firmware code read the file on a computer and planned every move to the time this page expects.
+              </p>
+              {busy ? null : (
+                <div className="hm-actions">
+                  <button type="button" className="button" onClick={showSampleSpeeds}>
+                    See a sample result
+                  </button>
+                </div>
+              )}
+            </section>
+            <SpeedMeter mic={mic.current} onBusy={onBusy} />
+          </>
+        ) : null}
+
         {mode === 'night' ? (
           <>
             <section className="panel hm-panel">
@@ -244,7 +277,7 @@ export function MeterPage({ route }: { route: Route }) {
           </section>
         ) : null}
 
-        {mode !== 'night' && !busy ? (
+        {mode !== 'night' && mode !== 'speeds' && !busy ? (
           <section className="panel hm-panel">
             <h2>What the number means</h2>
             <p>

@@ -1,5 +1,5 @@
-import { joltsOf, OWN_LIMITS, previewPlan } from '@u1-hush/core';
-import type { HardStarts, HushReport, LevelTimes, Preview, PreviewStretch, SlicedTimes } from '@u1-hush/core';
+import { joltsOf, OWN_LIMITS, pauseNote, previewPlan } from '@u1-hush/core';
+import type { HardStarts, HushReport, LevelTimes, Preview, PreviewStretch, PrintTimes } from '@u1-hush/core';
 import { limitsKey, timingKey, type EngineOptions, type Measured } from '../../engine';
 import { nextOccurrence, snap } from '../../lib/axis';
 import { formatClock, formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
@@ -9,7 +9,7 @@ import { levelRuns } from '../../lib/timeline';
 import type { LevelPick } from './form';
 
 /** Layer times known so far, for every plate and every setting that changes them. */
-export type KnownTimes = Readonly<Record<string, SlicedTimes & HardStarts & { quiet: Readonly<Record<string, Readonly<Record<string, LevelTimes & HardStarts>>>> }>>;
+export type KnownTimes = Readonly<Record<string, Omit<PrintTimes, 'quiet'> & { quiet: Readonly<Record<string, Readonly<Record<string, LevelTimes & HardStarts>>>> }>>;
 
 export type LevelPreviews = Partial<Record<LevelPick, Preview>>;
 
@@ -44,6 +44,7 @@ export function previewFrom(report: HushReport): Preview {
     after: report.after.time,
     quietSeconds: report.quietSeconds,
     hardStarts: joltsOf(report),
+    pauses: report.pauses,
     deadlineMet: report.finishBy?.met ?? null,
   };
 }
@@ -73,6 +74,8 @@ export interface Answer {
   lead: string;
   done: string;
   follow: string;
+  /** The print waits for its owner somewhere. */
+  pause: string | null;
 }
 
 /** Stretches with those that follow each other without a pause in the quiet joined to one. */
@@ -104,6 +107,7 @@ export function answerOf(preview: Preview, options: EngineOptions): Answer {
   const clock = (seconds: number): string =>
     seconds < 86_400 ? formatClock(startAt + seconds * 1000, utcOffsetMinutes) : formatClockWithDay(startAt + seconds * 1000, startAt, utcOffsetMinutes);
   const done = `done at ${clock(preview.after)}.`;
+  const pause = pauseNote(preview.pauses, clock, options.quietHours !== undefined);
   const quiet = preview.stretches.filter((stretch) => stretch.quiet);
   const levels = [...new Set(quiet.map((stretch) => stretch.level))];
   const spans = quietSpans(preview.stretches);
@@ -112,7 +116,7 @@ export function answerOf(preview: Preview, options: EngineOptions): Answer {
 
   if (quiet.length === 0) {
     const why = options.abTest ? 'This print is too short to compare two modes, so nothing is changed.' : 'It never runs into your quiet hours, so nothing is slowed.';
-    return { lead: 'Full speed all the way,', done, follow: why };
+    return { lead: 'Full speed all the way,', done, follow: why, pause };
   }
 
   const name = levels.length === 1 ? (levels[0] === OWN_LIMITS ? 'Your own limits' : `${levelName(levels[0] as string)} mode`) : 'Quiet';
@@ -140,7 +144,7 @@ export function answerOf(preview: Preview, options: EngineOptions): Answer {
   } else if (options.addAtMost !== undefined && preview.loosened) {
     parts.push(`${asked} would add more than ${formatDurationWords(options.addAtMost)}, so ${asked === 'Your limits' ? 'they are' : 'it is'} loosened, just enough.`);
   }
-  return { lead, done, follow: parts.join(' ') };
+  return { lead, done, follow: parts.join(' '), pause };
 }
 
 function capital(text: string): string {

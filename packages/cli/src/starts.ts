@@ -14,6 +14,8 @@ export interface Start {
    * layers never do: every one that touches them gets their level.
    */
   loudStart: boolean;
+  /** When it pauses for its owner in the quiet hours, epoch milliseconds. */
+  nightPauses: number[];
   /** Limits loosened to be done in time. */
   loosened: boolean;
   /** Not done by the finish time asked for, not even as sliced. */
@@ -64,6 +66,7 @@ export function startFinder(session: HushSession, options: HushOptions, onProgre
       added: preview.after - preview.before,
       quietSeconds: preview.quietSeconds + end,
       loudStart: sliced.lead > 0 && levelDuring(startAt, startAt + sliced.lead * 1000, windows, utcOffsetMinutes, DEFAULT_MARGIN_MINUTES) !== AS_SLICED,
+      nightPauses: preview.pauses.filter((pause) => pause.quiet).map((pause) => startAt + pause.at * 1000),
       loosened: preview.loosened,
       late: preview.deadlineMet === false,
     };
@@ -80,9 +83,15 @@ export function daysStarts(from: number, minutes: number): number[] {
   return starts;
 }
 
-/** The start that is done first, among those that keep the start routine out of the quiet hours and make the finish time. */
+/**
+ * The start that is done first, among those that keep the start routine out of the quiet hours and
+ * make the finish time. One that would stand still at night until its owner is up is not done first
+ * at all, so it is only taken when there is no other.
+ */
 export function bestStart(starts: readonly Start[]): Start | null {
-  return starts.filter((start) => !start.loudStart && !start.late).reduce<Start | null>((best, start) => (best === null || start.finish < best.finish ? start : best), null);
+  const fit = starts.filter((start) => !start.loudStart && !start.late);
+  const awake = fit.filter((start) => start.nightPauses.length === 0);
+  return (awake.length > 0 ? awake : fit).reduce<Start | null>((best, start) => (best === null || start.finish < best.finish ? start : best), null);
 }
 
 /** The last start that makes the finish time with the limits as they were asked for; one with the start routine in the quiet hours only when there is no other. */

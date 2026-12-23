@@ -91,7 +91,7 @@ export function site(): Plugin {
       ahead = filesAhead(bundle);
       const boot = readFileSync(join(config.root, 'build/boot.js'), 'utf8').replace("'__FILES__'", () => JSON.stringify(ahead));
       this.emitFile({ type: 'asset', name: 'boot.js', source: boot });
-      for (const { fileName, bytes } of presetZips(join(config.root, '../../presets/snapmaker-orca'))) this.emitFile({ type: 'asset', fileName, source: bytes });
+      for (const { fileName, bytes } of presetZips(join(config.root, '../../presets'))) this.emitFile({ type: 'asset', fileName, source: bytes });
     },
     transformIndexHtml: {
       order: 'post',

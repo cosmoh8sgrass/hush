@@ -96,6 +96,7 @@ export const U1_MACHINE_BATCH: MachineModel = {
 
 /** Histogram edges shared by every MotionStats block. Values above the last edge land in the last bin. */
 export const EXPOSURE_BINS: ExposureBins = {
-  velocity: [25, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375, 400, 425, 450, 475, 500],
+  // Every 10 mm/s, because owners name the speeds their printer is loud at in tens.
+  velocity: Array.from({ length: 50 }, (_, i) => (i + 1) * 10),
   accel: [500, 1000, 2000, 3000, 5000, 7500, 10000, 15000, 20000],
 };

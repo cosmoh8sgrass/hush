@@ -65,6 +65,11 @@ function roundDown(value: number, step: number): number {
 /** `policy` with every cap raised to what `position` allows. */
 export function loosen(policy: QuietPolicy, position: number): QuietPolicy {
   const loosened = { ...policy, label: `${policy.label}, loosened` };
+  // Keeping out of speeds costs time as well, so on the last stretch before "as sliced" the way around them gets shorter.
+  if (policy.avoidSpeeds && position > AT_EVENING) {
+    const share = position - AT_EVENING;
+    loosened.avoidSpeeds = policy.avoidSpeeds.map(({ from, to }) => ({ from: Math.ceil(from * (to / from) ** share), to })).filter(({ from, to }) => from < to);
+  }
   for (const cap of CAPS) {
     const own = policy[cap];
     if (own !== null) loosened[cap] = Math.max(own, roundDown(capAt(cap, position), ROUND[cap]));
@@ -74,7 +79,7 @@ export function loosen(policy: QuietPolicy, position: number): QuietPolicy {
 
 /** Where a policy sits: the position of its tightest limit. Below it, loosening changes nothing. */
 export function positionOf(policy: QuietPolicy): number {
-  let position: number = LOOSEST;
+  let position: number = policy.avoidSpeeds?.length ? AT_EVENING : LOOSEST;
   for (const cap of ['travelSpeed', 'printSpeed', 'accel'] as const) {
     const own = policy[cap];
     if (own === null) continue;

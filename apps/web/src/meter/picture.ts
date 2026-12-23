@@ -11,6 +11,7 @@ import { statedConditions, unstatedConditions, type Conditions } from './conditi
 import { KINDS, KIND_NAME, momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, placeText } from './nightwords';
 import type { Outcome } from './outcome';
+import { speedBars, speedCautions, speedHeadline, speedSentences, type SpeedBar, type SpeedOutcome } from './speedwords';
 import { blockerText, interval, level, meaningSentence, signed, switchedByHand, trustSentence } from './words';
 
 export type Block =
@@ -18,6 +19,7 @@ export type Block =
   | { kind: 'figure'; label: string; value: string; note: string }
   | { kind: 'axis'; axis: Axis; at: number; ci95: [number, number] }
   | { kind: 'minutes'; values: number[]; peaks: number[]; marks: { at: number; text: string }[]; from: string; to: string }
+  | { kind: 'speeds'; bars: SpeedBar[] }
   | { kind: 'text'; text: string; strong?: boolean }
   | { kind: 'facts'; rows: { label: string; value: string }[] }
   | { kind: 'list'; title: string; items: string[] }
@@ -118,6 +120,23 @@ export function pictureOf(outcome: Outcome, conditions: Conditions): Picture {
   blocks.push(...sharedEnd(conditions, notControlled(outcome)));
   blocks.push({ kind: 'text', text: UNCALIBRATED }, { kind: 'code', text: outcome.code });
   return { title: 'Noise of a Snapmaker U1', date: dateOf(outcome.recordings[0]!), blocks, alt };
+}
+
+export function pictureOfSpeeds(outcome: SpeedOutcome, conditions: Conditions): Picture {
+  const headline = speedHeadline(outcome);
+  return {
+    title: 'How loud each speed is on a Snapmaker U1',
+    date: dateOf(outcome.recording),
+    alt: [headline, ...speedSentences(outcome)].join(' '),
+    blocks: [
+      ...(outcome.simulated ? [{ kind: 'banner' as const, text: SIMULATED }] : []),
+      { kind: 'text', text: headline, strong: true },
+      ...speedSentences(outcome).map((text) => ({ kind: 'text' as const, text })),
+      { kind: 'speeds', bars: speedBars(outcome) },
+      { kind: 'text', text: 'Decibels above the printer standing still.' },
+      ...sharedEnd(conditions, speedCautions(outcome)),
+    ],
+  };
 }
 
 /** Only as many moments as still read at a glance. */

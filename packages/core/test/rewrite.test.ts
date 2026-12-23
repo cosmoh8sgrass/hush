@@ -102,6 +102,41 @@ describe('feed rates', () => {
   });
 });
 
+describe('speeds to avoid', () => {
+  // 120 to 180 mm/s, in a file 7200 to 10800.
+  const steer = only({ avoidSpeeds: [{ from: 120, to: 180 }] });
+
+  it('runs a print or travel move that would fall between them at the lower end, and no other', () => {
+    const moves = ['G1 X60 Y60 F9000', ';TYPE:Inner wall', 'G1 X100 Y60 E1.5 F10799', 'G1 X100 Y90 E1.5 F10800', 'G1 X100 Y60 E1.5 F7200', 'G1 X90 Y60 E-.4 F9000', 'G1 Z.6 F9000'];
+    const file = fixture([layer(0.2, moves)]);
+    expect(after(quiet(file, steer), 'G1 X60 Y60 F7200', 7)).toEqual([
+      'G1 X60 Y60 F7200 ; hush F=9000',
+      ';TYPE:Inner wall',
+      'G1 X100 Y60 E1.5 F7200 ; hush F=10799',
+      'G1 X100 Y90 E1.5 F10800',
+      'G1 X100 Y60 E1.5 F7200',
+      // The speed of a wipe is also the speed of its retract, and Z has a motor of its own.
+      'G1 X90 Y60 E-.4 F9000',
+      'G1 Z.6 F9000',
+    ]);
+  });
+
+  it('takes the limits first, so that a limit inside them does not hold the moves there', () => {
+    const file = fixture([layer(0.2, ['G1 X60 Y60 F30000', ';TYPE:Inner wall', 'G1 F15000', 'G1 X100 Y60 E1.5'])]);
+    const out = quiet(file, only({ travelSpeed: 200, printSpeed: 140, avoidSpeeds: [{ from: 120, to: 180 }] }));
+    expect(out).toContain('G1 X60 Y60 F12000 ; hush F=30000');
+    expect(after(out, 'G1 F7200', 2)).toEqual(['G1 F7200 ; hush F=15000', 'G1 X100 Y60 E1.5']);
+  });
+
+  it('leaves protected outer walls alone, says so in the header, and changes no other header', () => {
+    const file = fixture([layer(0.2, [';TYPE:Outer wall', 'G1 X60 Y60 F6000', 'G1 X100 Y60 E1.5 F9000'])]);
+    expect(quiet(file, steer, { protectSurface: true })).toContain('G1 X100 Y60 E1.5 F9000');
+    const header = (policy: QuietPolicy) => text(rewrite(file.bytes, file.index, [policy]).output).split('\n').find((l) => l.startsWith('; hush: policy'));
+    expect(header(steer)).toMatch(/ cover_fan=sliced avoid=120-180$/);
+    expect(header(only({ accel: 500 }))).toMatch(/ cover_fan=sliced$/);
+  });
+});
+
 describe('a file that never states an acceleration', () => {
   // Nothing resets it when a print starts (lava/printer.cfg max_accel is 20000).
   const start = START_BLOCK.filter((line) => !line.startsWith('SET_VELOCITY_LIMIT'));

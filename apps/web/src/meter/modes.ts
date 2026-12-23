@@ -1,7 +1,7 @@
 import { buildHash, meterLink, PATHS, type Route } from '../lib/route';
 
 /** The things the meter can find out, each at its own address: `#/meter?do=quick`. */
-export const MODES = ['quick', 'night', 'compare'] as const;
+export const MODES = ['quick', 'speeds', 'night', 'compare'] as const;
 export type Mode = (typeof MODES)[number];
 
 export function modeFromRoute(route: Route): Mode | null {

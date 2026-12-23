@@ -39,7 +39,7 @@ export function findChrome(): string {
 // ── Sound files ───────────────────────────────────────────────────────────
 
 /** Noise that follows a plan, as a sound file. Returns its length in seconds. */
-export function writeWav(path: string, plan: PlanTimeline, options: { quietRms: number; leadSeconds: number; stretch: number; tailSeconds: number }): number {
+export function writeWav(path: string, plan: PlanTimeline, options: { quietRms: number; leadSeconds: number; stretch: number; tailSeconds: number; rmsOf?: (level: string) => number | undefined }): number {
   const chunks = [...planNoise({ plan, sampleRate: SAMPLE_RATE, normalRms: 0.1, idleRms: 0.003, seed: 21, ...options })];
   const samples = chunks.reduce((n, c) => n + c.length, 0);
   const bytes = Buffer.alloc(44 + samples * 2);

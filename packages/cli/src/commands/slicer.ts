@@ -8,7 +8,7 @@ import { onePlate, openInput } from '../files.js';
 import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
 import type { PlateOutcome } from '../job.js';
 import { LIMIT_OPTIONS, parseLevel } from '../limits.js';
-import { findSlicers, hushPresets, installedPresets } from '../orca.js';
+import { findSlicers, installedPresets } from '../orca.js';
 import type { Slicer } from '../orca.js';
 import { commandLine, powershellLine, selfCommand } from '../self.js';
 import { settingsPath } from '../settings.js';
@@ -90,8 +90,7 @@ function theSlicer(args: ParsedArgs): Slicer {
 async function install(args: ParsedArgs): Promise<string[]> {
   const slicer = theSlicer(args);
   const level = args.values.get('level');
-  const all = hushPresets(level === undefined ? undefined : parseLevel(level, '--level'));
-  const usable = all.filter((preset) => slicer.stock.has(preset.parent));
+  const { usable, without } = slicer.presets(level === undefined ? undefined : parseLevel(level, '--level'));
   if (usable.length === 0) {
     throw new RefusedError(`${slicer.program} has no process presets for the Snapmaker U1 that Hush's could build on (${slicer.data}). Open the slicer, add the U1 as a printer, close it, and try again.`);
   }
@@ -110,9 +109,9 @@ async function install(args: ParsedArgs): Promise<string[]> {
   }
   return [
     `Put ${changed.length} Hush presets into ${slicer.program}.`,
-    ...(usable.length < all.length ? [`${all.length - usable.length} were left out: this slicer does not have the presets they build on.`] : []),
+    ...(without > 0 ? [`${without} were left out: this slicer does not have the presets they build on.`] : []),
     ...(backup === null ? [] : [`Your process presets as they were: ${backup}`]),
-    `Close ${slicer.program} and open it again. Then pick one under Process, for example "${usable.find(({ file }) => file.includes('0.20mm Standard'))?.file.replace(/\.json$/, '') ?? usable[0]?.file.replace(/\.json$/, '')}".`,
+    `Close ${slicer.program} and open it again. Then pick one under Process, for example "${usable.find(({ file }) => /0\.20(mm)? Standard/.test(file))?.file.replace(/\.json$/, '') ?? usable[0]?.file.replace(/\.json$/, '')}".`,
     'To take them out again: hush slicer remove',
   ];
 }
@@ -133,6 +132,7 @@ async function remove(args: ParsedArgs): Promise<string[]> {
 
 /** The owner's own profile, read from a file it sliced, with the settings that jolt less and, when a level is asked for, its limits on top. */
 async function preset(args: ParsedArgs, path: string): Promise<string[]> {
+  if (args.values.has('avoid')) throw new UsageError('A slicer has no setting that keeps out of a range of speeds, so --avoid works on files only.');
   const limited = args.values.has('level') || Object.keys(LIMIT_OPTIONS).some((name) => args.values.has(name));
   const input = openInput(path);
   const plate = onePlate(input.file, args.values.get('plate'), 'take the profile of');
@@ -175,7 +175,7 @@ export async function slicerCommand(argv: readonly string[]): Promise<number> {
   if (word === 'preset') {
     const [path, ...rest] = more;
     if (path === undefined || rest.length > 0) throw new UsageError('hush slicer preset takes one print: hush slicer preset <file> [--level night]');
-    for (const name of ['send', 'quiet-hours', 'start', 'finish-by', 'add-at-most']) if (args.values.has(name)) throw new UsageError(`--${name} does not go with hush slicer preset.`);
+    for (const name of ['send', 'quiet-hours', 'start', 'wait-until', 'finish-by', 'add-at-most']) if (args.values.has(name)) throw new UsageError(`--${name} does not go with hush slicer preset.`);
     if (args.flags.has('install') && args.values.has('output')) throw new UsageError('Use either --install or --output, not both.');
     process.stdout.write(`${(await preset(args, path)).join('\n')}\n`);
     return EXIT.ok;

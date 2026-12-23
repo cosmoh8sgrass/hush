@@ -33,6 +33,15 @@ describe('buildOptions', () => {
     expect(options.quietHours).toEqual(windows);
   });
 
+  it('refuses to let the printer wait for a time that has passed or is too far off', () => {
+    const later = (hours: number, change: Partial<FormState> = {}) => buildOptions(form({ startMode: 'at', startValue: toDateTimeInputValue(NOW + hours * 3600_000), wait: true, ...change }), NOW);
+    expect(expectOk(later(24)).options.startAt).toBe(NOW + 24 * 3600_000);
+    expect(later(25)).toMatchObject({ ok: false, errors: [expect.stringContaining('up to 24 hours')] });
+    expect(later(-1)).toMatchObject({ ok: false, errors: [expect.stringContaining('has passed')] });
+    expect(later(25, { wait: false }).ok).toBe(true);
+    expect(later(25, { startMode: 'now' }).ok).toBe(true);
+  });
+
   it('uses the chosen start time and a finish-by after it', () => {
     const startAt = NOW + 3 * 3600_000;
     const finishBy = startAt + 9 * 3600_000;

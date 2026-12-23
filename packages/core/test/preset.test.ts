@@ -39,6 +39,19 @@ describe('a slicer preset from a print file', () => {
     expect(settings(strong, { name: 'x', limits: LEVELS.night })).toMatchObject({ outer_wall_speed: '140', sparse_infill_acceleration: '2500' });
   });
 
+  it('gives OrcaSlicer a value for each toolhead and kind of nozzle, as its own presets have', () => {
+    const orca = indexGcode(readFileSync(new URL('../../../fixtures/orcaslicer/duo-2t-pla.gcode', import.meta.url))).meta.config;
+    // The file has one value for each toolhead. The owner's third toolhead is slower.
+    const mine = { ...orca, different_settings_to_system: 'outer_wall_speed;;', outer_wall_speed: '200,200,60,200' };
+    expect(settings(mine, { name: 'x', limits: LEVELS.night })).toMatchObject({
+      inherits: '0.20 Standard @Snapmaker U1 (0.4 nozzle)',
+      outer_wall_speed: '140,140,140,140,60,60,140,140',
+      travel_speed: '200,200,200,200,200,200,200,200',
+      travel_speed_z: '15',
+    });
+    expect(settings(mine, { name: 'x' })['outer_wall_speed']).toBe('200,200,200,200,60,60,200,200');
+  });
+
   it('takes the advice for the next slice along', () => {
     const advice = sliceAdvice({ config, nozzleDiameter: 0.4 }, { hardStartsByFeature: { infill: 9, 'solid-infill': 9 } });
     const preset = settings(config, { name: 'x', advice });

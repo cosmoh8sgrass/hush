@@ -32,7 +32,7 @@ describe('checkInvariants accepts what the rewriter writes', () => {
     ['a last layer that runs to the end', { lastLayerToEnd: true }],
     ['a top cover', { start: [...START_BLOCK, COVER_LINE] }],
   ];
-  const policies = [LEVELS.evening, LEVELS.night, LEVELS.silent, only({ partFanMax: 0.3, auxFanMax: 0, travelSpeed: 50, printSpeed: 30, accel: 500 })];
+  const policies = [LEVELS.evening, LEVELS.night, LEVELS.silent, only({ partFanMax: 0.3, auxFanMax: 0, travelSpeed: 50, printSpeed: 30, accel: 500 }), only({ travelSpeed: 200, printSpeed: 140, accel: 3000, avoidSpeeds: [{ from: 60, to: 180 }] })];
   const plans: Array<(i: number) => boolean> = [() => true, (i) => i < 2, (i) => i >= 2, (i) => i % 2 === 1];
 
   for (const [shape, options] of shapes) {

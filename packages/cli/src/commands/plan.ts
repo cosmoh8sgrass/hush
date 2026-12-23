@@ -39,7 +39,8 @@ function planText(level: HushOptions['level'], windows: readonly QuietWindow[]):
 function row(start: Start, now: boolean): string[] {
   const added = Math.abs(start.added) < 30 ? '' : `${start.added > 0 ? '+' : '-'}${duration(start.added)}`;
   const quiet = start.quietSeconds === 0 ? 'none' : `${duration(start.quietSeconds)} (${percent((100 * start.quietSeconds) / start.seconds)})`;
-  const notes = [start.loudStart ? 'start routine in quiet hours' : '', start.late ? 'too late' : '', start.loosened && !start.late ? 'limits loosened' : ''];
+  const [pause] = start.nightPauses;
+  const notes = [start.loudStart ? 'start routine in quiet hours' : '', pause === undefined ? '' : `pauses for you at ${when(pause)}`, start.late ? 'too late' : '', start.loosened && !start.late ? 'limits loosened' : ''];
   return [`${when(start.at)}${now ? ' (now)' : ''}`, when(start.finish), duration(start.seconds), added, quiet, notes.filter(Boolean).join(', ')];
 }
 
@@ -51,7 +52,8 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
     lines.push(`No start in the next day ${finishBy === undefined ? '' : `is done by ${when(finishBy)} and `}keeps ${routine} out of the quiet hours. Hush cannot make that part quiet.`);
   } else {
     const isFirst = best.at === first.at;
-    lines.push(`Best start: ${isFirst && startsNow ? 'now' : when(best.at)}, done ${when(best.finish)}. No other start with the start routine outside the quiet hours is done sooner.`);
+    lines.push(`Best start: ${isFirst && startsNow ? 'now' : when(best.at)}, done ${when(best.finish)}. No other start with the start routine${first.nightPauses.length > 0 && best.nightPauses.length === 0 ? ' and the pauses' : ''} outside the quiet hours is done sooner.`);
+    if (best.nightPauses.length > 0) lines.push('This print pauses for you, and every start that keeps the start routine out of the quiet hours has a pause in them.');
     if (!isFirst && first.loudStart) {
       lines.push(`Started ${startsNow ? 'now' : when(first.at)} it would be done ${when(first.finish)}, with ${routine} in the quiet hours. Hush cannot make that part quiet.`);
     }
@@ -63,7 +65,11 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
         : `Latest start to be done by ${when(finishBy)} without loosening the limits: ${when(latest.at)}${latest.loudStart ? ', with the start routine in the quiet hours' : ''}.`,
     );
   }
-  if (best !== null) lines.push(`Make the file${best.at === first.at && startsNow ? ': hush <file> with the same options.' : ` for the best start: hush <file> with the same options and --start ${typed(best.at)}`}`);
+  if (best !== null && best.at === first.at && startsNow) lines.push('Make the file: hush <file> with the same options.');
+  else if (best !== null) {
+    lines.push(`Make the file for the best start: hush <file> with the same options and --wait-until ${typed(best.at)}`);
+    lines.push('You then press start whenever you go to bed, and the printer begins by itself. To press start at that time yourself, use --start in its place.');
+  }
   return lines;
 }
 
@@ -71,6 +77,7 @@ function advice(best: Start | null, latest: Start | null, first: Start, lead: nu
 export function planCommand(argv: readonly string[]): number {
   const args = parseArgs(argv, SPEC);
   if (args.positionals.length !== 1) throw new UsageError('hush plan takes one file: hush plan <file> --quiet-hours 22:00-07:00');
+  if (args.values.has('wait-until')) throw new UsageError('hush plan looks for the best start, so it takes no --wait-until. Use it when you make the file.');
   const { options, quietHours, startIsNow, fromSettings } = jobFrom(args, Date.now());
   if (quietHours === null) {
     throw new UsageError('hush plan needs your quiet hours: --quiet-hours 22:00-07:00, or once for all with hush config quiet-hours 22:00-07:00.');

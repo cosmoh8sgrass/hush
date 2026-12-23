@@ -32,14 +32,30 @@ function clean(value: number | undefined): number {
   return value !== undefined && Number.isFinite(value) && value > 0 ? value : 0;
 }
 
-/** Merge neighbours, from the low end, until at most `maxBands` remain. */
-export function mergeBands(bands: readonly Band[], maxBands: number): Band[] {
+/** 1, 2, 2.5 or 5 and any number of zeros: what an axis is read by. */
+function isRound(value: number): boolean {
+  return [1, 2, 2.5, 5].includes(value / 10 ** Math.floor(Math.log10(value)));
+}
+
+/**
+ * Merge neighbours, from the low end, until at most `maxBands` remain, or as close to that as
+ * round numbers allow. A stretch in `whole` becomes one band with nothing else in it.
+ */
+export function mergeBands(bands: readonly Band[], maxBands: number, whole: ReadonlyArray<{ from: number; to: number }> = []): Band[] {
   const limit = Math.max(1, Math.floor(maxBands));
-  if (bands.length <= limit) return bands.map((b) => ({ ...b, values: [...b.values] }));
-  const size = Math.ceil(bands.length / limit);
+  const stretch = bands.map(({ lower, upper }) => whole.findIndex(({ from, to }) => lower >= from && upper !== null && upper <= to));
+  const groupsOf = (size: number): Band[][] => {
+    const groups: Band[][] = [];
+    bands.forEach((band, i) => {
+      if (i === 0 || stretch[i] !== stretch[i - 1] || (stretch[i] === -1 && i % size === 0)) groups.push([]);
+      groups[groups.length - 1]?.push(band);
+    });
+    return groups;
+  };
+  let size = 1;
+  while (size < bands.length && (groupsOf(size).length > limit || !isRound(bands[size - 1]?.upper ?? 1))) size += 1;
   const merged: Band[] = [];
-  for (let i = 0; i < bands.length; i += size) {
-    const group = bands.slice(i, i + size);
+  for (const group of groupsOf(size)) {
     const first = group[0];
     const last = group[group.length - 1];
     if (!first || !last) continue;

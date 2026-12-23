@@ -1,6 +1,6 @@
 export type * from './types.js';
 
-export { LEVELS, OWN_LIMITS, QUIET_ORDER, STOCK, isIdentityPolicy, ownLimits, validatePolicy } from './levels.js';
+export { LEVELS, OWN_LIMITS, QUIET_ORDER, STOCK, bandsText, isIdentityPolicy, joinBands, ownLimits, readBands, writeBands, validatePolicy } from './levels.js';
 export { hush, HushSession, DEFAULT_MARGIN_MINUTES } from './hush.js';
 export type { WholeRun } from './hush.js';
 export { HushError } from './errors.js';
@@ -34,4 +34,8 @@ export * from './jolts.js';
 export { sliceAdvice, type SliceAdvice } from './advice.js';
 export { presetsFor, slicerPreset, ACCELERATION_SETTINGS, PRINT_SPEED_SETTINGS, type OwnPresets, type SlicerPreset } from './preset.js';
 export { restorePrintFile, type RestoredFile } from './restore.js';
+export { proofLines, proveFile, type FileProof } from './proof.js';
+export { pauseNote, type PrintPause } from './pauses.js';
+export { withWait, waitOf, LONGEST_WAIT } from './wait.js';
 export { md5, md5Hex } from './md5.js';
+export { CHECKED_ACCELS, CHECKED_SPEEDS, speedCheckFile, type SpeedCheckFile, type SpeedCheckStep } from './speedcheck.js';

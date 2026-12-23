@@ -1,4 +1,4 @@
-import type { HardStarts, HushErrorCode, HushOptions, HushReport, LevelTimes, LineEdit, QuietLevelId, SliceAdvice, SlicedTimes, OwnPresets } from '@u1-hush/core';
+import type { HardStarts, HushErrorCode, HushOptions, HushReport, LevelTimes, LineEdit, PrintTimes, QuietLevelId, SliceAdvice, SlicedTimes, OwnPresets } from '@u1-hush/core';
 import type { ExposureBins, SimWarning } from '@u1-hush/sim';
 import type { TracePair } from '../player/clip';
 import type { PrintShape } from './shape';
@@ -108,7 +108,7 @@ export interface RunRequest {
 
 /** Predicted layer times as they become known, one message for each simulation. */
 export type Measured =
-  | { plate: string; sliced: SlicedTimes & HardStarts }
+  | { plate: string; sliced: Omit<PrintTimes, 'quiet'> }
   | ({ plate: string; level: Level; quiet: LevelTimes & HardStarts } & TimingOptions);
 
 export interface DeskListener {

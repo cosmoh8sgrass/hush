@@ -1,5 +1,5 @@
 /**
- * Checks on real sliced files. `fixtures/corpus` (in git, our own prints) is always checked and
+ * Checks on real sliced files. `fixtures` (in git, our own prints) is always checked and
  * this file fails without it. The third-party prints in `corpus/dryrun` and our larger set in
  * `corpus/hush` are kept outside git; they are checked too when they are there, so a run on a
  * machine that has them covers them, and CI covers the committed ones.
@@ -13,6 +13,7 @@ import type { Simulation } from '../src/index.js';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const SOURCES: Array<{ dir: string; required: boolean }> = [
   { dir: 'fixtures/corpus/', required: true },
+  { dir: 'fixtures/orcaslicer/', required: true },
   { dir: 'corpus/dryrun/', required: false },
   { dir: 'corpus/hush/', required: false },
 ];
