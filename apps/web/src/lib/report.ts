@@ -1,7 +1,7 @@
+import { joltsOf } from '@u1-hush/core';
 import type { EditCounts, HushReport } from '@u1-hush/core';
 import type { MotionStats } from '@u1-hush/sim';
 import { formatClock, formatClockWithDay, formatDay, formatDuration, formatDurationWords, formatNumber, formatPercent } from './format';
-import { joltsOf } from './jolts';
 import { levelName, limitsLine } from './levels';
 
 export function everyLayerQuiet(report: HushReport): boolean {

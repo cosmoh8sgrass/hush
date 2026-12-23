@@ -1,8 +1,8 @@
+import { joltSources } from '@u1-hush/core';
 import { REPO_URL } from '../../components/Chrome';
 import { DownloadIcon } from '../../components/icons';
 import type { PlateOutcome } from '../../engine';
 import { formatNumber } from '../../lib/format';
-import { joltSources } from '../../lib/jolts';
 import { PRESET_NOTE, savePreset } from './presets';
 
 /** What makes the print jolt, and what to change in the slicer so the next one does it less. */

@@ -1,11 +1,10 @@
-import { AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS, LEVELS, OWN_LIMITS } from '@u1-hush/core';
+import { JOLT_NOTE, AB_LEAD_LAYERS, AB_MAX_BLOCK_SECONDS, AB_SHORTEST_BLOCK_SECONDS, LEVELS, OWN_LIMITS, type JoltCount } from '@u1-hush/core';
 import { useCallback, useId } from 'react';
 import { Switch } from '../../components/Switch';
 import { LevelMark, SlidersIcon } from '../../components/icons';
 import type { QuietPolicy } from '@u1-hush/core';
 import type { QuietLevelId } from '../../engine';
 import { formatDuration, formatNumber, toDateTimeInputValue } from '../../lib/format';
-import { JOLT_NOTE, type JoltCount } from '../../lib/jolts';
 import { CAP_ROWS, formatCap, LEVEL_LOOK, limitsLine, QUIET_LEVELS } from '../../lib/levels';
 import { Landscape } from '../../scene/Landscape';
 import { levelOf, protectsSurface, timingOf, type FormState, type LevelPick, type Timing } from './form';

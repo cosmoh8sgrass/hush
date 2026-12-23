@@ -85,11 +85,12 @@ Windows PowerShell offers options from the first letter on: hush --l, not hush -
   hush compare box.gcode                    a sliced file, next to its quiet copy in the same folder
   hush compare a.gcode b.gcode --speeds "150,250"
 
-Shows time, top speeds, accelerations, tool changes, hard starts and stops, and the time in motion
+Shows time, top speeds, accelerations, tool changes, jolts, and the time in motion
 above given speeds (100, 200 and 300 mm/s when --speeds is left out). PowerShell needs the quotes.
 
-A hard start or stop changes the speed by 20 mm/s or more at above 5,000 mm/s². The numbers come from
-a model of the firmware's motion planner. They say how the machine moves, not how loud it is.
+A jolt is a start or stop that changes the speed by more than 100 mm/s at more than 5,000 mm/s². The
+numbers come from a model of the firmware's motion planner. They say how the machine moves, not how
+loud it is.
 
 --plate N picks the plate of a .gcode.3mf with several. --json prints exact numbers.
 `,
@@ -116,6 +117,9 @@ Exit code 0 when nothing is wrong, 1 when something is.
   hush slicer install                       put the quiet presets into the slicer, after asking
   hush slicer install --level night         only those of one level
   hush slicer remove                        take them out again
+  hush slicer preset <file>                 your own profile, from a print you sliced, as a preset with the
+                                            settings that jolt less; --level night adds that level's limits;
+                                            --install puts it into the slicer
 
 The presets are quiet twins of the slicer's own process presets for the U1. install and remove first
 copy all your process presets to a folder of Hush's and say where. Your own presets stay as they are.

@@ -68,6 +68,28 @@ describe('hush slicer', () => {
     expect(readdirSync(processes)).toEqual(['Mine.json']);
   });
 
+  it("makes a preset of the owner's own profile from a print, and puts it into the slicer after a yes", () => {
+    const { data, processes } = slicerFolder(PARENTS);
+    const dir = workDir();
+    copyFixture('quad-4t-pla.gcode', dir);
+    const env = { HUSH_CONFIG: join(workDir(), 'settings.json') };
+    const written = hush(['slicer', 'preset', 'quad-4t-pla.gcode'], dir, env);
+    expect(written.code).toBe(0);
+    const file = readdirSync(dir).find((name) => name.endsWith('.json')) as string;
+    const preset = JSON.parse(readFileSync(join(dir, file), 'utf8')) as Record<string, string>;
+    expect(preset).toMatchObject({ type: 'process', from: 'User', internal_solid_infill_pattern: 'concentric' });
+    expect(file).toBe(`${preset['name']}.json`);
+    // Only the settings that jolt less: no limit of a level is in it.
+    expect(preset['travel_speed']).toBeUndefined();
+
+    const install = ['slicer', 'preset', 'quad-4t-pla.gcode', '--level', 'silent', '--install', '--folder', data];
+    expect(hush(install, dir, env).code).toBe(2);
+    expect(readdirSync(processes)).toEqual(['Mine.json']);
+    expect(hush([...install, '--yes'], dir, env).stdout).toContain('Close Snapmaker Orca and open it again.');
+    const [quieter] = readdirSync(processes).filter((name) => name !== 'Mine.json');
+    expect(JSON.parse(readFileSync(join(processes, quieter as string), 'utf8'))).toMatchObject({ travel_speed: '120', internal_solid_infill_pattern: 'concentric' });
+  });
+
   it('refuses a slicer without the U1, and a folder that is not one', () => {
     const { data } = slicerFolder([]);
     const run = hush(['slicer', 'install', '--folder', data, '--yes']);

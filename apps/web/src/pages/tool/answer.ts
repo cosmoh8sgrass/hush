@@ -1,9 +1,9 @@
-import { OWN_LIMITS, previewPlan } from '@u1-hush/core';
+import { joltsOf, OWN_LIMITS, previewPlan } from '@u1-hush/core';
 import type { HardStarts, HushReport, LevelTimes, Preview, PreviewStretch, SlicedTimes } from '@u1-hush/core';
 import { limitsKey, timingKey, type EngineOptions, type Measured } from '../../engine';
 import { nextOccurrence, snap } from '../../lib/axis';
 import { formatClock, formatClockWithDay, formatDuration, formatDurationWords } from '../../lib/format';
-import { joltSentence, joltsOf } from '../../lib/jolts';
+import { joltSentence } from '../../lib/jolts';
 import { levelName } from '../../lib/levels';
 import { levelRuns } from '../../lib/timeline';
 import type { LevelPick } from './form';

@@ -1,6 +1,7 @@
+import { joltsOf } from '@u1-hush/core';
 import type { LayerPlan } from '@u1-hush/core';
 import { describe, expect, it } from 'vitest';
-import { joltColumns, joltSentence, joltsOf } from './jolts';
+import { joltColumns, joltSentence } from './jolts';
 
 function layer(index: number, level: string, startTime: number, endTime: number, before: number, after: number): LayerPlan {
   return { index, z: (index + 1) * 0.2, level, startTime, endTime, hardStarts: after, sliced: { seconds: 30, hardStarts: before } };

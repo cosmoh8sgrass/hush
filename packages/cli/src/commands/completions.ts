@@ -45,7 +45,7 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   off: { about: 'quiet mode of a running printer off', options: LIVE },
   status: { about: 'what the printer does now', options: LIVE },
   ui: { about: 'open the Hush page from this computer', options: UI },
-  slicer: { about: 'the script line and the presets for your slicer', options: SLICER, words: { install: [], remove: [] } },
+  slicer: { about: 'the script line and the presets for your slicer', options: SLICER, files: true, words: { install: [], remove: [], preset: [] } },
   explorer: { about: 'the menu of a right click, on Windows', options: EXPLORER, words: { install: [], remove: [] } },
   doctor: { about: 'look for what usually goes wrong', options: DOCTOR, files: true },
   config: {

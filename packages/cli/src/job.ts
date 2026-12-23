@@ -1,6 +1,6 @@
 import { encodePlan } from '@u1-hush/acoustics';
-import { hush, HushError, planTimeline, savePrintFile } from '@u1-hush/core';
-import type { HushOptions, HushReport, Plate, PrintFile, QuietWindow } from '@u1-hush/core';
+import { hush, HushError, joltSources, planTimeline, presetsFor, savePrintFile, sliceAdvice } from '@u1-hush/core';
+import type { HushOptions, HushResult, OwnPresets, Plate, PrintFile, QuietWindow } from '@u1-hush/core';
 import type { ParsedArgs } from './args.js';
 import { RefusedError, UsageError } from './errors.js';
 import { choosePlates } from './files.js';
@@ -81,6 +81,8 @@ export interface PlateOutcome extends PlateReport {
   /** Text of the plan for the noise meter, and the link that opens the meter with it. */
   planCode: string;
   meterLink: string;
+  /** The profile the print was sliced with, changed for the next one. */
+  presets: OwnPresets;
 }
 
 export interface Quieted {
@@ -95,10 +97,9 @@ function same(a: Uint8Array, b: Uint8Array): boolean {
 
 function quietPlate(file: PrintFile, plate: Plate, options: HushOptions, showProgress: boolean, label: string): PlateOutcome {
   const progress = progressLine(showProgress);
-  let report: HushReport;
-  let output: Uint8Array;
+  let result: HushResult;
   try {
-    ({ report, output } = hush(plate.gcode, { ...options, onProgress: (fraction, stage) => progress.update(fraction, stage + label) }));
+    result = hush(plate.gcode, { ...options, onProgress: (fraction, stage) => progress.update(fraction, stage + label) });
   } catch (error) {
     if (error instanceof HushError) {
       // The engine's sentence names no flag: it serves the web page too.
@@ -109,8 +110,20 @@ function quietPlate(file: PrintFile, plate: Plate, options: HushOptions, showPro
   } finally {
     progress.clear();
   }
+  const { report, output, before } = result;
   const planCode = encodePlan(planTimeline(report));
-  return { name: plate.name, report, changed: !same(output, plate.gcode), output, planCode, meterLink: meterLink(planCode) };
+  const advice = sliceAdvice(before.index.meta, before.total);
+  return {
+    name: plate.name,
+    report,
+    changed: !same(output, plate.gcode),
+    output,
+    planCode,
+    meterLink: meterLink(planCode),
+    joltSources: joltSources(before.total.hardStartsByFeature),
+    advice,
+    presets: presetsFor(result, advice),
+  };
 }
 
 /** Make the chosen plates of a file quiet. Writes nothing. */

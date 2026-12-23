@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { HUSH_VERSION } from '@u1-hush/core';
+import { HUSH_VERSION, joltsOf } from '@u1-hush/core';
 import type { HushReport } from '@u1-hush/core';
 import { EXPOSURE_BINS } from '@u1-hush/sim';
 import type { Done, Failed } from './commands/quiet.js';
@@ -142,18 +142,30 @@ ${row('Z acceleration', before.zPeakAccel, after.zPeakAccel, 'mm/s²')}
 </tbody></table></div>`;
 }
 
+function nextTime({ joltSources, advice }: PlateOutcome): string {
+  if (advice.length === 0) return '';
+  const all = joltSources.reduce((sum, { count }) => sum + count, 0);
+  const rows = joltSources.slice(0, 4).map(({ name, count }) => `<tr><td>${h(name)}</td><td class="number">${whole(count)}</td><td class="number">${percent((100 * count) / all)}</td></tr>`);
+  return `<h3>Fewer jolts next time</h3>
+<div class="wide"><table><thead><tr><th>Where the sliced print jolts</th><th class="number">Jolts</th><th class="number">Share</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
+<p>In the slicer's process settings:</p>
+<ul>${advice.map(({ where, setting, value, why }) => `<li>${h(where)}: <b>${h(setting)}, ${h(value)}</b>. ${h(why)}</li>`).join('')}</ul>`;
+}
+
 function plateBody(outcome: PlateOutcome, job: Job): string {
   const { report } = outcome;
   const offset = report.utcOffsetMinutes;
   const at = (ms: number): string => clock(ms, report.startAt, offset);
   const added = report.timeAddedSeconds;
   const cost = Math.abs(added) < 0.5 ? 'the same as sliced' : `${duration(added)} ${added > 0 ? 'longer' : 'shorter'} (${added > 0 ? '+' : '-'}${percent(report.timeAddedPercent)})`;
+  const jolts = joltsOf(report);
   const facts: Array<[string, string, string]> = outcome.changed
     ? [
         ['Print time', duration(report.after.time), cost],
         ['Start', at(report.startAt), job.startIsNow ? 'when this was made' : 'as planned'],
         ['Finish', at(report.after.finishAt), `as sliced ${at(report.before.finishAt)}`],
         ['Quiet for', duration(report.quietSeconds), `${report.layers.filter((layer) => layer.level !== 'normal').length} of ${report.layers.length} layers`],
+        ...(jolts.before > 0 ? [['Jolts', jolts.after === 0 ? 'none' : whole(jolts.after), `${whole(jolts.before)} as sliced: hard starts and stops`] as [string, string, string]] : []),
       ]
     : [
         ['Print time', duration(report.before.time), 'as sliced'],
@@ -180,6 +192,7 @@ function plateBody(outcome: PlateOutcome, job: Job): string {
   }
   const notes = notesOf(report);
   if (notes.length > 0) parts.push('<h3>Good to know</h3>', `<ul>${notes.map((note) => `<li>${h(note)}</li>`).join('')}</ul>`);
+  parts.push(nextTime(outcome));
   return parts.filter((part) => part !== '').join('\n');
 }
 

@@ -35,7 +35,7 @@ const CASES: readonly [line: string, offered: string[]][] = [
   ['hush box.gcode --level night --re', ['--report']],
   ['hush watch prints --a', ['--accel', '--aux-fan', '--add-at-most', '--all']],
   ['hush info --l', []],
-  ['hush slicer ', ['install', 'remove']],
+  ['hush slicer ', ['install', 'remove', 'preset']],
   ['hush config li', ['light-off']],
   ['hush config light-off ', ['yes', 'no', 'default']],
   ['hush help wa', ['watch']],

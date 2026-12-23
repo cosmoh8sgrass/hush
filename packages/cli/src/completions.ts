@@ -66,6 +66,7 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   'no-open': 'do not open the browser',
   all: 'files already in the folder too',
   yes: 'do not ask first',
+  install: 'put the preset into the slicer',
   check: 'ask GitHub whether there is a newer one',
   help: 'how to use it',
   wait: 'keep the window open until you press Enter',

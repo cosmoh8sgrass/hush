@@ -1,5 +1,6 @@
 import { LEVELS, dayWords } from '@u1-hush/core';
-import type { HushReport, QuietPolicy, QuietWindow } from '@u1-hush/core';
+import { joltsOf } from '@u1-hush/core';
+import type { HushReport, JoltSource, QuietPolicy, QuietWindow, SliceAdvice } from '@u1-hush/core';
 import { clock, duration, height, percent, whole } from './format.js';
 
 export interface PlateReport {
@@ -8,6 +9,10 @@ export interface PlateReport {
   report: HushReport;
   /** False when the plate's G-code came back exactly as it went in. */
   changed: boolean;
+  /** What was being printed at the jolts of the whole print as sliced, the most first. */
+  joltSources: Array<{ id: JoltSource; name: string; count: number }>;
+  /** Settings of the slicer that jolt less, for the next time. */
+  advice: SliceAdvice[];
 }
 
 export interface ReportContext {
@@ -69,6 +74,17 @@ export function notesOf(report: HushReport): string[] {
 
 export const PREDICTED = "Times are predicted with a model of the firmware's motion planner. Heating and the start routine are estimates.";
 
+/** Where most jolts of the sliced print come from, and what to set in the slicer so that the next one has fewer. */
+export function adviceLines({ joltSources: sources, advice }: Pick<PlateReport, 'joltSources' | 'advice'>): string[] {
+  const all = sources.reduce((sum, { count }) => sum + count, 0);
+  const [most] = sources;
+  if (advice.length === 0 || most === undefined) return [];
+  return [
+    `  Fewer jolts next time: ${percent((100 * most.count) / all)} of them are in "${most.name}". In the slicer's process settings:`,
+    ...advice.map(({ where, setting, value, why }) => `    - ${where}: ${setting}, ${value}. ${why}`),
+  ];
+}
+
 function plateLines(plate: PlateReport, context: ReportContext): string[] {
   const { report } = plate;
   const offset = report.utcOffsetMinutes;
@@ -115,6 +131,8 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
         ),
       );
     }
+    const jolts = joltsOf(report);
+    if (jolts.before > 0) lines.push(row('Jolts', `${jolts.after === 0 ? 'none' : whole(jolts.after)} (was ${whole(jolts.before)}): hard starts and stops in the quiet layers`));
     lines.push(row('Walls', report.protectSurface ? 'outer walls keep their sliced speed and acceleration' : 'outer walls are slowed too'));
   }
 
@@ -126,6 +144,7 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
   }
 
   for (const note of notesOf(report)) lines.push(`  Note: ${note}`);
+  lines.push(...adviceLines(plate));
   return lines;
 }
 

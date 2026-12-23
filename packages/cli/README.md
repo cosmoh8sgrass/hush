@@ -42,14 +42,20 @@ Night for the whole print
   Switches   none, every layer is quiet
   Limits     travel 200 mm/s, printing 140 mm/s, acceleration 2,500 mm/s², Z acceleration 200 mm/s², dock moves 200 mm/s, auxiliary fan 50 %, top cover fan 30 % until the chamber is warm
   Peaks      speed 200 mm/s (was 500), acceleration 2,500 mm/s² (was 10,000), Z acceleration 200 mm/s² (was 500): quiet layers, moves Hush controls
+  Jolts      60 (was 16,093): hard starts and stops in the quiet layers
   Walls      outer walls are slowed too
   Still above these limits in quiet layers:
     - The printer swaps toolheads at a fixed acceleration of its own that a print file cannot change; Hush slows these moves but cannot soften their starts and stops. 1,687 moves, 9 min in all, up to 200 mm/s and 5,000 mm/s².
     - The first time each toolhead is used, the printer runs its own purge and nozzle wipe at its own speed and acceleration, which a print file cannot change. 81 moves, 8 s in all, up to 200 mm/s and 10,000 mm/s².
   Note: Fans are limited in the quiet layers and this print uses PLA, which relies on cooling. Check overhangs and small layers on the first print; a level without a fan cap avoids this.
+  Fewer jolts next time: 42 % of them are in "Sparse infill". In the slicer's process settings:
+    - Strength, Infill: Internal solid infill pattern, Concentric. Lines that follow the outline turn less often than lines that go back and forth.
+    - Strength, Advanced: Infill combination, On. Sparse infill is printed on every second layer, twice as thick. The walls stay as they are.
 Times are predicted with a model of the firmware's motion planner. Heating and the start routine are estimates.
 To get the sliced file back: hush undo quad-4t-pla_hush.gcode.3mf
 ```
+
+A jolt is a start or stop that changes the head's speed by more than 100 mm/s at more than 5,000 mm/s². "Fewer jolts next time" reads the settings the file was sliced with and names only those that are not set that way yet. [`hush slicer preset`](#hush-slicer-hush-in-snapmaker-orca) makes a preset of them.
 
 ### Several files, a folder, a wildcard
 
@@ -216,14 +222,14 @@ Top speed, travelling               500 mm/s                200 mm/s     -300 mm
 Highest acceleration            10,000 mm/s²             2,500 mm/s²  -7,500 mm/s² (-75 %)
   printer's own moves           10,000 mm/s²            10,000 mm/s²                  same
 Highest Z acceleration             500 mm/s²               200 mm/s²    -300 mm/s² (-60 %)
-Hard starts and stops                 53,221                     150     -53,071 (-99.7 %)
+Jolts                                 16,093                      60     -16,033 (-99.6 %)
 Time above 100 mm/s                   16 min                  20 min        +4 min (+28 %)
 Time above 200 mm/s                    6 min                    none       -6 min (-100 %)
 Time above 300 mm/s                    4 min                    none       -4 min (-100 %)
 ...
 ```
 
-Any two files, sliced or quiet. With one file, Hush finds the other: a quiet file is set against the sliced print inside it, and a sliced file against its `_hush` copy in the same folder. `--speeds "150,250"` picks other speeds, `--plate N` a plate, `--json` prints the exact numbers. A hard start or stop changes the speed by 20 mm/s or more at above 5,000 mm/s². The numbers are predictions of the motion and not a measurement of noise.
+Any two files, sliced or quiet. With one file, Hush finds the other: a quiet file is set against the sliced print inside it, and a sliced file against its `_hush` copy in the same folder. `--speeds "150,250"` picks other speeds, `--plate N` a plate, `--json` prints the exact numbers. The numbers are predictions of the motion and not a measurement of noise.
 
 ### `hush plan <file>`: when to start a print
 
@@ -400,11 +406,19 @@ Put 54 Hush presets into Snapmaker Orca.
 Your process presets as they were: C:\Users\me\AppData\Roaming\hush\backups\snapmaker-orca-2026-12-23-001206
 Close Snapmaker Orca and open it again. Then pick one under Process, for example "Hush Evening 0.20mm Standard @Snapmaker U1 (0.4 nozzle)".
 To take them out again: hush slicer remove
+...
+$ hush slicer preset quad-4t-pla.gcode.3mf --level night
+Wrote D:\prints\Hush Night for 0.20mm Standard.json
+It is your profile with the settings that jolt less, and the limits on top:
+  Strength, Infill: Internal solid infill pattern, Concentric
+  Strength, Advanced: Infill combination, On
+In the slicer: File, Import, Import Configs. Or let Hush put it there: the same command with --install.
 ```
 
 - `hush slicer` prints the post-processing line for this computer, with the options you give it checked and in it, and the same line for PowerShell and cmd to try by hand. It changes nothing.
 - `hush slicer install` puts the [quiet presets](../../presets/README.md) into the slicer's own folder, so nothing has to be downloaded or imported. `--level night` takes one level. Presets whose stock parent this slicer does not have are left out, because it would not load them.
-- Both `install` and `remove` ask first (`--yes` answers) and keep a copy of all your process presets. `remove` takes out Hush's presets only.
+- `hush slicer preset <file>` reads your own process profile from a print you sliced and writes it as a preset with the settings that jolt less. `--level night`, or a limit such as `--travel 200`, puts those limits on top. `--install` puts it into the slicer in place of writing a file.
+- `install`, `remove` and `preset --install` ask first (`--yes` answers) and keep a copy of all your process presets. `remove` takes out Hush's presets only.
 - Nobody has yet looked in the slicer whether they show up; where they go and what makes the slicer skip one was read in its source.
 - A portable slicer keeps its data folder next to the program: name it with `--folder`. In the slicer, Help, Show Configuration Folder opens it.
 

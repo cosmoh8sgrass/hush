@@ -1,8 +1,8 @@
+import { JOLT_NOTE, joltsOf } from '@u1-hush/core';
 import { useEffect, useMemo, useState } from 'react';
 import { Notice } from '../components/Notice';
 import { isCancelled, type Desk, type LayerTrace, type PlateOutcome, type PrintShape } from '../engine';
 import { formatClock, formatNumber } from '../lib/format';
-import { JOLT_NOTE, joltsOf } from '../lib/jolts';
 import { ChangedLines } from './ChangedLines';
 import { JoltStrip } from './JoltStrip';
 import { MotionPlayer } from './MotionPlayer';

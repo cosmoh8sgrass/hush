@@ -1,12 +1,12 @@
 import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
-import { HUSH_VERSION, isHushed, unhush } from '@u1-hush/core';
+import { HUSH_VERSION, isHushed, JOLT_NOTE, unhush } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
 import { onePlate, openInput, quietPath } from '../files.js';
 import type { Opened } from '../files.js';
 import { duration, percent, table, whole } from '../format.js';
-import { HARD_ACCEL, HARD_STEP, profileOf } from '../profile.js';
+import { profileOf } from '../profile.js';
 import type { Profile } from '../profile.js';
 import { progressLine } from '../progress.js';
 
@@ -92,7 +92,7 @@ function rowsFor(speeds: readonly number[]): Row[] {
     ['Highest acceleration', (p) => p.topAccel, accel],
     ["  printer's own moves", (p) => p.topFirmwareAccel, accel],
     ['Highest Z acceleration', (p) => p.topZAccel, accel],
-    ['Hard starts and stops', (p) => p.hardStarts, whole],
+    ['Jolts', (p) => p.hardStarts, whole],
     ...speeds.map((limit): Row => [`Time above ${whole(limit)} mm/s`, (p) => p.above.find((one) => one.speed === limit)?.seconds ?? 0, time]),
     ['Part fan, on average', (p) => p.partFan, share],
     ['Auxiliary fan, on average', (p) => p.auxFan, share],
@@ -111,7 +111,7 @@ export function compareCommand(argv: readonly string[]): number {
 
   if (json) {
     const files = sides.map((side, i) => ({ label: side.label, hushed: isHushed(side.gcode), ...profiles[i] }));
-    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'compare', hardAccel: HARD_ACCEL, hardStep: HARD_STEP, files }, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ hush: HUSH_VERSION, command: 'compare', files }, null, 2)}\n`);
     return EXIT.ok;
   }
   const [a, b] = profiles;
@@ -127,8 +127,8 @@ export function compareCommand(argv: readonly string[]): number {
   sides.forEach((side, i) => {
     if (profiles[i]?.isU1 === false) lines.push(`${side.label} was not sliced for a Snapmaker U1. Its numbers are what a U1 would make of it.`);
   });
-  lines.push(`A hard start or stop changes the speed by ${HARD_STEP} mm/s or more at above ${whole(HARD_ACCEL)} mm/s². Speeds and starts are of the layers and the end of the print;`);
-  lines.push("the start routine is in the time only. All of it is predicted with a model of the firmware's motion planner; it is not a measurement of noise.");
+  lines.push(JOLT_NOTE);
+  lines.push("Speeds are of the layers and the end of the print; the start routine is in the time only. All of it is predicted with a model of the firmware's motion planner; it is not a measurement of noise.");
   process.stdout.write(`${lines.join('\n')}\n`);
   return EXIT.ok;
 }

@@ -1,5 +1,5 @@
 import type { SliceAdvice } from './advice.js';
-import type { QuietPolicy } from './types.js';
+import type { HushResult, QuietPolicy } from './types.js';
 
 /** Settings of a process preset that are a speed of printing, mm/s. */
 export const PRINT_SPEED_SETTINGS = [
@@ -75,4 +75,23 @@ export function slicerPreset(config: Readonly<Record<string, string>>, { name, l
   }
   for (const { set } of advice) Object.assign(preset, set);
   return { name, json: `${JSON.stringify(preset, null, 4)}\n` };
+}
+
+export interface OwnPresets {
+  /** The owner's profile with the settings that jolt less. Null when there is nothing to advise. */
+  advised: SlicerPreset | null;
+  /** The same with the limits of the level on top. */
+  quiet: SlicerPreset | null;
+}
+
+/** The profile a print was sliced with, changed for the next one. */
+export function presetsFor({ report, before }: Pick<HushResult, 'report' | 'before'>, advice: SliceAdvice[]): OwnPresets {
+  const { config } = before.index.meta;
+  const own = config['print_settings_id']?.split(' @')[0];
+  // Limits loosened for this print's finish time are no use to the next one.
+  const loosened = report.finishBy?.loosened || report.budget?.loosened;
+  return {
+    advised: advice.length > 0 ? slicerPreset(config, { name: `${own}, fewer jolts`, advice }) : null,
+    quiet: report.quietSeconds > 0 && !loosened ? slicerPreset(config, { name: `Hush ${report.policy.label} for ${own}`, limits: report.policy, advice }) : null,
+  };
 }

@@ -1,7 +1,7 @@
-import { LEVELS } from '@u1-hush/core';
+import { JOLT_NOTE, LEVELS } from '@u1-hush/core';
 import { simulate } from '@u1-hush/sim';
 import { afterAll, describe, expect, it } from 'vitest';
-import { HARD_ACCEL, HARD_STEP, profileOf, secondsAbove } from '../src/profile.js';
+import { profileOf, secondsAbove } from '../src/profile.js';
 import { cleanWorkDirs, copyFixture, fixture, hush, workDir } from './run.js';
 
 afterAll(cleanWorkDirs);
@@ -27,8 +27,7 @@ describe('profileOf', () => {
     expect(profile.time).toBe(sim.total.time);
     expect(Math.max(profile.topPrint, profile.topTravel, profile.topFirmware)).toBeCloseTo(sim.total.peakVelocity, 6);
     expect(Math.max(profile.topAccel, profile.topFirmwareAccel)).toBeCloseTo(sim.total.peakAccel, 6);
-    expect(profile.hardStarts).toBeGreaterThan(0);
-    expect(profile.hardStarts).toBeLessThan(sim.total.accelPhases);
+    expect(profile.hardStarts).toBe(sim.total.hardStarts);
     // In motion at all: never longer than the time that is not spent waiting.
     expect(profile.above[0]?.seconds).toBeLessThan(sim.total.time - sim.total.waitTime);
     expect(profile.above[1]?.seconds).toBeLessThan(profile.above[0]?.seconds as number);
@@ -69,7 +68,7 @@ describe('hush compare', () => {
     expect(run.stdout).toMatch(/^ +box-1t-pla\.gcode +quad-4t-pla\.gcode\.3mf +Difference\nTime +25 min +1 h 16 min +\+\d+ min \(\+\d+ %\)\n/);
     expect(run.stdout).toMatch(/\nTool changes +0 +120 +\+120\n/);
     expect(run.stdout).toContain('different number of layers');
-    expect(run.stdout).toContain(`by ${HARD_STEP} mm/s or more at above ${HARD_ACCEL.toLocaleString('en-US')} mm/s²`);
+    expect(run.stdout).toContain(JOLT_NOTE);
     expect(run.stdout).toContain('not a measurement of noise');
   });
 

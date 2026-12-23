@@ -1,5 +1,5 @@
 import { basename } from 'node:path';
-import { BREAKS_OFF, breaksOff, HUSH_VERSION, HushError, HushSession, LEVELS } from '@u1-hush/core';
+import { HUSH_VERSION, HushError, HushSession, LEVELS } from '@u1-hush/core';
 import type { HushOptions, QuietWindow } from '@u1-hush/core';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
@@ -77,7 +77,6 @@ export function planCommand(argv: readonly string[]): number {
   }
   const input = openInput(args.positionals[0] as string);
   const plate = onePlate(input.file, args.values.get('plate'), 'plan');
-  if (options.force !== true && breaksOff(plate.gcode)) throw new RefusedError(`${input.file.fileName}: ${BREAKS_OFF}`);
   const json = args.flags.has('json');
   const progress = progressLine(!json);
   let finder: StartFinder;

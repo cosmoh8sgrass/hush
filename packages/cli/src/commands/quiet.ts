@@ -82,7 +82,7 @@ export function resultOf(done: Done, inPlace: boolean): Record<string, unknown> 
     output: done.output,
     inPlace,
     changed: done.output !== null,
-    plates: done.outcomes.map(({ name, changed, planCode, meterLink, report }) => ({ name, changed, planCode, meterLink, report })),
+    plates: done.outcomes.map(({ name, changed, planCode, meterLink, joltSources, advice, report }) => ({ name, changed, planCode, meterLink, joltSources, advice, report })),
     sent: done.sent,
   };
 }

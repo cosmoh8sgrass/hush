@@ -116,7 +116,7 @@ describe('hush <file>', () => {
       settings: {},
     });
     const plates = json['plates'] as Array<Record<string, unknown>>;
-    expect(plates.map((p) => Object.keys(p).sort())).toEqual([['changed', 'meterLink', 'name', 'planCode', 'report']]);
+    expect(plates.map((p) => Object.keys(p).sort())).toEqual([['advice', 'changed', 'joltSources', 'meterLink', 'name', 'planCode', 'report']]);
     const { results } = library(fixture('quad-4t-pla.gcode.3mf'), 'quad-4t-pla.gcode.3mf', {
       level: 'night',
       quietHours: [{ start: '23:00', end: '06:00' }],
@@ -201,6 +201,10 @@ describe('hush <file>', () => {
     expect(lines.some((line) => /^ {2}Time {7}.+ with Hush, .+ as sliced: .+ longer \(\+[\d.]+ %\)$/.test(line))).toBe(true);
     expect(lines.some((line) => /^ {2}Switches {3}\d\d:\d\d, layer \d+ at [\d.]+ mm: as sliced to Night$/.test(line))).toBe(true);
     expect(lines.some((line) => /^ {2}Peaks {6}speed 200 mm\/s \(was \d[\d,]*\), acceleration 2,500 mm\/s² \(was [\d,]+\), /.test(line))).toBe(true);
+    // The same counts from the layers of the library's report, and the settings this sample was not sliced with.
+    const [before, after] = report.layers.filter((layer) => layer.level !== 'normal').reduce(([was, now], layer) => [was + layer.sliced.hardStarts, now + layer.hardStarts], [0, 0]) as [number, number];
+    expect(lines).toContain(`  Jolts      ${after === 0 ? 'none' : after.toLocaleString('en-US')} (was ${before.toLocaleString('en-US')}): hard starts and stops in the quiet layers`);
+    expect(run.stdout).toMatch(/Fewer jolts next time: \d+ % of them are in ".+"\. In the slicer's process settings:\n {4}- Strength, Infill: Internal solid infill pattern, Concentric\./);
     if (report.aboveCaps.length === 0) throw new Error('the case needs moves above the caps');
     expect(lines).toContain('  Still above these limits in quiet layers:');
     for (const item of report.aboveCaps) expect(run.stdout).toContain(`    - ${item.note} `);

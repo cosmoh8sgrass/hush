@@ -24,7 +24,7 @@ export interface Profile {
   topAccel: number;
   topFirmwareAccel: number;
   topZAccel: number;
-  /** Starts and stops above HARD_ACCEL that change the speed by HARD_STEP or more. */
+  /** Jolts: hard starts and stops, as everywhere in Hush. */
   hardStarts: number;
   /** Seconds in motion above each of the speeds asked for. */
   above: Array<{ speed: number; seconds: number }>;
@@ -32,11 +32,6 @@ export interface Profile {
   partFan: number;
   auxFan: number;
 }
-
-/** mm/s². The slicer's own travel and infill go to 10,000 and more; the firmware's dock moves use 5,000. */
-export const HARD_ACCEL = 5000;
-/** mm/s. The planner also makes tiny corrections of speed in every curve. Those are not starts. */
-export const HARD_STEP = 20;
 
 /** Seconds of one ramp between two speeds that lie above `speed`. */
 function rampAbove(from: number, to: number, seconds: number, speed: number): number {
@@ -60,7 +55,6 @@ export function profileOf(gcode: Uint8Array, speeds: readonly number[], onProgre
   let topAccel = 0;
   let topFirmwareAccel = 0;
   let topZAccel = 0;
-  let hardStarts = 0;
   const onMove = (move: PlannedMove): void => {
     const [x, y, z] = move.delta;
     const ramps = move.accelT > 0 || move.decelT > 0;
@@ -74,10 +68,6 @@ export function profileOf(gcode: Uint8Array, speeds: readonly number[], onProgre
       if (move.feature === 'travel') topTravel = Math.max(topTravel, move.cruiseV);
       else topPrint = Math.max(topPrint, move.cruiseV);
       if (ramps) topAccel = Math.max(topAccel, move.accel);
-    }
-    if (move.accel > HARD_ACCEL) {
-      if (move.accelT > 0 && move.cruiseV - move.startV >= HARD_STEP) hardStarts += 1;
-      if (move.decelT > 0 && move.cruiseV - move.endV >= HARD_STEP) hardStarts += 1;
     }
     for (const one of above) one.seconds += secondsAbove(move, one.speed);
   };
@@ -98,7 +88,7 @@ export function profileOf(gcode: Uint8Array, speeds: readonly number[], onProgre
     topAccel,
     topFirmwareAccel,
     topZAccel,
-    hardStarts,
+    hardStarts: total.hardStarts,
     above,
     partFan: total.partFanDuty,
     auxFan: total.auxFanDuty,

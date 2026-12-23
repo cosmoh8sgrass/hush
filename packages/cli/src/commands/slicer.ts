@@ -1,18 +1,20 @@
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { parseArgs } from '../args.js';
 import type { ParsedArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError } from '../errors.js';
-import { HOW_OPTIONS, jobFrom } from '../job.js';
-import { parseLevel } from '../limits.js';
+import { onePlate, openInput } from '../files.js';
+import { HOW_OPTIONS, jobFrom, quiet } from '../job.js';
+import type { PlateOutcome } from '../job.js';
+import { LIMIT_OPTIONS, parseLevel } from '../limits.js';
 import { findSlicers, hushPresets, installedPresets } from '../orca.js';
 import type { Slicer } from '../orca.js';
 import { commandLine, powershellLine, selfCommand } from '../self.js';
 import { settingsPath } from '../settings.js';
 import { sendAddress } from './quiet.js';
 
-export const SPEC = { flags: [...HOW_OPTIONS.flags, 'to-printer', 'yes'], values: [...HOW_OPTIONS.values, 'send', 'folder'] } as const;
+export const SPEC = { flags: [...HOW_OPTIONS.flags, 'to-printer', 'yes', 'install'], values: [...HOW_OPTIONS.values, 'send', 'folder', 'plate', 'output'], short: { o: 'output' } } as const;
 
 /** The line for the slicer's script field, with the owner's options in it. */
 function scriptLine(args: ParsedArgs): string[] {
@@ -129,12 +131,60 @@ async function remove(args: ParsedArgs): Promise<string[]> {
   return [`Took ${names.length} Hush presets out of ${slicer.program}. Your other presets were not touched.`, `A copy of all of them as they were: ${backup}`, `Close ${slicer.program} and open it again.`];
 }
 
+/** The owner's own profile, read from a file it sliced, with the settings that jolt less and, when a level is asked for, its limits on top. */
+async function preset(args: ParsedArgs, path: string): Promise<string[]> {
+  const limited = args.values.has('level') || Object.keys(LIMIT_OPTIONS).some((name) => args.values.has(name));
+  const input = openInput(path);
+  const plate = onePlate(input.file, args.values.get('plate'), 'take the profile of');
+  // Quiet hours and the like are of one print, so the owner's settings stay out of it.
+  const job = jobFrom({ ...args, flags: new Set([...args.flags, 'no-settings']) }, Date.now());
+  const outcome = quiet({ ...input, file: { ...input.file, plates: [plate] } }, undefined, job, true).outcomes[0] as PlateOutcome;
+  const { advised, quiet: quieter } = outcome.presets;
+  const made = limited ? quieter : advised;
+  if (made === null) {
+    if (outcome.advice.length === 0 && !limited) throw new RefusedError(`${basename(path)} was sliced with the settings that jolt least already. "--level night" makes a preset with that level's limits.`);
+    throw new RefusedError(`${basename(path)} does not say which profile it was sliced with, so there is none to change.`);
+  }
+  const file = `${made.name.replace(/[<>:"/\\|?*]/g, '-')}.json`;
+  const use = [
+    `It is your profile${advised === null ? '' : ' with the settings that jolt less'}${limited ? `${advised === null ? ' with' : ', and'} the limits on top` : ''}:`,
+    ...outcome.advice.map(({ where, setting, value }) => `  ${where}: ${setting}, ${value}`),
+  ];
+  if (!args.flags.has('install')) {
+    const target = resolve(args.values.get('output') ?? '.', file);
+    try {
+      writeFileSync(target, made.json);
+    } catch (error) {
+      throw new RefusedError(`${target} cannot be written: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    return [`Wrote ${target}`, ...use, 'In the slicer: File, Import, Import Configs. Or let Hush put it there: the same command with --install.'];
+  }
+  const slicer = theSlicer(args);
+  const there = join(slicer.processes, file);
+  if (existsSync(there) && readFileSync(there, 'utf8') === made.json) return [`"${made.name}" is in ${slicer.program} already.`];
+  if (!(await agreed(`Put "${made.name}" into ${slicer.processes}?`, args))) return ['Nothing was changed.'];
+  const backup = backUp(slicer);
+  mkdirSync(slicer.processes, { recursive: true });
+  writeFileSync(there, made.json);
+  return [`Put "${made.name}" into ${slicer.program}.`, ...use, ...(backup === null ? [] : [`Your process presets as they were: ${backup}`]), `Close ${slicer.program} and open it again. Then pick it under Process.`];
+}
+
 export async function slicerCommand(argv: readonly string[]): Promise<number> {
   const args = parseArgs(argv, SPEC);
   const [word, ...more] = args.positionals;
-  if (more.length > 0 || (word !== undefined && word !== 'install' && word !== 'remove')) {
-    throw new UsageError('Use hush slicer, hush slicer install or hush slicer remove.');
+  if (word === 'preset') {
+    const [path, ...rest] = more;
+    if (path === undefined || rest.length > 0) throw new UsageError('hush slicer preset takes one print: hush slicer preset <file> [--level night]');
+    for (const name of ['send', 'quiet-hours', 'start', 'finish-by', 'add-at-most']) if (args.values.has(name)) throw new UsageError(`--${name} does not go with hush slicer preset.`);
+    if (args.flags.has('install') && args.values.has('output')) throw new UsageError('Use either --install or --output, not both.');
+    process.stdout.write(`${(await preset(args, path)).join('\n')}\n`);
+    return EXIT.ok;
   }
+  if (more.length > 0 || (word !== undefined && word !== 'install' && word !== 'remove')) {
+    throw new UsageError('Use hush slicer, hush slicer install, hush slicer remove or hush slicer preset <file>.');
+  }
+  for (const name of ['plate', 'output']) if (args.values.has(name)) throw new UsageError(`--${name} goes with hush slicer preset.`);
+  if (args.flags.has('install')) throw new UsageError('--install goes with hush slicer preset. For the presets of Hush: hush slicer install');
   if (word !== undefined) {
     const other = [...args.values.keys(), ...args.flags].find((name) => !['folder', 'yes', ...(word === 'install' ? ['level'] : [])].includes(name));
     if (other !== undefined) throw new UsageError(`--${other} does not go with hush slicer ${word}.`);
