@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Notice } from '../components/Notice';
 import { statedConditions } from './conditions';
-import { isComparison, KIND_TITLE, whenText } from './history';
+import { comparedAs, KIND_TITLE, whenText } from './history';
 import { deleteMeasurement, listMeasurements, type Measurement } from './store';
 
 const SHOWN_AT_FIRST = 5;
@@ -37,17 +37,19 @@ export function Earlier({ resultOpen, onShow, onCompare }: EarlierProps) {
       () => setFailed(true),
     );
   };
-  // A third choice takes the place of the older one, so the boxes never have to be cleared first.
-  const choose = (id: string): void => setChosen((ids) => (ids.includes(id) ? ids.filter((c) => c !== id) : [...ids, id].slice(-2)));
+  const groupOf = (id: string) => comparedAs(all.find((m) => m.id === id)!.kind);
+  // A third choice takes the place of the older one, and one of another kind of both, so the boxes never have to be cleared first.
+  const choose = (id: string): void => setChosen((ids) => (ids.includes(id) ? ids.filter((c) => c !== id) : [...ids.filter((c) => groupOf(c) === groupOf(id)), id].slice(-2)));
   const pair = all.filter((m) => chosen.includes(m.id)).reverse();
-  const comparable = all.filter((m) => isComparison(m.kind)).length > 1;
+  const hasPartner = ({ kind }: Measurement): boolean => comparedAs(kind) !== null && all.filter((m) => comparedAs(m.kind) === comparedAs(kind)).length > 1;
+  const comparable = all.some(hasPartner);
 
   return (
     <section className="panel hm-panel" aria-label="Earlier measurements">
       <h2>Earlier measurements</h2>
       <p className="small muted">
         Kept in this browser only. A browser may delete what a page has stored, so save the data of the ones that matter as files.
-        {comparable ? ' Tick two to compare them.' : ''}
+        {comparable ? ' Tick two to compare them: a speed check with a speed check, the others with each other.' : ''}
       </p>
       <ul className="hm-earlier">
         {(whole ? all : all.slice(0, SHOWN_AT_FIRST)).map((m) => {
@@ -56,7 +58,7 @@ export function Earlier({ resultOpen, onShow, onCompare }: EarlierProps) {
           return (
             <li key={m.id}>
               <div className="hm-earlier__head">
-                {comparable && isComparison(m.kind) ? (
+                {hasPartner(m) ? (
                   <label className="hm-earlier__pick">
                     <input type="checkbox" checked={chosen.includes(m.id)} onChange={() => choose(m.id)} aria-label={`Compare: ${name}`} />
                     <span>{name}</span>

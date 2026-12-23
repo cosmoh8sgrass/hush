@@ -23,8 +23,9 @@
  *  9. compares, describes, draws and deletes measurements kept from before.
  * 10. lets the phone hear its own speaker, first as it is and then through gain control.
  * 11. runs the speed check on a sound with its real schedule and one speed that rings, without a tap.
+ * 12. runs it twice, the second time 5 dB quieter, and lets the page hold the two against each other.
  *
- * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night, earlier, phone, speeds.
+ * `--only quick,sample` runs some of the cases: difference, none, quick, sample, night, earlier, phone, speeds, mat.
  * Screenshots of every step stay in <folder>/shots. Everything else is deleted.
  * Exit code 0 only if every check passed.
  *
@@ -391,6 +392,67 @@ async function runSpeeds(chrome: string, wav: string): Promise<Report> {
   return res;
 }
 
+/** What the made-up mat takes off every move, dB, while a fan makes the printer at rest louder. */
+const MAT_DB = 5;
+const MAT_STILL = 1.4;
+
+/** The second of two checks begins this long after the first has ended: time to change something, and for the page to stop. */
+const BETWEEN_SECONDS = 90;
+
+/** Two speed checks in one sitting, a mat put under the printer in between. */
+async function runMat(chrome: string, wav: string): Promise<Report> {
+  const b = await launch(chrome, wav, 'mat');
+  const { page } = b;
+  const res: Report = { name: 'mat', checks: [], failures: [], shown: [] };
+  const check = (ok: boolean, text: string) => (ok ? res.checks : res.failures).push(text);
+  const { plan } = speedCheckFile();
+  // Chrome begins the sound file anew whenever the microphone is opened. A room goes on, so the page gets copies of one microphone that stays open.
+  await page.send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => { const media = navigator.mediaDevices; const real = media.getUserMedia.bind(media); let one;
+      media.getUserMedia = async (wish) => { one ??= await real(wish); return new MediaStream(one.getAudioTracks().map((track) => track.clone())); }; })()`,
+  });
+  const listen = async (): Promise<void> => {
+    await tap(page, 'Check the microphone');
+    await waitFor(page, `${hasText('Start the meter')}`, 'the microphone check', 30_000);
+    await tap(page, 'Start the meter');
+  };
+  try {
+    await page.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/#/meter?do=speeds` });
+    await waitFor(page, hasText('First, put this file on the printer.'), 'the speed check', 20_000);
+    await listen();
+    await waitFor(page, `document.querySelector('[data-speeds]')`, 'the first check', (LEAD_SECONDS + plan.totalSeconds + 60) * 1000);
+    await tap(page, 'Change one thing and compare');
+    await waitFor(page, hasText('Change that one thing now'), 'the page to ask for the change', 5_000);
+    await listen();
+    await waitFor(page, `document.querySelector('[data-speed-change]')`, 'the two to be compared', (BETWEEN_SECONDS + plan.totalSeconds + 60) * 1000);
+    await scrollTo(page, '[data-speed-change]');
+    await shot(page, 'mat-1-result');
+    const said = await evaluate<string>(page, `document.querySelector('[data-speed-change]').innerText`);
+    const found = Number(/The moves were ([\d.]+) dB quieter in the second check/.exec(said)?.[1] ?? NaN);
+    res.shown.push(said.split('\n').filter(Boolean).slice(1, 6).join(' '));
+    check(Math.abs(found - MAT_DB) <= 0.5, `the ${MAT_DB} dB of the mat within 0.5 dB (${found} dB)`);
+    check(/140 mm\/s in both|in both: 140 mm\/s/.test(said), 'the speed that rings is named, in both');
+    const stillDb = 20 * Math.log10(MAT_STILL);
+    check(new RegExp(`at rest it was (${(stillDb - 0.2).toFixed(1)}|${(stillDb - 0.1).toFixed(1)}|${stillDb.toFixed(1)}|${(stillDb + 0.1).toFixed(1)}) dB louder`).test(said), 'the fan that ran only in the second is named, and does not count');
+
+    // The same from the two that were kept, with what the owner says about them.
+    await page.send('Page.navigate', { url: 'about:blank' });
+    await page.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/#/meter` });
+    await waitFor(page, hasText('Earlier measurements'), 'the list of earlier measurements', 20_000);
+    for (const i of [0, 1]) await evaluate(page, `document.querySelectorAll('.hm-earlier input')[${i}].click()`);
+    await tap(page, 'Compare these two');
+    await waitFor(page, `document.querySelector('[data-speed-change]')`, 'the kept two', 10_000);
+    check((await evaluate<string>(page, `document.querySelector('[data-speed-change]').innerText`)).includes(`${found.toFixed(1)} dB quieter in the second check`), 'chosen from the list later, they say the same');
+    check(b.errors.length === 0, `no errors in the page console${b.errors.length ? `: ${b.errors.join(' / ')}` : ''}`);
+  } catch (error) {
+    res.failures.push(error instanceof Error ? error.message : String(error));
+    await shot(page, 'mat-failed').catch(() => undefined);
+  } finally {
+    await closeBrowser(b);
+  }
+  return res;
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────
 
 /** Seconds of quiet between two five-second bursts in the night's sound file. */
@@ -686,6 +748,22 @@ async function main(): Promise<number> {
     const path = join(out, 'speeds.wav');
     writeWav(path, speedCheckFile().plan, { quietRms: SPEED_STILL_RMS, rmsOf: speedRms, leadSeconds: LEAD_SECONDS, stretch: 1, tailSeconds: 60 });
     return runSpeeds(chrome, path);
+  };
+  cases.mat = () => {
+    const { plan: bare } = speedCheckFile();
+    const second = bare.totalSeconds + BETWEEN_SECONDS;
+    const both: PlanTimeline = {
+      totalSeconds: second + bare.totalSeconds,
+      segments: [...bare.segments, { quiet: true, level: 'still', start: bare.totalSeconds, end: second }, ...bare.segments.map((s) => ({ ...s, level: `mat ${s.level}`, start: s.start + second, end: s.end + second }))],
+    };
+    const rmsOf = (step: string): number | undefined => {
+      if (!step.startsWith('mat ')) return speedRms(step);
+      const alone = speedRms(step.slice(4))!;
+      return alone === SPEED_STILL_RMS ? MAT_STILL * SPEED_STILL_RMS : Math.hypot(Math.sqrt(alone ** 2 - SPEED_STILL_RMS ** 2) * 10 ** (-MAT_DB / 20), MAT_STILL * SPEED_STILL_RMS);
+    };
+    const path = join(out, 'mat.wav');
+    writeWav(path, both, { quietRms: MAT_STILL * SPEED_STILL_RMS, rmsOf, leadSeconds: LEAD_SECONDS, stretch: 1, tailSeconds: 60 });
+    return runMat(chrome, path);
   };
   const only = arg('--only')?.split(',') ?? Object.keys(cases);
   const server = await serve(dist);

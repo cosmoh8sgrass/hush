@@ -274,6 +274,8 @@ Which speeds are loud is a matter of the single printer: belts, rails and the pa
 - **What it finds goes into the file.** The button under the result opens the page with the pick as travel limit and the loud speeds as speeds to avoid (`avoidSpeeds` of a level in `@u1-hush/core`, `--avoid` on the command line): a move that would run between them runs at the slower end.
 - **Nothing is advised** when gain control was on or the phone was moved while it ran.
 
+**Did the mat help?** Two checks drive the same moves, so they can be held against each other: before and after a mat, a paver, other feet or grease. `contrastSpeedChecks(first, second)` takes the printer at rest off every step, by energy, so that a fan or a room that was louder in one of them does not count. A step that is less than 3 dB above rest in either check is left out. How sure the change is follows from the two runs of each step, which are the same move minutes apart. Over 1,500 simulated pairs with a true change of 3 dB the 95 % interval held it in 95 %; of 1,500 pairs without one, 4 % were called different. Each speed is judged too, more strictly because there are many: some speed was wrongly called different in 7 % of those pairs. What the arithmetic cannot see is a phone that was put back a little to the side, and the page says so.
+
 The squares are planned as the firmware plans them: with Snapmaker's firmware code on a computer, every step began within a millionth of a second of the schedule. The check has not been run on a real U1. It hears the toolhead in the air: a print adds the extruder, the fans and the part.
 
 ## The night log
@@ -349,6 +351,8 @@ The page draws a result, or a night, as a PNG of 1080 px width, on the device (`
 ## The text to post
 
 "Copy result" puts the figure, its interval, the settings, what the owner said about the measurement, what was not said and the result code into one text (`apps/web/src/meter/send.ts`). The page shows the text before it is copied and says which field of the project's [noise result form](../../.github/ISSUE_TEMPLATE/noise-result.yml) it belongs in. The link opens the form empty: an address with the result in it would already have sent it. A night log has a text of its own, without a code.
+
+What is posted is answered and collected by a program: `scripts/results.ts`, run by [results.yml](../../.github/workflows/results.yml). It decodes the code, answers with what it says and how it compares with the others at that level, and writes all of them into one table. Posts are written by strangers, so it repeats nothing of their text, not even the name of the level inside the code. A simulated or damaged code stays out, and the same code counts once. A level gets a line of its own from three results on.
 
 ## Two measurements side by side
 
@@ -507,6 +511,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 | `none` | The same plan with no difference: "no clear difference". The phone is turned part-way, which the page notices, keeps in the file and names in the result |
 | `quick` | The quick test, tapped through while the sound changes over every 42 s: the 5 dB within 0.5 dB, and the reminder to put the printer back to normal |
 | `speeds` | The speed check with its real schedule, a sound 30 dB louder for ten times the speed and one speed that rings: found without a tap, all 14 levels within 1 dB, that speed and no other marked, 230 mm/s picked, the same shown again when opened later, and a button that opens the page with that limit. Five and a half minutes |
+| `mat` | Two speed checks in one sitting, every move 5 dB quieter in the second and a fan louder: the 5 dB within 0.5 dB, the fan named and not counted, and the same when the two are chosen from the list later. Eleven minutes |
 | `night` | A night of three minutes: the page is thrown away after its first save and opened again, the log is taken up where it was, the loud burst is named with its layer, the hole shows as missing, and a finished log is not offered again |
 | `earlier` | Two measurements kept from before, 4 and 7 dB: compared to 3 dB within 0.5 dB, one shown again, described, drawn as a picture, and deleted from the disk. No sound, half a minute |
 | `phone` | The phone hears its own speaker: 12 dB as 12 dB, and the answer is kept. Then through a compressor: it is found, the meter does not start, and a recording carries it. A minute and a half |
@@ -515,7 +520,7 @@ A microphone needs https or localhost. To try it without one, choose **Built-in 
 Screenshots stay in `<folder>/shots`.
 
 ```sh
-pnpm --filter @u1-hush/acoustics e2e:meter -- --out <folder>    # about six minutes; needs Chrome
+pnpm --filter @u1-hush/acoustics e2e:meter -- --out <folder>    # about twelve minutes; needs Chrome
 ```
 
 The plan's blocks are 8 to 22 s so that a run takes minutes. `abOptionsForPlan(plan)` scales the guard and the minimum block length to such short blocks; for Hush's real A/B plans (blocks of 50 s or more) it returns the defaults. What this run cannot show is listed under [Tests](#tests).

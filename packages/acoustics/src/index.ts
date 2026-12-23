@@ -109,6 +109,7 @@ export {
 export { QUICK_SETTLE_SECONDS, QUICK_STRETCHES, planOfStretches, type Stretch } from './stretches.js';
 
 export { isSpeedCheck, readSpeedCheck, type CheckedStep, type SpeedCheckResult } from './speedcheck.js';
+export { contrastSpeedChecks, type SpeedContrast, type StepChange } from './speedcontrast.js';
 
 export { clockFromMarks, type PlanClock } from './clock.js';
 export { clockError, planPlace, planProgress, type PlanPlace } from './progress.js';

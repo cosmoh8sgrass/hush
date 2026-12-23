@@ -78,7 +78,8 @@ const BETTER: ReadonlyArray<{ title: string; text: ReactNode }> = [
     text: (
       <>
         No print file reaches the hotend and mainboard fans, or how hard a toolhead lands in its dock. A mat under the printer or a cabinet around it works on all of it, day and night, and the print takes no
-        longer. A closed cabinet also keeps the heat in, and the top cover's fan turns up as the chamber warms. We have measured neither.
+        longer. A closed cabinet also keeps the heat in, and the top cover's fan turns up as the chamber warms. We have measured neither, but you can: run the
+        meter's <a href={`#${PATHS.meter}?do=speeds`}>speed check</a> before and after, and it says what the mat did on your table.
       </>
     ),
   },

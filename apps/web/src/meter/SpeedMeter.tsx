@@ -6,6 +6,7 @@ import { saveBlob } from '../lib/download';
 import { formatElapsed } from '../lib/format';
 import type { MicInput } from './audio';
 import { LevelMeter } from './components';
+import { SpeedChangeView } from './SpeedChangeView';
 import { SpeedView } from './SpeedView';
 import { clippingNow, LiveNotices, MovedNotice, PlaceAndCheck, PlaceList, Step, Stopped } from './steps';
 import { newId } from './store';
@@ -22,6 +23,8 @@ export function SpeedMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
   const { state, live, wakeLock, session } = run;
   const { fileName, gcode, plan } = useMemo(speedCheckFile, []);
   const [finished, setFinished] = useState<{ id: string; recording: Recording } | null>(null);
+  /** The check before the owner changed something, to hold the next one against. */
+  const [before, setBefore] = useState<Recording | null>(null);
   const recording = state.phase === 'recording';
   const minutes = Math.round(plan.totalSeconds / 60);
 
@@ -41,7 +44,8 @@ export function SpeedMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
     if (live.elapsedSeconds > LONGEST_SECONDS || readSpeedCheck(session.snapshot(), plan)) void stop();
   });
 
-  const again = (): void => {
+  const again = (compare: boolean): void => {
+    setBefore(compare && finished ? finished.recording : null);
     setFinished(null);
     run.startOver();
   };
@@ -53,12 +57,22 @@ export function SpeedMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
           run={run}
           place={
             <>
-              <p>
-                <strong>First, put this file on the printer.</strong> Upload it in Fluidd, or copy it to a USB stick. Do not start it yet.
-              </p>
-              <button type="button" className="button button--large hm-wide" onClick={() => saveBlob(new Blob([gcode], { type: 'text/plain' }), fileName)}>
-                <DownloadIcon size={18} /> Download {fileName}
-              </button>
+              {before ? (
+                <div className="hm-callout">
+                  <p>
+                    <strong>Change that one thing now,</strong> and put the phone back on the marked spot. The file is still {fileName}. This check will be held against the one before.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  <p>
+                    <strong>First, put this file on the printer.</strong> Upload it in Fluidd, or copy it to a USB stick. Do not start it yet.
+                  </p>
+                  <button type="button" className="button button--large hm-wide" onClick={() => saveBlob(new Blob([gcode], { type: 'text/plain' }), fileName)}>
+                    <DownloadIcon size={18} /> Download {fileName}
+                  </button>
+                </>
+              )}
               <p>
                 <strong>Then clear the plate,</strong> and make sure the printer is in normal mode, not in quiet mode. The file homes X and Y, takes toolhead 1 and moves it in the
                 air for {minutes} minutes. It uses no filament and turns no heater on.
@@ -110,6 +124,13 @@ export function SpeedMeter({ mic, onBusy }: { mic: MicInput; onBusy: (busy: bool
 
         <Step step="result" number={4} title="Your printer's speeds" state={state}>
           {state.phase === 'analysing' ? <p role="status">Working out the result.</p> : null}
+          {state.phase === 'done' && finished && before ? (
+            <>
+              <h3>Before and after</h3>
+              <SpeedChangeView key={finished.id} first={{ recording: before }} second={{ recording: finished.recording }} />
+              <h3>This check on its own</h3>
+            </>
+          ) : null}
           {state.phase === 'done' && finished ? <SpeedView key={finished.id} recording={finished.recording} keep={{ id: finished.id, kind: 'speeds' }} onAgain={again} /> : null}
         </Step>
       </ol>

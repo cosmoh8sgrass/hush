@@ -1,3 +1,4 @@
+import { formatNumber } from '../lib/format';
 import type { Block, Picture } from './picture';
 
 /**
@@ -144,6 +145,25 @@ function drawSpeeds(pen: Pen, block: Extract<Block, { kind: 'speeds' }>): void {
   }
 }
 
+const PAIR_ROW = 48;
+
+/** Two bars for every step, the first above the second, and the change behind them. */
+function drawPairs(pen: Pen, block: Extract<Block, { kind: 'pairs' }>): void {
+  const left = PAD + 210;
+  const width = INNER - 210 - 170;
+  const most = Math.max(10, ...block.bars.flatMap((bar) => [bar.before, bar.after]));
+  pen.y += 10;
+  for (const bar of block.bars) {
+    pen.font(26);
+    pen.put(`${formatNumber(bar.value)} ${block.unit}`, left - 18, pen.y + 28, COLOUR.soft, 'right');
+    pen.box(left, pen.y + 4, Math.max(3, (bar.before / most) * width), 15, COLOUR.peak, 4);
+    pen.box(left, pen.y + 21, Math.max(3, (bar.after / most) * width), 15, COLOUR.bar, 4);
+    pen.font(26, bar.clear ? 600 : 400);
+    pen.put(`${bar.db < 0 ? '\u2212' : '+'}${Math.abs(bar.db).toFixed(1)} dB`, WIDTH - PAD, pen.y + 28, bar.clear ? (bar.db < 0 ? COLOUR.text : COLOUR.warn) : COLOUR.faint, 'right');
+    pen.y += PAIR_ROW;
+  }
+}
+
 const LEVEL_ROW = 58;
 
 /** Bars grow to the right with every decibel taken off; the line across the end is the interval. */
@@ -190,6 +210,8 @@ function drawBlock(pen: Pen, block: Block): void {
       return drawMinutes(pen, block);
     case 'speeds':
       return drawSpeeds(pen, block);
+    case 'pairs':
+      return drawPairs(pen, block);
     case 'levels':
       return drawLevels(pen, block);
     case 'text':

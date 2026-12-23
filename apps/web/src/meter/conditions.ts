@@ -7,6 +7,8 @@ export interface Conditions {
   /** Where the phone was, in the owner's words: "1 m in front, on a shelf". */
   placement: string;
   cover: Cover;
+  /** What the printer stands on: a desk, a paver, a mat, other feet. */
+  under: string;
   firmware: string;
   /** Motor Vibration Compensation, new in firmware 2.2.0. */
   compensation: Calibrated;
@@ -15,7 +17,7 @@ export interface Conditions {
   notes: string;
 }
 
-export const NO_CONDITIONS: Conditions = { placement: '', cover: '', firmware: '', compensation: '', phone: '', notes: '' };
+export const NO_CONDITIONS: Conditions = { placement: '', cover: '', under: '', firmware: '', compensation: '', phone: '', notes: '' };
 
 const COVER: Record<Exclude<Cover, ''>, string> = { on: 'on', off: 'off' };
 const CALIBRATED: Record<Exclude<Calibrated, ''>, string> = { yes: 'calibrated', no: 'not calibrated' };
@@ -23,6 +25,7 @@ const CALIBRATED: Record<Exclude<Calibrated, ''>, string> = { yes: 'calibrated',
 const FIELDS: { label: string; read: (c: Conditions) => string }[] = [
   { label: 'Phone was', read: (c) => c.placement.trim() },
   { label: 'Top cover', read: (c) => (c.cover ? COVER[c.cover] : '') },
+  { label: 'Printer stood on', read: (c) => c.under.trim() },
   { label: 'Firmware', read: (c) => c.firmware.trim() },
   { label: 'Vibration compensation', read: (c) => (c.compensation ? CALIBRATED[c.compensation] : '') },
   { label: 'Phone', read: (c) => c.phone.trim() },
@@ -43,7 +46,7 @@ export function sameWords(a: string, b: string): boolean {
 
 /** What was left open, so that a reader does not take silence for "as usual". Notes are extra. */
 export function unstatedConditions(conditions: Conditions): string[] {
-  return FIELDS.filter(({ label, read }) => label !== 'Notes' && read(conditions) === '').map(({ label }) => (label === 'Phone was' ? 'where the phone was' : label.toLowerCase()));
+  return FIELDS.filter(({ label, read }) => label !== 'Notes' && read(conditions) === '').map(({ label }) => (label === 'Phone was' ? 'where the phone was' : label === 'Printer stood on' ? 'what the printer stood on' : label.toLowerCase()));
 }
 
 /** For the note in a recording's file. */

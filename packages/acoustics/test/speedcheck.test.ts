@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readSpeedCheck } from '../src/speedcheck.js';
+import { contrastSpeedChecks } from '../src/speedcontrast.js';
 import type { LevelTrace, PlanSegment, PlanTimeline } from '../src/types.js';
 import { leq } from '../src/levels.js';
 
@@ -48,17 +49,21 @@ interface Scene {
   seed?: number;
   /** Something else that sounds, from second to second, dBFS(A). */
   other?: { from: number; to: number; db: number };
+  /** The printer standing still, dBFS(A). */
+  still?: number;
+  /** What a mat under the printer takes off a step, dB. */
+  takes?: (level: string) => number;
 }
 
-function record({ offset = 47.3, seconds = 330, noise = 1, seed = 1, other }: Scene = {}): LevelTrace {
+function record({ offset = 47.3, seconds = 330, noise = 1, seed = 1, other, still = STILL, takes = () => 0 }: Scene = {}): LevelTrace {
   const next = random(seed);
   const levels = new Float32Array(Math.round(seconds / DT));
   let wander = 0;
   for (let i = 0; i < levels.length; i++) {
     const t = i * DT;
     const at = plan.segments.find((s) => t - offset >= s.start && t - offset < s.end);
-    let db = STILL;
-    if (at && !at.quiet) db = plus(db, own(at.level));
+    let db = still;
+    if (at && !at.quiet) db = plus(db, own(at.level) - takes(at.level));
     // Homing and picking up the toolhead, before the first pause.
     if (t > offset - 14 && t < offset - 1) db = plus(db, -42);
     if (other && t >= other.from && t < other.to) db = plus(db, other.db);
@@ -122,6 +127,17 @@ describe('the speed check', () => {
     }
   });
 
+  it('says which speeds it missed when the phone did not listen for a while', () => {
+    const holed = record();
+    // Both runs of the fastest speed, which lie next to each other in the middle.
+    const [from, to] = [plan.segments.find((s) => s.level === 'speed-500')!.start, plan.segments.filter((s) => s.level === 'speed-500').at(-1)!.end];
+    holed.levels.fill(NaN, Math.round((47.3 + from) / DT), Math.round((47.3 + to) / DT));
+    const result = readSpeedCheck(holed, plan)!;
+    expect(result.missed).toEqual({ speeds: [500], accels: [] });
+    expect(result.speeds.at(-1)!.value).toBe(400);
+    expect(readSpeedCheck(record(), plan)!.missed).toEqual({ speeds: [], accels: [] });
+  });
+
   it('has nothing to advise where the room is louder than the printer', () => {
     const loudRoom = record();
     loudRoom.levels.forEach((v, i, all) => (all[i] = plus(v, -41)));
@@ -132,5 +148,54 @@ describe('the speed check', () => {
   it('compares the energy of the two runs, not their decibels', () => {
     const { speeds } = readSpeedCheck(record({ noise: 0 }), plan)!;
     expect(speeds.at(-1)!.db).toBeCloseTo(leq([plus(STILL, own('speed-500'))]), 1);
+  });
+});
+
+describe('two speed checks held against each other', () => {
+  const check = (scene: Scene) => readSpeedCheck(record(scene), plan)!;
+
+  it('says how much quieter a mat made the printer', () => {
+    const change = contrastSpeedChecks(check({ seed: 3 }), check({ seed: 4, offset: 60.1, takes: () => 5 }))!;
+    expect(change.db).toBeCloseTo(-5, 0);
+    expect(change.ci95[0]).toBeLessThan(-5);
+    expect(change.ci95[1]).toBeGreaterThan(-5);
+    expect(change.ci95[1] - change.ci95[0]).toBeLessThan(1.5);
+  });
+
+  it('finds the one speed that changed', () => {
+    const change = contrastSpeedChecks(check({ seed: 5 }), check({ seed: 6, takes: (level) => (level === 'speed-140' ? 9 : 0) }))!;
+    expect([...change.speeds, ...change.accels].filter(({ clear }) => clear).map(({ value }) => value)).toEqual([140]);
+    expect(Math.abs(change.db)).toBeLessThan(1);
+  });
+
+  it('is not fooled by a fan that runs in one of them', () => {
+    // 10 dB more from the standing printer, nothing else.
+    const change = contrastSpeedChecks(check({ seed: 7, noise: 0.3 }), check({ seed: 8, noise: 0.3, still: STILL + 10 }))!;
+    expect(change.stillDb).toBeCloseTo(10, 0);
+    expect(Math.abs(change.db)).toBeLessThan(0.4);
+  });
+
+  it('holds what it promises: 95 of 100 times the true change is within its bounds', () => {
+    let held = 0;
+    let falseAlarms = 0;
+    let falseSteps = 0;
+    const times = 120;
+    for (let i = 0; i < times; i++) {
+      const [before, after] = [check({ seed: 100 + i }), check({ seed: 900 + i, takes: () => 3 })];
+      const real = contrastSpeedChecks(before, after)!;
+      if (real.ci95[0] <= -3 && real.ci95[1] >= -3) held++;
+      const same = contrastSpeedChecks(before, check({ seed: 2000 + i }))!;
+      if (same.ci95[0] > 0 || same.ci95[1] < 0) falseAlarms++;
+      if ([...same.speeds, ...same.accels].some(({ clear }) => clear)) falseSteps++;
+    }
+    expect(held / times).toBeGreaterThan(0.9);
+    expect(falseAlarms / times).toBeLessThan(0.1);
+    expect(falseSteps / times).toBeLessThan(0.1);
+  });
+
+  it('says nothing where the printer was hardly heard', () => {
+    const covered = check({ seed: 9 });
+    const quiet = { ...covered, speeds: covered.speeds.map((s) => ({ ...s, db: covered.stillDb + 1 })) };
+    expect(contrastSpeedChecks(covered, quiet)).toBeNull();
   });
 });

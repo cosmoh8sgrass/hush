@@ -159,7 +159,8 @@ export function updateMeasurement(measurement: Measurement): Promise<void> {
 /** Newest first. */
 export async function listMeasurements(): Promise<Measurement[]> {
   const all = await within<Measurement[]>(['measurements'], 'readonly', (tx) => tx.objectStore('measurements').getAll() as IDBRequest<Measurement[]>);
-  return all.sort((a, b) => b.startedAt - a.startedAt);
+  // One kept by an older version of the page lacks the questions that came later.
+  return all.map((m) => ({ ...m, conditions: { ...NO_CONDITIONS, ...m.conditions } })).sort((a, b) => b.startedAt - a.startedAt);
 }
 
 export async function readRecordings(id: string): Promise<Recording[]> {

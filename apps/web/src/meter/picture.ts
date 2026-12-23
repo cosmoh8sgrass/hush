@@ -12,6 +12,7 @@ import { KINDS, KIND_NAME, momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, placeText } from './nightwords';
 import { changeText, levelsHeadline, levelsSentences } from './levelwords';
 import type { Outcome } from './outcome';
+import { changeBars, changeCautions, changeHeadline, changeSentences, type ChangeBar, type SpeedChange } from './speedchange';
 import { speedBars, speedCautions, speedHeadline, speedSentences, type SpeedBar, type SpeedOutcome } from './speedwords';
 import { blockerText, interval, level, meaningSentence, signed, switchedByHand, trustSentence } from './words';
 
@@ -21,6 +22,7 @@ export type Block =
   | { kind: 'axis'; axis: Axis; at: number; ci95: [number, number] }
   | { kind: 'minutes'; values: number[]; peaks: number[]; marks: { at: number; text: string }[]; from: string; to: string }
   | { kind: 'speeds'; bars: SpeedBar[] }
+  | { kind: 'pairs'; unit: string; bars: ChangeBar[] }
   | { kind: 'levels'; bars: LevelBar[] }
   | { kind: 'text'; text: string; strong?: boolean }
   | { kind: 'facts'; rows: { label: string; value: string }[] }
@@ -157,6 +159,25 @@ export function pictureOfSpeeds(outcome: SpeedOutcome, conditions: Conditions): 
       { kind: 'speeds', bars: speedBars(outcome) },
       { kind: 'text', text: 'Decibels above the printer standing still.' },
       ...sharedEnd(conditions, speedCautions(outcome)),
+    ],
+  };
+}
+
+export function pictureOfChange(change: SpeedChange, changed: string): Picture {
+  const headline = changeHeadline(change);
+  const accels = changeBars(change, 'accels');
+  return {
+    title: changed.trim() || 'A Snapmaker U1, before and after',
+    date: dateOf(change.second.recording),
+    alt: [changed.trim(), headline, ...changeSentences(change)].filter(Boolean).join(' '),
+    blocks: [
+      ...(change.simulated ? [{ kind: 'banner' as const, text: SIMULATED }] : []),
+      { kind: 'text', text: headline, strong: true },
+      ...changeSentences(change).map((text) => ({ kind: 'text' as const, text })),
+      { kind: 'pairs', unit: 'mm/s', bars: changeBars(change, 'speeds') },
+      ...(accels.length > 0 ? [{ kind: 'pairs' as const, unit: 'mm/s²', bars: accels }] : []),
+      { kind: 'text', text: 'Upper bar: the first check. Lower bar: the second. The moves of the empty toolhead of a Snapmaker U1, in decibels above the printer at rest.' },
+      { kind: 'list', title: 'Not controlled', items: changeCautions(change) },
     ],
   };
 }

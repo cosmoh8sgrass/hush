@@ -17,7 +17,7 @@ describe('the picture of a result', () => {
     const { quietMinusNormalDb, ci95 } = outcome.verdict.figure!;
     expect(picture.blocks).toContainEqual(expect.objectContaining({ kind: 'figure', value: `\u2212${(-quietMinusNormalDb).toFixed(1)} dB`, note: `95 % interval: \u2212${(-ci95[0]).toFixed(1)} to \u2212${(-ci95[1]).toFixed(1)} dB` }));
     expect(words(picture)).toContain('on a chair, 2 m');
-    expect(words(picture)).toMatch(/Not said: firmware, vibration compensation, phone\./);
+    expect(words(picture)).toMatch(/Not said: what the printer stood on, firmware, vibration compensation, phone\./);
     expect(words(picture)).toContain(outcome.code);
     expect(words(picture)).toMatch(/uncalibrated phone/);
   });

@@ -116,6 +116,8 @@ export function speedCautions({ result, spoiled }: SpeedOutcome): string[] {
   if (spoiled === 'gain') lines.push('This browser kept automatic gain control on, which evens out loud and quiet. Try another browser or another phone.');
   if (spoiled === 'moved') lines.push('The phone was moved while the check ran. What it heard before and after is from two places. Run the check again.');
   if (result.clipped) lines.push('The microphone was overloaded, so the loudest speeds were louder than shown. Move the phone further away and run the check again.');
+  const missed = [...result.missed.speeds.map((v) => `${v} mm/s`), ...result.missed.accels.map((v) => `${formatNumber(v)} mm/s²`)];
+  if (missed.length > 0) lines.push(`The phone did not listen during ${missed.join(', ')}: its screen locked, or it was too busy. Run the check again to have all of them.`);
   const unsure = [...result.speeds.filter((s) => s.unsure).map((s) => `${s.value} mm/s`), ...result.accels.filter((s) => s.unsure).map((s) => `${formatNumber(s.value)} mm/s²`)];
   if (unsure.length > 0) lines.push(`Something else was heard during ${unsure.join(', ')}. The quieter of its two runs counts.`);
   lines.push('The toolhead moved in the air. In a print the extruder and the fans add their own noise, and a move is shorter.');

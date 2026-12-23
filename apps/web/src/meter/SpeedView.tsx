@@ -13,7 +13,7 @@ import { speedResultText } from './send';
 import { loudBands, NOT_HEARD, speedBars, speedCautions, speedHeadline, speedOutcome, speedSentences, type SpeedBar } from './speedwords';
 
 /** How loud each speed is on this printer, and what to do with it. */
-export function SpeedView({ recording, keep, onKept, onAgain }: { recording: Recording; keep: KeepAs | null; onKept?: () => void; onAgain?: () => void }) {
+export function SpeedView({ recording, keep, onKept, onAgain }: { recording: Recording; keep: KeepAs | null; onKept?: () => void; onAgain?: (compare: boolean) => void }) {
   const outcome = useMemo(() => speedOutcome(recording, recording.plan!), [recording]);
   const recordings = useMemo(() => [recording], [recording]);
   const picture = useCallback((conditions: Conditions) => pictureOfSpeeds(outcome, conditions), [outcome]);
@@ -23,19 +23,18 @@ export function SpeedView({ recording, keep, onKept, onAgain }: { recording: Rec
   const picked = bars.find((bar) => bar.picked);
   /** Null when the Night level has the same limit. */
   const travel = picked && picked.value !== LEVELS.night.travelSpeed ? picked.value : null;
-  const again = onAgain ? (
-    <div className="hm-actions">
-      <button type="button" className="button button--quiet button--large" onClick={onAgain}>
-        Run it again
-      </button>
-    </div>
-  ) : null;
 
   if (!result) {
     return (
       <div className="hm-result" data-speeds="none">
         <NotFound recording={recording} />
-        {again}
+        {onAgain ? (
+          <div className="hm-actions">
+            <button type="button" className="button button--large" onClick={() => onAgain(false)}>
+              Run it again
+            </button>
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -89,7 +88,22 @@ export function SpeedView({ recording, keep, onKept, onAgain }: { recording: Rec
           {(conditions) => <CopyResult text={speedResultText(outcome, conditions)} level={null} form={false} />}
         </Keep>
       )}
-      {again}
+      {onAgain ? (
+        <div className="hm-callout">
+          <p>
+            <strong>Does a mat, a paver or another set of feet help?</strong> Mark the spot where the phone lies, change that one thing and run the check again. The meter then shows what it
+            did, speed by speed.
+          </p>
+          <div className="hm-actions">
+            <button type="button" className="button button--large" onClick={() => onAgain(true)}>
+              Change one thing and compare
+            </button>
+            <button type="button" className="button button--quiet button--large" onClick={() => onAgain(false)}>
+              Just run it again
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

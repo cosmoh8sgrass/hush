@@ -17,7 +17,7 @@ describe('the text to post', () => {
   it('holds the result, what was said, what was not, and a code that still reads back', () => {
     const outcome = heard('night');
     const text = resultText(outcome, { ...NO_CONDITIONS, placement: 'on the shelf', cover: 'on', notes: 'window open' });
-    expect(text).toMatch(/Phone was: on the shelf\nTop cover: on\nNotes: window open\nNot said: firmware, vibration compensation, phone\nResult code: hr1~/);
+    expect(text).toMatch(/Phone was: on the shelf\nTop cover: on\nNotes: window open\nNot said: what the printer stood on, firmware, vibration compensation, phone\nResult code: hr1~/);
     expect(text).toContain(`Quiet minus normal: ${outcome.verdict.figure!.quietMinusNormalDb.toFixed(1)} dB`);
     expect(decodeResult(text).difference!.db).toBeCloseTo(outcome.verdict.figure!.quietMinusNormalDb, 2);
   });

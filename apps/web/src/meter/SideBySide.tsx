@@ -1,4 +1,4 @@
-import type { SideBySide } from './history';
+import type { Row, SideBySide } from './history';
 
 /** What two earlier measurements say together. */
 export function SideBySideView({ sides }: { sides: SideBySide }) {
@@ -16,28 +16,34 @@ export function SideBySideView({ sides }: { sides: SideBySide }) {
           ))}
         </>
       ) : null}
-      <table className="hm-sides__table">
-        <caption className="sr-only">The two measurements next to each other</caption>
-        <thead>
-          <tr>
-            <td />
-            <th scope="col">First</th>
-            <th scope="col">Second</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sides.rows.map((row) => (
-            <tr key={row.label} className={row.differs ? 'is-different' : undefined}>
-              <th scope="row">
-                {row.label}
-                {row.differs ? <span className="hm-sides__mark">different</span> : null}
-              </th>
-              <td>{row.first}</td>
-              <td>{row.second}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <SidesTable rows={sides.rows} />
     </div>
+  );
+}
+
+export function SidesTable({ rows }: { rows: readonly Row[] }) {
+  return (
+    <table className="hm-sides__table">
+      <caption className="sr-only">The two measurements next to each other</caption>
+      <thead>
+        <tr>
+          <td />
+          <th scope="col">First</th>
+          <th scope="col">Second</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.label} className={row.differs ? 'is-different' : undefined}>
+            <th scope="row">
+              {row.label}
+              {row.differs ? <span className="hm-sides__mark">different</span> : null}
+            </th>
+            <td>{row.first}</td>
+            <td>{row.second}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

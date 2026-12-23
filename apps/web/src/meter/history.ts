@@ -2,7 +2,7 @@
 import { contrastFigures, contrastLevels, type MeasuredContrast, type Recording } from '@u1-hush/acoustics';
 import { formatClock, formatDay, runtimeUtcOffset } from '../lib/format';
 import { levelName } from '../lib/levels';
-import { conditionRows, sameWords } from './conditions';
+import { conditionRows, sameWords, type Conditions } from './conditions';
 import { abOutcome, compareOutcome, type Outcome } from './outcome';
 import type { Measurement, MeasurementKind } from './store';
 import { headline } from './words';
@@ -15,8 +15,8 @@ export const KIND_TITLE: Record<MeasurementKind, string> = {
   speeds: 'Speed check',
 };
 
-/** Whether it compares normal and quiet, so that two of them can be held against each other. */
-export const isComparison = (kind: MeasurementKind): boolean => kind !== 'night' && kind !== 'speeds';
+/** What two measurements must share to be held against each other: both compare normal and quiet, or both are speed checks. */
+export const comparedAs = (kind: MeasurementKind): 'quiet' | 'speeds' | null => (kind === 'night' ? null : kind === 'speeds' ? 'speeds' : 'quiet');
 
 export function whenText(at: number): string {
   const offset = runtimeUtcOffset(at);
@@ -80,7 +80,7 @@ function levelText(side: string, contrast: MeasuredContrast): string {
 }
 
 /** Everything that decides what number a level gets on a phone. */
-function sameMicrophone(a: Recording, b: Recording): boolean {
+export function sameMicrophone(a: Recording, b: Recording): boolean {
   return (
     a.sampleRate === b.sampleRate &&
     a.agcActive === b.agcActive &&
@@ -90,18 +90,24 @@ function sameMicrophone(a: Recording, b: Recording): boolean {
   );
 }
 
+/** Why how loud the two were cannot be compared, or null. */
+export function whyNotLevels(a: Recording, saidA: Conditions, b: Recording, saidB: Conditions): string | null {
+  if (!sameMicrophone(a, b)) return 'The two were not recorded with the same phone, browser and microphone settings, so how loud they were cannot be compared.';
+  const [spotA, spotB] = [saidA.placement, saidB.placement];
+  return spotA.trim() && spotB.trim() && !sameWords(spotA, spotB) ? 'The phone was not in the same spot, so how loud they were cannot be compared.' : null;
+}
+
 function levelsText({ outcome: a, measurement: ma }: Past, { outcome: b, measurement: mb }: Past): string[] {
   if (a.result.kind !== 'ab' || b.result.kind !== 'ab' || !a.verdict.figure || !b.verdict.figure) return [];
-  if (!sameMicrophone(a.recordings[0]!, b.recordings[0]!)) return ['The two were not recorded with the same phone, browser and microphone settings, so how loud they were cannot be compared.'];
-  const [spotA, spotB] = [ma.conditions.placement, mb.conditions.placement];
-  if (spotA.trim() && spotB.trim() && !sameWords(spotA, spotB)) return ['The phone was not in the same spot, so how loud they were cannot be compared.'];
+  const refused = whyNotLevels(a.recordings[0]!, ma.conditions, b.recordings[0]!, mb.conditions);
+  if (refused) return [refused];
   const normal = contrastLevels(a.result, b.result, false);
   const quiet = contrastLevels(a.result, b.result, true);
   if (!normal || !quiet) return [];
   return [
     levelText('Normal printing', normal),
     levelText('Quiet printing', quiet),
-    `This holds only if the phone lay in exactly the same spot${spotA.trim() && spotB.trim() ? '' : ', which you did not say'}. It contains everything that changed between the two, a different print too.`,
+    `This holds only if the phone lay in exactly the same spot${ma.conditions.placement.trim() && mb.conditions.placement.trim() ? '' : ', which you did not say'}. It contains everything that changed between the two, a different print too.`,
   ];
 }
 
@@ -120,18 +126,20 @@ export function sideBySide(first: Past, second: Past): SideBySide {
   const b = facts(second);
   const mayDiffer: readonly string[] = ['Method', 'Quiet level'];
   const rows: Row[] = (Object.keys(a) as (keyof typeof a)[]).map((label) => ({ label, first: a[label], second: b[label], differs: mayDiffer.includes(label) && a[label] !== b[label] }));
-  const saidA = conditionRows(first.measurement.conditions);
-  const saidB = conditionRows(second.measurement.conditions);
-  saidA.forEach(({ label, value }, i) => {
+  rows.push(...conditionsApart(first.measurement.conditions, second.measurement.conditions));
+  return { figures: figuresText(first, second), levels: levelsText(first, second), caution: severalChanged(rows), rows };
+}
+
+/** What the owner said about the two, side by side, without what was said about neither. */
+export function conditionsApart(a: Conditions, b: Conditions): Row[] {
+  const saidB = conditionRows(b);
+  return conditionRows(a).flatMap(({ label, value }, i) => {
     const other = saidB[i]!.value;
-    if (!value && !other) return;
-    rows.push({ label, first: value || 'not said', second: other || 'not said', differs: Boolean(value && other) && !sameWords(value, other) });
+    return value || other ? [{ label, first: value || 'not said', second: other || 'not said', differs: Boolean(value && other) && !sameWords(value, other) }] : [];
   });
+}
+
+export function severalChanged(rows: readonly Row[]): string | null {
   const changed = rows.filter((row) => row.differs).map((row) => row.label.toLowerCase());
-  return {
-    figures: figuresText(first, second),
-    levels: levelsText(first, second),
-    caution: changed.length > 1 ? `More than one thing was different (${changed.join(', ')}), so this cannot say which of them made a change.` : null,
-    rows,
-  };
+  return changed.length > 1 ? `More than one thing was different (${changed.join(', ')}), so this cannot say which of them made a change.` : null;
 }

@@ -34,6 +34,10 @@ describe('what the page says about a speed check', () => {
       expect(speedBars(spoiled).some((b) => b.picked || b.loud)).toBe(false);
     }
     expect(speedCautions(outcomeOf({ agcActive: true }))[0]).toMatch(/gain control/);
+    const at = Math.round((42 + recording.plan!.segments.find((s) => s.level === 'speed-500')!.start) / recording.frameSeconds);
+    const holed = recording.levels.slice().fill(NaN, at, at + Math.round(13 / recording.frameSeconds));
+    expect(speedCautions(outcomeOf({ levels: holed }))[0]).toMatch(/^The phone did not listen during 500 mm\/s:/);
+    expect(speedCautions(outcomeOf()).join()).not.toMatch(/did not listen/);
     // Moved before the check began: nothing was heard from the first place.
     expect(outcomeOf({ moves: [{ atSeconds: 10, seconds: 1 }] }).spoiled).toBeNull();
   });

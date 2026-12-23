@@ -57,6 +57,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - `hush reset`, or a button, gives the printer its full speed again after a quiet print was cancelled. Before, only a restart did.
 - Several spans of night hours, a level for each, and other hours on some days.
 - `hush on`, `hush off` and `hush status` for a print that is running, `--until` a time, and the same as buttons in `hush ui`.
+- **Quiet for the next hour**, for a call, a film or a nap: one button, or `hush on --for 1h30m`. After that the print goes on at full speed by itself, or as the night hours say.
 - Quiet mode from a phone or Home Assistant: [recipes](docs/SMART-HOME.md).
 - It says whether Snapmaker's Motor Vibration Compensation is calibrated.
 
@@ -68,9 +69,11 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 **The noise meter**
 
 - A speed check: the empty printer drives 14 speeds in about four minutes, and the meter says which ones are loud on yours.
+- **Did the mat help?** Run the speed check before and after you put a mat, a paver or other feet under the printer. The meter says how many dB it changed, over all and at each speed.
 - A quick test of seven minutes during any print, switched by hand. On a laptop next to the printer, `hush ui` does the switching.
 - A night log: the phone by your bed shows in the morning when it was loud, and which layer was printing.
 - **Which level is enough?** One test print tries Evening, Night and Silent in turn, and the meter says which one is enough for you.
+- Post your result and the project answers within a minute: what the code says, and how it compares with what others measured. All results are in one public table.
 - It checks whether the phone is in the right place and hears right, and counts a moved phone against its blocks only.
 - What kind of sound is left: steady, movement or knocks, and how many knocks a minute.
 - Earlier measurements side by side, the data as a file, and a picture to share.

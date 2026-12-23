@@ -40,6 +40,8 @@ export interface CheckedStep {
   db: number;
   /** The two runs did not agree, and the quieter one was taken. */
   unsure: boolean;
+  /** How far apart the two runs were, dB. Null when only one was heard. */
+  apartDb: number | null;
 }
 
 export interface SpeedCheckResult {
@@ -57,6 +59,8 @@ export interface SpeedCheckResult {
   loud: { speed: number; fasterQuieter: number; byDb: number }[];
   /** The fastest speed that is about half as loud as the fastest one, or the best there is from 100 mm/s up. Null when none is clearly quieter. */
   pick: { speed: number; dropDb: number; half: boolean } | null;
+  /** Steps with no level, because the phone did not listen while they ran, mm/s and mm/s². */
+  missed: { speeds: number[]; accels: number[] };
   /** The microphone was overloaded while the check ran. */
   clipped: boolean;
   /** The phone was moved while it ran. */
@@ -126,11 +130,13 @@ export function readSpeedCheck(trace: LevelTrace, plan: PlanTimeline): SpeedChec
     }
     return [...runs].map(([value, dbs]) => {
       const unsure = Math.max(...dbs) - Math.min(...dbs) > DISAGREE_DB;
-      return { value, unsure, db: unsure ? Math.min(...dbs) : leq(Float32Array.from(dbs)) };
+      return { value, unsure, db: unsure ? Math.min(...dbs) : leq(Float32Array.from(dbs)), apartDb: dbs.length > 1 ? Math.max(...dbs) - Math.min(...dbs) : null };
     });
   };
   const speeds = steps('speed').sort((a, b) => a.value - b.value);
   const accels = steps('accel').sort((a, b) => b.value - a.value);
+  const missed = (kind: string, heard: readonly CheckedStep[]): number[] =>
+    [...new Set(plan.segments.flatMap(({ level }) => numberIn(level, kind) ?? []))].filter((value) => !heard.some((step) => step.value === value));
   const top = speeds.at(-1);
   if (top === undefined) return null;
 
@@ -154,6 +160,7 @@ export function readSpeedCheck(trace: LevelTrace, plan: PlanTimeline): SpeedChec
     accels,
     loud,
     pick: drop(best) >= 3 ? { speed: best.value, dropDb: drop(best), half: half !== undefined } : null,
+    missed: { speeds: missed('speed', speeds), accels: missed('accel', accels) },
     clipped: trace.clippedSeconds?.some(during) ?? false,
     moved: trace.moves?.some(({ atSeconds }) => during(atSeconds)) ?? false,
   };

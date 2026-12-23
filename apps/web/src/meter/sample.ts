@@ -1,4 +1,4 @@
-import { makeTestPlan, syntheticRecording, type Recording } from '@u1-hush/acoustics';
+import { gaussianFrom, makeTestPlan, seededRandom, syntheticRecording, type Recording } from '@u1-hush/acoustics';
 import { speedCheckFile } from '@u1-hush/core';
 import { abOutcome, type Outcome } from './outcome';
 
@@ -35,21 +35,25 @@ export function sampleOutcome(): Outcome {
   return abOutcome(recording, plan);
 }
 
-/** A made-up speed check: louder with speed, with a ring around 150 mm/s that no printer was asked about. */
-export function sampleSpeeds(): Recording {
+/** A made-up speed check: louder with speed, with a ring around 150 mm/s that no printer was asked about. With a made-up mat the ring is gone and the rest is 3 dB quieter. */
+export function sampleSpeeds(onMat = false): Recording {
   const { plan } = speedCheckFile();
-  const room = syntheticRecording({ plan, offsetSeconds: 42, stretch: 1, normalDb: -90, quietDb: -90, fanDb: -58, noiseDb: 0.8, seed: 3 });
+  const room = syntheticRecording({ plan, offsetSeconds: 42, stretch: 1, normalDb: -90, quietDb: -90, fanDb: -58, noiseDb: 0.8, seed: onMat ? 8 : 3 });
+  const less = onMat ? 3 : 0;
+  // No two runs of a move are equally loud.
+  const chance = gaussianFrom(seededRandom(onMat ? 21 : 20));
+  const run = new Map(plan.segments.map((s) => [s, 0.3 * chance()]));
   const energy = (db: number): number => 10 ** (db / 10);
   const own = (step: string): number => {
     const [kind, value] = [step.split('-')[0], Number(step.split('-')[1])];
-    if (kind === 'speed') return -36 + 31 * Math.log10(value / 500) + 9 * Math.exp(-(((value - 150) / 14) ** 2));
-    return kind === 'accel' ? -40 + 7 * Math.log10(value / 10_000) : -Infinity;
+    if (kind === 'speed') return -36 - less + 31 * Math.log10(value / 500) + (onMat ? 1 : 9) * Math.exp(-(((value - 150) / 14) ** 2));
+    return kind === 'accel' ? -40 - less + 7 * Math.log10(value / 10_000) : -Infinity;
   };
   const levels = room.levels.map((db, i) => {
     const at = i * room.frameSeconds - 42;
     const step = plan.segments.find((s) => at >= s.start && at < s.end);
     // The made-up room wanders, and so do the moves.
-    return step ? 10 * Math.log10(energy(db) + energy(own(step.level) + (db + 58) / 2)) : db;
+    return step ? 10 * Math.log10(energy(db) + energy(own(step.level) + run.get(step)! + (db + 58) / 2)) : db;
   });
   return { ...room, levels, plan };
 }

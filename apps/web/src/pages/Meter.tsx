@@ -12,7 +12,7 @@ import { PlanStrip, ResultView, blockLabel } from '../meter/components';
 import { Drafts, type OpenDraft } from '../meter/Drafts';
 import { Earlier } from '../meter/Earlier';
 import { readRecordingFile, RECORDING_FILES } from '../meter/files';
-import { KIND_TITLE, outcomeOf, sideBySide, whenText, type Past, type SideBySide } from '../meter/history';
+import { comparedAs, KIND_TITLE, outcomeOf, sideBySide, whenText, type Past, type SideBySide } from '../meter/history';
 import type { KeepAs } from '../meter/Keep';
 import { ModeCards } from '../meter/ModeCards';
 import { modeFromRoute, modeLink } from '../meter/modes';
@@ -24,6 +24,7 @@ import { QuickMeter } from '../meter/QuickMeter';
 import { sampleOutcome, sampleSpeeds } from '../meter/sample';
 import { SideBySideView } from '../meter/SideBySide';
 import { SpeakerTestPanel } from '../meter/SpeakerTest';
+import { SpeedChangeView, type Checked } from '../meter/SpeedChangeView';
 import { SpeedMeter } from '../meter/SpeedMeter';
 import { SpeedView } from '../meter/SpeedView';
 import { deleteDraft, readRecordings, type Measurement } from '../meter/store';
@@ -43,7 +44,8 @@ function readPlan(encoded: string | null): PlanState {
 /** A result that did not come from a measurement on this page just now: the sample, a saved file, an unfinished recording, an earlier one. */
 type Shown =
   | ({ title: string; keep: KeepAs | null; onKept?: () => void } & ({ kind: 'outcome'; outcome: Outcome; sample: boolean } | { kind: 'night' | 'speeds'; recording: Recording }))
-  | { title: string; kind: 'sides'; sides: SideBySide };
+  | { title: string; kind: 'sides'; sides: SideBySide }
+  | { title: string; kind: 'change'; first: Checked; second: Checked };
 
 /** A plan of alternating blocks is an A/B test; any other print is not one, and its link is for the night. */
 const isTest = (plan: PlanTimeline): boolean => !plan.progress && !isSpeedCheck(plan) && planBlocks(plan).length >= 4;
@@ -89,6 +91,11 @@ export function MeterPage({ route }: { route: Route }) {
     setShown({ kind: 'speeds', recording: sampleSpeeds(), title: 'Sample result', keep: null });
   };
 
+  const showSampleChange = (): void => {
+    setFileError(null);
+    setShown({ kind: 'change', first: { recording: sampleSpeeds() }, second: { recording: sampleSpeeds(true) }, title: 'Sample: before and after' });
+  };
+
   const openFile = async (file: File | undefined): Promise<void> => {
     if (!file) return;
     setFileError(null);
@@ -127,6 +134,11 @@ export function MeterPage({ route }: { route: Route }) {
   const compareEarlier = async (first: Measurement, second: Measurement): Promise<void> => {
     setFileError(null);
     try {
+      if (comparedAs(first.kind) === 'speeds') {
+        const [a, b] = await Promise.all([first, second].map(async ({ id, conditions }): Promise<Checked> => ({ recording: (await readRecordings(id))[0]!, conditions })));
+        setShown({ kind: 'change', title: 'Two speed checks, before and after', first: a!, second: b! });
+        return;
+      }
       const [a, b] = await Promise.all([first, second].map(async (measurement): Promise<Past> => ({ measurement, outcome: outcomeOf(measurement, await readRecordings(measurement.id)) })));
       setShown({ kind: 'sides', title: 'Two measurements side by side', sides: sideBySide(a!, b!) });
     } catch (error) {
@@ -163,6 +175,8 @@ export function MeterPage({ route }: { route: Route }) {
             </div>
             {shown.kind === 'sides' ? (
               <SideBySideView sides={shown.sides} />
+            ) : shown.kind === 'change' ? (
+              <SpeedChangeView first={shown.first} second={shown.second} />
             ) : shown.kind === 'outcome' ? (
               <ResultView key={shown.keep?.id ?? shown.title} outcome={shown.outcome} keep={shown.keep} onKept={shown.onKept} fileLabels={shown.outcome.recordings.length > 1 ? ['normal', 'quiet'] : [shown.keep?.kind ?? 'ab']} sample={shown.sample} />
             ) : shown.kind === 'speeds' ? (
@@ -219,7 +233,8 @@ export function MeterPage({ route }: { route: Route }) {
               <h2>Speed check</h2>
               <p>
                 Every printer rings at speeds of its own, so a slower move can be louder than a faster one. The printer drives its empty toolhead at 14 speeds and 4 accelerations, each
-                twice, and the phone hears how loud each is. Then you know which limit is worth its time on your printer.
+                twice, and the phone hears how loud each is. Then you know which limit is worth its time on your printer. Run it before and
+                after you put a mat, a paver or other feet under the printer, and you know what that did.
               </p>
               <p className="small muted">
                 New, and not yet run on a real U1. Snapmaker's own firmware code read the file on a computer and planned every move to the time this page expects.
@@ -228,6 +243,9 @@ export function MeterPage({ route }: { route: Route }) {
                 <div className="hm-actions">
                   <button type="button" className="button" onClick={showSampleSpeeds}>
                     See a sample result
+                  </button>
+                  <button type="button" className="button" onClick={showSampleChange}>
+                    See a sample before and after
                   </button>
                 </div>
               )}
