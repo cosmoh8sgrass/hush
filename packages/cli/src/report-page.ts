@@ -144,12 +144,16 @@ ${row('Z acceleration', before.zPeakAccel, after.zPeakAccel, 'mm/s²')}
 
 function nextTime({ joltSources, advice }: PlateOutcome): string {
   if (advice.length === 0) return '';
+  const items = (kind: 'printer' | 'process'): string => advice.filter(({ preset }) => preset === kind).map(({ where, setting, value, why }) => `<li>${h(where)}: <b>${h(setting)}, ${h(value)}</b>. ${h(why)}</li>`).join('');
+  const bed = items('printer') === '' ? '' : `<h3>A quieter bed next time</h3>
+<ul>${items('printer')}</ul>`;
+  if (items('process') === '') return bed;
   const all = joltSources.reduce((sum, { count }) => sum + count, 0);
   const rows = joltSources.slice(0, 4).map(({ name, count }) => `<tr><td>${h(name)}</td><td class="number">${whole(count)}</td><td class="number">${percent((100 * count) / all)}</td></tr>`);
-  return `<h3>Fewer jolts next time</h3>
+  return `${bed}<h3>Fewer jolts next time</h3>
 <div class="wide"><table><thead><tr><th>Where the sliced print jolts</th><th class="number">Jolts</th><th class="number">Share</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
 <p>In the slicer's process settings:</p>
-<ul>${advice.map(({ where, setting, value, why }) => `<li>${h(where)}: <b>${h(setting)}, ${h(value)}</b>. ${h(why)}</li>`).join('')}</ul>`;
+<ul>${items('process')}</ul>`;
 }
 
 function plateBody(outcome: PlateOutcome, job: Job): string {

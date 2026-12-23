@@ -53,7 +53,7 @@ describe('a slicer preset from a print file', () => {
   });
 
   it('takes the advice for the next slice along', () => {
-    const advice = sliceAdvice({ config, nozzleDiameter: 0.4 }, { hardStartsByFeature: { infill: 9, 'solid-infill': 9 } });
+    const advice = sliceAdvice({ config, nozzleDiameter: 0.4 }, { hardStartsByFeature: { infill: 9, 'solid-infill': 9 }, zReversals: 0 });
     const preset = settings(config, { name: 'x', advice });
     expect(preset).toMatchObject({ internal_solid_infill_pattern: 'concentric', infill_combination: '1' });
     expect(preset['travel_speed']).toBeUndefined();

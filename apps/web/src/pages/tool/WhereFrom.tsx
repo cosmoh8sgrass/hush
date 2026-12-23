@@ -5,7 +5,7 @@ import type { PlateOutcome } from '../../engine';
 import { formatNumber } from '../../lib/format';
 import { PRESET_NOTE, savePreset } from './presets';
 
-/** What makes the print jolt, and what to change in the slicer so the next one does it less. */
+/** What makes the print jolt, and what to change in the slicer for a calmer next one. */
 export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
   const { report, advice, presets } = outcome;
   const sources = joltSources(report.before.stats.hardStartsByFeature);
@@ -53,14 +53,17 @@ export function WhereFrom({ outcome }: { outcome: PlateOutcome }) {
                 <button type="button" className="button button--small" onClick={() => savePreset(presets.advised)}>
                   <DownloadIcon size={16} /> Save as a slicer preset
                 </button>
-                <span className="muted small">{PRESET_NOTE}</span>
+                <span className="muted small">
+                  {PRESET_NOTE}
+                  {advice.some(({ preset }) => preset === 'printer') ? ' Z-Hop is a setting of the printer, so set that one by hand.' : ''}
+                </span>
               </div>
             ) : null}
             <p className="muted small">
-              On our seven test prints, Concentric and combined infill together left 14 to 72 % fewer jolts before Hush did anything, and Night took 2 to 18 % less
-              time.{' '}
+              On our seven test prints, hops over top surfaces only left the bed 78 to 100 % fewer moves. Concentric and combined infill together left 14 to 72 % fewer
+              jolts, and Night took 2 to 18 % less time.{' '}
               <a href={`${REPO_URL}/blob/main/docs/SLICE-QUIETER.md`} rel="noreferrer">
-                All 15 settings we tried
+                All the settings we tried
               </a>
             </p>
           </>

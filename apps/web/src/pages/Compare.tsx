@@ -207,7 +207,7 @@ export function ComparePage() {
               <CodeBlock label="Commands that repeat the comparison" lines={['docker build -t u1-hush-slice tools/slice', 'bun tools/slice/compare-ways.ts']} />
               <p className="run-it__links">
                 <a className="more" href={`${REPO_URL}/blob/main/docs/SLICE-QUIETER.md`} rel="noreferrer">
-                  Two slicer settings that go well with Hush <ArrowRightIcon size={16} />
+                  Three slicer settings that go well with Hush <ArrowRightIcon size={16} />
                 </a>
               </p>
             </div>

@@ -136,14 +136,16 @@ async function preset(args: ParsedArgs, path: string): Promise<string[]> {
   const outcome = quiet({ ...input, file: { ...input.file, plates: [plate] } }, undefined, job, true).outcomes[0] as PlateOutcome;
   const { advised, quiet: quieter } = outcome.presets;
   const made = limited ? quieter : advised;
+  const inPreset = outcome.advice.filter(({ preset: kind }) => kind === 'process');
+  const byHand = outcome.advice.filter(({ preset: kind }) => kind === 'printer').flatMap(({ where, setting, value, why }) => [`One more, by hand, for a quieter bed. ${where}: ${setting}, ${value}. ${why}`]);
   if (made === null) {
-    if (outcome.advice.length === 0 && !limited) throw new RefusedError(`${basename(path)} was sliced with the settings that jolt least already. "--level night" makes a preset with that level's limits.`);
+    if (inPreset.length === 0 && !limited) throw new RefusedError(`${basename(path)} was sliced with the settings that jolt least already. "--level night" makes a preset with that level's limits.`);
     throw new RefusedError(`${basename(path)} does not say which profile it was sliced with, so there is none to change.`);
   }
   const file = `${made.name.replace(/[<>:"/\\|?*]/g, '-')}.json`;
   const use = [
     `It is your profile${advised === null ? '' : ' with the settings that jolt less'}${limited ? `${advised === null ? ' with' : ', and'} the limits on top` : ''}:`,
-    ...outcome.advice.map(({ where, setting, value }) => `  ${where}: ${setting}, ${value}`),
+    ...inPreset.map(({ where, setting, value }) => `  ${where}: ${setting}, ${value}`),
   ];
   if (!args.flags.has('install')) {
     const target = resolve(args.values.get('output') ?? '.', file);
@@ -152,7 +154,7 @@ async function preset(args: ParsedArgs, path: string): Promise<string[]> {
     } catch (error) {
       throw new RefusedError(`${target} cannot be written: ${error instanceof Error ? error.message : String(error)}`);
     }
-    return [`Wrote ${target}`, ...use, 'In the slicer: File, Import, Import Configs. Or let Hush put it there: the same command with --install.'];
+    return [`Wrote ${target}`, ...use, 'In the slicer: File, Import, Import Configs. Or let Hush put it there: the same command with --install.', ...byHand];
   }
   const slicer = theSlicer(args);
   const there = join(slicer.processes, file);
@@ -161,7 +163,7 @@ async function preset(args: ParsedArgs, path: string): Promise<string[]> {
   const backup = backUp(slicer);
   mkdirSync(slicer.processes, { recursive: true });
   writeFileSync(there, made.json);
-  return [`Put "${made.name}" into ${slicer.program}.`, ...use, ...(backup === null ? [] : [`Your process presets as they were: ${backup}`]), `Close ${slicer.program} and open it again. Then pick it under Process.`];
+  return [`Put "${made.name}" into ${slicer.program}.`, ...use, ...(backup === null ? [] : [`Your process presets as they were: ${backup}`]), `Close ${slicer.program} and open it again. Then pick it under Process.`, ...byHand];
 }
 
 export async function slicerCommand(argv: readonly string[]): Promise<number> {

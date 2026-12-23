@@ -76,7 +76,7 @@ Nobody on this project owns a U1 yet. Everything was checked against **Snapmaker
 | [Guide](docs/GUIDE.md) | Everything Hush can do, what it costs, how to measure your printer |
 | [Help](docs/HELP.md) | When something goes wrong, by what you see |
 | [Why slower is quieter](docs/WHY-QUIETER.md) | The physics, from the U1's own configuration |
-| [Slice quieter](docs/SLICE-QUIETER.md) | Two slicer settings that leave fewer jolts and save time |
+| [Slice quieter](docs/SLICE-QUIETER.md) | Three slicer settings that keep the bed still, leave fewer jolts and save time |
 | [Smart home](docs/SMART-HOME.md) | Quiet mode from a phone or Home Assistant |
 | [How it is built](docs/ARCHITECTURE.md) | The design, every number and its source |
 | [Changes](CHANGELOG.md) | What is new in each version |

@@ -87,7 +87,7 @@ export function slicerPreset(config: Readonly<Record<string, string>>, { name, l
     cap([...PRINT_SPEED_SETTINGS, ...SHARE_SETTINGS.printSpeed], limits.printSpeed);
     cap([...ACCELERATION_SETTINGS, ...SHARE_SETTINGS.accel], limits.accel);
   }
-  for (const { set } of advice) Object.assign(preset, set);
+  for (const { preset: kind, set } of advice) if (kind === 'process') Object.assign(preset, set);
   return { name, json: `${JSON.stringify(preset, null, 4)}\n` };
 }
 
@@ -105,7 +105,7 @@ export function presetsFor({ report, before }: Pick<HushResult, 'report' | 'befo
   // Limits loosened for this print's finish time are no use to the next one.
   const loosened = report.finishBy?.loosened || report.budget?.loosened;
   return {
-    advised: advice.length > 0 ? slicerPreset(config, { name: `${own}, fewer jolts`, advice }) : null,
+    advised: advice.some(({ preset }) => preset === 'process') ? slicerPreset(config, { name: `${own}, fewer jolts`, advice }) : null,
     quiet: report.quietSeconds > 0 && !loosened ? slicerPreset(config, { name: `Hush ${report.policy.label} for ${own}`, limits: report.policy, advice }) : null,
   };
 }

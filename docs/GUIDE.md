@@ -43,7 +43,7 @@ Geometry, extrusion, temperatures and the start routine are never touched. Every
 
 These are starting values, taken from Snapmaker's wiki and owners' reports. They become measured values as [measurements](#measuring-your-own-printer) come in. You can set limits of your own for speed, acceleration and fans, on the page, in the command line and on the printer. If your printer is loud at certain speeds, name them under "Speeds to avoid" (`--avoid 120-180`): a move that would run at one of them runs slower instead. The [speed check](#measuring-your-own-printer) finds them. All limits, with their sources: [ARCHITECTURE.md](ARCHITECTURE.md#quiet-policies).
 
-**What you will hear, counted.** Next to the time it costs, every level says how many jolts it leaves: starts and stops that change the head's speed by more than 100 mm/s at more than 5,000 mm/s². The one-colour sample has 6,841 of them as sliced and none at Night; the four-colour one goes from 16,093 to 60. A chart shows them minute by minute through the print, and which part of the print makes them. [Two slicer settings](SLICE-QUIETER.md) leave fewer from the start.
+**What you will hear, counted.** Next to the time it costs, every level says how many jolts it leaves: starts and stops that change the head's speed by more than 100 mm/s at more than 5,000 mm/s². The one-colour sample has 6,841 of them as sliced and none at Night; the four-colour one goes from 16,093 to 60. A chart shows them minute by minute through the print, and which part of the print makes them. [Two slicer settings](SLICE-QUIETER.md) leave fewer from the start, and a third keeps the bed from hopping.
 
 ## Quiet hours
 

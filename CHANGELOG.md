@@ -62,6 +62,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 
 **The slicer**
 
+- **The bed can stay still.** One setting takes away 78 to 100 % of its hops. Hush reads your file and says when it is worth changing, and [the guide](docs/SLICE-QUIETER.md) says what it costs.
 - Quiet presets for OrcaSlicer: a twin of each of its 37 U1 presets, at three levels.
 
 **The noise meter**

@@ -84,10 +84,11 @@ export const PREDICTED = "Times are predicted with a model of the firmware's mot
 export function adviceLines({ joltSources: sources, advice }: Pick<PlateReport, 'joltSources' | 'advice'>): string[] {
   const all = sources.reduce((sum, { count }) => sum + count, 0);
   const [most] = sources;
-  if (advice.length === 0 || most === undefined) return [];
+  const of = (kind: SliceAdvice['preset']): string[] => advice.filter(({ preset }) => preset === kind).map(({ where, setting, value, why }) => `    - ${where}: ${setting}, ${value}. ${why}`);
+  const [bed, jolts] = [of('printer'), of('process')];
   return [
-    `  Fewer jolts next time: ${percent((100 * most.count) / all)} of them are in "${most.name}". In the slicer's process settings:`,
-    ...advice.map(({ where, setting, value, why }) => `    - ${where}: ${setting}, ${value}. ${why}`),
+    ...(bed.length === 0 ? [] : ['  A quieter bed next time, in the slicer:', ...bed]),
+    ...(jolts.length === 0 || most === undefined ? [] : [`  Fewer jolts next time: ${percent((100 * most.count) / all)} of them are in "${most.name}". In the slicer's process settings:`, ...jolts]),
   ];
 }
 
