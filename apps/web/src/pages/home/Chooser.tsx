@@ -1,8 +1,9 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { REPO_URL } from '../../components/Chrome';
 import { CodeBlock } from '../../components/CodeBlock';
 import { ArrowRightIcon } from '../../components/icons';
 import { useTexts } from '../../i18n/language';
+import { useRoute } from '../../lib/hooks';
 import { PATHS } from '../../lib/route';
 import { Landscape } from '../../scene/Landscape';
 import { commandFor, wayFor, type Way, type Wishes } from './ways';
@@ -49,11 +50,20 @@ export function Chooser() {
   const words = t.ways[way];
   const away = !go.startsWith('#');
 
+  // "#/?ways" leads here from the README. After the paint, because a new page is first shown from its top.
+  const title = useRef<HTMLHeadingElement>(null);
+  const wanted = useRoute().query['ways'] !== undefined;
+  useEffect(() => {
+    if (!wanted) return;
+    const painted = requestAnimationFrame(() => title.current?.scrollIntoView());
+    return () => cancelAnimationFrame(painted);
+  }, [wanted]);
+
   return (
     <section className="band" aria-labelledby="chooser-title">
       <div className="wrap">
         <div className="section-head">
-          <h2 id="chooser-title">{t.title}</h2>
+          <h2 id="chooser-title" ref={title}>{t.title}</h2>
           <p>{t.lede}</p>
         </div>
         <div className="chooser">
