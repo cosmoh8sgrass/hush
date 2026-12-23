@@ -88,6 +88,11 @@
   border-radius: 50%;
 }
 
+/* The dots of the picture are drawn, so their colours stay when the browser swaps all others. */
+.moves__dot {
+  forced-color-adjust: none;
+}
+
 .moves__dot--over {
   background: #ffbe5c;
 }
@@ -216,6 +221,14 @@
 
   .live__same {
     display: none;
+  }
+}
+
+/* The dots are drawn in colours for a dark panel, so this one stays dark. */
+@media (forced-colors: active) {
+  .moves__field {
+    forced-color-adjust: none;
+    background: #0a1038;
   }
 }
 

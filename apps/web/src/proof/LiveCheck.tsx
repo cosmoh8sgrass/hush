@@ -156,7 +156,7 @@ export function LiveCheck() {
         </p>
       </div>
 
-      <Firmware findings={findings} file={sample} />
+      {failed ? null : <Firmware findings={findings} file={sample} />}
     </div>
   );
 }
@@ -225,6 +225,7 @@ function Firmware({ findings, file }: { findings: Findings | null; file: string 
         <p className="live__small">Times are motion from the first layer to the end; heating is not counted.</p>
       </div>
       <table className="data-table live__table">
+        <caption className="sr-only">The same print, counted by this page and by Snapmaker's firmware</caption>
         <thead>
           <tr>
             <th scope="col">

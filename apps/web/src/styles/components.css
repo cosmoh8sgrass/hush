@@ -1199,6 +1199,38 @@ input[type='range']::-moz-range-thumb {
   .switch__input:checked + .switch__label .switch__thumb {
     background: Highlight;
   }
+
+  /* These say what is chosen with their background alone, which the browser takes away here. Some pages give them their own. */
+  .segments input:checked + span,
+  .day-picker input:checked + span,
+  .chip[aria-pressed='true'] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+
+  input[type='range']::-moz-range-track {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/* The least width that has to work without scrolling sideways: a phone at 400 %. */
+@media (max-width: 360px) {
+  .button {
+    white-space: normal;
+    text-align: center;
+  }
+
+  .segments span {
+    padding: 0 6px;
+    font-size: 0.875rem;
+  }
 }
 
 /* ---------- Days of the week ---------- */

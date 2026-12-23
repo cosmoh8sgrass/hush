@@ -90,6 +90,7 @@
 }
 
 .spread__dot {
+  forced-color-adjust: none;
   position: absolute;
   width: 12px;
   height: 12px;
@@ -284,5 +285,12 @@
 
   .ways-table td.num {
     text-align: left;
+  }
+}
+
+@media (forced-colors: active) {
+  .spread__dot b,
+  .spread__tip {
+    forced-color-adjust: auto;
   }
 }

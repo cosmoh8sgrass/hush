@@ -110,6 +110,7 @@ export function ComparePage() {
             </div>
             <div className="table-scroll">
               <table className="data-table stack-table ways-table">
+                <caption className="sr-only">What each way of printing quietly changes, on the same two prints</caption>
                 <thead>
                   <tr>
                     <th scope="col">Way</th>

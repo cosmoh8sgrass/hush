@@ -319,6 +319,7 @@ export function HowPage() {
             </p>
             <div className="table-scroll">
               <table className="data-table stack-table">
+                <caption className="sr-only">Each noise source, what causes it and what Hush writes against it</caption>
                 <thead>
                   <tr>
                     <th scope="col">Source</th>
@@ -343,6 +344,7 @@ export function HowPage() {
             <h3>Where each command lives in the firmware</h3>
             <div className="table-scroll">
               <table className="data-table stack-table commands-table">
+                <caption className="sr-only">Each command and the firmware file that reads it</caption>
                 <thead>
                   <tr>
                     <th scope="col">Lever</th>

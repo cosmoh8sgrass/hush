@@ -1235,3 +1235,22 @@
 :lang(zh) p {
   line-height: 1.7;
 }
+
+/* ---------- A reader's own colours ---------- */
+
+/* Bars and squares are backgrounds, which the browser takes away here. */
+@media (forced-colors: active) {
+  .hours__bar,
+  .changes__bar--from {
+    border: 1px solid CanvasText;
+  }
+
+  .hours__bar--quiet {
+    color: HighlightText;
+  }
+
+  .runs__run {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

@@ -33,14 +33,18 @@ body {
   min-width: 0;
 }
 
-/* The document holds the start page. `boot.js` sets this at any other address, until that page is drawn. */
+/* The document holds the start page. `boot.js` sets this at any other address, until that page is drawn. Gone rather than unseen, so that its pictures are not fetched. */
 [data-elsewhere] #root {
-  visibility: hidden;
+  display: none;
 }
 
-/* Keeps the footer out of sight while a page is fetched. */
+/* While a page is fetched there is no footer: under a short page it would jump into sight. */
 .page-wait {
   min-height: 100vh;
+}
+
+.site-main:has(.page-wait) ~ .site-footer {
+  display: none;
 }
 
 h1,
@@ -136,7 +140,9 @@ svg {
   color: #ffffff;
 }
 
-:focus-visible {
+:focus-visible,
+/* Focus is on the hour or the minute inside, not on the input. */
+input[type='time']:focus-within {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 6px;
@@ -554,6 +560,14 @@ a[hreflang='en']:not(.button)::after {
 
   .site-footer__about {
     grid-column: 1 / -1;
+  }
+}
+
+/* The German buttons need the room. The moon stays, and a screen reader still says the name. */
+@media (max-width: 380px) {
+  .site-header .brand__name {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 

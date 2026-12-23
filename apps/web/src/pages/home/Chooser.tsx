@@ -106,7 +106,9 @@ export function Chooser() {
           <div className="chooser__answer on-night">
             <Landscape level="night" sky="deep" hills={5} lie={LIE} />
             <div className="chooser__text">
-              <h3 role="status">{words.title}</h3>
+              <div role="status">
+                <h3>{words.title}</h3>
+              </div>
               <ol>
                 {words.steps.map((step, i) => (
                   <li key={step}>
