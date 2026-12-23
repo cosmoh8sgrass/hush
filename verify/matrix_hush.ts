@@ -6,22 +6,23 @@
  *   bun verify/matrix_hush.ts --unhush <file.gcode> <original.gcode>
  *
  * For each level (evening, night, silent) and plan (whole print, quiet hours over the middle
- * of the print, A/B test) it writes <out dir>/<level>-<plan>/ with the saved file and
- * hush.json: the plan per plate, the caps it was given, the edit counts, and whether `unhush`
- * gives back the input byte for byte.
+ * of the print, A/B test, every option together) it writes <out dir>/<level>-<plan>/ with the
+ * saved file and hush.json: the plan per plate, the caps it was given, the edit counts, and
+ * whether `unhush` gives back the input byte for byte.
  *
  * It calls `@u1-hush/core` through its source, because verify/ is not a workspace package.
- * Only `level`, `quietHours`, `startAt`, `abTest`, `marginMinutes` and `utcOffsetMinutes` are
- * passed, so changes to the other options do not break the matrix.
+ * The first three plans pass only `level`, `quietHours`, `startAt`, `abTest`, `marginMinutes` and
+ * `utcOffsetMinutes`, so changes to the other options do not touch them.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
-import { LEVELS, hush, openPrintFile, readHushHeader, savePrintFile, unhush } from '../packages/core/src/index.ts';
+import { LEVELS, hush, openPrintFile, ownLimits, readHushHeader, savePrintFile, unhush } from '../packages/core/src/index.ts';
+import type { HushOptions } from '../packages/core/src/index.ts';
 import { simulate } from '../packages/sim/src/index.ts';
 
 type Level = 'evening' | 'night' | 'silent';
 const LEVEL_IDS: Level[] = ['evening', 'night', 'silent'];
-const PLANS = ['whole', 'hours', 'ab'] as const;
+const PLANS = ['whole', 'hours', 'ab', 'every'] as const;
 type PlanId = (typeof PLANS)[number];
 
 // A fixed start in UTC with a zero offset, so the plan and the bytes written are the same on
@@ -74,11 +75,11 @@ function clock(ms: number): string {
 
 /**
  * A window over the middle of the print as sliced: from 40 % to 55 % of the time spent in
- * layers, on whole minutes. The quiet layers advance the clock more slowly, so the stretch
+ * layers unless told otherwise, on whole minutes. The quiet layers advance the clock more slowly, so the stretch
  * ends a little earlier in layers than in time; the check in matrix.py says whether normal
  * layers are left on both sides.
  */
-function middleWindow(gcode: Uint8Array): { start: string; end: string } {
+function middleWindow(gcode: Uint8Array, begin = 0.4, finish = 0.55): { start: string; end: string } {
   const sim = simulate(gcode);
   const layers = sim.layers;
   if (layers.length < 3) throw new Error(`${fileName}: ${layers.length} layers, too few for a quiet stretch in the middle`);
@@ -86,15 +87,50 @@ function middleWindow(gcode: Uint8Array): { start: string; end: string } {
   const last = layers[layers.length - 1] as (typeof layers)[number];
   const span = last.startTime + last.stats.time - first;
   const minute = 60_000;
-  const from = Math.ceil((START_AT + (first + 0.4 * span) * 1000) / minute) * minute;
-  let to = Math.floor((START_AT + (first + 0.55 * span) * 1000) / minute) * minute;
+  const from = Math.ceil((START_AT + (first + begin * span) * 1000) / minute) * minute;
+  let to = Math.floor((START_AT + (first + finish * span) * 1000) / minute) * minute;
   if (to <= from) to = from + minute;
   return { start: clock(from), end: clock(to) };
 }
 
 const windows =new Map(file.plates.map((p) => [p.name, middleWindow(p.gcode)]));
 
-function optionsFor(level: Level, plan: PlanId, plateName: string) {
+/**
+ * Everything an owner can ask for, in one file: own limits with speeds to avoid, a second window
+ * with another level right after the first, the light off, the two extra fans as sliced, the outer
+ * walls the other way than usual, and at `silent` half the time the plan would add.
+ */
+function everyOption(level: Level, gcode: Uint8Array): HushOptions {
+  const { travelSpeed, printSpeed } = LEVELS[level] as { travelSpeed: number; printSpeed: number };
+  // One band inside the print limit and one around the travel limit, so both kinds of move meet one.
+  const avoidSpeeds = [
+    { from: Math.round(printSpeed * 0.6), to: Math.round(printSpeed * 0.9) },
+    { from: Math.round(travelSpeed * 0.85), to: Math.round(travelSpeed * 1.3) },
+  ];
+  // Most of the print, so that each of the two levels gets many layers.
+  const { start, end } = middleWindow(gcode, 0.15, 0.7);
+  const minutes = (time: string): number => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const length = (minutes(end) - minutes(start) + 1440) % 1440;
+  const middle = clock(Date.UTC(2026, 0, 1, 0, minutes(start) + Math.ceil(length / 2)));
+  const other = { evening: 'night', night: 'silent', silent: 'evening' } as const;
+  const options: HushOptions = {
+    level: ownLimits(level, { avoidSpeeds }),
+    startAt: START_AT,
+    utcOffsetMinutes: 0,
+    marginMinutes: MARGIN_MINUTES,
+    quietHours: length < 2 ? [{ start, end }] : [{ start, end: middle }, { start: middle, end, level: other[level] }],
+    lightOff: true,
+    limitAuxFan: false,
+    limitCoverFan: false,
+    protectSurface: level === 'night',
+  };
+  if (level !== 'silent') return options;
+  const { before, after } = hush(gcode, options).report;
+  return { ...options, addAtMost: (after.time - before.time) / 2 };
+}
+
+function optionsFor(level: Level, plan: PlanId, plateName: string, gcode: Uint8Array): HushOptions {
+  if (plan === 'every') return everyOption(level, gcode);
   const base = { level, startAt: START_AT, utcOffsetMinutes: 0 };
   if (plan === 'whole') return base;
   if (plan === 'ab') return { ...base, abTest: true };
@@ -113,7 +149,7 @@ for (const level of LEVEL_IDS) {
     let error: string | null = null;
     try {
       for (const plate of file.plates) {
-        const options = optionsFor(level, plan, plate.name);
+        const options = optionsFor(level, plan, plate.name, plate.gcode);
         const result = hush(plate.gcode, options);
         const report = result.report;
         replaced.set(plate.name, result.output);
@@ -128,7 +164,10 @@ for (const level of LEVEL_IDS) {
           plate: plate.name,
           options,
           quiet: report.layers.map((l) => l.level !== 'normal'),
+          levels: report.layers.map((l) => l.level),
           policy: report.policy,
+          policies: report.policies,
+          protectSurface: report.protectSurface,
           edits: report.edits,
           warnings: report.warnings,
           abBlocks: report.abBlocks,

@@ -14,9 +14,10 @@
 Options: --jobs N (firmware runs in parallel), --out DIR (default verify/out/matrix), --keep
 (keep traces and outputs of passing runs too).
 
-Each file is run through Hush at three levels (evening, night, silent) with three plans: the
-whole print, quiet hours over the middle of the print, and an A/B test. matrix_hush.ts runs
-Hush. This script runs the input and every output through the firmware in batch mode with every
+Each file is run through Hush at three levels (evening, night, silent) with four plans: the
+whole print, quiet hours over the middle of the print, an A/B test, and every option together
+(own limits, speeds to avoid, two windows with a level each, light off, fans as sliced, a limit
+on the added time). matrix_hush.ts runs Hush. This script runs the input and every output through the firmware in batch mode with every
 planned move recorded (verify.sh --moves), and checks each run:
 
   hush           Hush wrote a file without an error
@@ -25,7 +26,8 @@ planned move recorded (verify.sh --moves), and checks each run:
   hush lines     every command Hush wrote was run by the firmware
   timing         the simulator against the firmware's planner, with compare.py's limits
   caps           in quiet layers, every move the firmware planned is at or under the level's
-                 caps (from the firmware trace and the file's layer markers only)
+                 caps, and none is asked for at a speed to avoid (from the firmware trace and
+                 the file's layer markers only)
   normal layers  layers the plan leaves as sliced take exactly as long as in the input
   unhush         unhush gives back the input byte for byte
   container      .gcode.3mf: every plate's .md5 member matches it, every other member is untouched
@@ -58,14 +60,16 @@ import compare as timeline_compare  # noqa: E402
 # Snapmaker's release commits. The first is the one verify.sh builds by default.
 FIRMWARES = {"2.2.0": "ec74215", "2.1.0": "7ac453b", "2.0.0": "93cb12f", "1.6.0": "10f2f697"}
 LEVELS = ("evening", "night", "silent")
-PLANS = ("whole", "hours", "ab")
-PLAN_NAMES = {"whole": "whole print", "hours": "quiet hours", "ab": "A/B test"}
+PLANS = ("whole", "hours", "ab", "every")
+PLAN_NAMES = {"whole": "whole print", "hours": "quiet hours", "ab": "A/B test", "every": "every option"}
 CHECKS = ("hush", "plan", "firmware", "hush lines", "timing", "caps", "normal layers", "unhush", "container")
 MOTION_CAPS = ("travelSpeed", "printSpeed", "accel", "squareCornerVelocity", "zAccel", "zVelocity", "dockSpeed")
 # Float noise only: the planner's numbers are compared with whole-number caps.
 EPS = 1e-9
 # Layer durations are written with 4 decimals; two equal times can round 0.0001 apart.
 SAME_LAYER_SECONDS = 0.00011
+# How far a print may be over a limit on the added time: Hush keeps it by its own simulator.
+ADDED_SECONDS = 1.0
 PLATE_MEMBER = re.compile(r"^Metadata/plate_(\d+)\.gcode$")
 HUSH_MARK = re.compile(rb" ; hush[+ ]")
 NOT_RUN = "; [not run in batch mode] "
@@ -263,6 +267,11 @@ def judge(move, scan, caps, protect):
         cap = cap_of(caps, "printSpeed" if category in ("print", "outer wall") else "travelSpeed")
         if over(v, cap):
             broken.append("speed")
+        # What the line asks for: every move passes through the speeds below the one it reaches.
+        # A wipe is let off, because its speed is also the speed of its retract.
+        if category != "wipe" and any(b["from"] < move["req"] - EPS * b["from"] and move["req"] < b["to"] * (1 - EPS)
+                                      for b in caps.get("avoidSpeeds") or ()):
+            broken.append("speed to avoid")
     if not protected and over(a, cap_of(caps, "accel")):
         broken.append("accel")
     if dz:
@@ -276,8 +285,8 @@ def judge(move, scan, caps, protect):
     return category, broken
 
 
-def check_moves(trace_path, scan, line_map, quiet, caps, protect):
-    """Every planned move in a quiet layer against the caps, and the limits in force there."""
+def check_moves(trace_path, scan, line_map, quiet, caps_at, protect):
+    """Every planned move in a quiet layer against that layer's caps, and the limits in force there."""
     limit_lines, limit_values = [], []
     categories, violations, examples = {}, {}, []
     checked = 0
@@ -298,6 +307,7 @@ def check_moves(trace_path, scan, line_map, quiet, caps, protect):
             continue
         if not is_end and not quiet[layer]:
             continue
+        caps = caps_at[layer]
         category, broken = judge(r, scan, caps, protect)
         entry = categories.setdefault(category, {"moves": 0, "maxSpeed": 0.0, "maxAccel": 0.0})
         entry["moves"] += 1
@@ -328,10 +338,13 @@ def check_moves(trace_path, scan, line_map, quiet, caps, protect):
             "categories": dict(sorted(categories.items())), "maxInForce": in_force, "examples": examples}
 
 
-def stock_counts(trace_path, scan, level_caps):
+def stock_counts(trace_path, scan, level_caps, own_caps):
     """For the input file: per level, protect on and off, and layer, the planned moves that break
-    that level's caps. Shows how much each run's cap check had to catch."""
+    that level's caps. Shows how much each run's cap check had to catch. `own_caps` adds plans
+    with caps of their own: name -> (caps of each layer or None, protect)."""
     counts = {(level, protect): [0] * scan.layers for level in level_caps for protect in (True, False)}
+    counts.update({name: [0] * scan.layers for name in own_caps})
+    avoided = {name: 0 for name in own_caps}
     for r in trace_records(trace_path):
         if r["k"] != "move":
             continue
@@ -342,7 +355,18 @@ def stock_counts(trace_path, scan, level_caps):
             for protect in (True, False):
                 if judge(r, scan, caps, protect)[1]:
                     counts[(level, protect)][layer] += 1
-    return counts
+        for name, (caps_at, protect) in own_caps.items():
+            if layer < len(caps_at) and caps_at[layer] is not None:
+                broken = judge(r, scan, caps_at[layer], protect)[1]
+                counts[name][layer] += bool(broken)
+                avoided[name] += "speed to avoid" in broken
+    return counts, avoided
+
+
+def caps_by_layer(record_plate):
+    """The caps Hush says it applied to each layer; None for a layer it left as sliced."""
+    policies = {p["id"]: p for p in record_plate["policies"]}
+    return [policies.get(level) for level in record_plate["levels"]]
 
 
 # --- reading what Hush wrote -----------------------------------------------------------------
@@ -382,6 +406,16 @@ HEADER_CAPS = (("travelSpeed", "travel"), ("printSpeed", "print"), ("accel", "ac
                ("dockSpeed", "dock"))
 
 
+def header_policies(lines):
+    """Every `policy id=...` line of the header: id -> its words."""
+    found = {}
+    for line in lines:
+        if line.startswith("policy "):
+            words = dict(word.split("=", 1) for word in line.split() if "=" in word)
+            found[words.get("id")] = words
+    return found
+
+
 def same_cap(written, cap):
     if written is None:
         return False
@@ -393,12 +427,54 @@ def same_cap(written, cap):
         return False
 
 
+def not_in_the_middle(q):
+    """What is wrong with quiet layers that should be one stretch with normal ones on both sides."""
+    if not any(q):
+        return ["no quiet layer"]
+    problems = []
+    first = q.index(True)
+    last = len(q) - 1 - q[::-1].index(True)
+    if not all(q[first:last + 1]):
+        problems.append("the quiet layers are not one stretch")
+    if first == 0 or last == len(q) - 1:
+        problems.append("no normal layer on one side of the quiet stretch (layers %d to %d of %d)"
+                        % (first, last, len(q)))
+    return problems
+
+
+def check_every_option(problems, quiet, header, record_plate):
+    """The caps may be loosened ones, so the file has to state those Hush reported, for each level in use."""
+    problems = problems + not_in_the_middle(list(quiet))
+    used = {level for level in record_plate["levels"] if level != "normal"}
+    written = header_policies(header)
+    for policy in record_plate["policies"]:
+        if policy["id"] not in used:
+            continue
+        words = written.get(policy["id"])
+        if words is None:
+            problems.append("the header has no policy line for %s" % policy["id"])
+            continue
+        for key, header_key in HEADER_CAPS:
+            if not same_cap(words.get(header_key), policy[key]):
+                problems.append("header says %s=%s for %s, Hush reported %s"
+                                % (header_key, words.get(header_key), policy["id"], policy[key]))
+        bands = ",".join("%g-%g" % (b["from"], b["to"]) for b in policy.get("avoidSpeeds") or ())
+        if words.get("avoid", "") != bands:
+            problems.append("header says avoid=%s for %s, Hush reported %s" % (words.get("avoid"), policy["id"], bands))
+    if "own" not in used:
+        problems.append("no layer has the own limits")
+    return {"ok": not problems, "problems": problems, "note": None if len(used) > 1 else "one level only: the layers "
+            "are longer than the second window"}
+
+
 def check_plan(plan, quiet, header, fw_layers, record_plate, caps):
     problems = []
     if fw_layers != len(quiet):
         problems.append("Hush planned %d layers, the firmware ran %d" % (len(quiet), fw_layers))
     if any(quiet) and header_plan(header) != list(quiet):
         problems.append("the file's plan= header does not match the plan Hush reported")
+    if plan == "every":
+        return check_every_option(problems, quiet, header, record_plate)
     policy = record_plate.get("policy") or {}
     for key in MOTION_CAPS:
         if policy.get(key) != caps.get(key):
@@ -415,16 +491,7 @@ def check_plan(plan, quiet, header, fw_layers, record_plate, caps):
         if not all(q):
             problems.append("not every layer is quiet")
     elif plan == "hours":
-        if not any(q):
-            problems.append("no quiet layer")
-        else:
-            first = q.index(True)
-            last = len(q) - 1 - q[::-1].index(True)
-            if not all(q[first:last + 1]):
-                problems.append("the quiet layers are not one stretch")
-            if first == 0 or last == len(q) - 1:
-                problems.append("no normal layer on one side of the quiet stretch (layers %d to %d of %d)"
-                                % (first, last, len(q)))
+        problems += not_in_the_middle(q)
     elif plan == "ab":
         if not any(q) and "ab-test-too-short" in warnings:
             note = "print too short for an A/B test; Hush said so and changed nothing"
@@ -480,15 +547,16 @@ class Original:
     """The input file's own firmware run, per plate: its timeline and how many of its moves each
     level's caps would have caught."""
 
-    def __init__(self, input_path, number, out_base, level_caps):
+    def __init__(self, input_path, number, out_base, level_caps, own_caps):
         self.input_path, self.number = input_path, number
         rc, folder, console = firmware(input_path, out_base, number)
         self.console = console.strip()
         self.accept = read_json(os.path.join(folder, "accept.json"))
         self.timeline = read_json(os.path.join(folder, "timeline.json"))
         self.ok = rc == 0 and self.accept["ok"]
-        self.counts = stock_counts(os.path.join(folder, "trace.jsonl"), Scan(os.path.join(folder, "input.gcode")),
-                                   level_caps) if self.ok else None
+        self.counts, self.avoided = stock_counts(
+            os.path.join(folder, "trace.jsonl"), Scan(os.path.join(folder, "input.gcode")), level_caps,
+            own_caps) if self.ok else (None, None)
         clean_firmware_folder(folder, not self.ok)
 
 
@@ -617,10 +685,13 @@ def check_plate(*, plan, level, input_path, output_path, number, run_dir, record
         checks["caps"] = {"ok": True, "checked": 0, "violations": 0, "aboveCapsInInput": 0,
                           "note": "no quiet layer: Hush wrote no header and changed nothing"}
     elif checks["firmware"]["ok"] and protect in ("0", "1"):
-        moves = check_moves(os.path.join(folder, "trace.jsonl"), scan, line_map, quiet, caps, protect == "1")
+        moves = check_moves(os.path.join(folder, "trace.jsonl"), scan, line_map, quiet,
+                            caps_by_layer(record_plate) if plan == "every" else [caps] * len(quiet), protect == "1")
         moves["protectSurface"] = protect == "1"
         if original.counts is not None:
-            counts = original.counts[(level, protect == "1")]
+            if plan == "every":
+                moves["avoidedInInput"] = original.avoided[level]
+            counts = original.counts[level if plan == "every" else (level, protect == "1")]
             moves["aboveCapsInInput"] = sum(c for c, q in zip(counts, quiet) if q)
         moves["ok"] = moves["violations"] == 0
         checks["caps"] = moves
@@ -645,6 +716,20 @@ def check_plate(*, plan, level, input_path, output_path, number, run_dir, record
                         "worstLayer": None if worst is None else {"index": worst["index"], "errorPct": worst["errorPct"],
                                                                   "error": worst["error"]}}
 
+    allowed = record_plate["options"].get("addAtMost")
+    if allowed is not None and checks["firmware"]["ok"]:
+        # The limit is on the time by the clock, with the waits for a nozzle to heat, and those get
+        # shorter in a slower print: the next one is told to heat as many moves ahead as before. The
+        # firmware in batch mode has no heat. So its moves take the place of the simulator's, and the
+        # waits stay the ones Hush worked out.
+        predicted = record_plate["predicted"]
+        added = predicted["after"] - predicted["before"] + timeline["total"] - sim["total"]
+        checks["plan"].update(addedSeconds=round(added, 3), allowedSeconds=round(allowed, 3),
+                              addedMotionSeconds=round(timeline["total"] - original.timeline["total"], 3))
+        if added > allowed + ADDED_SECONDS:
+            checks["plan"]["ok"] = False
+            checks["plan"]["problems"].append("takes %.1f s longer, %.1f s were allowed" % (added, allowed))
+
     checks["normal layers"] = check_normal_layers(gcode, quiet, timeline, original, run_dir, suffix)
 
     restored = unhush_result if unhush_result is not None else record_plate.get("unhush")
@@ -665,6 +750,17 @@ def check_plate(*, plan, level, input_path, output_path, number, run_dir, record
 def harness_error(input_name, level, plan, plate, error):
     return {"input": input_name, "level": level, "plan": plan, "plate": plate, "layers": None,
             "quietLayers": None, "checks": {}, "failed": ["harness"], "harnessError": error}
+
+
+def own_caps(hush_dir, number):
+    """level -> the caps of each layer and `protect` of its run with every option."""
+    found = {}
+    for level in LEVELS:
+        record = read_json(os.path.join(hush_dir, "%s-every" % level, "hush.json"))
+        plate = next((p for p in record["plates"] if number is None or p["plate"] == plate_label(number)), None)
+        if plate:
+            found[level] = (caps_by_layer(plate), plate["protectSurface"])
+    return found
 
 
 def input_firmware_dir(out_root, path, number):
@@ -692,11 +788,12 @@ def run_matrix(inputs, out_root, jobs, keep):
     # One run builds the firmware image if it is missing, and the others wait for it: the smallest file.
     if plates:
         path, number = plates.pop()
-        originals[(path, number)] = Original(path, number, input_firmware_dir(out_root, path, number), level_caps)
+        originals[(path, number)] = Original(path, number, input_firmware_dir(out_root, path, number), level_caps,
+                                              own_caps(os.path.join(out_root, os.path.basename(path)), number))
     # Processes, not threads: judging the moves is Python work, and threads would take turns at it.
     with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
-        futures = {pool.submit(Original, path, number, input_firmware_dir(out_root, path, number), level_caps):
-                   (path, number) for path, number in plates}
+        futures = {pool.submit(Original, path, number, input_firmware_dir(out_root, path, number), level_caps,
+                               own_caps(os.path.join(out_root, os.path.basename(path)), number)): (path, number) for path, number in plates}
         for future in concurrent.futures.as_completed(futures):
             originals[futures[future]] = future.result()
     print("matrix: the firmware ran the %d input plate(s), %.0f s so far" % (len(originals), time.monotonic() - started),
@@ -793,6 +890,7 @@ def summary(rows):
             worst_layer["checks"]["timing"]["worstLayer"], run=run_name(worst_layer)),
         "movesChecked": sum(c["checked"] for c in caps),
         "aboveCapsInInput": sum(c.get("aboveCapsInInput", 0) for c in caps),
+        "avoidedInInput": sum(c.get("avoidedInInput", 0) for c in caps),
         "capViolations": sum(c["violations"] for c in caps),
         "normalLayersCompared": sum(n["compared"] for n in normal),
         "normalLayersDifferent": sum(len(n["different"]) for n in normal),
@@ -835,7 +933,7 @@ def evidence_section(kind, data):
     w("| | |")
     w("|---|---|")
     w("| Files | %d |" % s["files"])
-    w("| Runs (file or plate × 3 levels × 3 plans) | %d |" % s["runs"])
+    w("| Runs (file or plate × 3 levels × 4 plans) | %d |" % s["runs"])
     w("| Accepted by the firmware, no error, no unknown command | %d |" % s["accepted"])
     if s["worstTotalError"]:
         t = s["worstTotalError"]
@@ -851,7 +949,8 @@ def evidence_section(kind, data):
             t["errorPct"], t["error"], t["index"], t["run"]))
     w("| Planned moves in quiet layers checked against the caps | %s |" % fmt_int(s["movesChecked"]))
     w("| Moves in the same layers of the input that break the caps | %s |" % fmt_int(s["aboveCapsInInput"]))
-    w("| Cap violations in Hush's output | %s |" % fmt_int(s["capViolations"]))
+    w("| Moves there that ask for a speed to avoid (plan \"every option\") | %s |" % fmt_int(s["avoidedInInput"]))
+    w("| Violations in Hush's output, of a cap or a speed to avoid | %s |" % fmt_int(s["capViolations"]))
     w("| Normal layers timed against the input | %s, %s different |" % (
         fmt_int(s["normalLayersCompared"]), fmt_int(s["normalLayersDifferent"])))
     w("| `unhush` gives back the input byte for byte | %d of %d |" % (s["unhushIdentical"], s["runs"]))
@@ -1069,6 +1168,23 @@ def defects(quiet):
     ]
 
 
+def ask_for_an_avoided_speed(gcode, record_plate):
+    """The first travel Hush kept out of a band, asked for in the middle of that band again. It stays
+    under the travel limit, so only the check of the speeds to avoid can see it."""
+    own = next(p for p in record_plate["policies"] if p["id"] == "own")
+    band = next(b for b in own["avoidSpeeds"] if b["from"] < own["travelSpeed"] < b["to"])
+    speed = (band["from"] + own["travelSpeed"]) / 2.0
+    lines = lines_of(gcode)
+    starts = layer_starts(lines)
+    a, b = span(starts, lines, record_plate["levels"].index("own"))
+    for i in range(a, b):
+        m = TRAVEL_CAPPED.match(lines[i])
+        if m and b" E" not in m.group(1) and float(m.group(2)) == band["from"] * 60:
+            lines[i] = m.group(1) + b"F%d" % round(speed * 60) + m.group(3)
+            return b"\n".join(lines)
+    raise SystemExit("matrix: no travel move at the edge of a speed to avoid, nothing to break")
+
+
 def rebuild_container(source_container, number, gcode, target, md5=None):
     member = "Metadata/plate_%d.gcode" % number
     with zipfile.ZipFile(source_container) as zi, zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as zo:
@@ -1092,11 +1208,14 @@ def prove_checks(out_root, jobs):
     bun_hush(source, root)
     level_caps = read_json(os.path.join(root, "levels.json"))["levels"]
     level, number = "night", plate_numbers(source)[0]
-    original = Original(source, number, os.path.join(root, "input-fw"), level_caps)
+    original = Original(source, number, os.path.join(root, "input-fw"), level_caps, own_caps(root, number))
     if not original.ok:
         raise SystemExit("matrix: the firmware rejected %s itself" % name)
     hours = read_json(os.path.join(root, "night-hours", "hush.json"))
     whole = read_json(os.path.join(root, "night-whole", "hush.json"))
+    every = read_json(os.path.join(root, "night-every", "hush.json"))
+    every_container = os.path.join(root, "night-every", every["output"])
+    every_gcode = plate_bytes(every_container, number)
     base_container = os.path.join(root, "night-hours", hours["output"])
     record_plate = hours["plates"][0]
     gcode = plate_bytes(base_container, number)
@@ -1120,12 +1239,19 @@ def prove_checks(out_root, jobs):
                   "what": "the whole-print output checked against the quiet-hours plan",
                   "target": "plan", "gcode": plate_bytes(os.path.join(root, "night-whole", whole["output"]), number),
                   "plan": "hours", "record": record_plate, "scale": 1.0, "md5": None})
+    cases.append({"name": "unbroken, every option", "what": "Hush's output with every option, as written",
+                  "target": None, "gcode": every_gcode, "plan": "every", "record": every["plates"][0], "scale": 1.0,
+                  "md5": None, "container": every_container})
+    cases.append({"name": "a speed to avoid", "what": "with every option: one travel asked for inside a speed to avoid, "
+                  "under the travel limit", "target": "caps",
+                  "gcode": ask_for_an_avoided_speed(every_gcode, every["plates"][0]), "plan": "every",
+                  "record": every["plates"][0], "scale": 1.0, "md5": None, "container": every_container})
 
     def run_case(case):
         folder = os.path.join(root, "case-" + re.sub(r"[^a-z0-9]+", "-", case["name"].lower()).strip("-"))
         os.makedirs(folder)
         container = os.path.join(folder, name)
-        rebuild_container(base_container, number, case["gcode"], container, case["md5"])
+        rebuild_container(case.get("container", base_container), number, case["gcode"], container, case["md5"])
         plate_path = os.path.join(folder, "edited.gcode")
         with open(plate_path, "wb") as f:
             f.write(case["gcode"])
