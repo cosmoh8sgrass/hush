@@ -5,6 +5,10 @@ import { PLAYER_WORDS } from '../player/MotionPlayer';
 /** A link inside a sentence. The page knows where it goes; the sentence only knows its words. */
 export type LinkTo = (words: string) => ReactNode;
 
+/** Pairs and steps have a fixed length, so that one that is missing in a translation does not compile either. */
+export const pair = (name: string, text: string) => [name, text] as const;
+export const steps = (first: string, second: string, third: string) => [first, second, third] as const;
+
 /**
  * Every word of the start page, the header and the footer. The other languages have the type of
  * this object, so a text that is missing in one of them does not compile.
@@ -135,14 +139,14 @@ export const en = {
 
   rest: {
     title: 'And more, when you need it',
-    presets: ['Quiet presets', 'For Snapmaker Orca, made from the profiles it ships or from your own.'],
-    own: ['Your own limits', 'Speed, acceleration and each fan, in place of a level.'],
-    time: ['A time to keep to', 'The level loosens just enough for the print to be done by then.'],
-    start: ['When to start', 'The next day hour by hour, with the finish and the jolts of each start.'],
-    undo: ['Undo', 'A quiet file gives the sliced one back, byte for byte.'],
-    home: ['Smart home', 'A button on the phone or Home Assistant switches quiet mode.'],
-    share: ['Keep the answer', 'As a picture, as text, or in the calendar.'],
-    offline: ['No connection needed', 'Open the page once, or install it, and it works offline.'],
+    presets: pair('Quiet presets', 'For Snapmaker Orca, made from the profiles it ships or from your own.'),
+    own: pair('Your own limits', 'Speed, acceleration and each fan, in place of a level.'),
+    time: pair('A time to keep to', 'The level loosens just enough for the print to be done by then.'),
+    start: pair('When to start', 'The next day hour by hour, with the finish and the jolts of each start.'),
+    undo: pair('Undo', 'A quiet file gives the sliced one back, byte for byte.'),
+    home: pair('Smart home', 'A button on the phone or Home Assistant switches quiet mode.'),
+    share: pair('Keep the answer', 'As a picture, as text, or in the calendar.'),
+    offline: pair('No connection needed', 'Open the page once, or install it, and it works offline.'),
   },
 
   changes: {
@@ -170,6 +174,74 @@ export const en = {
     moves: "moves in quiet layers compared with the level's caps",
     over: 'moves over a cap',
     more: 'Check it yourself, in this browser',
+  },
+
+  chooser: {
+    title: 'Which way is for me?',
+    lede: 'Hush can work on this site, on your computer, in the slicer or on the printer. Two or three answers tell you where.',
+    often: { ask: 'What should be quiet?', once: 'This one print', nights: 'Every print at night', always: 'Every print, day and night' },
+    onPrinter: {
+      ask: 'May Hush put a file on the printer?',
+      hint: 'A small macro file. It needs Advanced Mode but no root, and one command takes it off again.',
+      yes: 'Yes',
+      no: 'No, leave the printer alone',
+    },
+    slicer: { ask: 'Which slicer do you use?', other: 'Another one' },
+    command: 'What to type',
+    copying: { copy: 'Copy', copied: 'Copied', blocked: 'Copy blocked' },
+    download: 'Get the command line',
+    ways: {
+      page: {
+        title: 'Quiet the file on this site',
+        steps: steps(
+          'Slice as usual and export the plate as G-code.',
+          'Drop the file here. Pick a level, and your quiet hours if you have any.',
+          'Upload the quiet file in Fluidd and start it on the touchscreen.',
+        ),
+        note: 'Nothing to install, and your file never leaves the browser.',
+        go: 'Quiet a file',
+      },
+      printer: {
+        title: 'Hours on the printer itself',
+        steps: steps(
+          'On the touchscreen, switch on Advanced Mode (Settings, Maintenance).',
+          'Type this once, with your own hours and the address you open Fluidd with.',
+          'Print as always, from any slicer. The printer watches the clock.',
+        ),
+        note: "The first time, it restarts the printer's firmware. It was tested with Snapmaker's firmware on a PC, not yet on a real U1.",
+        go: 'See what it does',
+      },
+      watch: {
+        title: 'A folder that Hush watches',
+        steps: steps(
+          'Choose a folder for your sliced files.',
+          'Let the command line watch it. In Chrome or Edge, "Watch a folder" on this site does the same.',
+          'Export there as always, and print the copy that ends in _hush.',
+        ),
+        note: 'Quiet hours are counted from the export, so start the print soon after it.',
+        go: 'Watch a folder in the browser',
+      },
+      relay: {
+        title: 'A stop on the way to the printer',
+        steps: steps(
+          'Start the relay on your computer, with the address you open Fluidd with.',
+          'In OrcaSlicer, open the connection settings of the printer: Host Type "Octo/Klipper", Hostname http://127.0.0.1:4875.',
+          'Send prints as always. They arrive on the printer quiet.',
+        ),
+        note: "Tested with OrcaSlicer's requests and Snapmaker's firmware on a PC, not yet with the program and a printer.",
+        go: 'Get the command line',
+      },
+      presets: {
+        title: 'Quiet presets in the slicer',
+        steps: steps(
+          'Download the Night presets. Keep the ZIP as it is.',
+          'In Snapmaker Orca: File, Import, Import Configs.',
+          'Under Process, pick the twin of your preset, such as "Hush Night 0.20mm Standard".',
+        ),
+        note: 'Presets slow the toolhead only. The thump of the bed and the tool changes stay; a quiet file softens those too.',
+        go: 'Download the presets',
+      },
+    },
   },
 
   measure: {

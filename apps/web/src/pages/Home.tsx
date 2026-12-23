@@ -4,13 +4,13 @@ import { PATHS } from '../lib/route';
 import { SampleReplay } from '../player/SampleReplay';
 import { Landscape } from '../scene/Landscape';
 import { Changes } from './home/Changes';
+import { Chooser } from './home/Chooser';
 import { Evidence } from './home/Evidence';
 import { Hero } from './home/Hero';
 import { HoursDemo } from './home/HoursDemo';
 import { Measure } from './home/Measure';
 import { ByItself, InBed, OnPrinter, Result } from './home/Product';
 import { Questions } from './home/Questions';
-import { Steps } from './home/Steps';
 import '../styles/home.css';
 
 const MORNING = { horizon: 0.8, front: 1.05, tall: [0.12, 0.26] } as const;
@@ -48,7 +48,7 @@ export function HomePage() {
       <ByItself />
       <Changes />
       <Evidence />
-      <Steps />
+      <Chooser />
       <Measure />
       <Questions />
 
