@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DeskWork } from '../engine/desk';
 import type { DeskRequest } from '../engine/protocol';
-import { openSmallPage, type SmallElement } from './small-page';
+import { followLink } from '../lib/route';
+import { goTo, openSmallPage, type SmallElement } from './small-page';
 
 const page = openSmallPage('#/quiet');
 vi.setSystemTime(new Date(2026, 11, 23, 21, 40));
@@ -52,13 +53,16 @@ function texts(element: SmallElement = page): string[] {
   ].filter((text) => /\p{L}{2}/u.test(text));
 }
 /** Names that are the same in every language. */
-const NAME = /^(Hush|Evening|Night|Silent|([\d.,]+ )?mm(\/s²?)?|GitHub|https:\S+|[\d.,]+\s(B|KB|MB)|[\w.-]+\.gcode(\.3mf)?|Hush .+ 0\.20mm Standard|Snapmaker Orca|OrcaSlicer)$/;
+const NAME = /^(Hush|owl|Evening|Night|Silent|([\d.,]+ )?mm(\/s²?)?|GitHub|https:\S+|[\d.,]+\s(B|KB|MB)|[\w.-]+\.gcode(\.3mf)?|Hush .+ 0\.20mm Standard|Snapmaker Orca|OrcaSlicer)$/;
 /** German words that are the same in English. */
 const SAME = ['Extras', 'Normal', 'Block'];
 
 // Read before the clock of a test runs: a busy computer takes its time over them.
 const { App } = await import('../App');
-await Promise.all([import('../pages/Tool'), import('./de'), import('./zh'), import('./common/de'), import('./common/zh'), import('./tool/de'), import('./tool/zh')]);
+await Promise.all([
+  ...[import('../pages/Tool'), import('../pages/Follow'), import('../pages/Test'), import('./de'), import('./zh'), import('./common/de'), import('./common/zh')],
+  ...[import('./tool/de'), import('./tool/zh'), import('./follow/de'), import('./follow/zh'), import('./test/de'), import('./test/zh')],
+]);
 
 const until = (done: () => void): Promise<void> => vi.waitFor(done, { timeout: 25_000, interval: 50 });
 const print = (name: string, change: (gcode: Buffer) => Buffer = (gcode) => gcode): Promise<void> => {
@@ -154,5 +158,33 @@ describe('the page that quiets a file, in every language', { timeout: 60_000 }, 
     await print('box-1t-pla.gcode', (gcode) => Buffer.from(gcode.toString().replaceAll('Snapmaker U1', 'Acme MK4')));
     await until(() => expect(page.textContent).toContain('not for a Snapmaker U1'));
     await saysAllOfIt();
+  });
+
+  it('the page that follows a print, before it, through it and after it', async () => {
+    const START = Date.now();
+    // The A/B test of the four-colour print at three levels, as the engine plans it.
+    const plan = 'hp2~128e~38o~normal,silent,night,evening~79e_1vi.n0.3-1xg.q1.5-1bs.n0.7-sc.q2.9-1bi.n0.a-1eu.q3.c-1bi.n0.e-1ju.q2.g-1bi.n0.i-1ek.q3.k-1b8.n0.m-xm.q1.o-1bi.n0.p-1ea.q3.r-1bi.n0.t-ws.q1.v-1bs.n0.w-r8.q2.y-1s6.n0.z-316.q1.11-104.n0.13-1h2.q2.14';
+    goTo('#/follow');
+    await until(() => expect(page.textContent).toContain('Make a print quiet first.'));
+    await saysAllOfIt();
+    goTo(new URL(followLink(location.href, { name: 'owl', plan, startAt: START })).hash);
+    for (const [minutes, headline] of [[-30, 'Not started yet.'], [5, 'Full speed until'], [22, 'Quiet until'], [400, 'Done at']] as const) {
+      vi.setSystemTime(START + minutes * 60_000);
+      await until(() => expect(page.textContent).toContain(headline));
+      await saysAllOfIt();
+    }
+    vi.setSystemTime(START);
+  });
+
+  it('the test prints', async () => {
+    vi.stubGlobal('fetch', async (path: string) => new Response(readFileSync(new URL(`../../public/${path}`, import.meta.url))));
+    goTo('#/test');
+    for (const print of ['Four colours', 'All three levels', 'One colour']) {
+      await until(() => expect(page.textContent).toContain('Have a U1? Measure it.'));
+      pick(print);
+      await until(() => expect(page.textContent).toContain('Making the file'));
+      await until(() => expect(page.textContent).toContain('Download the test print'));
+      await saysAllOfIt();
+    }
   });
 });

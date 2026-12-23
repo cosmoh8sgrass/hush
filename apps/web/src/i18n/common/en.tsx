@@ -2,6 +2,7 @@ import { DAY_NAMES } from '@u1-hush/core';
 import type { ReactNode } from 'react';
 import type { EngineCode } from '../../engine';
 import { CAP_ROWS, LEVEL_WORDS } from '../../lib/levels';
+import { sampleFailed } from '../../pages/tool/samples';
 import type { LinkTo } from '../en';
 import { en as format } from '../formats/en';
 
@@ -47,6 +48,8 @@ export const en = {
   },
 
   days: [...DAY_NAMES] as readonly string[],
+
+  sampleFailed,
 
   qr: {
     tooLong: 'This plan is too long for a QR code. Use the link instead.',

@@ -11,6 +11,8 @@ export const zh: Texts = {
   titles: {
     [PATHS.home]: 'Hush：Snapmaker U1 的夜间模式',
     [PATHS.quiet]: '处理文件 · Hush',
+    [PATHS.follow]: '你的打印 · Hush',
+    [PATHS.test]: '测试打印 · Hush',
   },
   skip: '跳到正文',
 
@@ -55,7 +57,7 @@ export const zh: Texts = {
     lede: 'Hush 改写切好的文件，让打印机在你睡觉时动作放轻。要多花多少时间，打印之前就能看到。',
     quiet: '处理文件',
     measure: '有 U1？来测一测',
-    english: '本页和“处理文件”有中文版，其他页面是英文的。',
+    english: '本页、“处理文件”和“测试打印”有中文版。标有“EN”的页面是英文的。',
     show: '查看各档位下的打印',
     travel: '空驶速度上限',
     takes: '打印时间',

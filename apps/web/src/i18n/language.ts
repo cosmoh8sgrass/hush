@@ -3,6 +3,8 @@ import { parseHash } from '../lib/route';
 import type { CommonTexts } from './common/en';
 import { en, type Texts } from './en';
 import { isTranslated, TRANSLATED, type Part } from './pages';
+import type { FollowTexts } from './follow/en';
+import type { TestTexts } from './test/en';
 import type { ToolTexts } from './tool/en';
 
 /** `html` is what the document's `lang` says. The names are each language's own. */
@@ -21,16 +23,28 @@ type Translated = Exclude<Language, 'en'>;
 export interface Parts extends Record<Part, unknown> {
   common: CommonTexts;
   tool: ToolTexts;
+  follow: FollowTexts;
+  test: TestTexts;
 }
 
 const load: Record<Translated, { start: () => Promise<Texts>; parts: { [P in Part]: () => Promise<Parts[P]> } }> = {
   de: {
     start: () => import('./de').then((m) => m.de),
-    parts: { common: () => import('./common/de').then((m) => m.de), tool: () => import('./tool/de').then((m) => m.de) },
+    parts: {
+      common: () => import('./common/de').then((m) => m.de),
+      tool: () => import('./tool/de').then((m) => m.de),
+      follow: () => import('./follow/de').then((m) => m.de),
+      test: () => import('./test/de').then((m) => m.de),
+    },
   },
   zh: {
     start: () => import('./zh').then((m) => m.zh),
-    parts: { common: () => import('./common/zh').then((m) => m.zh), tool: () => import('./tool/zh').then((m) => m.zh) },
+    parts: {
+      common: () => import('./common/zh').then((m) => m.zh),
+      tool: () => import('./tool/zh').then((m) => m.zh),
+      follow: () => import('./follow/zh').then((m) => m.zh),
+      test: () => import('./test/zh').then((m) => m.zh),
+    },
   },
 };
 

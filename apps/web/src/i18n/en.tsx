@@ -26,6 +26,8 @@ export const en = {
   titles: {
     [PATHS.home]: 'Hush: night mode for the Snapmaker U1',
     [PATHS.quiet]: 'Quiet a file · Hush',
+    [PATHS.follow]: 'Your print · Hush',
+    [PATHS.test]: 'Test print · Hush',
   },
   skip: 'Skip to content',
 

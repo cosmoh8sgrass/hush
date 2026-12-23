@@ -121,6 +121,13 @@ export class SmallElement extends SmallNode {
 
 const HTML = 'http://www.w3.org/1999/xhtml';
 
+const heard = new SmallNode(0, '');
+/** Follows a link to another page of the app. */
+export function goTo(hash: string): void {
+  location.hash = hash;
+  heard.happens('hashchange');
+}
+
 /** Opens an empty page at this address and says where the app belongs in it. `window` is the global object, as in a browser. */
 export function openSmallPage(hash: string): SmallElement {
   const watcher = class {
@@ -142,7 +149,6 @@ export function openSmallPage(hash: string): SmallElement {
   });
   root.parentNode = whole;
   const stored = new Map<string, string>();
-  const heard = new SmallNode(0, '');
   const globals = {
     document: whole,
     window: globalThis,

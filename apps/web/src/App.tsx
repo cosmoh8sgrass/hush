@@ -6,12 +6,14 @@ import { useRoute } from './lib/hooks';
 import { PATHS } from './lib/route';
 import { HomePage } from './pages/Home';
 
+const withTexts = async <Page,>(path: string, page: Promise<Page>): Promise<Page> => (await Promise.all([page, fetchTexts(path)]))[0];
+
 // The start page is in the document; the others are fetched when they are wanted, or once it has settled. A page in several languages comes with its texts.
 const pages = {
-  [PATHS.quiet]: async () => (await Promise.all([import('./pages/Tool'), fetchTexts(PATHS.quiet)]))[0],
-  [PATHS.test]: () => import('./pages/Test'),
+  [PATHS.quiet]: () => withTexts(PATHS.quiet, import('./pages/Tool')),
+  [PATHS.test]: () => withTexts(PATHS.test, import('./pages/Test')),
   [PATHS.meter]: () => import('./pages/Meter'),
-  [PATHS.follow]: () => import('./pages/Follow'),
+  [PATHS.follow]: () => withTexts(PATHS.follow, import('./pages/Follow')),
   [PATHS.printer]: () => import('./pages/Printer'),
   [PATHS.how]: () => import('./pages/How'),
   [PATHS.proof]: () => import('./pages/Proof'),
@@ -37,9 +39,7 @@ export async function loadOtherPages(path: string): Promise<void> {
 
 /** Of the pages that are in English only. The others have theirs in every language. */
 const TITLES: Record<string, string> = {
-  [PATHS.test]: 'Test print · Hush',
   [PATHS.meter]: 'Noise meter · Hush',
-  [PATHS.follow]: 'Your print · Hush',
   [PATHS.printer]: 'On the printer · Hush',
   [PATHS.how]: 'How it works · Hush',
   [PATHS.proof]: 'Check it yourself · Hush',

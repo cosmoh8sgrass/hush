@@ -35,7 +35,6 @@ export const zh: ToolTexts = {
     yours: '你的文件',
     levels: '三个安静档位，\u200b也可以自己设定',
     notSliced: (name) => `“${name}”不是切好的文件。Hush 能读取 .gcode 和 .gcode.3mf。请在 Snapmaker Orca 里切片，再导出 G-code。`,
-    sampleFailed: (status) => `样品没有加载成功（错误 ${status}）。`,
   },
 
   drop: {

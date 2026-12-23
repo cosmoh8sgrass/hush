@@ -4,15 +4,21 @@ import { en as enCommon } from './common/en';
 import { zh as zhCommon } from './common/zh';
 import { de as deStart } from './de';
 import { en as enStart } from './en';
+import { de as deFollow } from './follow/de';
+import { en as enFollow } from './follow/en';
+import { zh as zhFollow } from './follow/zh';
+import { de as deTest } from './test/de';
+import { en as enTest } from './test/en';
+import { zh as zhTest } from './test/zh';
 import { de as deTool } from './tool/de';
 import { en as enTool } from './tool/en';
 import { zh as zhTool } from './tool/zh';
 import { zh as zhStart } from './zh';
 
-const english = { start: enStart, common: enCommon, tool: enTool };
+const english = { start: enStart, common: enCommon, tool: enTool, follow: enFollow, test: enTest };
 const languages = [
-  ['de', { start: deStart, common: deCommon, tool: deTool }],
-  ['zh', { start: zhStart, common: zhCommon, tool: zhTool }],
+  ['de', { start: deStart, common: deCommon, tool: deTool, follow: deFollow, test: deTest }],
+  ['zh', { start: zhStart, common: zhCommon, tool: zhTool, follow: zhFollow, test: zhTest }],
 ] as const;
 
 /** The same in both languages, and rightly so. */

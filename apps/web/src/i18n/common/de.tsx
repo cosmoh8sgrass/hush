@@ -63,6 +63,8 @@ export const de: CommonTexts = {
 
   days: ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
 
+  sampleFailed: (status) => `Das Beispiel ließ sich nicht laden (Fehler ${status}).`,
+
   qr: {
     tooLong: 'Dieser Plan ist zu lang für einen QR-Code. Nimm stattdessen den Link.',
     dense: 'Ein langer Zeitplan ergibt einen feinen Code. Wenn dein Handy ihn nicht lesen kann, kopiere den Link oder nimm längere Blöcke.',

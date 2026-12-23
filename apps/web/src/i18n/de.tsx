@@ -10,6 +10,8 @@ export const de: Texts = {
   titles: {
     [PATHS.home]: 'Hush: Nachtmodus für den Snapmaker U1',
     [PATHS.quiet]: 'Datei leise machen · Hush',
+    [PATHS.follow]: 'Dein Druck · Hush',
+    [PATHS.test]: 'Testdruck · Hush',
   },
   skip: 'Zum Inhalt springen',
 
@@ -54,7 +56,7 @@ export const de: Texts = {
     lede: 'Hush schreibt deine geslicte Datei so um, dass der Drucker sich sanft bewegt, während du schläfst. Was das an Zeit kostet, siehst du vor dem Druck.',
     quiet: 'Datei leise machen',
     measure: 'Du hast einen U1? Miss nach',
-    english: 'Diese Seite und „Datei leise machen“ gibt es auf Deutsch, alles andere auf Englisch.',
+    english: 'Diese Seite, „Datei leise machen“ und „Testdruck“ gibt es auf Deutsch. Was mit „EN“ markiert ist, ist auf Englisch.',
     show: 'Den Druck auf einer Stufe zeigen',
     travel: 'Leerfahrten bis',
     takes: 'Der Druck dauert',

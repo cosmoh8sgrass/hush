@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 import type { QuietLevelId } from '../../engine';
 import { formatNumber } from '../../lib/format';
 import { MISSING } from '../../pages/tool/form';
-import { sampleFailed } from '../../pages/tool/samples';
 import type { LinkTo } from '../en';
 
 const plural = (count: number, one: string, many: string): string => `${formatNumber(count)} ${count === 1 ? one : many}`;
@@ -23,7 +22,6 @@ export const en = {
     yours: 'Your file',
     levels: 'Three levels of quiet, or your own',
     notSliced: (name: string) => `"${name}" is not a sliced file. Hush reads .gcode and .gcode.3mf files. In Snapmaker Orca, slice the plate and export the G-code.`,
-    sampleFailed,
   },
 
   drop: {

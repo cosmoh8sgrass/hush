@@ -36,7 +36,6 @@ export const de: ToolTexts = {
     yours: 'Deine Datei',
     levels: 'Drei leise Stufen oder deine eigene',
     notSliced: (name) => `„${name}“ ist keine geslicte Datei. Hush liest .gcode und .gcode.3mf. Slice in Snapmaker Orca die Platte und exportiere den G-Code.`,
-    sampleFailed: (status) => `Das Beispiel ließ sich nicht laden (Fehler ${status}).`,
   },
 
   drop: {
