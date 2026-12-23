@@ -11,8 +11,9 @@
     bash verify/matrix.sh --prove-checks   break a Hush output on purpose, once per check, and
                                            require each check to catch its defect
 
-Options: --jobs N (firmware runs in parallel), --out DIR (default verify/out/matrix), --keep
-(keep traces and outputs of passing runs too).
+Options: --only LEVEL-PLAN (one run of each FILE, such as silent-every), --jobs N (firmware runs
+in parallel), --out DIR (default verify/out/matrix), --keep (keep traces and outputs of passing
+runs too).
 
 Each file is run through Hush at three levels (evening, night, silent) with four plans: the
 whole print, quiet hours over the middle of the print, an A/B test, and every option together
@@ -70,6 +71,9 @@ EPS = 1e-9
 SAME_LAYER_SECONDS = 0.00011
 # How far a print may be over a limit on the added time: Hush keeps it by its own simulator.
 ADDED_SECONDS = 1.0
+# Seconds of added time an owner can allow at the least: a minute. Half of what a small print would take can be
+# less, and Hush leaves the print alone when there is no room for 20.
+LEAST_LIMIT = 60.0
 PLATE_MEMBER = re.compile(r"^Metadata/plate_(\d+)\.gcode$")
 HUSH_MARK = re.compile(rb" ; hush[+ ]")
 NOT_RUN = "; [not run in batch mode] "
@@ -444,6 +448,12 @@ def not_in_the_middle(q):
 
 def check_every_option(problems, quiet, header, record_plate):
     """The caps may be loosened ones, so the file has to state those Hush reported, for each level in use."""
+    budget = record_plate.get("budget") or {}
+    if not any(quiet) and budget.get("requested", LEAST_LIMIT) < LEAST_LIMIT:
+        if record_plate.get("changed"):
+            problems = problems + ["Hush said the time allowed is too short for a quieter print, but changed the file"]
+        return {"ok": not problems, "problems": problems, "note": "%.0f s allowed are too few for limits that make a "
+                "difference; Hush said so and changed nothing" % budget["requested"]}
     problems = problems + not_in_the_middle(list(quiet))
     used = {level for level in record_plate["levels"] if level != "normal"}
     written = header_policies(header)
@@ -767,7 +777,7 @@ def input_firmware_dir(out_root, path, number):
     return os.path.join(out_root, os.path.basename(path), "input-fw" + ("" if number is None else "-plate-%d" % number))
 
 
-def run_matrix(inputs, out_root, jobs, keep):
+def run_matrix(inputs, out_root, jobs, keep, only=None):
     started = time.monotonic()
     os.makedirs(out_root, exist_ok=True)
     level_caps = {}
@@ -800,17 +810,17 @@ def run_matrix(inputs, out_root, jobs, keep):
           flush=True)
 
     rows = []
+    runs = [(level, plan) for level in LEVELS for plan in PLANS if only in (None, "%s-%s" % (level, plan))]
     with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
         futures = {}
         for path in by_size:
             name = os.path.basename(path)
-            for level in LEVELS:
-                for plan in PLANS:
-                    run_dir = os.path.join(out_root, name, "%s-%s" % (level, plan))
-                    record = read_json(os.path.join(run_dir, "hush.json"))
-                    for number in plate_numbers(path):
-                        futures[pool.submit(one_plate, path, name, level, plan, run_dir, record, number,
-                                            originals[(path, number)], level_caps)] = (name, level, plan, number)
+            for level, plan in runs:
+                run_dir = os.path.join(out_root, name, "%s-%s" % (level, plan))
+                record = read_json(os.path.join(run_dir, "hush.json"))
+                for number in plate_numbers(path):
+                    futures[pool.submit(one_plate, path, name, level, plan, run_dir, record, number,
+                                        originals[(path, number)], level_caps)] = (name, level, plan, number)
         done = 0
         for future in concurrent.futures.as_completed(futures):
             rows.append(future.result())
@@ -1309,7 +1319,10 @@ def main():
     ap.add_argument("--jobs", type=int, default=max(1, min(os.cpu_count() or 1, 8)))
     ap.add_argument("--out", default=os.path.join(HERE, "out", "matrix"))
     ap.add_argument("--keep", action="store_true", help="keep outputs of passing runs")
+    ap.add_argument("--only", choices=["%s-%s" % (l, p) for l in LEVELS for p in PLANS], help="one run of files you name")
     args = ap.parse_args()
+    if args.only and not args.files:
+        ap.error("--only goes with files you name")
     out_root = os.path.abspath(args.out)
     started = time.monotonic()
     stock = args.firmware == next(iter(FIRMWARES))
@@ -1333,7 +1346,7 @@ def main():
     if not inputs:
         print("matrix: no input files", file=sys.stderr)
         return 2
-    rows, level_caps, seconds = run_matrix(inputs, out_root, args.jobs, args.keep)
+    rows, level_caps, seconds = run_matrix(inputs, out_root, args.jobs, args.keep, args.only)
     kind = "corpus" if args.corpus else "fixtures"
     data = {
         "what": "Hush's output checked with Snapmaker's firmware code in Klipper batch mode. One row per run and "

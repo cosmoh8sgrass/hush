@@ -81,7 +81,9 @@ interface Known {
 /**
  * Looks for the tightest limits that finish in time. `next` gives a plan to try and `tell` takes
  * what simulating it said. Every try lies between a position known to be late and one known to be
- * in time, where the estimate has been bent to run through both.
+ * in time, where the estimate has been bent to run through both. In a print that was sliced slowly the
+ * loosest limits take next to no time, whatever the estimate says, and it would creep: then the
+ * next try is halfway.
  */
 export class DeadlineSearch {
   /** Seconds from print start to aim for. */
@@ -89,6 +91,7 @@ export class DeadlineSearch {
   private readonly slicedTotal: number;
   private late: Known;
   private ok: Known;
+  private creeping = false;
 
   /** `asked`: seconds the print takes with the limits as they are, which is too long. `limit`: seconds it may take, best with `margin` to spare. */
   constructor(
@@ -135,12 +138,16 @@ export class DeadlineSearch {
     const bend = from > to ? (late.seconds - ok.seconds) / (from - to) : 1;
     const secondsAt = (position: number): number => ok.seconds + (this.at(position).totalSeconds - to) * bend;
     // Aimed at the middle of what is near enough, so the estimate may be off either way.
-    const position = tightestInTime(late.position, ok.position, this.target - nearEnough(this.target) / 2, secondsAt);
+    const position = this.creeping
+      ? (late.position + ok.position) / 2
+      : tightestInTime(late.position, ok.position, this.target - nearEnough(this.target) / 2, secondsAt);
     const estimated = this.at(position).totalSeconds - this.slicedTotal;
     return { position, plan: this.at(position, estimated > 1 ? (secondsAt(position) - this.slicedTotal) / estimated : 1) };
   }
 
   tell(position: number, seconds: number): void {
+    const before = seconds <= this.target ? this.ok : this.late;
+    this.creeping = Math.abs(this.target - seconds) > Math.abs(this.target - before.seconds) * 0.75;
     if (seconds <= this.target) this.ok = { position, seconds };
     else this.late = { position, seconds };
   }

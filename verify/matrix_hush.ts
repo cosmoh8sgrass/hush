@@ -172,6 +172,7 @@ for (const level of LEVEL_IDS) {
           protectSurface: report.protectSurface,
           edits: report.edits,
           warnings: report.warnings,
+          budget: report.budget,
           abBlocks: report.abBlocks,
           predicted: { before: report.before.time, after: report.after.time },
           header: readHushHeader(result.output)?.lines ?? null,
