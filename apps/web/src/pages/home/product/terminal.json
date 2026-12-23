@@ -1,0 +1,9 @@
+{
+  "command": "hush watch prints",
+  "lines": [
+    "Watching D:\\prints. Every sliced file that lands there gets a quiet copy next to it. Press Ctrl+C to stop.",
+    "13:20  box-1t-pla.gcode: 32 min, 6 min longer (+25 %). Wrote box-1t-pla_hush.gcode.",
+    "13:20  duo-2t-pla-petg.gcode: 51 min, 9 min longer (+23 %). Wrote duo-2t-pla-petg_hush.gcode.",
+    "13:20  quad-4t-pla.gcode.3mf: 1 h 26 min, 11 min longer (+14 %). Wrote quad-4t-pla_hush.gcode.3mf."
+  ]
+}

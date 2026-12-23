@@ -22,7 +22,7 @@ With the [command line tool](../packages/cli/README.md), `hush slicer install` p
 
 Each preset names its stock parent and holds only the settings that are above the level's caps: print and travel speeds, accelerations, and the speed of the bed. Everything else keeps following Snapmaker's own preset, so walls, infill and temperatures stay as they were.
 
-A slicer preset does not reach everything Hush does. For these, use a [quiet file](../README.md#four-ways-to-use-it) instead:
+A slicer preset does not reach everything Hush does. For these, use a [quiet file](../docs/GUIDE.md#four-ways-to-use-it) instead:
 
 - **The bed on a Z-hop.** The slicer has no setting for its acceleration, and it runs a sloped Z-hop at the travel speed.
 - **The tool change.** The dock moves come from the printer's firmware.

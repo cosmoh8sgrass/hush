@@ -1,5 +1,5 @@
 name: Noise result
-description: Share what the Hush noise meter measured on your Snapmaker U1.
+description: What the noise meter measured on your Snapmaker U1. The most useful thing you can send.
 title: "Noise result: "
 labels: ["noise result"]
 body:
@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thank you for measuring. Every result goes into the project's public dataset, and the levels are tuned from them.
-        "No clear difference" is a result too: please post it.
+        "No clear difference" is a result too: please post it. So is a louder one.
         Paste the text from **Copy result** on the meter page. It contains a code starting with `hr1~` that holds the figures; no audio is in it.
   - type: textarea
     id: result
@@ -15,6 +15,17 @@ body:
       label: Result from the meter
       description: Paste everything "Copy result" put on your clipboard.
       render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How did you measure?
+      options:
+        - The test print from the website
+        - A print of my own in A/B test mode
+        - The quick test, switched by hand
+        - Two prints, one after the other
     validations:
       required: true
   - type: dropdown
@@ -44,9 +55,20 @@ body:
     id: placement
     attributes:
       label: Where the phone was
-      placeholder: "1 m in front, on a shelf at bed height, enclosure lid closed"
+      placeholder: "1 m in front, on a shelf at bed height, top cover on"
+  - type: dropdown
+    id: heard
+    attributes:
+      label: And to your own ears?
+      description: The meter does not know which sound bothers you.
+      options: [Clearly quieter, A little quieter, No difference, Louder, I was not in the room]
+  - type: input
+    id: left
+    attributes:
+      label: What is still loud?
+      placeholder: "the fans, the clunk at the dock, a whine during infill"
   - type: textarea
     id: notes
     attributes:
       label: Anything else
-      description: What you heard, the print, the filament, whether the print quality changed.
+      description: The print, the filament, what the printer stands on, whether the print looks different.

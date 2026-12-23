@@ -18,6 +18,7 @@ const TYPES: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
 
@@ -50,18 +51,23 @@ export async function openStage(work: string, microphone?: string) {
     createReadStream(file).pipe(res);
   }).listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const { port: at } = server.address() as AddressInfo;
+  const origin = `http://127.0.0.1:${at}`;
+  /** The same server under a name, where the site behaves as the hosted one: on 127.0.0.1 it takes itself for `hush ui`. */
+  const hosted = `http://hush.example:${at}`;
 
+  /** Another one, when a second stage runs on this computer. */
+  const port = argument('--port') ?? '9333';
   const chrome = argument('--chrome') ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
   const sound = microphone ? ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--use-file-for-fake-audio-capture=${join(work, microphone)}`] : [];
-  spawn(chrome, ['--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${join(work, 'profile')}`, '--force-color-profile=srgb', '--hide-scrollbars', ...sound, 'about:blank'], { stdio: 'ignore' });
+  spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${join(work, 'profile')}`, '--force-color-profile=srgb', '--hide-scrollbars', '--host-resolver-rules=MAP hush.example 127.0.0.1', `--unsafely-treat-insecure-origin-as-secure=${hosted}`, ...sound, 'about:blank'], { stdio: 'ignore' });
   const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
   let ws: WebSocket | undefined;
   for (let i = 0; i < 200 && !ws; i++) {
     await sleep(200);
     try {
-      const pages = (await (await fetch('http://127.0.0.1:9333/json')).json()) as Array<{ type: string; webSocketDebuggerUrl: string }>;
+      const pages = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()) as Array<{ type: string; webSocketDebuggerUrl: string }>;
       const socket = new WebSocket(pages.find((p) => p.type === 'page')!.webSocketDebuggerUrl);
       await new Promise((ok, no) => ((socket.onopen = ok), (socket.onerror = no)));
       ws = socket;
@@ -96,6 +102,8 @@ export async function openStage(work: string, microphone?: string) {
   return {
     run,
     sleep,
+    local: origin,
+    hosted,
     view: async (v: View): Promise<void> => {
       width = v.width;
       await send('Emulation.setDeviceMetricsOverride', { width: v.width, height: v.height, deviceScaleFactor: v.scale, mobile: v.mobile ?? false });
@@ -127,9 +135,9 @@ export async function openStage(work: string, microphone?: string) {
       throw new Error('The sample was not planned within 30 seconds.');
     },
     /** By way of an empty page, so that an address that differs only in its hash starts afresh. */
-    open: async (path: string, wait: number): Promise<void> => {
+    open: async (path: string, wait: number, site = origin): Promise<void> => {
       await send('Page.navigate', { url: 'about:blank' });
-      await send('Page.navigate', { url: `${origin}${path}` });
+      await send('Page.navigate', { url: `${site}${path}` });
       await sleep(wait);
       await run('document.fonts.ready.then(() => 0)');
     },
@@ -139,7 +147,7 @@ export async function openStage(work: string, microphone?: string) {
       // The site's header follows the window, so a picture taller than the window has it in the middle.
       if (clip) await run(`document.querySelector('.site-header')?.style.setProperty('visibility', 'hidden')`);
       const { data } = await send('Page.captureScreenshot', {
-        ...(path.endsWith('.png') ? { format: 'png' } : { format: 'jpeg', quality: 92 }),
+        ...(path.endsWith('.png') ? { format: 'png' } : path.endsWith('.webp') ? { format: 'webp', quality: 84 } : { format: 'jpeg', quality: 92 }),
         ...(clip ? { captureBeyondViewport: true, clip: { x: 0, width, scale: 1, ...clip } } : {}),
       });
       writeFileSync(path, Buffer.from(data, 'base64'));

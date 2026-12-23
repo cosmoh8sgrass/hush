@@ -1124,3 +1124,9 @@ p + .hm-actions {
     white-space: normal;
   }
 }
+
+@media (forced-colors: active) {
+  .hm-mode svg {
+    color: ButtonText;
+  }
+}

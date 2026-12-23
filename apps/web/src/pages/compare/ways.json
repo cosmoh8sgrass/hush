@@ -1,0 +1,310 @@
+{
+ "one": {
+  "stock": {
+   "time": 1524,
+   "jolts": 6841,
+   "speed": 500,
+   "accel": 10000,
+   "bed": 500,
+   "dock": 0
+  },
+  "slider": {
+   "30": {
+    "time": 3105,
+    "jolts": 1224,
+    "speed": 150,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 0
+   },
+   "40": {
+    "time": 2501,
+    "jolts": 1288,
+    "speed": 200,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 0
+   },
+   "50": {
+    "time": 2151,
+    "jolts": 1386,
+    "speed": 250,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 0
+   },
+   "60": {
+    "time": 1927,
+    "jolts": 5330,
+    "speed": 300,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 0
+   },
+   "70": {
+    "time": 1775,
+    "jolts": 6694,
+    "speed": 350,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 0
+   },
+   "80": {
+    "time": 1666,
+    "jolts": 6839,
+    "speed": 400,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 0
+   },
+   "90": {
+    "time": 1585,
+    "jolts": 6839,
+    "speed": 450,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 0
+   }
+  },
+  "speeds": {
+   "time": 1613,
+   "jolts": 6779,
+   "speed": 200,
+   "accel": 10000,
+   "bed": 500,
+   "dock": 0
+  },
+  "preset": {
+   "silent": {
+    "time": 2337,
+    "jolts": 0,
+    "speed": 120,
+    "accel": 1200,
+    "bed": 500,
+    "dock": 0
+   },
+   "night": {
+    "time": 1871,
+    "jolts": 0,
+    "speed": 200,
+    "accel": 2500,
+    "bed": 500,
+    "dock": 0
+   },
+   "evening": {
+    "time": 1637,
+    "jolts": 67,
+    "speed": 300,
+    "accel": 5000,
+    "bed": 500,
+    "dock": 0
+   }
+  },
+  "printer": {
+   "silent": {
+    "time": 2215,
+    "jolts": 0,
+    "speed": 170,
+    "accel": 1200,
+    "bed": 150,
+    "dock": 0
+   },
+   "night": {
+    "time": 1848,
+    "jolts": 0,
+    "speed": 200,
+    "accel": 2500,
+    "bed": 200,
+    "dock": 0
+   },
+   "evening": {
+    "time": 1636,
+    "jolts": 71,
+    "speed": 300,
+    "accel": 5000,
+    "bed": 250,
+    "dock": 0
+   }
+  },
+  "file": {
+   "silent": {
+    "time": 2404,
+    "jolts": 0,
+    "speed": 120,
+    "accel": 1200,
+    "bed": 150,
+    "dock": 0
+   },
+   "night": {
+    "time": 1911,
+    "jolts": 0,
+    "speed": 200,
+    "accel": 2500,
+    "bed": 200,
+    "dock": 0
+   },
+   "evening": {
+    "time": 1653,
+    "jolts": 67,
+    "speed": 300,
+    "accel": 5000,
+    "bed": 250,
+    "dock": 0
+   }
+  }
+ },
+ "four": {
+  "stock": {
+   "time": 4548,
+   "jolts": 16093,
+   "speed": 500,
+   "accel": 10000,
+   "bed": 500,
+   "dock": 400
+  },
+  "slider": {
+   "30": {
+    "time": 5911,
+    "jolts": 3508,
+    "speed": 500,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 400
+   },
+   "40": {
+    "time": 5347,
+    "jolts": 3534,
+    "speed": 500,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 400
+   },
+   "50": {
+    "time": 5037,
+    "jolts": 3676,
+    "speed": 500,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 400
+   },
+   "60": {
+    "time": 4858,
+    "jolts": 13374,
+    "speed": 500,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 400
+   },
+   "70": {
+    "time": 4735,
+    "jolts": 15274,
+    "speed": 500,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 400
+   },
+   "80": {
+    "time": 4649,
+    "jolts": 15947,
+    "speed": 500,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 400
+   },
+   "90": {
+    "time": 4591,
+    "jolts": 16051,
+    "speed": 500,
+    "accel": 10000,
+    "bed": 500,
+    "dock": 400
+   }
+  },
+  "speeds": {
+   "time": 4753,
+   "jolts": 15953,
+   "speed": 200,
+   "accel": 10000,
+   "bed": 500,
+   "dock": 400
+  },
+  "preset": {
+   "silent": {
+    "time": 6785,
+    "jolts": 60,
+    "speed": 131,
+    "accel": 1200,
+    "bed": 500,
+    "dock": 400
+   },
+   "night": {
+    "time": 5272,
+    "jolts": 60,
+    "speed": 200,
+    "accel": 2500,
+    "bed": 500,
+    "dock": 400
+   },
+   "evening": {
+    "time": 4776,
+    "jolts": 209,
+    "speed": 300,
+    "accel": 5000,
+    "bed": 500,
+    "dock": 400
+   }
+  },
+  "printer": {
+   "silent": {
+    "time": 5751,
+    "jolts": 66,
+    "speed": 170,
+    "accel": 1200,
+    "bed": 150,
+    "dock": 170
+   },
+   "night": {
+    "time": 5120,
+    "jolts": 66,
+    "speed": 200,
+    "accel": 2500,
+    "bed": 200,
+    "dock": 200
+   },
+   "evening": {
+    "time": 4742,
+    "jolts": 483,
+    "speed": 300,
+    "accel": 5000,
+    "bed": 250,
+    "dock": 300
+   }
+  },
+  "file": {
+   "silent": {
+    "time": 6150,
+    "jolts": 60,
+    "speed": 120,
+    "accel": 1200,
+    "bed": 150,
+    "dock": 170
+   },
+   "night": {
+    "time": 5184,
+    "jolts": 60,
+    "speed": 200,
+    "accel": 2500,
+    "bed": 200,
+    "dock": 200
+   },
+   "evening": {
+    "time": 4765,
+    "jolts": 209,
+    "speed": 300,
+    "accel": 5000,
+    "bed": 250,
+    "dock": 300
+   }
+  }
+ }
+}

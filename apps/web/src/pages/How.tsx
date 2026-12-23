@@ -18,6 +18,7 @@ import { PATHS } from '../lib/route';
 
 const EVIDENCE_URL = `${REPO_URL}/blob/main/verify/EVIDENCE.md`;
 const WHY_URL = `${REPO_URL}/blob/main/docs/WHY-QUIETER.md`;
+const HELP_URL = `${REPO_URL}/blob/main/docs/HELP.md`;
 const DOCK_URL = `${REPO_URL}/blob/main/firmware/README.md#softer-tool-changes-optional`;
 
 interface Source {
@@ -318,6 +319,7 @@ export function HowPage() {
             </p>
             <div className="table-scroll">
               <table className="data-table stack-table">
+                <caption className="sr-only">Each noise source, what causes it and what Hush writes against it</caption>
                 <thead>
                   <tr>
                     <th scope="col">Source</th>
@@ -342,6 +344,7 @@ export function HowPage() {
             <h3>Where each command lives in the firmware</h3>
             <div className="table-scroll">
               <table className="data-table stack-table commands-table">
+                <caption className="sr-only">Each command and the firmware file that reads it</caption>
                 <thead>
                   <tr>
                     <th scope="col">Lever</th>
@@ -538,6 +541,13 @@ export function HowPage() {
                 </dd>
               </div>
             </dl>
+            <p>
+              Something else went wrong?{' '}
+              <a href={HELP_URL} rel="noreferrer">
+                Find it by what you see
+              </a>
+              . Looking for another way to print quietly? <a href={`#${PATHS.compare}`}>Here they are side by side</a>.
+            </p>
           </section>
 
           <section>

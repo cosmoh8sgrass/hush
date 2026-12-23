@@ -167,6 +167,7 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
           {rows.length > 0 ? (
             <div className="table-scroll">
               <table className="data-table many">
+                <caption className="sr-only">Your files, with how long each takes as sliced and quiet</caption>
                 <thead>
                   <tr>
                     <th scope="col">File</th>

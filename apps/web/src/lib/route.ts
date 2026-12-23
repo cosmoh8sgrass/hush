@@ -17,6 +17,8 @@ export const PATHS = {
   follow: '/follow',
   printer: '/printer',
   how: '/how',
+  proof: '/proof',
+  compare: '/compare',
 } as const;
 
 function decode(text: string): string {

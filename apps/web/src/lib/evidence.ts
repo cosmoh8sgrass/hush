@@ -1,2 +1,4 @@
-/** Totals of the wider run in verify/EVIDENCE.md. `evidence.test.ts` holds them to that file. */
-export const EVIDENCE = { files: 55, runs: 504, accepted: 504, moves: 10_164_313, overCap: 0 } as const;
+import evidence from 'virtual:evidence';
+
+/** What the site quotes from `verify/`, read from there when it is built. */
+export const EVIDENCE = evidence;

@@ -17,6 +17,7 @@ export function SideBySideView({ sides }: { sides: SideBySide }) {
         </>
       ) : null}
       <table className="hm-sides__table">
+        <caption className="sr-only">The two measurements next to each other</caption>
         <thead>
           <tr>
             <td />

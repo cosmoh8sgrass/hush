@@ -20,8 +20,25 @@ const BEHIND_BED_Y = 300;
 type Side = 'before' | 'after';
 const SIDES: readonly Side[] = ['before', 'after'];
 
+/** The player's own words: the start page has them in other languages too. */
+export const PLAYER_WORDS = {
+  sliced: 'As sliced',
+  finished: 'finished',
+  motor: 'motor',
+  path: (side: string, seconds: string, speed: string) => `${side}: the path takes ${seconds} seconds, at up to ${speed} mm/s.`,
+  hear: 'Hear the motors',
+  off: 'Off',
+  play: 'Play',
+  pause: 'Pause',
+  position: 'Position, in seconds',
+  travel: 'Thin lines: travel',
+  notRecorded: 'Not a recording.',
+  note: "The tones are worked out from the planned motor steps and play equally loud on both sides: pitch and rhythm are the plan's, loudness is not.",
+};
+
 interface MotionPlayerProps {
   pair: TracePair;
+  words?: typeof PLAYER_WORDS;
   /** Name of the quiet level, e.g. "Night". */
   afterLabel: string;
   /** Colour key of the level (`level-fill--…`). */
@@ -160,7 +177,7 @@ const kiloHertz = (hz: number): string => (hz / 1000).toFixed(1);
  * The same moves twice, side by side, in real time: as sliced and as Hush rewrote them. The
  * sound is made from the planned motor steps, one side at a time.
  */
-export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: MotionPlayerProps) {
+export function MotionPlayer({ pair, words = PLAYER_WORDS, afterLabel, afterKey, loop = false }: MotionPlayerProps) {
   const name = useId();
   const total = Math.max(pair.before.duration, pair.after.duration);
   const view = useMemo(() => viewOf(pair.before), [pair]);
@@ -173,7 +190,7 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
   const audio = useRef<{ context: AudioContext; source: AudioBufferSourceNode | null } | null>(null);
   const [playing, setPlaying] = useState(false);
   const [sound, setSound] = useState<Side | 'off'>('off');
-  const labels: Record<Side, string> = { before: 'As sliced', after: afterLabel };
+  const labels: Record<Side, string> = { before: words.sliced, after: afterLabel };
 
   const show = useCallback((): void => {
     const t = position.current;
@@ -187,10 +204,10 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
       const speed = done ? 0 : headAt(trace, at).speed;
       const [value, note] = [out.children[0], out.children[1]];
       if (value) value.textContent = done ? `${trace.duration.toFixed(1)} s` : `${Math.round(speed)} mm/s`;
-      if (note) note.textContent = done ? 'finished' : `motor ${kiloHertz(motorToneAt(trace, at))} kHz`;
+      if (note) note.textContent = done ? words.finished : `${words.motor} ${kiloHertz(motorToneAt(trace, at))} kHz`;
     }
     if (slider.current) slider.current.value = String(t);
-  }, [pair]);
+  }, [pair, words]);
 
   useEffect(() => {
     const { before, after } = canvases.current;
@@ -308,7 +325,7 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
               }}
               className="player__canvas"
               role="img"
-              aria-label={`${labels[side]}: the path takes ${pair[side].duration.toFixed(1)} seconds, at up to ${formatNumber(topOf(pair[side]))} mm/s.`}
+              aria-label={words.path(labels[side], pair[side].duration.toFixed(1), formatNumber(topOf(pair[side])))}
             />
             <p
               className="player__readout mono"
@@ -318,26 +335,26 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
               }}
             >
               <span className="player__speed">0 mm/s</span>
-              <span className="player__tone">motor 0.0 kHz</span>
+              <span className="player__tone">{words.motor} 0.0 kHz</span>
             </p>
           </div>
         ))}
       </div>
       <div className="player__side">
         <fieldset className="player__sound">
-          <legend>Hear the motors</legend>
+          <legend>{words.hear}</legend>
           <div className="segments">
             {(['off', ...SIDES] as const).map((side) => (
               <label key={side}>
                 <input className="sr-only" type="radio" name={name} checked={sound === side} onChange={() => listen(side)} />
-                <span>{side === 'off' ? 'Off' : labels[side]}</span>
+                <span>{side === 'off' ? words.off : labels[side]}</span>
               </label>
             ))}
           </div>
         </fieldset>
         <div className="player__controls">
           <button type="button" className="button button--small player__play" onClick={toggle}>
-            {playing ? 'Pause' : 'Play'}
+            {playing ? words.pause : words.play}
           </button>
           <input
             ref={slider}
@@ -347,7 +364,7 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
             max={total}
             step={0.05}
             defaultValue={0}
-            aria-label="Position, in seconds"
+            aria-label={words.position}
             onChange={(event) => seek(Number(event.currentTarget.value))}
           />
         </div>
@@ -355,11 +372,10 @@ export function MotionPlayer({ pair, afterLabel, afterKey, loop = false }: Motio
           <span>0</span>
           <span className="player__ramp" aria-hidden="true" />
           <span>{TOP_SPEED} mm/s</span>
-          <span className="player__legend-note">Thin lines: travel</span>
+          <span className="player__legend-note">{words.travel}</span>
         </div>
         <p className="player__note">
-          <strong>Not a recording.</strong> The tones are worked out from the planned motor steps and play equally loud on both sides: pitch and rhythm are
-          the plan's, loudness is not.
+          <strong>{words.notRecorded}</strong> {words.note}
         </p>
       </div>
     </div>

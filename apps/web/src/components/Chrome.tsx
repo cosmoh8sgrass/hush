@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { chooseLanguage, LANGUAGES, useLanguage, useTexts, type Language } from '../i18n/language';
 import { useTheme } from '../lib/hooks';
 import { LOCAL_MODE } from '../printer/local';
 import { PATHS } from '../lib/route';
@@ -6,12 +7,7 @@ import { CloseIcon, MenuIcon, MoonIcon, MoonMark, SunIcon } from './icons';
 
 export const REPO_URL = 'https://github.com/cosmoh8sgrass/u1-hush';
 
-const NAV: Array<{ path: string; label: string }> = [
-  { path: PATHS.how, label: 'How it works' },
-  { path: PATHS.meter, label: 'Noise meter' },
-  { path: PATHS.printer, label: 'On the printer' },
-  { path: PATHS.test, label: 'Test print' },
-];
+const NAV = ['how', 'proof', 'meter', 'printer', 'test'] as const;
 
 /** True until the page is scrolled. */
 function useAtTop(): boolean {
@@ -25,8 +21,36 @@ function useAtTop(): boolean {
   return atTop;
 }
 
+/** The other languages are for the start page only, so choosing one leads there. */
+function LanguageChoice({ path }: { path: string }) {
+  const { header } = useTexts();
+  const language = useLanguage();
+  return (
+    <label className="language">
+      <span className="sr-only">{header.language}</span>
+      <select
+        value={language}
+        onChange={(event) => {
+          const wanted = event.currentTarget.value as Language;
+          void chooseLanguage(wanted).then(() => {
+            if (wanted !== 'en' && path !== PATHS.home) location.hash = PATHS.home;
+          });
+        }}
+      >
+        {Object.entries(LANGUAGES).map(([id, { name, html }]) => (
+          <option key={id} value={id} lang={html}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 /** `onNight` when the page opens with a night sky, which the header then lies on. */
 export function Header({ path, onNight }: { path: string; onNight: boolean }) {
+  const { header: t, pages } = useTexts();
+  const lang = LANGUAGES[useLanguage()].html;
   const [theme, toggleTheme] = useTheme();
   const [open, setOpen] = useState(false);
   const clear = useAtTop() && onNight && !open;
@@ -41,42 +65,43 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
   }, [open]);
 
   return (
-    <header className={`site-header${clear ? ' site-header--clear on-night' : ''}${open ? ' site-header--open' : ''}`}>
+    <header lang={lang} className={`site-header${clear ? ' site-header--clear on-night' : ''}${open ? ' site-header--open' : ''}`}>
       <div className="site-header__inner">
         <a className="brand" href={`#${PATHS.home}`} aria-current={path === PATHS.home ? 'page' : undefined}>
           <MoonMark size={26} className="brand__mark" />
           <span className="brand__name">Hush</span>
         </a>
-        <nav id="site-nav" className={`site-nav${open ? ' site-nav--open' : ''}`} aria-label="Main">
+        <nav id="site-nav" className={`site-nav${open ? ' site-nav--open' : ''}`} aria-label={t.main}>
           <ul>
-            {NAV.map((item) => (
-              <li key={item.path}>
-                <a href={`#${item.path}`} aria-current={path === item.path ? 'page' : undefined}>
-                  {item.label}
+            {NAV.map((page) => (
+              <li key={page}>
+                <a href={`#${PATHS[page]}`} hrefLang={pages} aria-current={path === PATHS[page] ? 'page' : undefined}>
+                  {t[page]}
                 </a>
               </li>
             ))}
           </ul>
+          <LanguageChoice path={path} />
         </nav>
         <div className="site-header__tools">
           <button
             type="button"
             className="icon-button theme-toggle"
             onClick={toggleTheme}
-            aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}
-            title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
+            aria-label={theme === 'dark' ? t.toLight : t.toDark}
+            title={theme === 'dark' ? t.light : t.dark}
           >
             {theme === 'dark' ? <SunIcon size={20} /> : <MoonIcon size={20} />}
           </button>
-          <a className="button button--primary button--header" href={`#${PATHS.quiet}`} aria-current={path === PATHS.quiet ? 'page' : undefined}>
-            Quiet a file
+          <a className="button button--primary button--header" href={`#${PATHS.quiet}`} hrefLang={pages} aria-current={path === PATHS.quiet ? 'page' : undefined}>
+            {t.quiet}
           </a>
           <button
             type="button"
             className="icon-button menu-button"
             aria-expanded={open}
             aria-controls="site-nav"
-            aria-label={open ? 'Close the menu' : 'Open the menu'}
+            aria-label={open ? t.closeMenu : t.openMenu}
             onClick={() => setOpen(!open)}
           >
             {open ? <CloseIcon size={22} /> : <MenuIcon size={22} />}
@@ -87,53 +112,56 @@ export function Header({ path, onNight }: { path: string; onNight: boolean }) {
   );
 }
 
-const FOOTER: Array<{ title: string; links: Array<{ href: string; label: string }> }> = [
-  {
-    title: 'Use it',
-    links: [
-      { href: `#${PATHS.quiet}`, label: 'Quiet a file' },
-      { href: `#${PATHS.meter}`, label: 'Noise meter' },
-      { href: `#${PATHS.test}`, label: 'Test print' },
-      { href: `#${PATHS.printer}`, label: 'On the printer' },
-    ],
-  },
-  {
-    title: 'Read',
-    links: [
-      { href: `#${PATHS.how}`, label: 'How it works' },
-      { href: `${REPO_URL}/blob/main/verify/EVIDENCE.md`, label: 'Test evidence' },
-      { href: `${REPO_URL}/tree/main/docs`, label: 'Documents' },
-    ],
-  },
-  {
-    title: 'Source',
-    links: [
-      { href: REPO_URL, label: 'GitHub' },
-      { href: `${REPO_URL}/releases`, label: 'Downloads' },
-      { href: `${REPO_URL}/issues`, label: 'Report a problem' },
-    ],
-  },
-];
-
 export function Footer() {
+  const { header, footer: t, pages } = useTexts();
+  const lang = LANGUAGES[useLanguage()].html;
+  const groups: Array<{ title: string; links: Array<[href: string, label: string]> }> = [
+    {
+      title: t.use,
+      links: [
+        [`#${PATHS.quiet}`, header.quiet],
+        [`#${PATHS.meter}`, header.meter],
+        [`#${PATHS.test}`, header.test],
+        [`#${PATHS.printer}`, header.printer],
+      ],
+    },
+    {
+      title: t.read,
+      links: [
+        [`#${PATHS.how}`, header.how],
+        [`#${PATHS.proof}`, t.check],
+        [`#${PATHS.compare}`, t.compare],
+        [`${REPO_URL}/blob/main/docs/HELP.md`, t.help],
+        [`${REPO_URL}/tree/main/docs`, t.documents],
+      ],
+    },
+    {
+      title: t.source,
+      links: [
+        [REPO_URL, 'GitHub'],
+        [`${REPO_URL}/releases`, t.downloads],
+        [`${REPO_URL}/issues`, t.problem],
+      ],
+    },
+  ];
   return (
-    <footer className="site-footer on-night">
+    <footer lang={lang} className="site-footer on-night">
       <div className="site-footer__inner">
         <div className="site-footer__about">
           <span className="brand">
             <MoonMark size={26} className="brand__mark" />
             Hush
           </span>
-          <p>Night mode for the Snapmaker U1. Free software under the GPL-3.0-or-later licence.</p>
+          <p>{t.about}</p>
         </div>
-        {FOOTER.map((group) => (
+        {groups.map((group) => (
           <nav key={group.title} aria-label={group.title}>
             <h2>{group.title}</h2>
             <ul>
-              {group.links.map((link) => (
-                <li key={link.label}>
-                  <a href={link.href} rel={link.href.startsWith('#') ? undefined : 'noreferrer'}>
-                    {link.label}
+              {group.links.map(([href, label]) => (
+                <li key={href}>
+                  <a href={href} hrefLang={pages} rel={href.startsWith('#') ? undefined : 'noreferrer'}>
+                    {label}
                   </a>
                 </li>
               ))}
@@ -142,12 +170,9 @@ export function Footer() {
         ))}
         <div className="site-footer__legal">
           <p>
-            No analytics, no cookies, no uploads.{' '}
-            {LOCAL_MODE
-              ? 'This copy runs in your home. It connects only to the computer it runs on and to the printer address you give it.'
-              : 'The page connects only to this site.'}
+            {t.privacy} {LOCAL_MODE ? t.local : t.hosted}
           </p>
-          <p>Not affiliated with Snapmaker. Snapmaker and U1 are trademarks of their owner.</p>
+          <p>{t.marks}</p>
         </div>
       </div>
     </footer>

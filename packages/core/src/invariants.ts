@@ -73,9 +73,41 @@ function num(text: string | undefined): number {
   return text !== undefined && NUMBER.test(text) ? Number(text) : NaN;
 }
 
+const isLetter = (c: number): boolean => (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+/** Digits, sign and point: what the value of a plain word is made of. */
+const isValue = (c: number): boolean => (c >= 48 && c <= 57) || c === 46 || c === 45 || c === 43;
+
+/**
+ * A move as slicers write it, `G1 X10 Y-2.5 E.4`. Nine lines in ten are one, and
+ * a regular expression for each of their words is the slowest part of the check. Null for anything else.
+ */
+function parseMove(body: string): Command | null {
+  const digit = body.charCodeAt(1);
+  if (body.charCodeAt(0) !== 71 || digit < 48 || digit > 51 || body.charCodeAt(2) !== 32) return null;
+  const words: Word[] = [];
+  let i = 2;
+  while (i < body.length) {
+    if (body.charCodeAt(i) === 32) {
+      i++;
+      continue;
+    }
+    const at = i;
+    if (!isLetter(body.charCodeAt(i))) return null;
+    i++;
+    while (i < body.length && isValue(body.charCodeAt(i))) i++;
+    if (i === at + 1 || (i < body.length && body.charCodeAt(i) !== 32)) return null;
+    words.push({ key: body[at]!.toUpperCase(), value: body.slice(at + 1, i), at, vs: at + 1, ve: i });
+  }
+  return { name: body.slice(0, 2), words };
+}
+
 function parseCommand(line: string): Command {
   const semi = line.indexOf(';');
+  // Most comment lines hold nothing else.
+  if (semi === 0) return { name: '', words: [] };
   const body = semi < 0 ? line : line.slice(0, semi);
+  const move = parseMove(body);
+  if (move) return move;
   const classic = /^\s*([GMTgmt])(\d+)(?![.\d])/.exec(body);
   const words: Word[] = [];
   if (classic && !(classic[1]!.toUpperCase() === 'T' && /^[^\s]/.test(body.slice(classic[0].length)))) {
@@ -243,23 +275,27 @@ class Machine {
   }
 }
 
-function latin1(b: Uint8Array, s: number, e: number): string {
-  let out = '';
-  for (let i = s; i < e; i += 4096) {
-    out += String.fromCharCode.apply(null, b.subarray(i, Math.min(e, i + 4096)) as unknown as number[]);
-  }
-  return out;
-}
+/** One character for one byte, whatever the byte, so two texts are the same only when their bytes are. */
+const BYTES = new TextDecoder('latin1');
+/** Decoding many lines at once is several times faster than line by line. */
+const WINDOW = 1 << 18;
 
 class Reader {
   pos = 0;
   lineNo = 0;
   start = 0;
+  /** Where the line stops, its line ending left out. */
+  private end = 0;
+  /** The stretch of the file decoded last, and where it starts and stops. */
+  private window = '';
+  private from = 0;
+  private to = 0;
   text = '';
   eol = '';
   constructor(private readonly b: Uint8Array) {}
 
-  next(): boolean {
+  /** Moves to the next line. When it is byte for byte the line `twin` stands on, that one's text serves for both. */
+  next(twin?: Reader): boolean {
     const b = this.b;
     if (this.pos >= b.length) return false;
     this.start = this.pos;
@@ -270,9 +306,26 @@ class Reader {
       end--;
       this.eol = '\r\n';
     }
-    this.text = latin1(b, this.pos, end);
+    this.end = end;
+    this.text = twin && this.sameBytes(twin) ? twin.text : this.decode(this.pos, end);
     this.pos = nl < 0 ? b.length : nl + 1;
     this.lineNo++;
+    return true;
+  }
+
+  private decode(s: number, e: number): string {
+    if (s < this.from || e > this.to) {
+      this.from = s;
+      this.to = Math.min(this.b.length, Math.max(e, s + WINDOW));
+      this.window = BYTES.decode(this.b.subarray(this.from, this.to));
+    }
+    return this.window.slice(s - this.from, e - this.from);
+  }
+
+  private sameBytes(twin: Reader): boolean {
+    const length = this.end - this.start;
+    if (twin.end - twin.start !== length) return false;
+    for (let i = 0; i < length; i++) if (this.b[this.start + i] !== twin.b[twin.start + i]) return false;
     return true;
   }
 
@@ -281,7 +334,7 @@ class Reader {
     const b = this.b;
     if (this.pos >= b.length) return null;
     const nl = b.indexOf(10, this.pos);
-    return latin1(b, this.pos, nl < 0 ? b.length : nl).trim();
+    return this.decode(this.pos, nl < 0 ? b.length : nl).trim();
   }
 }
 
@@ -469,7 +522,7 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       continue;
     }
 
-    if (!A.next()) {
+    if (!A.next(B)) {
       fail('line-added', `The rewritten file has a line the original does not: "${textB.slice(0, 120)}".`);
       aborted = true;
       break;
@@ -516,14 +569,14 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       }
     }
 
-    const field = FIELD.exec(textA);
-    if (field && cmdA.name === '') fieldsA.push(`${field[1]}=${field[2]}`);
+    const field = cmdA.name === '' && textA.charCodeAt(0) === 59 ? FIELD.exec(textA) : null;
+    if (field) fieldsA.push(`${field[1]}=${field[2]}`);
 
     let cmdB = cmdA;
     const estimate = textA === textB ? null : estimateOf(textA);
     if (textA === textB) {
       if (A.eol !== B.eol) fail('line-ending-changed', 'The line ending of a line was changed.', lineNo);
-      if (field && cmdA.name === '') fieldsB.push(`${field[1]}=${field[2]}`);
+      if (field) fieldsB.push(`${field[1]}=${field[2]}`);
     } else if (estimate) {
       if (A.eol !== B.eol) fail('line-ending-changed', 'The line ending of a line was changed.', lineNo);
       const kept = headerB.find((h) => h.startsWith(`${estimate.key}=`));
@@ -668,11 +721,12 @@ export function checkInvariants(original: Uint8Array, rewritten: Uint8Array, opt
       if (after.velocity !== before.velocity) fail('dock-cap-leaked', 'The dock speed cap is still set when SM_PRINT_PREEXTRUDE_FILAMENT runs.', lineNo);
     }
     // Homing, a tool change and any macro may move the head.
-    if (cmdA.name === 'G28' || (/^[A-Z_]/.test(cmdA.name) && !/^[GM]\d/.test(cmdA.name) && !LIMIT_ONLY.has(cmdA.name))) {
+    const isMove = MOVES.has(cmdA.name);
+    if (!isMove && (cmdA.name === 'G28' || (/^[A-Z_]/.test(cmdA.name) && !/^[GM]\d/.test(cmdA.name) && !LIMIT_ONLY.has(cmdA.name)))) {
       posX = posY = NaN;
     }
 
-    if (MOVES.has(cmdA.name)) {
+    if (isMove) {
       let hasXY = false;
       let hasZ = false;
       let hasAxis = false;

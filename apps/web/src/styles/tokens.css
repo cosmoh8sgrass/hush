@@ -188,3 +188,14 @@
   --tooltip-bg: #ffffff;
   --shadow: 0 1px 2px rgba(11, 16, 48, 0.06), 0 14px 36px rgba(11, 16, 48, 0.12);
 }
+
+/* For a reader who asked the system for more contrast: no softer inks, and edges as strong as those of the controls. */
+@media (prefers-contrast: more) {
+  body,
+  .on-night {
+    --text-2: var(--text);
+    --text-3: var(--text);
+    --border: var(--control-border);
+    --grid: var(--control-border);
+  }
+}

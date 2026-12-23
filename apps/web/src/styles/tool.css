@@ -324,6 +324,7 @@
 }
 
 .link-button {
+  position: relative;
   padding: 0;
   border: 0;
   background: none;
@@ -332,6 +333,13 @@
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+/* A finger needs more than the height of the words; the line does not move for it. */
+.link-button::after {
+  content: '';
+  position: absolute;
+  inset: -8px 0;
 }
 
 /* ---------- The print on a clock ---------- */
@@ -1090,4 +1098,18 @@ label.timeline__name:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
+}
+
+/* A reader's own colours take every background away, and with it the bars. */
+@media (forced-colors: active) {
+  .timeline__bar {
+    forced-color-adjust: none;
+    background: GrayText;
+  }
+
+  .timeline__pause {
+    forced-color-adjust: none;
+    background: CanvasText;
+    box-shadow: 0 0 0 2px Canvas;
+  }
 }

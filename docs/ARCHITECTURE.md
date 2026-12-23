@@ -46,23 +46,33 @@ What a file cannot control on stock firmware: the acceleration used inside the t
  quiet .gcode / .gcode.3mf  +  report (time cost, what changed, when it switches)
 ```
 
-Ways to run it: a web page (the file never leaves the browser), a command-line tool (`hush`, also usable as a post-processing script for plain G-code export, and `hush ui` to run the web page locally with printer upload), and a Klipper macro pack for switching by hand during a print. Owners measure the result with the phone noise meter in the web page.
+There are four ways to run it, and they share the levels and the rules:
+
+- **The web page.** The file never leaves the browser.
+- **The command line**, `hush`: single files, folders, a watched folder, a slicer's post-processing script or its print host, and `hush ui`, which serves the web page on the owner's own computer, where it may talk to the printer.
+- **Night hours on the printer.** Klipper macros (`firmware/hush.cfg`) hold ceilings over whatever a print asks for, by the printer's clock. No file is processed. See [below](#night-hours-on-the-printer).
+- **Presets for the slicer**, made from the levels by a script. They reach the speeds and accelerations of the head, not the bed, the dock or the clock.
+
+Owners measure the result with the phone noise meter in the web page.
 
 ### Packages
 
 | Path | Package | Job |
 |---|---|---|
-| `packages/sim` | `@u1-hush/sim` | G-code index, firmware-matched motion planner, tool-change model, time and exposure numbers |
-| `packages/core` | `@u1-hush/core` | Quiet policies, rewriting, quiet-hours scheduler, finish-by search, `.gcode.3mf` repack |
-| `packages/acoustics` | `@u1-hush/acoustics` | Phone noise meter: capture, A-weighting, A/B analysis, plan and result codes |
-| `packages/cli` | `u1-hush` | `hush` command: quiet, undo, info, send to printer, local web UI |
-| `apps/web` | | Web app: quiet a file, noise meter, docs |
-| `firmware/` | | `hush.cfg` macro pack for on-printer control; `hush_dock.cfg` and `extras/hush_dock.py` for softer tool changes |
+| `packages/sim` | `@u1-hush/sim` | G-code index, firmware-matched motion planner, tool-change model, time and exposure numbers, jolts |
+| `packages/core` | `@u1-hush/core` | Levels and own limits, rewriting and undoing, quiet hours by day and level, finish-by search, `.gcode.3mf` repack, advice and presets for the slicer |
+| `packages/printer` | `@u1-hush/printer` | Talks to the printer's Moonraker: puts `hush.cfg` there with the owner's hours and takes it off again, reads what the printer does now, switches quiet mode |
+| `packages/acoustics` | `@u1-hush/acoustics` | Phone noise meter: capture, A-weighting, A/B analysis, quick test, night log, kinds of sound, plan and result codes |
+| `packages/cli` | `u1-hush` | The `hush` command. It holds no rule about quiet of its own: it reads options and files, and asks the packages above |
+| `apps/web` | | The site: the tool, the test print, the meter, following a print, the printer's page, and the pages that explain, prove and compare |
+| `firmware/` | | `hush.cfg`, the macros for the printer; `hush_aux_fan.cfg`; `hush_dock.cfg` and `extras/hush_dock.py` for softer tool changes |
+| `presets/` | | Quiet twins of the slicer's U1 presets, written by `tools/slice/quiet-presets.ts` |
 | `verify/` | | Runs Snapmaker's real firmware code in Klipper batch mode to check Hush's output and its time predictions |
-| `tools/slice/` | | Slices the test models headless with Snapmaker Orca 2.4.3 in Docker |
+| `tools/slice/` | | Slices the test models headless with Snapmaker Orca 2.4.3 in Docker, and measures slicer settings, presets and the other ways to print quietly |
+| `docs/media/` | | Scripts that make every picture and the video from the real site and the firmware, so none is drawn |
 | `fixtures/corpus/` | | Committed sample prints the tests and CI run on |
 
-`packages/sim/src/types.ts` is the contract between the simulator and everything else.
+They depend on each other in one direction: `sim` on nothing, `core` on `sim`, `printer` on `core`, and the command line and the site on all of them. `acoustics` stands alone; what it shares with the engine is the plan of a print as text. `packages/sim/src/types.ts` is the contract between the simulator and everything else.
 
 ## The simulator
 
@@ -150,6 +160,25 @@ The page never asks the owner to run anything. Opening a file starts one worker,
 
 The start page is rendered into the HTML when the site is built, so it is on the screen before the script has loaded, and the other pages are fetched once it is idle. A service worker keeps the site for use without a connection. The page that `hush ui` serves is the same build without the service worker.
 
+**Languages.** The start page, the header and the footer are in English, German and Chinese; the other pages are in English and say so to a screen reader. `apps/web/src/i18n/en.tsx` holds every word, and the type of the other languages is taken from it, so a missing text does not compile. The language is the one in the address (`#/?lang=de`), else the one chosen in the header, else the browser's. The English page is in the HTML; `build/boot.js` hides it before the first paint for a reader who gets another language.
+
+**Numbers on the site are read, not typed.** The figures of the proof page come from `verify/evidence/` and this file when the site is built (`apps/web/build/evidence.ts`), those of the comparison from `tools/slice/compare-ways.ts`, and a test plans one of its prints again. The proof page also runs the simulator in the browser on a sample or the reader's own file, and counts every move over a limit without asking the engine that wrote the file (`apps/web/src/proof/audit.ts`).
+
+## Night hours on the printer
+
+A print file does not know the clock. `firmware/hush.cfg` does: its macros wrap two stock commands, `SET_VELOCITY_LIMIT` and `M204`, note what the print asks for, and pass on the lower of that and the level's ceiling. [firmware/README.md](../firmware/README.md) has the reasons, the limits and the tests.
+
+`packages/printer` puts it there. What it does on a printer, in this order (`src/night.ts`):
+
+1. Refuses if the configuration is locked (Advanced Mode is off) or a print is running.
+2. Writes `hush.cfg` with the owner's hours in it, and keeps the main configuration as `printer.cfg.before-hush` before it adds one include line. The Extended Firmware gets the file in its own folder and no include line.
+3. Restarts Klipper and waits for it to go and to come back. If it does not come up, or comes up without the macros, every file is put back and Klipper is restarted again.
+4. Compares the printer's clock with the computer's and tells the macros the difference. The printer's clock is left alone.
+
+New hours need no restart: the file is written, and the running macros are told the same.
+
+It is tested against Snapmaker's Klipper and Moonraker, live in Docker, with no machine behind them (`packages/printer/test/live`).
+
 ## A/B test mode
 
 To measure the difference with one ordinary print, Hush can alternate normal and quiet blocks. The first two layers print as sliced; then blocks alternate, starting with normal, and switch only at layer boundaries.
@@ -162,7 +191,7 @@ The meter link carries the plan as text (`#/meter?plan=hp2~…`, codec in `@u1-h
 
 ## Verification
 
-`verify/` builds Snapmaker's `u1-klipper` at the firmware 2.2.0 commit in Docker and runs it in batch mode with the shipped `lava/printer.cfg` and `lava/fluidd.cfg`. This technique was pioneered for the U1 by the u1-dryrun project. It gives two checks that do not need a printer:
+`verify/` builds Snapmaker's `u1-klipper` at the firmware 2.2.0 commit in Docker and runs it in batch mode with the shipped `lava/printer.cfg` and `lava/fluidd.cfg`. This technique was pioneered for the U1 by the u1-dryrun project. It gives four checks that do not need a printer:
 
 1. **Acceptance.** Every file Hush writes is run through the real firmware code. Any error fails the check.
 2. **Timing.** Per-layer times from the firmware's own planner are compared with the simulator's prediction for the same file.
@@ -191,3 +220,5 @@ What this cannot show is sound. That is measured on real printers with the noise
 - Tests with `vitest`. A test must fail if the behaviour it covers is removed.
 - Comments explain why, not what.
 - Every constant that comes from the firmware or a profile names its source file.
+
+What a change has to keep, and how to check it: [CONTRIBUTING.md](../CONTRIBUTING.md).
