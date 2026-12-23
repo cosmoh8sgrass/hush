@@ -14,7 +14,7 @@ import { SPEC as DOCTOR } from './doctor.js';
 import { SPEC as EXPLORER } from './explorer.js';
 import { SPEC as FIND } from './find.js';
 import { SPEC as INFO } from './info.js';
-import { SPEC as LIVE } from './live.js';
+import { RESET_SPEC as RESET, SPEC as LIVE } from './live.js';
 import { ONLY_IN_FILES, SPEC as NIGHT } from './night.js';
 import { SPEC as PLAN } from './plan.js';
 import { SPEC as PRINTER } from './printer.js';
@@ -50,6 +50,7 @@ const WITH_WORK: Readonly<Record<string, Command>> = {
   on: { about: 'quiet mode of a running printer on', options: LIVE, words: Object.fromEntries(NIGHT_LEVELS.map((level) => [level, []])) },
   off: { about: 'quiet mode of a running printer off', options: LIVE },
   status: { about: 'what the printer does now', options: LIVE },
+  reset: { about: "the printer's own limits again, after a cancelled quiet print", options: RESET },
   ui: { about: 'open the Hush page from this computer', options: UI },
   slicer: { about: 'the script line and the presets for your slicer', options: SLICER, files: true, words: { install: [], remove: [], preset: [] } },
   explorer: { about: 'the menu of a right click, on Windows', options: EXPLORER, words: { install: [], remove: [] } },

@@ -150,6 +150,19 @@ more. When the router has given the printer another address, hush find puts the 
 the old one. Several U1s each get a name, the one from the touchscreen when it has one.
 --json is for programs. Exit code 0 when a U1 was found, 1 when none was.
 `,
+  reset: `hush reset: the printer's own limits again
+
+  hush reset                                on the printer in your settings
+  hush reset --printer bedroom
+
+A printer keeps the last limits it was given. When you cancel a quiet print, nothing sets them back,
+and the next print starts slower than it was sliced: safe, but not what you asked for. hush status
+and hush doctor say so when they see it. reset puts back the top speed, the acceleration, the corner
+speed and both limits of the bed, with the values of the printer's own configuration, as a restart
+of the printer would. It refuses while the printer prints or runs a routine of its own.
+
+A quiet print that ends by itself puts its limits back, and so do the macros of hush night.
+`,
   printer: `hush printer: the prints that are on the printer already
 
   hush printer files                        the newest 20: time, when they came, which are quiet

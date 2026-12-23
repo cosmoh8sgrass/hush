@@ -6,7 +6,7 @@ import { doctorCommand } from './commands/doctor.js';
 import { explorerCommand } from './commands/explorer.js';
 import { findCommand } from './commands/find.js';
 import { infoCommand } from './commands/info.js';
-import { offCommand, onCommand, statusCommand } from './commands/live.js';
+import { offCommand, onCommand, resetCommand, statusCommand } from './commands/live.js';
 import { nightCommand } from './commands/night.js';
 import { planCommand } from './commands/plan.js';
 import { printerCommand } from './commands/printer.js';
@@ -59,6 +59,8 @@ async function run(argv: readonly string[]): Promise<number> {
       return offCommand(withPrinter(rest));
     case 'status':
       return statusCommand(rest);
+    case 'reset':
+      return resetCommand(withPrinter(rest));
     case 'send':
       return sendCommand(withPrinter(rest));
     case 'find':

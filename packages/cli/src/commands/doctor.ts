@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { basename } from 'node:path';
 import { BREAKS_OFF, breaksOff, DAY_NAMES, HUSH_VERSION, HushError, HushSession, isHushed } from '@u1-hush/core';
-import { HUSH_CFG, PrinterError, configFolder, minuteOf, nightStatus, parseSchedule, printerBase, printerInfo, readConfig, samePack, scheduleWords } from '@u1-hush/printer';
+import { HUSH_CFG, PrinterError, configFolder, leftLimits, minuteOf, nightStatus, parseSchedule, printerBase, printerInfo, readConfig, samePack, scheduleWords } from '@u1-hush/printer';
 import type { NightStatus } from '@u1-hush/printer';
 import { parseArgs } from '../args.js';
 import { EXIT, RefusedError, UsageError, reasonFor } from '../errors.js';
@@ -9,6 +9,7 @@ import { openInput } from '../files.js';
 import { clock } from '../format.js';
 import { HOW_OPTIONS, jobFrom } from '../job.js';
 import { lastProblem } from '../last-problem.js';
+import { lowWords } from './live.js';
 import { MACRO_PACK } from '../macro-pack.js';
 import { findSlicers, hushPresets, installedPresets, ownPresets } from '../orca.js';
 import type { Slicer } from '../orca.js';
@@ -136,6 +137,9 @@ async function checkPrinter(address: string): Promise<Finding[]> {
       return [wrong('Printer', `${base} answers, but its firmware is not ready: ${info.stateMessage || info.state}`, 'Look at the printer\'s screen. If nothing is printing, switch it off and on.')];
     }
     findings.push(ok('Printer', `${base} is ready${info.softwareVersion === '' ? '' : ` (firmware ${info.softwareVersion})`}.`));
+
+    const { low } = await leftLimits(base);
+    if (low.length > 0) findings.push(note('Limits', `still slowed down by an earlier quiet print or a line in the console: ${lowWords(low)}.`, "Put the printer's own limits back: hush reset --printer <address>"));
 
     const { writable } = await configFolder(base);
     const status = await nightStatus(base);

@@ -193,6 +193,36 @@
   color: var(--danger);
 }
 
+.now__left {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 14px 16px;
+  border-radius: var(--radius-small);
+  background: var(--warning-surface);
+}
+
+.now__left p {
+  margin: 0;
+}
+
+.now__left .muted::first-letter {
+  text-transform: uppercase;
+}
+
+.now__left .button {
+  flex: none;
+}
+
+.now__left--done {
+  justify-content: flex-start;
+  gap: 8px;
+  background: none;
+  padding: 0;
+  color: var(--good);
+}
+
 .now__print strong {
   overflow-wrap: anywhere;
 }
@@ -267,6 +297,11 @@
 
   .now__facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .now__left:not(.now__left--done) {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 

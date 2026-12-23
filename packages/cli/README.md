@@ -438,6 +438,26 @@ Chamber 31 °C. Top cover fan at 60 %. Chamber light on.
 - `hush status` works on a printer without the macros as well and changes nothing. The time left is the time so far, stretched over the rest of the file.
 - They exit with 1 and say why when the printer did not do it.
 
+### `hush reset`: full speed again after a cancelled quiet print
+
+A printer keeps the last limits it was given. A quiet print that ends puts them back, and so do the macros of `hush night`. When you cancel a quiet print, nothing does, and the next one starts slower than it was sliced: safe, but not what you asked for. This was run on Snapmaker's Klipper, live in Docker, with a print that was cancelled at Silent.
+
+```
+$ hush status --printer 127.0.0.1:17230
+Quiet mode: off. Hush is not on this printer yet.
+The last print was cancelled.
+Limits in force: 500 mm/s and 1,200 mm/s².
+Still slowed down: corner speed 5 instead of 8 mm/s, bed speed 10 instead of 30 mm/s, bed acceleration 150 instead of 500 mm/s². That is what a cancelled quiet print leaves behind, or a line typed in the console. Back to the printer's own limits: hush reset
+Chamber 31 °C. Top cover fan off. Chamber light off.
+
+$ hush reset --printer 127.0.0.1:17230
+The printer has its own limits again. Before: corner speed 5 instead of 8 mm/s, bed speed 10 instead of 30 mm/s, bed acceleration 150 instead of 500 mm/s².
+```
+
+- The values come from the printer's own configuration, the same a restart would give it. It refuses while the printer prints or runs a routine of its own.
+- A low acceleration alone is not reported: every sliced file leaves its last one behind, and the next file sets its own.
+- `hush doctor` and the page of `hush ui` say it too, and the page has a button for it.
+
 ### `hush slicer`: Hush in Snapmaker Orca
 
 ```

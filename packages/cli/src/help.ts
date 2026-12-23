@@ -28,6 +28,8 @@ Usage
   hush status --printer <address>
                                quiet mode of a running printer, once hush night put it there
                                An address can be a name: hush config printer.bedroom <address>
+  hush reset --printer <address>
+                               full speed again, after a quiet print that was cancelled
   hush ui [--port N]           open the Hush page from this computer
   hush slicer                  the post-processing line for your slicer; "hush slicer install" adds
                                the quiet presets to it, "hush slicer remove" takes them out

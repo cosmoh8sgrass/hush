@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { switchQuiet, type NightLevel, type PrintNow, type PrinterNow } from '@u1-hush/printer';
+import { printerNow, switchQuiet, type NightLevel, type PrintNow, type PrinterNow } from '@u1-hush/printer';
 import { LevelMark } from '../components/icons';
 import { formatDuration, formatNumber } from '../lib/format';
 import { LEVEL_LOOK } from '../lib/levels';
+import { LeftBehind } from './LeftBehind';
 import { NIGHT_LEVELS, nightLevelName, nightLevelWords } from './nightLevels';
 import { PrinterAddress } from './PrinterAddress';
 import { useNow } from './useNow';
@@ -116,6 +117,7 @@ function Panel({ base }: { base: string }) {
           {failed}
         </p>
       )}
+      <LeftBehind base={base} now={now} onChanged={() => void printerNow(base).then(put, () => undefined)} />
       <Print print={print} />
       <Facts now={now} />
       <p className="now__fresh">{trouble === null ? 'Read from the printer every 5 seconds while this page is in view.' : `${trouble} This is how it was before.`}</p>
