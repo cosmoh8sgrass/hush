@@ -214,6 +214,11 @@ def box():
     return [base, wall]
 
 
+def boxes():
+    """Two of the blocks, 70 mm apart: twice the time a layer, and a long travel between them twice a layer."""
+    return [[tuple((x + dx, y, z) for x, y, z in tri) for tri in solid] for dx in (-35, 35) for solid in box()]
+
+
 def tower():
     """Ladder 100 mm tall: 500 layers at 0.2 mm, two islands per layer, a bridge at every rung."""
     windows = [rect(-4, z, 4, z + 13) for z in (3, 19, 35, 51, 67)] + [rect(-4, 83, 4, 97)]
@@ -278,7 +283,7 @@ def pair(h=8.0):
 
 
 def all_models():
-    models = {"box": box(), "tower": tower(), "plate": plate(), "mini": mini(), "cup": cup(), "tee": tee()}
+    models = {"box": box(), "boxes": boxes(), "tower": tower(), "plate": plate(), "mini": mini(), "cup": cup(), "tee": tee()}
     models.update(duo())
     models.update(nested4("quad", 22, (17, 12, 7), 8.0))
     models.update(nested4("long", 40, (32, 23, 13), 36.0))

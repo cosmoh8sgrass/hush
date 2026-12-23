@@ -21,7 +21,7 @@ import { plateToSend, sendPlate, sentText } from './send.js';
 import type { SentFile } from './send.js';
 
 export const SPEC = {
-  flags: [...HOW_OPTIONS.flags, 'ab', 'in-place', 'to-printer', 'json', 'quiet'],
+  flags: [...HOW_OPTIONS.flags, 'ab', 'ab-levels', 'in-place', 'to-printer', 'json', 'quiet'],
   values: [...HOW_OPTIONS.values, 'plate', 'output', 'send', 'report'],
   short: { o: 'output' },
 } as const;
@@ -173,7 +173,7 @@ function writePage(results: ReadonlyArray<Done | Failed>, how: How): string[] {
 
 async function quietGroup({ paths, skipped }: Inputs, how: How, json: boolean, silent: boolean): Promise<number> {
   if (how.plate !== undefined) throw new UsageError('--plate picks a plate of one package. Give one file with it.');
-  if (how.job.options.abTest === true) throw new UsageError('--ab makes one test print to measure with a phone. Give one file with it.');
+  if (how.job.options.abTest === true) throw new UsageError('--ab and --ab-levels make one test print to measure with a phone. Give one file with them.');
   const targets = how.explicit === undefined ? null : targetsIn(how.explicit, paths);
   if (how.explicit !== undefined) {
     try {

@@ -4,14 +4,14 @@ import { fileURLToPath } from 'node:url';
 import { openPrintFile } from '@u1-hush/core';
 import { indexGcode } from '@u1-hush/sim';
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_PRINTS } from './samples';
+import { LEVELS_PRINT, SAMPLE_PRINTS } from './samples';
 
 const read = (relative: string): Uint8Array => new Uint8Array(readFileSync(fileURLToPath(new URL(relative, import.meta.url))));
 
 describe('sample prints', () => {
-  it.each(SAMPLE_PRINTS)('$fileName is the committed slice, and its label states its layers, tool changes and filament', (sample) => {
+  it.each([...SAMPLE_PRINTS, LEVELS_PRINT])('$fileName is the committed slice, and its label states its layers, tool changes and filament', (sample) => {
     const bundled = read(`../../../public/samples/${sample.fileName}`);
-    expect(bundled).toEqual(read(`../../../../../fixtures/corpus/${sample.fileName}`));
+    expect(bundled).toEqual(read(`../../../../../fixtures/${sample === LEVELS_PRINT ? 'levels' : 'corpus'}/${sample.fileName}`));
 
     const plates = openPrintFile(bundled, sample.fileName).plates;
     expect(plates).toHaveLength(1);

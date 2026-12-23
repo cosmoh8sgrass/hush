@@ -121,7 +121,8 @@ export function answerOf(preview: Preview, options: EngineOptions): Answer {
 
   const name = levels.length === 1 ? (levels[0] === OWN_LIMITS ? 'Your own limits' : `${levelName(levels[0] as string)} mode`) : 'Quiet';
   let lead: string;
-  if (options.abTest) lead = `Normal and ${levels[0] === OWN_LIMITS ? 'your own limits' : levelName(levels[0] as string)} in turn,`;
+  if (options.abTest && levels.length > 1) lead = 'Normal and three levels in turn,';
+  else if (options.abTest) lead = `Normal and ${levels[0] === OWN_LIMITS ? 'your own limits' : levelName(levels[0] as string)} in turn,`;
   else if (only && only.firstLayer === 0 && only.lastLayer === last?.lastLayer) lead = `${name} all the way,`;
   else if (only && only.lastLayer === last?.lastLayer) lead = `Quiet from ${clock(only.start)},`;
   else if (only?.firstLayer === 0) lead = `Quiet until ${clock(only.end)},`;

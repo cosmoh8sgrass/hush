@@ -38,6 +38,7 @@ describe('exit codes and messages', () => {
     ['an impossible quiet window', ['print.gcode', '--quiet-hours', '25:00-07:00']],
     ['a start that is not a time', ['print.gcode', '--start', 'tomorrow']],
     ['--ab with quiet hours', ['print.gcode', '--ab', '--quiet-hours', '22:00-07:00']],
+    ['--ab-levels with one level', ['print.gcode', '--ab-levels', '--level', 'silent']],
     ['--in-place with -o', ['print.gcode', '--in-place', '-o', 'x.gcode']],
     ['-o naming the input', ['print.gcode', '-o', 'print.gcode']],
     ['--plate for several files', ['print.gcode', '*.gcode', '--plate', '1']],

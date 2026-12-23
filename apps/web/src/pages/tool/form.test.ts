@@ -130,6 +130,11 @@ describe('buildOptions', () => {
     expect(options.finishBy).toBeUndefined();
   });
 
+  it('tries every level only in a test print', () => {
+    expect(expectOk(buildOptions(form({ abTest: true, abAll: true }), NOW)).options.abLevels).toEqual(['evening', 'night', 'silent']);
+    expect(expectOk(buildOptions(form({ abTest: false, abAll: true }), NOW)).options.abLevels).toBeUndefined();
+  });
+
   it('does not check options the A/B test ignores', () => {
     const result = buildOptions(
       form({ abTest: true, when: 'hours', windows: [{ start: '', end: '' }], timeLimit: 'finishBy', finishByValue: '' }),

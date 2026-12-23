@@ -151,7 +151,7 @@ export function shareResult(input: ShareInput): SharedResult {
       platform: platformOf(recordings.map((r) => r.userAgent)),
     },
     plan: plan
-      ? { blocks: blocks.length, seconds: plan.totalSeconds, quietLevel: blocks.find((b) => b.quiet)?.level ?? '', byHand: plan.switchedByHand === true }
+      ? { blocks: blocks.length, seconds: plan.totalSeconds, quietLevel: [...new Set(blocks.filter((b) => b.quiet).map((b) => b.level))].sort().join('+'), byHand: plan.switchedByHand === true }
       : null,
     bandsDb: spectra ? spectra.reductionDb.map((v) => (v === v ? 0 - v : null)) : null,
     hushVersion: input.hushVersion,
@@ -197,7 +197,7 @@ const PLATFORMS: readonly SharedResult['capture']['platform'][] = ['other', 'and
 const NONE_I16 = -32768;
 const NONE_U16 = 0xffff;
 const NONE_I8 = -128;
-const MAX_LEVEL_NAME = 16;
+const MAX_LEVEL_NAME = 24;
 
 /** Steps the figures are stored in. */
 const DIFFERENCE_STEP_DB = 0.01;

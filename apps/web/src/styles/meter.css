@@ -1112,6 +1112,54 @@ p + .hm-actions {
   font-weight: 550;
 }
 
+/* Three levels against normal printing: a bar for each, and a line for how sure its end is. */
+.hm-levels th[scope='row'] {
+  font-weight: 550;
+}
+
+.hm-levels td.hm-levels__value {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.hm-levels__scale {
+  position: relative;
+  flex: 1;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--surface-2);
+}
+
+.hm-levels__bar,
+.hm-levels__reach {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.hm-levels__bar {
+  left: 0;
+  min-width: 3px;
+  border-radius: 4px;
+}
+
+.hm-levels__reach {
+  top: 8px;
+  bottom: 8px;
+  background: var(--text);
+}
+
+.hm-levels .hm-num {
+  min-width: 4.5em;
+}
+
+.hm-levels--enough th[scope='row'],
+.hm-levels--enough .hm-num {
+  color: var(--accent);
+}
+
 @media (max-width: 559px) {
   .hm-bars th > span {
     display: none;

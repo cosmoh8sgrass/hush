@@ -108,6 +108,7 @@ The phone does the analysis; no audio is stored or sent.
 | Instead | What it takes |
 |---|---|
 | A print of your own | Turn on **A/B test mode**. It needs about 40 layers and 20 minutes. |
+| To know which level is enough | Pick **All three levels** on the test print page: 16 g of PLA, about 45 minutes. The print tries Evening, Night and Silent in turn, and the meter names the gentlest one that no slower one clearly beats. For a print of your own, turn on **Try all three levels** under A/B test mode, or type `hush print.gcode --ab-levels`. |
 | A print that is running anyway | The meter's [quick test](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=quick), about seven minutes. You switch between normal and quiet in the printer's console, and it says when. |
 | No filament | The **[speed check](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=speeds)**, about four minutes. The empty toolhead drives one speed after another, and the meter says which are loud on your printer. |
 | No printer at all | The [meter](https://u1-hush.cosmocodm2518.workers.dev/#/meter) can check in half a minute whether your phone hears differences as large as they are. It plays a noise that steps by 12 dB to itself and says how large a step it heard. |

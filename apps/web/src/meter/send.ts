@@ -20,6 +20,7 @@ export const RESULT_FORM_URL = `${REPO_URL}/issues/new?template=noise-result.yml
 export function formLevel(outcome: Outcome): string | null {
   const level = outcome.shared.plan?.quietLevel;
   if (!level) return null;
+  if (level === QUIET_LEVELS.join('+')) return 'All three in one print';
   return (QUIET_LEVELS as readonly string[]).includes(level) ? levelName(level) : 'A custom level';
 }
 

@@ -188,9 +188,9 @@ describe('planAbTest', () => {
     levels: [{ quiet: new Array<number>(count).fill(quiet), quietTail: 20 }],
     tail: 20,
   });
-  const seconds = (t: LayerTimes, b: { quiet: boolean; firstLayer: number; lastLayer: number }): number => {
+  const seconds = (t: LayerTimes, b: { level: number; firstLayer: number; lastLayer: number }): number => {
     let sum = 0;
-    for (let i = b.firstLayer; i <= b.lastLayer; i++) sum += (b.quiet ? t.levels[0]!.quiet[i] : t.normal[i]) as number;
+    for (let i = b.firstLayer; i <= b.lastLayer; i++) sum += (b.level === AS_SLICED ? t.normal[i] : t.levels[b.level]!.quiet[i]) as number;
     return sum;
   };
 
@@ -200,13 +200,13 @@ describe('planAbTest', () => {
     expect(plan.blocks[0]?.firstLayer).toBe(AB_LEAD_LAYERS);
     expect(plan.level.slice(0, AB_LEAD_LAYERS)).toEqual([AS_SLICED, AS_SLICED]);
     plan.blocks.forEach((b, i) => {
-      expect(b.quiet).toBe(i % 2 === 1);
+      expect(b.level).toBe(i % 2 === 1 ? 0 : AS_SLICED);
       expect(seconds(t, b)).toBeGreaterThanOrEqual(AB_MIN_BLOCK_SECONDS);
       // A block closes on the layer boundary nearest its aim.
-      expect(seconds(t, b)).toBeLessThanOrEqual(AB_MAX_BLOCK_SECONDS + (b.quiet ? 15 : 10));
+      expect(seconds(t, b)).toBeLessThanOrEqual(AB_MAX_BLOCK_SECONDS + (b.level === AS_SLICED ? 10 : 15));
       const next = plan.blocks[i + 1];
       if (next) expect(next.firstLayer).toBe(b.lastLayer + 1);
-      for (let k = b.firstLayer; k <= b.lastLayer; k++) expect(plan.level[k]).toBe(b.quiet ? 0 : AS_SLICED);
+      for (let k = b.firstLayer; k <= b.lastLayer; k++) expect(plan.level[k]).toBe(b.level);
     });
     expect(plan.blocks[plan.blocks.length - 1]?.lastLayer).toBe(299);
     expect(plan.blocks.length).toBeGreaterThanOrEqual(16);
@@ -249,11 +249,25 @@ describe('planAbTest', () => {
     const last = plan.blocks[plan.blocks.length - 1]!;
     expect(last.lastLayer).toBe(11);
     expect(seconds(t, last)).toBeGreaterThanOrEqual(AB_SHORTEST_BLOCK_SECONDS);
-    expect(plan.level[11]).toBe(last.quiet ? 0 : AS_SLICED);
+    expect(plan.level[11]).toBe(last.level);
+  });
+
+  it('gives three levels four quiet blocks each in a print of half an hour, spread evenly from start to end', () => {
+    const t = layers(130, 13, 21);
+    t.levels = [21, 16.5, 14].map((quiet) => ({ quiet: new Array<number>(130).fill(quiet), quietTail: 20 }));
+    const plan = planAbTest(t);
+    const quiet = plan.blocks.filter((b) => b.level !== AS_SLICED);
+    plan.blocks.forEach((b, i) => expect(b.level === AS_SLICED).toBe(i % 2 === 0));
+    for (const b of plan.blocks) {
+      expect(seconds(t, b)).toBeGreaterThanOrEqual(AB_SHORTEST_BLOCK_SECONDS);
+      for (let k = b.firstLayer; k <= b.lastLayer; k++) expect(plan.level[k]).toBe(b.level);
+    }
+    expect(quiet.slice(0, 9).map((b) => b.level)).toEqual([0, 1, 2, 1, 2, 0, 2, 0, 1]);
+    for (const level of [0, 1, 2]) expect(quiet.filter((b) => b.level === level).length).toBeGreaterThanOrEqual(4);
   });
 
   it('makes a single short block when that is all there is, and none when the print has only the lead-in layers', () => {
-    expect(planAbTest(layers(3, 60, 100)).blocks).toEqual([{ quiet: false, firstLayer: 2, lastLayer: 2 }]);
+    expect(planAbTest(layers(3, 60, 100)).blocks).toEqual([{ level: AS_SLICED, firstLayer: 2, lastLayer: 2 }]);
     const plan = planAbTest(layers(2, 60, 100));
     expect(plan.blocks).toEqual([]);
     expect(plan.level).toEqual([AS_SLICED, AS_SLICED]);

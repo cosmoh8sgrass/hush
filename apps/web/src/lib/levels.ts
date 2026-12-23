@@ -26,6 +26,8 @@ function isQuietLevel(id: string): id is QuietLevelId {
 
 /** Display name for a level id from a report or a plan. */
 export function levelName(id: string): string {
+  // A test print that tried several, as the meter's result code names it.
+  if (id.includes('+')) return id.split('+').map(levelName).join(', ');
   if (id === 'normal') return 'Normal';
   if (id === OWN_LIMITS) return 'Own limits';
   return isQuietLevel(id) ? LEVEL_LOOK[id].name : id;

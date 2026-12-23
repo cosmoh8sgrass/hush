@@ -657,16 +657,17 @@ export class HushSession {
     }
 
     if (plan.blocks) {
-      const quietBlocks = plan.blocks.filter((b) => b.quiet).length;
+      const quietBlocks = plan.blocks.filter((b) => b.level !== AS_SLICED).length;
+      const enough = AB_ENOUGH_BLOCKS * choice.policies.length;
       if (quietBlocks === 0) {
         warnings.push({
           code: 'ab-test-too-short',
           message: 'This print is too short for an A/B test: it has no room for a quiet block after the first normal one. Nothing was changed.',
         });
-      } else if (plan.blocks.length < AB_ENOUGH_BLOCKS) {
+      } else if (quietBlocks < enough / 2) {
         warnings.push({
           code: 'ab-test-few-blocks',
-          message: `This print has room for only ${plan.blocks.length} blocks of the A/B test. The noise meter needs at least ${AB_ENOUGH_BLOCKS}, half of them quiet, to give an answer. Blocks can only switch between layers, so use a print with more layers.`,
+          message: `This print has room for only ${plan.blocks.length} blocks of the A/B test. The noise meter needs at least ${enough}, ${choice.policies.length > 1 ? 'four quiet ones at each level' : 'half of them quiet'}, to give an answer. Blocks can only switch between layers, so use a print with more layers.`,
         });
       }
     }
@@ -766,8 +767,8 @@ export class HushSession {
     if (ab) {
       abBlocks = (plan.blocks ?? []).map((b, i) => ({
         index: i,
-        quiet: b.quiet,
-        level: b.quiet ? policy.id : 'normal',
+        quiet: b.level !== AS_SLICED,
+        level: (choice.policies[b.level] ?? { id: 'normal' }).id,
         firstLayer: b.firstLayer,
         lastLayer: b.lastLayer,
         start: (layers[b.firstLayer] as LayerPlan).startTime,

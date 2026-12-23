@@ -57,9 +57,10 @@ export function commandFor(form: FormState, fileName: string): string {
   const saved = saveSettings(form);
   const words = ['hush', quoted(fileName)];
   const flag = (word: string, value = ''): void => void words.push(`--${word}${value === '' ? '' : ` ${quoted(value)}`}`);
-  flag('level', form.level === OWN_LIMITS ? form.own.base : form.level);
-  if (form.level === OWN_LIMITS) for (const word of [...LIMITS.map((limit) => limit.word), AVOID]) if (saved[word] !== undefined) flag(word, saved[word]);
-  if (form.abTest) flag('ab');
+  const allLevels = form.abTest && form.abAll;
+  if (!allLevels) flag('level', form.level === OWN_LIMITS ? form.own.base : form.level);
+  if (!allLevels && form.level === OWN_LIMITS) for (const word of [...LIMITS.map((limit) => limit.word), AVOID]) if (saved[word] !== undefined) flag(word, saved[word]);
+  if (form.abTest) flag(allLevels ? 'ab-levels' : 'ab');
   else {
     if (saved['quiet-hours']) flag('quiet-hours', saved['quiet-hours']);
     if (saved['finish-by']) flag('finish-by', saved['finish-by']);

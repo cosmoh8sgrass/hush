@@ -62,6 +62,7 @@ describe('settings', () => {
     expect(commandFor(hours, 'Dragon v2.gcode.3mf')).toBe('hush "Dragon v2.gcode.3mf" --level night --quiet-hours "19:00-22:00=evening,22:00-07:00" --light-off');
     expect(commandFor(own, 'a.gcode')).toBe('hush a.gcode --level evening --travel 180 --accel sliced --aux-fan 35 --cover-fan 0 --avoid "120-180,280-320"');
     expect(commandFor(form({ timeLimit: 'addAtMost', addAtMost: 45, limitAuxFan: false, protectSurface: false }), 'a.gcode')).toBe('hush a.gcode --level night --add-at-most 45m --no-protect-surface --keep-aux-fan');
+    expect(commandFor(form({ level: 'silent', abTest: true, abAll: true }), 'a.gcode')).toBe('hush a.gcode --ab-levels');
   });
 
   it('know when nothing was changed', () => {

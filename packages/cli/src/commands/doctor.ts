@@ -69,7 +69,7 @@ export function scriptProblem(line: string): { text: string; todo: string } | nu
   const options = words.slice(script === undefined ? 1 : 2);
   if (!options.includes('--in-place')) return { text: 'it has no --in-place, so the exported file stays as sliced.', todo: 'Add --in-place to the line.' };
   try {
-    jobFrom(parseArgs(options, { flags: [...HOW_OPTIONS.flags, 'in-place', 'to-printer', 'json', 'quiet', 'ab'], values: [...HOW_OPTIONS.values, 'plate', 'send'] }), Date.now());
+    jobFrom(parseArgs(options, { flags: [...HOW_OPTIONS.flags, 'in-place', 'to-printer', 'json', 'quiet', 'ab', 'ab-levels'], values: [...HOW_OPTIONS.values, 'plate', 'send'] }), Date.now());
   } catch (error) {
     if (error instanceof UsageError) return { text: `Hush does not understand its options. ${error.message}`, todo: again };
     throw error;

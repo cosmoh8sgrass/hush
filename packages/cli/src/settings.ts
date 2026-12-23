@@ -148,7 +148,7 @@ export function fillIn(args: ParsedArgs, settings: Settings): Record<string, str
   if (args.flags.has('no-settings')) return {};
   const typed = (name: string): boolean => args.values.has(name) || args.flags.has(name) || args.flags.has(`no-${name}`);
   const levelTyped = typed('level');
-  const ab = typed('ab');
+  const ab = typed('ab') || typed('ab-levels');
   const timed = typed('finish-by');
   const used: Record<string, string> = {};
   for (const name of HOW) {

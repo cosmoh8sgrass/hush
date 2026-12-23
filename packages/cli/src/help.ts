@@ -68,6 +68,7 @@ Options for hush <file>
   --keep-cover-fan               do not quiet the fan of the top cover
   --light-off                    chamber light off in the quiet layers (the camera then sees nothing)
   --ab                           A/B test print: normal and quiet blocks, with a link for the phone meter
+  --ab-levels                    the same with all three levels in turn, to hear which one is enough
   --plate N                      work on one plate of a .gcode.3mf (default: all)
   -o, --output <path>            where to write the quiet file, or the folder for it
   --in-place                     change the file itself (for a slicer post-processing script)

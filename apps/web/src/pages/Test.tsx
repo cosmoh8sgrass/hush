@@ -8,18 +8,25 @@ import { formatDuration, runtimeUtcOffset } from '../lib/format';
 import { MAPPING_TOPIC_URL } from '../components/PrintSteps';
 import { meterLink, PATHS } from '../lib/route';
 import { RESULT_FORM_URL } from '../meter/send';
-import { fetchSample, SAMPLE_PRINTS, type SamplePrint } from './tool/samples';
+import { QUIET_LEVELS } from '../lib/levels';
+import { fetchSample, LEVELS_PRINT, SAMPLE_PRINTS, type SamplePrint } from './tool/samples';
 
 interface TestPrint {
   sample: SamplePrint;
   title: string;
+  /** What the meter can say after it. */
+  answers: string;
   /** Where the filament goes. */
   loaded: string;
+  /** Tries every level in turn instead of Night alone. */
+  allLevels?: boolean;
+  fileName: string;
 }
 
 const TESTS: readonly TestPrint[] = [
-  { sample: SAMPLE_PRINTS[1]!, title: 'One colour', loaded: 'in toolhead 1' },
-  { sample: SAMPLE_PRINTS[0]!, title: 'Four colours, with tool changes', loaded: 'spread over all four toolheads' },
+  { sample: SAMPLE_PRINTS[1]!, title: 'One colour', answers: 'How much quieter is Night?', loaded: 'in toolhead 1', fileName: 'hush-test-one-colour.gcode' },
+  { sample: SAMPLE_PRINTS[0]!, title: 'Four colours, with tool changes', answers: 'How much quieter is Night, tool changes included?', loaded: 'spread over all four toolheads', fileName: 'hush-test-four-colour.gcode' },
+  { sample: LEVELS_PRINT, title: 'All three levels', answers: 'Is Evening enough, or do I need Night or Silent?', loaded: 'in toolhead 1', allLevels: true, fileName: 'hush-test-levels.gcode' },
 ];
 
 interface Ready {
@@ -32,10 +39,10 @@ interface Ready {
 async function prepare(test: TestPrint, signal: AbortSignal): Promise<Ready> {
   const file = await fetchSample(test.sample, signal);
   const startAt = Date.now();
-  const run = await runHush(file, { level: 'night', abTest: true, startAt, utcOffsetMinutes: runtimeUtcOffset(startAt) }, signal);
+  const run = await runHush(file, { level: 'night', abTest: true, ...(test.allLevels ? { abLevels: QUIET_LEVELS } : {}), startAt, utcOffsetMinutes: runtimeUtcOffset(startAt) }, signal);
   const outcome = run.plates[0]!;
   // The printer lists only plain G-code, not a .gcode.3mf.
-  return { url: URL.createObjectURL(outcome.gcode), fileName: `hush-test-${test.sample.toolChanges > 0 ? 'four-colour' : 'one-colour'}.gcode`, outcome };
+  return { url: URL.createObjectURL(outcome.gcode), fileName: test.fileName, outcome };
 }
 
 export function TestPage() {
@@ -72,7 +79,7 @@ export function TestPage() {
     <>
       <PageTop
         title="Have a U1? Measure it."
-        lede="Nobody has measured how much quieter Hush makes a real U1. This print switches between normal and Night on its own, and your phone hears the difference. You need a phone, a little PLA and a quiet room."
+        lede="Nobody has measured how much quieter Hush makes a real U1. These prints switch between normal and quiet on their own, and your phone hears the difference. You need a phone, a little PLA and a quiet room."
       />
       <section className="page test-page">
 
@@ -83,6 +90,7 @@ export function TestPage() {
               <input className="sr-only" type="radio" name="test-print" checked={choice === i} onChange={() => setChoice(i)} />
               <span className="choice-card__body">
                 <strong>{t.title}</strong>
+                <span>{t.answers}</span>
                 <span>
                   {t.sample.grams} g of PLA {t.loaded}
                 </span>
@@ -140,7 +148,7 @@ export function TestPage() {
           <li>
             <h2>Post what it says</h2>
             <p>
-              The meter shows quiet minus normal in dB with its margin, or says there is no clear difference. Both help. Tap <strong>Copy result</strong> and
+              {test.allLevels ? 'The meter shows how much each level takes off, with its margin, and which one is enough.' : 'The meter shows quiet minus normal in dB with its margin, or says there is no clear difference.'} Every answer helps. Tap <strong>Copy result</strong> and
               paste it into a{' '}
               <a href={RESULT_FORM_URL} rel="noreferrer">
                 result form on GitHub

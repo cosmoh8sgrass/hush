@@ -4,12 +4,13 @@
  * in it: the interval, what was not controlled, what the owner did not say, and in large type
  * when it is no measurement at all.
  */
-import { planBlocks, type NightSummary, type Recording } from '@u1-hush/acoustics';
+import { planBlocks, type LevelsResult, type NightSummary, type Recording } from '@u1-hush/acoustics';
 import { formatDay, formatDuration, runtimeUtcOffset } from '../lib/format';
 import { levelName } from '../lib/levels';
 import { statedConditions, unstatedConditions, type Conditions } from './conditions';
 import { KINDS, KIND_NAME, momentSoundText } from './kindwords';
 import { clockAt, momentLength, nightHeadline, nightSentence, placeText } from './nightwords';
+import { changeText, levelsHeadline, levelsSentences } from './levelwords';
 import type { Outcome } from './outcome';
 import { speedBars, speedCautions, speedHeadline, speedSentences, type SpeedBar, type SpeedOutcome } from './speedwords';
 import { blockerText, interval, level, meaningSentence, signed, switchedByHand, trustSentence } from './words';
@@ -20,10 +21,21 @@ export type Block =
   | { kind: 'axis'; axis: Axis; at: number; ci95: [number, number] }
   | { kind: 'minutes'; values: number[]; peaks: number[]; marks: { at: number; text: string }[]; from: string; to: string }
   | { kind: 'speeds'; bars: SpeedBar[] }
+  | { kind: 'levels'; bars: LevelBar[] }
   | { kind: 'text'; text: string; strong?: boolean }
   | { kind: 'facts'; rows: { label: string; value: string }[] }
   | { kind: 'list'; title: string; items: string[] }
   | { kind: 'code'; text: string };
+
+export interface LevelBar {
+  name: string;
+  /** Quiet minus normal, dB. */
+  db: number;
+  ci95: [number, number];
+  text: string;
+  /** The gentlest level nothing clearly beats. */
+  enough: boolean;
+}
 
 export interface Picture {
   title: string;
@@ -86,16 +98,26 @@ function sharedEnd(conditions: Conditions, items: string[]): Block[] {
   ];
 }
 
+function levelBars({ levels, enough }: LevelsResult): LevelBar[] {
+  return levels.map((level, i) => ({ name: levelName(level.level), db: level.db, ci95: level.ci95, text: changeText(level), enough: i === enough }));
+}
+
 export function pictureOf(outcome: Outcome, conditions: Conditions): Picture {
   const { verdict, shared, summary, result, kinds, plan } = outcome;
   const { figure } = verdict;
   const quietLevel = shared.plan ? levelName(shared.plan.quietLevel) : 'quiet mode';
-  const method = result.kind === 'two-recordings' ? 'Two prints compared' : switchedByHand(outcome) ? 'Quick test, switched during one print' : 'A/B test print';
+  const method = result.kind === 'two-recordings' ? 'Two prints compared' : switchedByHand(outcome) ? 'Quick test, switched during one print' : outcome.levels ? 'A/B test print, three levels in turn' : 'A/B test print';
   const blocks: Block[] = [];
   if (outcome.simulated) blocks.push({ kind: 'banner', text: SIMULATED });
   const label = `${shared.plan ? quietLevel : 'Quiet'} minus normal`;
   let alt: string;
-  if (figure) {
+  if (figure && outcome.levels) {
+    const { levels } = outcome;
+    blocks.push({ kind: 'text', text: levelsHeadline(levels), strong: true }, { kind: 'levels', bars: levelBars(levels) });
+    blocks.push({ kind: 'text', text: 'Quieter than normal printing, with 95 % intervals.' }, ...levelsSentences(levels).map((text) => ({ kind: 'text' as const, text })));
+    if (summary.cautions.length > 0) blocks.push({ kind: 'list', title: 'Reservations', items: summary.cautions });
+    alt = `${levelsHeadline(levels)}. ${levelBars(levels).map((bar) => `${bar.name} minus normal: ${bar.text}`).join('. ')}.`;
+  } else if (figure) {
     const [low, high] = interval(figure.ci95);
     const value = `${signed(figure.quietMinusNormalDb)} dB`;
     const note = `95 % interval: ${low} to ${high} dB`;

@@ -4,6 +4,7 @@
  */
 import { bendsLevels, HUSH_VERSION, type AcquireCheckResult, type Blocker, type ProcessingState, type StepTest } from '@u1-hush/acoustics';
 import { formatDuration } from '../lib/format';
+import { levelLines, levelsHeadline } from './levelwords';
 import type { Outcome } from './outcome';
 import { heardAs, stepTestWords } from './steptest';
 
@@ -131,6 +132,7 @@ export function blockerText(blocker: Blocker, outcome: Outcome): string {
 export function headline(outcome: Outcome): string {
   const { figure } = outcome.verdict;
   if (!figure) return 'Cannot tell';
+  if (outcome.levels) return levelsHeadline(outcome.levels);
   const [low, high] = interval(figure.ci95);
   return `${signed(figure.quietMinusNormalDb)} dB (${low} to ${high})${includesZero(figure) ? ', no clear difference' : ''}`;
 }
@@ -253,7 +255,8 @@ export function copyText(outcome: Outcome): string {
   lines.push(`Hush noise meter result (${byHand ? 'quick test' : shared.kind === 'ab' ? 'A/B test print' : 'two recordings'})`);
   if (verdict.figure) {
     const [lo, hi] = interval(verdict.figure.ci95, true);
-    lines.push(`Quiet minus normal: ${signed(verdict.figure.quietMinusNormalDb, 1, true)} dB (95% interval ${lo} to ${hi} dB)`);
+    if (outcome.levels) lines.push(...levelLines(outcome.levels));
+    lines.push(`${outcome.levels ? 'All quiet blocks together, minus normal' : 'Quiet minus normal'}: ${signed(verdict.figure.quietMinusNormalDb, 1, true)} dB (95% interval ${lo} to ${hi} dB)`);
     lines.push(`How sure: ${includesZero(verdict.figure) ? 'no clear difference, the interval includes zero' : verdict.trust === 'solid' ? 'solid' : 'rough, with reservations'}`);
   } else {
     lines.push('Quiet minus normal: cannot tell from this recording');
@@ -267,7 +270,7 @@ export function copyText(outcome: Outcome): string {
     lines.push(`Knocks per minute: normal ${perMinute(shared.normal.thumpsPerMinute)}, quiet ${perMinute(shared.quiet.thumpsPerMinute)}`);
   }
   if (shared.kind === 'ab' && shared.alignment) lines.push(`Timing: ${byHand ? 'switched back and forth during one print' : timedByTap(outcome) ? 'tapped by the owner' : 'found in the sound'}`);
-  if (shared.plan) lines.push(`Quiet side: ${shared.plan.quietLevel}`);
+  if (shared.plan) lines.push(`Quiet side: ${shared.plan.quietLevel.split('+').join(', ')}`);
   const missing = verdict.missingSeconds > 0 ? `${formatDuration(verdict.missingSeconds)} missing` : 'nothing missing';
   lines.push(`Recording: ${formatDuration(shared.durationSeconds)}, ${missing}`);
   lines.push(`Microphone processing: ${processingText(outcome)}`);

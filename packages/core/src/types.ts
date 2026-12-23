@@ -131,6 +131,11 @@ export interface HushOptions {
    * apart by their pattern.
    */
   abTest?: boolean;
+  /**
+   * With `abTest`: the levels to try in turn, in place of `level`, so one print says how much each
+   * of them helps. Every one needs four quiet blocks, so the print has to be longer.
+   */
+  abLevels?: ReadonlyArray<HushOptions['level']>;
   onProgress?: (fraction: number, stage: string) => void;
 }
 

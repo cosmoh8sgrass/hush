@@ -22,6 +22,8 @@ export interface SyntheticTraceOptions {
   stretch: number;
   normalDb: number;
   quietDb: number;
+  /** Level of a quiet level that has one of its own, by its name in the plan. */
+  quietDbOf?: (level: string) => number | undefined;
   /** Level before the print starts and after it ends. */
   backgroundDb?: number;
   /** Standard deviation of the noise added to every frame, dB. */
@@ -69,7 +71,7 @@ export function syntheticTrace(o: SyntheticTraceOptions): LevelTrace {
     while (j < blocks.length && blocks[j]!.end <= p) j++;
     const block = blocks[j];
     let level = background;
-    if (block && p >= block.start) level = (block.quiet ? o.quietDb : o.normalDb) + blockOffsets[j]!;
+    if (block && p >= block.start) level = (block.quiet ? (o.quietDbOf?.(block.level) ?? o.quietDb) : o.normalDb) + blockOffsets[j]!;
     if (o.driftDbPerHour) level += (o.driftDbPerHour * t) / 3600;
     if (o.agc) {
       // First-order loop: the gain moves so that the output approaches the target.

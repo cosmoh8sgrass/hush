@@ -60,7 +60,8 @@ export function modeText(report: HushReport, quietHours: QuietWindow[] | null): 
   const { label } = report.policy;
   if (report.abBlocks !== null) {
     const quietBlocks = report.abBlocks.filter((block) => block.quiet).length;
-    return `A/B test: ${report.abBlocks.length} blocks, ${quietBlocks} of them at ${label}, the rest as sliced`;
+    const levels = report.policies.length > 1 ? `${report.policies.map((policy) => policy.label).join(', ')} in turn` : label;
+    return `A/B test: ${report.abBlocks.length} blocks, ${quietBlocks} of them at ${levels}, the rest as sliced`;
   }
   if (quietHours === null) return `${label} for the whole print`;
   const when = (w: QuietWindow): string => `${w.start}-${w.end}${w.days ? ` (${dayWords(w.days)})` : ''}`;

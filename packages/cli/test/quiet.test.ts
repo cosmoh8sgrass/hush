@@ -65,6 +65,7 @@ describe('hush <file>', () => {
     ['--keep-aux-fan', ['--keep-aux-fan'], { level: 'night', limitAuxFan: false }],
     ['--keep-cover-fan', ['--keep-cover-fan'], { level: 'night', limitCoverFan: false }],
     ['--ab', ['--ab'], { level: 'night', abTest: true }],
+    ['--ab-levels', ['--ab-levels'], { level: 'night', abTest: true, abLevels: ['evening', 'night', 'silent'] }],
     [
       'a level for each window',
       ['--level', 'silent', '--quiet-hours', '22:00-23:00=evening,23:00-06:00'],

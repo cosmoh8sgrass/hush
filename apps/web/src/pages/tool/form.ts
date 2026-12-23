@@ -1,6 +1,7 @@
 import { LONGEST_WAIT, OWN_LIMITS, ownLimits, windowsOf, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
 import type { EngineOptions, Level, QuietLevelId } from '../../engine';
 import { fromDateTimeInputValue, parseClock, runtimeUtcOffset, toDateTimeInputValue } from '../../lib/format';
+import { QUIET_LEVELS } from '../../lib/levels';
 
 /** What the owner may pick: a built-in level, or limits of their own. */
 export type LevelPick = QuietLevelId | typeof OWN_LIMITS;
@@ -28,6 +29,8 @@ export interface FormState {
   limitCoverFan: boolean;
   lightOff: boolean;
   abTest: boolean;
+  /** The test print tries every built-in level in turn, not only the one chosen. Counts only while `abTest` is on. */
+  abAll: boolean;
 }
 
 export const DEFAULT_WINDOW: QuietWindow = { start: '22:00', end: '07:00' };
@@ -50,6 +53,7 @@ export function defaultForm(): FormState {
     limitCoverFan: true,
     lightOff: false,
     abTest: false,
+    abAll: false,
   };
 }
 
@@ -147,6 +151,7 @@ export function buildOptions(form: FormState, now: number): BuildResult {
   if (finishBy !== undefined) options.finishBy = finishBy;
   if (form.timeLimit === 'addAtMost' && !form.abTest) options.addAtMost = form.addAtMost * 60;
   if (form.abTest) options.abTest = true;
+  if (form.abTest && form.abAll) options.abLevels = QUIET_LEVELS;
 
   return { ok: true, options };
 }

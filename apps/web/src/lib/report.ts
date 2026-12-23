@@ -8,9 +8,10 @@ export function everyLayerQuiet(report: HushReport): boolean {
   return report.layers.length > 0 && report.layers.every((layer) => layer.level !== 'normal');
 }
 
-/** The levels a report is about, the quietest first: "Night", or "Silent and Evening". */
+/** The levels a report is about, the quietest first: "Night", or "Silent, Night and Evening". */
 export function quietLevelLabel(report: HushReport): string {
-  return report.policies.map(({ id }) => levelName(id)).join(' and ');
+  const names = report.policies.map(({ id }) => levelName(id));
+  return [names.slice(0, -1).join(', '), ...names.slice(-1)].filter((part) => part !== '').join(' and ');
 }
 
 /** The numbers each level used, loosened ones included. */
@@ -133,7 +134,9 @@ export function headline(report: HushReport): Headline {
   }
 
   let lead: string;
-  if (report.abBlocks !== null) {
+  if (report.abBlocks !== null && report.policies.length > 1) {
+    lead = `This print will alternate between normal and a quiet level, ${level} in turn, in ${report.abBlocks.length} blocks, so one print shows which level is enough.`;
+  } else if (report.abBlocks !== null) {
     lead = `This print will alternate between normal and ${level} mode in ${report.abBlocks.length} blocks, so the two can be measured on one print.`;
   } else if (everyLayerQuiet(report)) {
     lead = `All of this print will run in ${level} mode.`;

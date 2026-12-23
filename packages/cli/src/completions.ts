@@ -55,6 +55,7 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   'no-settings': 'leave your settings out of this run',
   force: 'go ahead with a file that would be refused',
   ab: 'A/B test print: normal and quiet blocks',
+  'ab-levels': 'A/B test print with all three levels in turn',
   plate: 'work on one plate of a .gcode.3mf',
   output: 'where to write',
   'in-place': 'change the file itself',

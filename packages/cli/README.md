@@ -92,7 +92,7 @@ Refused:
 - Give names, folders and wildcards in any mix: `hush prints/ extra.gcode`. Hush expands `*` and `?` itself, because PowerShell and cmd do not. A folder means the files right in it, not in folders below it.
 - One refused file does not stop the others. The exit code is 1 when any was refused.
 - Quiet copies (`_hush`) found by a folder or wildcard are left out, so running the same line again does not make copies of copies.
-- `-o <folder>` puts the quiet files there. `--in-place`, `--send` and the options below work for every file; `--plate` and `--ab` go with one.
+- `-o <folder>` puts the quiet files there. `--in-place`, `--send` and the options below work for every file; `--plate`, `--ab` and `--ab-levels` go with one.
 - `hush undo` takes folders and wildcards too: `hush undo prints/ --in-place` puts every file in it back that Hush changed.
 - `--json` gives `files` (one entry each, with `error` for a refused one), `refused` and `skipped`.
 
@@ -162,6 +162,7 @@ Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moon
 | `--keep-cover-fan` | Leave the fan of the top cover as sliced. Without this, its lowest speed goes from 60 % to 30 % at Night and to off at Silent; the printer still turns it up when the chamber gets warm. |
 | `--light-off` | Chamber light off in the quiet layers, and on again after them if the file had switched it on. The camera then sees nothing: no timelapse, and the printer cannot notice a failed print. |
 | `--ab` | A/B test print: blocks alternate between as sliced and quiet. Cannot be combined with `--quiet-hours` or `--finish-by`. Prints a link (and, in a terminal, a QR code) that opens the phone noise meter with this print's plan. |
+| `--ab-levels` | The same with Evening, Night and Silent in turn, so the meter can say which one is enough. Best from 40 minutes on. |
 | `--plate N` | Work on plate N of a `.gcode.3mf` only. Default: every plate. |
 | `-o <path>` | Write here instead: a file, or a folder to put it in. |
 | `--in-place` | Replace the input file. This is the mode for a slicer post-processing script. |

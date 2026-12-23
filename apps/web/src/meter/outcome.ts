@@ -6,6 +6,7 @@ import {
   abOptionsForPlan,
   analyzeAB,
   compareKnocks,
+  compareLevels,
   compareTwoRecordings,
   encodeResult,
   exportRecording,
@@ -21,12 +22,14 @@ import {
   type ComparisonResult,
   type KindSplit,
   type KnockComparison,
+  type LevelsResult,
   type PlanTimeline,
   type Recording,
   type SharedResult,
   type Summary,
   type Verdict,
 } from '@u1-hush/acoustics';
+import { QUIET_LEVELS } from '../lib/levels';
 
 export interface Outcome {
   result: ABResult | ComparisonResult;
@@ -39,6 +42,8 @@ export interface Outcome {
   kinds: { normal: KindSplit; quiet: KindSplit } | null;
   /** Null when there is no figure, and for two separate recordings, which have no blocks to compare. */
   knocks: KnockComparison | null;
+  /** Which level was enough, from a print that tried several. Null for one level, and when there is no figure. */
+  levels: LevelsResult | null;
   /** Made up by the page or a script, not heard by a microphone. */
   simulated: boolean;
   shared: SharedResult;
@@ -63,6 +68,7 @@ function finish(result: ABResult | ComparisonResult, recordings: Recording[], pl
     plan,
     kinds: verdict.figure ? kindsOf(result, recordings) : null,
     knocks: verdict.figure && result.kind === 'ab' ? compareKnocks(recordings[0]!, result) : null,
+    levels: verdict.figure && result.kind === 'ab' ? compareLevels(result, QUIET_LEVELS) : null,
     simulated: recordings.some((r) => r.processor === SYNTHETIC_PROCESSOR),
     shared,
     code: encodeResult(shared),

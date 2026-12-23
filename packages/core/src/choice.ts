@@ -36,11 +36,12 @@ function loudness(policy: QuietPolicy): number {
   return (policy.accel ?? Infinity) + (policy.travelSpeed ?? Infinity) / 1000;
 }
 
-/** An A/B test compares one level with none, so it takes no notice of quiet hours. */
+/** An A/B test compares levels with none, so it takes no notice of quiet hours. */
 export function chooseLevels(
-  { level, quietHours = [], abTest }: Pick<HushOptions, 'level' | 'quietHours' | 'abTest'>,
+  { level, quietHours = [], abTest, abLevels = [] }: Pick<HushOptions, 'level' | 'quietHours' | 'abTest' | 'abLevels'>,
   policyOf: (level: HushOptions['level']) => QuietPolicy,
 ): LevelChoice {
+  if (abTest && abLevels.length > 0) return { policies: abLevels.map(policyOf).sort((a, b) => loudness(a) - loudness(b)), windows: [] };
   if (abTest || quietHours.length === 0) return { policies: [policyOf(level)], windows: [] };
   const byId = new Map<string, QuietPolicy>();
   const idOf = (asked: HushOptions['level']): string => (typeof asked === 'string' ? asked : asked.id);

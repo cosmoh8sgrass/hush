@@ -57,6 +57,7 @@ The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2
 - A speed check: the empty printer drives 14 speeds in about four minutes, and the meter says which ones are loud on yours.
 - A quick test of seven minutes during any print, switched by hand.
 - A night log: the phone by your bed shows in the morning when it was loud, and which layer was printing.
+- **Which level is enough?** One test print tries Evening, Night and Silent in turn, and the meter says which one is enough for you.
 - It checks whether the phone is in the right place and hears right, and counts a moved phone against its blocks only.
 - What kind of sound is left: steady, movement or knocks, and how many knocks a minute.
 - Earlier measurements side by side, the data as a file, and a picture to share.

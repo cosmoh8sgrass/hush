@@ -170,6 +170,8 @@ export {
   type Confidence,
 } from './ab.js';
 
+export { MIN_BLOCKS_OF_A_LEVEL, compareLevels, type LevelChange, type LevelResult, type LevelsResult } from './ablevels.js';
+
 export { compareTwoRecordings, type CompareOptions, type CompareReason, type ComparisonResult } from './compare.js';
 
 export { contrastFigures, contrastLevels, type MeasuredContrast } from './contrast.js';

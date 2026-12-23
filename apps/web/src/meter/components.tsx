@@ -8,6 +8,7 @@ import { CopyResult } from './CopyResult';
 import { Keep, type KeepAs } from './Keep';
 import { Kinds } from './Kinds';
 import { Knocks } from './Knocks';
+import { LevelsView } from './LevelsView';
 import type { Outcome } from './outcome';
 import { pictureOf } from './picture';
 import { formLevel, resultText } from './send';
@@ -147,24 +148,28 @@ export function ResultView({ outcome, keep = null, onKept, fileLabels, sample = 
           looks like. It is not a measurement, and nobody has measured a real printer with Hush yet.
         </p>
       ) : null}
-      <div className="hm-figure">
-        <p className="hm-figure__label">Quiet minus normal</p>
-        {figure ? (
-          <>
-            <p className="hm-figure__value hm-num">{signed(figure.quietMinusNormalDb)} dB</p>
-            <p className="hm-figure__ci">
-              95 % interval: <span className="hm-num">{interval(figure.ci95)[0]}</span> to <span className="hm-num">{interval(figure.ci95)[1]}</span> dB
-            </p>
-          </>
-        ) : (
-          <p className="hm-figure__value hm-figure__value--none">Cannot tell</p>
-        )}
-      </div>
+      {outcome.levels ? (
+        <LevelsView result={outcome.levels} />
+      ) : (
+        <div className="hm-figure">
+          <p className="hm-figure__label">Quiet minus normal</p>
+          {figure ? (
+            <>
+              <p className="hm-figure__value hm-num">{signed(figure.quietMinusNormalDb)} dB</p>
+              <p className="hm-figure__ci">
+                95 % interval: <span className="hm-num">{interval(figure.ci95)[0]}</span> to <span className="hm-num">{interval(figure.ci95)[1]}</span> dB
+              </p>
+            </>
+          ) : (
+            <p className="hm-figure__value hm-figure__value--none">Cannot tell</p>
+          )}
+        </div>
+      )}
       <p className={`hm-trust hm-trust--${verdict.trust}`}>
         <TrustIcon trust={verdict.trust} />
         <span>{trustSentence(outcome)}</span>
       </p>
-      {figure ? (
+      {outcome.levels ? null : figure ? (
         <p className="hm-meaning">{meaningSentence(outcome)}</p>
       ) : (
         <div className="hm-why">

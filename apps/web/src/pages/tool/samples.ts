@@ -17,6 +17,9 @@ export const SAMPLE_PRINTS: readonly SamplePrint[] = [
   { fileName: 'box-1t-pla.gcode.3mf', title: 'One-colour sample', layers: 130, toolChanges: 0, grams: 8 },
 ];
 
+/** Only for measuring: long enough for blocks at all three levels. From `fixtures/levels/`. */
+export const LEVELS_PRINT: SamplePrint = { fileName: 'boxes-1t-pla.gcode.3mf', title: 'Print for comparing levels', layers: 130, toolChanges: 0, grams: 16 };
+
 export function sampleDetail(sample: SamplePrint): string {
   const changes = sample.toolChanges === 0 ? 'no tool changes' : `${sample.toolChanges} tool changes`;
   return `${sample.layers} layers, ${changes}`;

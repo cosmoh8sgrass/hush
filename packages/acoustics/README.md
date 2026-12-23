@@ -176,6 +176,19 @@ Why the meter asks for a tap. `bun packages/core/scripts/ab-study.ts` puts the r
 
 A pace that is off makes blocks blend and the figure too small, never too large on average; that is what the second tap is for. The noise figures in this study are assumptions, not measurements of a U1.
 
+## Which level is enough?
+
+A test print can try Evening, Night and Silent in turn. `compareLevels` holds every quiet block against the normal blocks next to it, takes the scatter from all levels together, because four blocks are too few to know it from, and names the first level that is quieter than normal printing and that no later one beats by 1 dB or more with 95 % certainty. The same study on the ready-made print, 24 blocks with 4 of each level, 200 simulated recordings per row, first layer tapped, pace up to 1 % off:
+
+| Evening, Night, Silent take off | Right answer | Says Evening | Night | Silent | none is quieter | Mean error of a level | 95 % interval holds the truth |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2, 5, 9 dB | Silent | 2 % | 22 % | 77 % | 0 % | 0.93 dB | 88 % |
+| 2, 5, 5.5 dB | Night | 21 % | 73 % | 7 % | 0 % | 0.82 dB | 90 % |
+| 4, 4.5, 5 dB | Evening | 86 % | 10 % | 4 % | 1 % | 0.80 dB | 90 % |
+| 0, 0, 0 dB | none | 3 % | 2 % | 2 % | 93 % | 0.68 dB | 95 % |
+
+One print is right about three times in four. The page therefore shows each level with its interval, and says when another print would narrow it down.
+
 ## Is the phone in the right place?
 
 A measurement that went wrong should not take an hour to say so. The five-second check before it starts names what it finds, each with what to do:

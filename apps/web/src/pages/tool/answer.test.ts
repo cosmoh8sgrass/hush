@@ -157,7 +157,7 @@ describe('fileKey', () => {
   });
 
   it('changes with every other option', () => {
-    const keys = [{}, { level: 'silent' as const }, { protectSurface: true }, { abTest: true }, { quietHours: [NIGHT] }, { finishBy: at(40) }, { addAtMost: HOUR }, { lightOff: true }, { force: true }].map((more) => key(more));
+    const keys = [{}, { level: 'silent' as const }, { protectSurface: true }, { abTest: true }, { abTest: true, abLevels: ['evening' as const, 'silent' as const] }, { quietHours: [NIGHT] }, { finishBy: at(40) }, { addAtMost: HOUR }, { lightOff: true }, { force: true }].map((more) => key(more));
     expect(new Set(keys).size).toBe(keys.length);
   });
 });

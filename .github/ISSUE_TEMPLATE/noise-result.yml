@@ -32,7 +32,7 @@ body:
     id: level
     attributes:
       label: Level
-      options: [Evening, Night, Silent, A custom level]
+      options: [Evening, Night, Silent, All three in one print, A custom level]
     validations:
       required: true
   - type: input

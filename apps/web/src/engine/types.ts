@@ -88,7 +88,8 @@ export function limitsKey(level: Level): string {
 }
 
 /** Every level a plan with these options uses. Quiet hours may name levels of their own. */
-export function levelsOf({ level, quietHours = [], abTest }: Pick<EngineOptions, 'level' | 'quietHours' | 'abTest'>): Level[] {
+export function levelsOf({ level, quietHours = [], abTest, abLevels = [] }: Pick<EngineOptions, 'level' | 'quietHours' | 'abTest' | 'abLevels'>): Level[] {
+  if (abTest && abLevels.length > 0) return [...abLevels];
   return abTest || quietHours.length === 0 ? [level] : [...new Set(quietHours.map((window) => window.level ?? level))];
 }
 

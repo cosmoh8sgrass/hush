@@ -57,7 +57,7 @@ export interface Preview {
   deadlineMet: boolean | null;
 }
 
-export type PreviewOptions = Pick<HushOptions, 'level' | 'quietHours' | 'finishBy' | 'addAtMost' | 'abTest'> & Omit<PlanSettings, 'abTest'>;
+export type PreviewOptions = Pick<HushOptions, 'level' | 'quietHours' | 'finishBy' | 'addAtMost' | 'abTest' | 'abLevels'> & Omit<PlanSettings, 'abTest'>;
 
 /** Null when the times at a level it needs are not known yet. */
 export function previewPlan(times: PrintTimes, options: PreviewOptions): Preview | null {

@@ -1,11 +1,11 @@
 import { encodePlan } from '@u1-hush/acoustics';
 import { hush, HushError, joltSources, LONGEST_WAIT, planTimeline, presetsFor, savePrintFile, sliceAdvice, withWait } from '@u1-hush/core';
-import type { HushOptions, HushResult, OwnPresets, Plate, PrintFile, QuietWindow } from '@u1-hush/core';
+import type { HushOptions, HushResult, OwnPresets, Plate, PrintFile, QuietLevelId, QuietWindow } from '@u1-hush/core';
 import type { ParsedArgs } from './args.js';
 import { RefusedError, UsageError } from './errors.js';
 import { choosePlates } from './files.js';
 import type { Opened } from './files.js';
-import { OWN_OPTIONS, levelFrom } from './limits.js';
+import { LEVEL_IDS, OWN_OPTIONS, levelFrom } from './limits.js';
 import { progressLine } from './progress.js';
 import type { PlateReport } from './report.js';
 import { fillIn, readSettings } from './settings.js';
@@ -49,11 +49,13 @@ export function jobFrom(typed: ParsedArgs, now: number): Job {
   for (const name of SWITCHES) {
     if (args.flags.has(name) && args.flags.has(`no-${name}`)) throw new UsageError(`Use either --${name} or --no-${name}, not both.`);
   }
-  const ab = args.flags.has('ab');
+  const allLevels = args.flags.has('ab-levels');
+  const ab = allLevels || args.flags.has('ab');
   const finishText = args.values.get('finish-by');
   if (ab && ['quiet-hours', 'finish-by', 'add-at-most', 'wait-until'].some((name) => args.values.has(name))) {
-    throw new UsageError('--ab makes a test print that switches between normal and quiet blocks. It cannot be combined with --quiet-hours, --finish-by, --add-at-most or --wait-until.');
+    throw new UsageError(`${allLevels ? '--ab-levels' : '--ab'} makes a test print that switches between normal and quiet blocks. It cannot be combined with --quiet-hours, --finish-by, --add-at-most or --wait-until.`);
   }
+  if (allLevels && ['level', ...OWN_OPTIONS].some((name) => args.values.has(name))) throw new UsageError('--ab-levels tries Evening, Night and Silent in one print. Leave out --level and limits of your own.');
   if (finishText !== undefined && args.values.has('add-at-most')) throw new UsageError('Use either --finish-by or --add-at-most, not both.');
 
   const as = args.values.get('as');
@@ -88,6 +90,7 @@ export function jobFrom(typed: ParsedArgs, now: number): Job {
   if (args.flags.has('keep-cover-fan')) options.limitCoverFan = false;
   if (args.flags.has('force')) options.force = true;
   if (ab) options.abTest = true;
+  if (allLevels) options.abLevels = LEVEL_IDS as QuietLevelId[];
   return { options, quietHours, startIsNow: startText === undefined, wait, fromSettings, as: as?.trim().toLowerCase() ?? null };
 }
 

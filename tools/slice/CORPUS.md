@@ -12,6 +12,7 @@ Written by `tools/slice/check.py --write`; do not edit by hand. The files themse
 | File | Process | Filaments | Lines | Layers | Tools | Tool changes | Estimate | Filament |
 |---|---|---|---:|---:|---|---:|---|---|
 | `box-1t-pla.gcode` | 0.20mm Standard | PLA | 38367 | 130 | T0 | 0 | 18m 31s | 8.09 g |
+| `boxes-1t-pla.gcode` | 0.20mm Standard | PLA | 72460 | 130 | T0 | 0 | 31m 57s | 15.92 g |
 | `tower-1t-pla.gcode` | 0.20mm Standard | PLA | 59893 | 500 | T0 | 0 | 41m 50s | 7.77 g |
 | `plate-1t-pla.gcode` | 0.20mm Standard | PLA | 49104 | 10 | T0 | 0 | 33m 25s | 18.18 g |
 | `duo-2t-pla.gcode` | 0.20mm Standard | PLA, PLA | 68098 | 60 | T0 T1 | 60 | 33m 45s | 9.23, 4.85 g |
@@ -41,6 +42,7 @@ Written by `tools/slice/check.py --write`; do not edit by hand. The files themse
 ## What each file is for
 
 - **box-1t-pla**: Calibration-style block on one toolhead: holes, a bridge and two overhangs. Models: `models/box.stl`.
+- **boxes-1t-pla**: Two of the blocks side by side, for the test print that tries every level. Models: `models/boxes.stl`.
 - **tower-1t-pla**: Ladder 100 mm tall: 500 layers, two islands on most layers, so a Z-hop on every layer. Models: `models/tower.stl`.
 - **plate-1t-pla**: 200 mm frame with nine pads: long fast travels on every layer. Models: `models/plate.stl`.
 - **duo-2t-pla**: Two nested parts in two colours with the prime tower; both colours on every layer. Models: `models/duo_body.stl`, `models/duo_core.stl`.
@@ -74,6 +76,7 @@ container itself differs by one timestamp from run to run (see README).
 | File | `.gcode` | `.gcode.3mf` members | G-code MD5 in the package |
 |---|---|---|---|
 | box-1t-pla | `2bdff02b3fbb91a830c149de5b85670d322cb21054fb4e863f5340c022840459` | `1b56b3f76ba837774f5bbdf3d2f10612a80e02d61ccc6794e559a9428553c9d9` | `E47DED0951E4E74D8BE088DABAAF8A36` |
+| boxes-1t-pla | `de6bd3923d413937882f1b2dd660ff5f1e9a110d5cb1fe0ed2f6aa639d2b3aa3` | `85742d87c06a8d5954a768ce15d1e451c56c77018e2ea44d140d64594f7685d8` | `AB591304622BC5A65FD4F17519FDFB4A` |
 | tower-1t-pla | `9ca82a9dd13e7a650a164dcff8b9f1edf59f579d1830fb6971351eb36c1877da` | `660d40d73ac2056f2c55a443ae4bb403ea18f74023578d793b97b14bc0fd8c3b` | `D81B23E61F4708538AF052B9D07CAE17` |
 | plate-1t-pla | `f3e995e5c2c0c2dd20ae1872fa4fe843261c8d16fb87f75ed180105fe9a15085` | `b7cd08c239987813bd93276fec947bd0d8c90f6f33e67648c3bddceef967336b` | `B7BA7FB87B5086A574FE48BFB9B7D68F` |
 | duo-2t-pla | `33aec41a2a42cffdc595edcf0fdde21e7f37f0f622dab875c5a1ea769ecbe3d9` | `30eb9dc27ba19a76a297c4edc5f9e4b9ea34c878cd0383e055b43c952eddaf5e` | `2D08950D3079FE34A79893BD226A9345` |
@@ -106,6 +109,7 @@ Not the same bytes on the next run, so these rows describe the last run only:
 ## Presets
 
 - **box-1t-pla**: 0.20mm Standard @Snapmaker U1 (0.4 nozzle); T0 Snapmaker PLA Basic @U1 0.4 nozzle
+- **boxes-1t-pla**: 0.20mm Standard @Snapmaker U1 (0.4 nozzle); T0 Snapmaker PLA Basic @U1 0.4 nozzle
 - **tower-1t-pla**: 0.20mm Standard @Snapmaker U1 (0.4 nozzle); T0 Snapmaker PLA Basic @U1 0.4 nozzle
 - **plate-1t-pla**: 0.20mm Standard @Snapmaker U1 (0.4 nozzle); T0 Snapmaker PLA Basic @U1 0.4 nozzle
 - **duo-2t-pla**: 0.20mm Standard @Snapmaker U1 (0.4 nozzle); T0 Snapmaker PLA Basic @U1 0.4 nozzle; T1 Snapmaker PLA Basic @U1 0.4 nozzle

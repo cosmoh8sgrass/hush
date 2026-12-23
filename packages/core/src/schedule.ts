@@ -152,7 +152,8 @@ export function planAllQuiet(times: LayerTimes): QuietPlan {
 }
 
 export interface AbPlan extends QuietPlan {
-  blocks: Array<{ quiet: boolean; firstLayer: number; lastLayer: number }>;
+  /** `level`: an index into the levels, or `AS_SLICED`. */
+  blocks: Array<{ level: number; firstLayer: number; lastLayer: number }>;
 }
 
 /** Layers left as sliced before the first A/B block: first layers are slow and not representative. */
@@ -167,6 +168,14 @@ export const AB_MAX_BLOCK_SECONDS = 240;
  * number of pairs, and it needs at least four. Blocks get shorter on a short print to reach this.
  */
 const AB_TARGET_BLOCKS = 20;
+
+/**
+ * With several levels to try, each needs its four quiet blocks. They have to fit into a print of
+ * half an hour, so blocks differ less in length: the owner's tap at the first layer has to place
+ * them then, more than their pattern.
+ */
+const AB_TARGET_BLOCKS_PER_LEVEL = 10;
+const AB_SPREAD_OF_LEVELS = 1.8;
 
 /** Shortest block on any print: the meter discards 8 s on both sides of every switch. */
 export const AB_SHORTEST_BLOCK_SECONDS = 50;
@@ -197,23 +206,33 @@ function seededRandom(seed: number): () => number {
  * so the range is stretched in proportion from the time of the next layer. Layers left over at
  * the end that cannot make a block of their own extend the last block.
  *
+ * With several levels the quiet blocks take turns, one round after the other, and each round
+ * starts one level further on. So every level comes early, in the middle and late as often as
+ * the others, and a room that grows quieter over the night favours none.
+ *
  * `packages/core/scripts/ab-study.ts` measures what these numbers do to the meter's answer.
  */
 export function planAbTest(times: LayerTimes): AbPlan {
   const n = times.normal.length;
-  const ownTimes = (times.levels[0] as LevelTimes).quiet;
-  const quiet: boolean[] = new Array<boolean>(n).fill(false);
+  const count = times.levels.length;
+  const level = new Array<number>(n).fill(AS_SLICED);
   const blocks: AbPlan['blocks'] = [];
   const random = seededRandom(AB_SEED);
-  const spread = AB_MAX_BLOCK_SECONDS / AB_MIN_BLOCK_SECONDS;
+  const spread = count > 1 ? AB_SPREAD_OF_LEVELS : AB_MAX_BLOCK_SECONDS / AB_MIN_BLOCK_SECONDS;
   let i = Math.min(AB_LEAD_LAYERS, n);
   let available = 0;
-  for (let k = i; k < n; k++) available += ((times.normal[k] as number) + (ownTimes[k] as number)) / 2;
-  const wanted = available / AB_TARGET_BLOCKS / ((1 + spread) / 2);
+  for (let k = i; k < n; k++) {
+    const quiet = times.levels.reduce((sum, at) => sum + (at.quiet[k] as number), 0) / count;
+    available += ((times.normal[k] as number) + quiet) / 2;
+  }
+  const target = Math.max(AB_TARGET_BLOCKS, count > 1 ? AB_TARGET_BLOCKS_PER_LEVEL * count : 0);
+  const wanted = available / target / ((1 + spread) / 2);
   const shortest = Math.min(AB_MIN_BLOCK_SECONDS, Math.max(AB_SHORTEST_BLOCK_SECONDS, wanted));
-  let mode = false;
   while (i < n) {
-    const layerTimes = mode ? ownTimes : times.normal;
+    const number = blocks.length;
+    const quiets = number >> 1;
+    const at = number % 2 === 0 ? AS_SLICED : (quiets + Math.floor(quiets / count)) % count;
+    const layerTimes = at === AS_SLICED ? times.normal : (times.levels[at] as LevelTimes).quiet;
     const base = Math.max(shortest, layerTimes[i] as number);
     const aim = base + base * (spread - 1) * random();
     const first = i;
@@ -221,17 +240,16 @@ export function planAbTest(times: LayerTimes): AbPlan {
     // Ends on the layer boundary nearest the aim, so that a print with long layers gets blocks of one layer too.
     while (i < n && (duration < shortest || duration + (layerTimes[i] as number) / 2 < aim)) {
       duration += layerTimes[i] as number;
-      quiet[i] = mode;
+      level[i] = at;
       i++;
     }
     const previous = blocks[blocks.length - 1];
     if (duration < shortest && previous) {
-      for (let k = first; k < i; k++) quiet[k] = previous.quiet;
+      for (let k = first; k < i; k++) level[k] = previous.level;
       previous.lastLayer = i - 1;
     } else {
-      blocks.push({ quiet: mode, firstLayer: first, lastLayer: i - 1 });
+      blocks.push({ level: at, firstLayer: first, lastLayer: i - 1 });
     }
-    mode = !mode;
   }
-  return { ...planned(times, quiet.map((isQuiet) => (isQuiet ? 0 : AS_SLICED))), blocks };
+  return { ...planned(times, level), blocks };
 }

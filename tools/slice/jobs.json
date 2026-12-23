@@ -20,6 +20,15 @@
       "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
     },
     {
+      "name": "boxes-1t-pla",
+      "description": "Two of the blocks side by side, for the test print that tries every level.",
+      "toolheads": 1,
+      "filaments": ["Snapmaker PLA Basic @U1 0.4 nozzle"],
+      "colours": ["#FFFFFF"],
+      "objects": [{"model": "models/boxes.stl", "filament": 1}],
+      "expect": {"tools": [0], "prime_tower": false, "toolchanges": 0}
+    },
+    {
       "name": "tower-1t-pla",
       "description": "Ladder 100 mm tall: 500 layers, two islands on most layers, so a Z-hop on every layer.",
       "toolheads": 1,

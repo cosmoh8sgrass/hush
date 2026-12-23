@@ -144,6 +144,27 @@ function drawSpeeds(pen: Pen, block: Extract<Block, { kind: 'speeds' }>): void {
   }
 }
 
+const LEVEL_ROW = 58;
+
+/** Bars grow to the right with every decibel taken off; the line across the end is the interval. */
+function drawLevels(pen: Pen, block: Extract<Block, { kind: 'levels' }>): void {
+  const left = PAD + 150;
+  const width = INNER - 150 - 400;
+  const most = Math.max(3, ...block.bars.map(({ ci95 }) => 0 - ci95[0]));
+  const at = (db: number): number => left + (Math.max(0, 0 - db) / most) * width;
+  pen.y += 10;
+  for (const bar of block.bars) {
+    pen.font(28, bar.enough ? 600 : 400);
+    pen.put(bar.name, left - 18, pen.y + 34, bar.enough ? COLOUR.text : COLOUR.soft, 'right');
+    pen.box(left, pen.y + 8, Math.max(3, at(bar.db) - left), LEVEL_ROW - 20, COLOUR.bar, 6);
+    const [far, near] = [at(bar.ci95[0]), at(bar.ci95[1])];
+    pen.box(near, pen.y + 8 + (LEVEL_ROW - 20) / 2 - 2, Math.max(4, far - near), 4, COLOUR.text, 2);
+    pen.font(26);
+    pen.put(bar.text, left + width + 20, pen.y + 34, COLOUR.text);
+    pen.y += LEVEL_ROW;
+  }
+}
+
 const LABEL_WIDTH = 330;
 
 function drawBlock(pen: Pen, block: Block): void {
@@ -169,6 +190,8 @@ function drawBlock(pen: Pen, block: Block): void {
       return drawMinutes(pen, block);
     case 'speeds':
       return drawSpeeds(pen, block);
+    case 'levels':
+      return drawLevels(pen, block);
     case 'text':
       return pen.paragraph(block.text, block.strong ? 34 : 28, block.strong ? COLOUR.text : COLOUR.soft, { weight: block.strong ? 600 : 400 });
     case 'facts':

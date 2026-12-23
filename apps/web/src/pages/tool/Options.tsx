@@ -181,6 +181,8 @@ const PROTECT_DEFAULT: Record<Timing, string> = {
 // lengths, and blocks of one length would fit just as well one block late.
 const AB_DESCRIPTION = `The first ${AB_LEAD_LAYERS} layers print as sliced. After that the print alternates between normal and the quiet level in blocks of about ${Math.round(AB_SHORTEST_BLOCK_SECONDS / 60)} to ${AB_MAX_BLOCK_SECONDS / 60} minutes, so one print compares the two. Use a print you do not mind looking uneven.`;
 
+const AB_ALL_DESCRIPTION = 'The quiet blocks take turns at Evening, Night and Silent, and the meter says which level is enough for you. Best with a print of 40 minutes or more: each level needs blocks of its own.';
+
 function fanText(level: QuietLevelId): string {
   const { auxFanMax, partFanMax } = LEVELS[level];
   const name = LEVEL_LOOK[level].name;
@@ -277,6 +279,14 @@ export function Extras({ form, patch, now }: { form: FormState; patch: Patch; no
           label="A/B test mode (for measuring with the noise meter)"
           description={AB_DESCRIPTION}
         />
+        {form.abTest ? (
+          <Switch
+            checked={form.abAll}
+            onChange={(checked) => patch({ abAll: checked })}
+            label="Try all three levels in this print"
+            description={AB_ALL_DESCRIPTION}
+          />
+        ) : null}
       </div>
     </fieldset>
   );

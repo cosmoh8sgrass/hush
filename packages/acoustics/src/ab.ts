@@ -258,6 +258,8 @@ export interface ABResult {
   blocks: ABBlock[];
   /** Difference of each neighbouring pair, dB, in time order. */
   pairDifferencesDb: number[];
+  /** For each quiet block used: how much louder the normal blocks next to it were, on average, dB. */
+  quietDifferences: { level: string; differenceDb: number }[];
   outliers: { thresholdDb: number; windowSeconds: number; discardedSeconds: number };
   settings: Required<Pick<ABOptions, 'guardSeconds' | 'stretchRange' | 'minBlockSeconds' | 'minPairs' | 'outlierDb' | 'alignmentRatio'>>;
 }
@@ -320,8 +322,9 @@ function locateBlocks(
 }
 
 /** Level differences of neighbouring normal/quiet blocks that both have data. */
-function pairUp(located: readonly LocatedBlock[]): { pairDifferences: number[]; independent: number; coverage: number } {
+function pairUp(located: readonly LocatedBlock[]): { pairDifferences: number[]; quietDifferences: ABResult['quietDifferences']; independent: number; coverage: number } {
   const pairDifferences: number[] = [];
+  const beside = new Map<LocatedBlock, number[]>();
   let independent = 0;
   let run = 0;
   let possible = 0;
@@ -331,7 +334,10 @@ function pairUp(located: readonly LocatedBlock[]): { pairDifferences: number[]; 
     if (previous && previous.block.quiet !== current.block.quiet) possible++;
     const linked = previous !== null && previous.used && current.used && !current.movedBefore && previous.block.quiet !== current.block.quiet;
     if (linked) {
-      pairDifferences.push(current.block.quiet ? previous!.leqDb - current.leqDb : current.leqDb - previous!.leqDb);
+      const [quiet, normal] = current.block.quiet ? [current, previous!] : [previous!, current];
+      const difference = normal.leqDb - quiet.leqDb;
+      pairDifferences.push(difference);
+      beside.set(quiet, [...(beside.get(quiet) ?? []), difference]);
       run++;
     } else {
       independent += Math.floor(run / 2);
@@ -339,7 +345,8 @@ function pairUp(located: readonly LocatedBlock[]): { pairDifferences: number[]; 
     }
   }
   independent += Math.floor(run / 2);
-  return { pairDifferences, independent, coverage: possible > 0 ? pairDifferences.length / possible : 0 };
+  const quietDifferences = [...beside].map(([{ block }, differences]) => ({ level: block.level, differenceDb: mean(differences) }));
+  return { pairDifferences, quietDifferences, independent, coverage: possible > 0 ? pairDifferences.length / possible : 0 };
 }
 
 /** Subtracts the fitted square wave: +Δ/2 in normal blocks, −Δ/2 in quiet ones. */
@@ -416,6 +423,7 @@ function emptyResult(
     spectra: null,
     blocks: [],
     pairDifferencesDb: [],
+    quietDifferences: [],
     outliers: { thresholdDb: screen.thresholdDb, windowSeconds: screen.windowSeconds, discardedSeconds: screen.discarded * dt },
     settings,
   };
@@ -500,12 +508,13 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     if (bendsLevels(trace.stepTest)) lineUp.failed.reasons.push('step-wrong');
     return { ...lineUp.failed, stepTest: trace.stepTest };
   }
-  const { alignment, located, pairDifferences, independent, orderConfirmed } = lineUp;
+  const { alignment, located, pairDifferences, quietDifferences, independent, orderConfirmed } = lineUp;
 
   interface LineUp {
     alignment: ABAlignment;
     located: LocatedBlock[];
     pairDifferences: number[];
+    quietDifferences: ABResult['quietDifferences'];
     independent: number;
     orderConfirmed: boolean;
     /** Whether the sound fits with the quiet blocks louder. Null when the times came from marks. */
@@ -530,7 +539,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     if (paired.independent < 2 || paired.pairDifferences.length < 2) {
       return { failed: emptyResult('too-short', 'too-short', settings, screen, dt, agcActive, alignment) };
     }
-    return { alignment, located, pairDifferences: paired.pairDifferences, independent: paired.independent, orderConfirmed: true, swapped: null };
+    return { alignment, located, pairDifferences: paired.pairDifferences, quietDifferences: paired.quietDifferences, independent: paired.independent, orderConfirmed: true, swapped: null };
   }
 
   function bySound(): LineUp | { failed: ABResult } {
@@ -554,7 +563,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
     const oppositeScore = swapped ? positiveScore : negativeScore;
 
     const located = locateBlocks(blocks, (p) => fit.offsetSeconds + fit.stretch * p, clean, guard, settings.minBlockSeconds, moves);
-    const { pairDifferences, independent, coverage } = pairUp(located);
+    const { pairDifferences, quietDifferences, independent, coverage } = pairUp(located);
 
     // The pattern removed is the median pair difference, not the mean: one pair
     // that straddles the start of the print can carry a 20 dB step, and
@@ -591,7 +600,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
       }
       return { failed: rejected };
     }
-    return { alignment, located, pairDifferences, independent, orderConfirmed: oppositeScore < ORDER_MARGIN * fitScore, swapped };
+    return { alignment, located, pairDifferences, quietDifferences, independent, orderConfirmed: oppositeScore < ORDER_MARGIN * fitScore, swapped };
   }
 
   // Adjacent pairs share a block, so they are not independent samples. The
@@ -729,6 +738,7 @@ export function analyzeAB(trace: LevelTrace, plan: PlanTimeline, options: ABOpti
       used: b.used,
     })),
     pairDifferencesDb: pairDifferences,
+    quietDifferences,
     outliers: { thresholdDb: screen.thresholdDb, windowSeconds: screen.windowSeconds, discardedSeconds: screen.discarded * dt },
     settings,
   };
