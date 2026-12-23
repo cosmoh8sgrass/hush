@@ -15,7 +15,7 @@ and needs nothing installed on the printer.
 
 > **Status: checked in simulation only. It has not been run on a physical U1.**
 > Everything below was checked by running Snapmaker's published firmware source
-> ([u1-klipper](https://github.com/Snapmaker/u1-klipper), firmware 2.2.0) in Klipper's batch mode
+> ([u1-klipper](https://github.com/Snapmaker/u1-klipper), firmware 2.2.0, 2.1.0, 2.0.0 and 1.6.0) in Klipper's batch mode
 > on a computer. No motor has moved under these macros. Read
 > [What was not verified](#what-was-not-verified) before you load it, and do the
 > [ten-minute test](#ten-minute-owner-test) with a hand near the stop button.
@@ -611,6 +611,9 @@ planner plans and the limits in force. Each scenario is run with and without Hus
 are compared. Each scenario runs under Jinja2 2.11.3, which the firmware's requirements file
 pins, and under Jinja2 3.1.4.
 
+The same tests pass on firmware 2.1.0 (`7ac453b`), 2.0.0 (`93cb12f`) and 1.6.0 (`10f2f69`), without
+S7: these versions have no Motor Vibration Compensation to test beside. Figures on this page are from 2.2.0.
+
 Last full run, before night hours were added: **59 tests passed, 0 failed**, 94 firmware runs for
 the tests on a short two-tool fixture file and 30 runs of five real sliced files. **The full suite
 has not been run since.** After each later change the tests it could touch were run on both Jinja2
@@ -678,7 +681,7 @@ Two things about the comparison itself:
 - **Power-loss recovery.**
 - **The Extended Firmware.** The tests include the file by a line in `printer.cfg`. Whether
   another file in the Extended Firmware already wraps the same commands was not checked.
-- **`printer_v2.cfg`** and firmware versions other than 2.2.0.
+- **`printer_v2.cfg`** and firmware versions other than 2.2.0, 2.1.0, 2.0.0 and 1.6.0.
 - **Which Jinja2 a printer runs.** Both candidates pass.
 - **Timers of real length.** The longest timer a test waited for was 2.4 s, and no test sat through
   a real night.

@@ -25,7 +25,7 @@ The first run builds the image `u1-hush-verify` (335 MB; the build downloads an 
 
 Results go to `verify/out/<file name>/`, which git ignores. Exit code: `0` accepted, `2` rejected by the firmware, `3` the harness itself failed, `4` the tracer changed the motion.
 
-Another firmware version: `U1_KLIPPER_REF=7ac453b verify/verify.sh file.gcode` (2.1.0; `93cb12f` is 2.0.0). Only 2.2.0 has been run. On a new version, re-check the two lists in `harness/prep_cfg.py` and `klippy_extras/hush_batch.py`.
+Another firmware version: `U1_KLIPPER_REF=7ac453b verify/verify.sh file.gcode` (2.1.0; `93cb12f` is 2.0.0, `10f2f69` is 1.6.0). `bash verify/matrix.sh --firmware 2.1.0` runs the whole matrix on one of them; results for these four are in [EVIDENCE.md](EVIDENCE.md). On a new version, re-check the two lists in `harness/prep_cfg.py` and `klippy_extras/hush_batch.py`.
 
 ## What you get
 

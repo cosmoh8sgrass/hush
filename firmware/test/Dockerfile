@@ -18,7 +18,8 @@ RUN apt-get update -qq \
       gcc-arm-none-eabi libnewlib-arm-none-eabi binutils-arm-none-eabi \
  && rm -rf /var/lib/apt/lists/*
 
-# ec74215 is Snapmaker's firmware 2.2.0 release. Other releases: 7ac453b (2.1.0), 93cb12f (2.0.0).
+# ec74215 is Snapmaker's firmware 2.2.0 release. Other releases: 7ac453b (2.1.0), 93cb12f (2.0.0),
+# 10f2f69 (1.6.0).
 ARG U1_KLIPPER_REF=ec74215
 ARG U1_KLIPPER_REPO=https://github.com/Snapmaker/u1-klipper.git
 

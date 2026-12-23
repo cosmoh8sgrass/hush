@@ -9,7 +9,10 @@ Runs inside the u1-hush-fwtest image (see Dockerfile), with firmware/ mounted at
 
 The second form adds the tests on real sliced files; without a /corpus folder they are reported
 as skipped. Options go after the image name: --only N1,R1 (F for the real files, V for the
-timing), --jinja new|old, --jobs N, --no-bench.
+timing), --jinja new|old, --jobs N, --no-bench, --commit. For an older firmware:
+
+    docker build --build-arg U1_KLIPPER_REF=7ac453b -t u1-hush-fwtest:2.1.0 firmware/test
+    docker run --rm -v <repo>/firmware:/fw:ro u1-hush-fwtest:2.1.0 --commit 7ac453b
 
 Each test starts the firmware's real klippy.py in batch mode on Snapmaker's shipped printer.cfg
 and fluidd.cfg, with hush.cfg included by one line exactly as the README tells an owner to do it,
@@ -44,6 +47,8 @@ FW = os.path.dirname(HERE)
 KLIPPER = os.environ.get("U1_KLIPPER", "/opt/klipper")
 DICTS = os.environ.get("U1_DICTS", "/opt/dicts")
 OLD_JINJA = "/opt/jinja2-2.11"
+# Firmware 2.2.0, as in the Dockerfile. An image of another release is named with --commit.
+COMMIT = "ec74215"
 WORK = os.environ.get("HUSH_WORK", "/tmp/hush-test")
 
 # Sections of the shipped config that talk to hardware or services absent in batch mode. The
@@ -1230,7 +1235,7 @@ def t_load(t, R):
     for name in ("stock", "off", "off_fan"):
         boot = R(name).of("boot")
         if t.need(bool(boot), "run '%s' never reached ready" % name):
-            t.need(boot[0]["firmware_commit"].startswith("ec74215"),
+            t.need(boot[0]["firmware_commit"].startswith(COMMIT),
                    "firmware commit is %s" % boot[0]["firmware_commit"])
             t.need(boot[0]["jinja2"] == R.jinja_version, "ran under Jinja2 %s" % boot[0]["jinja2"])
     boot = R("off").of("boot")
@@ -2745,7 +2750,9 @@ def main():
     ap.add_argument("--corpus", default="/corpus", help="folder of real sliced .gcode files")
     ap.add_argument("--jinja", default="new,old", help="which Jinja2 to run under: new, old or both")
     ap.add_argument("--no-bench", action="store_true")
+    ap.add_argument("--commit", default=COMMIT, help="the firmware commit the image was built from (default: 2.2.0)")
     args = ap.parse_args()
+    globals()["COMMIT"] = args.commit
 
     os.makedirs("/home/lava/printer_data/klippy", exist_ok=True)  # the firmware hard-codes it
     shutil.copy(os.path.join(HERE, "hush_harness.py"), os.path.join(KLIPPER, "klippy", "extras"))
@@ -2755,6 +2762,11 @@ def main():
     jinjas = [j for j in ("new", "old") if j in args.jinja.split(",")]
     only = {x.strip().upper() for x in args.only.split(",") if x.strip()}
     selected = [x for x in TESTS if not only or x[0] in only]
+    if not os.path.exists(os.path.join(KLIPPER, "klippy", "extras", "phase_stepping.py")):
+        absent = [x for x in selected if any(name.startswith("vibration_") for name in x[3])]
+        selected = [x for x in selected if x not in absent]
+        for x in absent:
+            print("%s is left out: this firmware has no Motor Vibration Compensation.\n" % x[0])
     started = time.time()
     with open(os.path.join(KLIPPER, "COMMIT")) as f:
         commit = f.read().strip()

@@ -5,6 +5,8 @@
                                            the "matrix:fixtures" section of verify/EVIDENCE.md
     bash verify/matrix.sh --corpus         every print file under corpus/ (git-ignored); writes
                                            verify/evidence/matrix-corpus.json and "matrix:corpus"
+    bash verify/matrix.sh --firmware 2.1.0 the same on an older firmware; writes
+                                           verify/evidence/matrix-2.1.0.json and "matrix:firmwares"
     bash verify/matrix.sh FILE...          only these files; results stay in the output folder
     bash verify/matrix.sh --prove-checks   break a Hush output on purpose, once per check, and
                                            require each check to catch its defect
@@ -53,6 +55,8 @@ sys.path.insert(0, HERE)
 from harness import prep_gcode  # noqa: E402
 import compare as timeline_compare  # noqa: E402
 
+# Snapmaker's release commits. The first is the one verify.sh builds by default.
+FIRMWARES = {"2.2.0": "ec74215", "2.1.0": "7ac453b", "2.0.0": "93cb12f", "1.6.0": "10f2f697"}
 LEVELS = ("evening", "night", "silent")
 PLANS = ("whole", "hours", "ab")
 PLAN_NAMES = {"whole": "whole print", "hours": "quiet hours", "ab": "A/B test"}
@@ -894,6 +898,31 @@ def evidence_section(kind, data):
     return "\n".join(lines) + "\n"
 
 
+def firmwares_section():
+    """One row for each firmware version the sample files were run on, newest first."""
+    lines = ["Written by `bash verify/matrix.sh --firmware <version>`; do not edit by hand. The same files, levels, "
+             "plans and checks as above, on the code of each release.", "",
+             "| Firmware | Commit | Runs | Accepted | Moves checked | Cap violations | Largest simulator error, "
+             "whole print | `unhush` identical | Failed runs |",
+             "|---|---|---:|---:|---:|---:|---:|---:|---:|"]
+    for version, commit in FIRMWARES.items():
+        path = os.path.join(HERE, "evidence", evidence_name(version))
+        if not os.path.exists(path):
+            continue
+        data = read_json(path)
+        s = data["summary"]
+        worst = s["worstTotalErrorPct"]
+        lines.append("| %s | `%s` | %d | %d | %s | %s | %s | %d | %d |" % (
+            version, (data["firmware"] or commit)[:8], s["runs"], s["accepted"], fmt_int(s["movesChecked"]),
+            fmt_int(s["capViolations"]), "%+.3f %%" % worst["pct"] if worst else "-", s["unhushIdentical"],
+            s["failedRuns"]))
+    return "\n".join(lines) + "\n"
+
+
+def evidence_name(version):
+    return "matrix.json" if version == next(iter(FIRMWARES)) else "matrix-%s.json" % version
+
+
 def time_cost_table(data):
     """What a whole quiet print costs, in the firmware's own planner time for both files, so the
     figure owners care about most does not rest on our simulator."""
@@ -1150,12 +1179,18 @@ def main():
     ap.add_argument("files", nargs="*", help="print files (default: fixtures/corpus/)")
     ap.add_argument("--corpus", action="store_true", help="every print file under corpus/")
     ap.add_argument("--prove-checks", action="store_true", help="break an output on purpose, once per check")
+    ap.add_argument("--firmware", choices=list(FIRMWARES), default=next(iter(FIRMWARES)), help="firmware release to run on")
     ap.add_argument("--jobs", type=int, default=max(1, min(os.cpu_count() or 1, 8)))
     ap.add_argument("--out", default=os.path.join(HERE, "out", "matrix"))
     ap.add_argument("--keep", action="store_true", help="keep outputs of passing runs")
     args = ap.parse_args()
     out_root = os.path.abspath(args.out)
     started = time.monotonic()
+    stock = args.firmware == next(iter(FIRMWARES))
+    if not stock:
+        if args.corpus or args.prove_checks:
+            ap.error("--firmware goes with the files in fixtures/corpus/ or files you name")
+        os.environ["U1_KLIPPER_REF"] = FIRMWARES[args.firmware]
 
     if args.prove_checks:
         data = prove_checks(out_root, args.jobs)
@@ -1186,12 +1221,15 @@ def main():
     if args.files:
         target = os.path.join(out_root, "matrix.json")
     else:
-        target = os.path.join(HERE, "evidence", "matrix%s.json" % ("-corpus" if args.corpus else ""))
+        target = os.path.join(HERE, "evidence", "matrix-corpus.json" if args.corpus else evidence_name(args.firmware))
         os.makedirs(os.path.dirname(target), exist_ok=True)
     data["file"] = os.path.relpath(target, ROOT).replace("\\", "/")
     write_json(target, data)
     if not args.files:
-        update_evidence("matrix:" + kind, evidence_section(kind, data))
+        if stock:
+            update_evidence("matrix:" + kind, evidence_section(kind, data))
+        if not args.corpus:
+            update_evidence("matrix:firmwares", firmwares_section())
     s = data["summary"]
     print("matrix: %d runs, %d accepted, %d cap violations in %s moves, %d failed run(s), %.0f s" % (
         s["runs"], s["accepted"], s["capViolations"], fmt_int(s["movesChecked"]), s["failedRuns"], seconds))
