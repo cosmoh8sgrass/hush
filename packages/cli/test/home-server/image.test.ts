@@ -61,7 +61,7 @@ beforeAll(async () => {
     ['changed', `${'0'.repeat(64)}  hush.mjs\n`],
     ['unlisted', `${'0'.repeat(64)}  hush-linux-x64\n`],
   ] as const) {
-    const folder = join(work, 'mirror', mirror(base), `v${HUSH_VERSION}`);
+    const folder = join(work, 'mirror', mirror(base), 'download', `v${HUSH_VERSION}`);
     mkdirSync(folder, { recursive: true });
     copyFileSync(join(built, 'hush.mjs'), join(folder, 'hush.mjs'));
     writeFileSync(join(folder, 'SHA256SUMS'), sums);
