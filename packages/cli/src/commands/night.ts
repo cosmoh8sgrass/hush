@@ -203,7 +203,7 @@ export async function nightCommand(argv: readonly string[]): Promise<number> {
       step.clear();
       const lines = statusText(change.status);
       if (change.clockCorrected !== 0) lines.push(`The printer's own clock is ${apart(change.clockCorrected)} this computer's. Hush allows for that; the printer's clock was not changed.`);
-      lines.push(`Changed on the printer: ${change.written.join(', ')}.${change.backup === null ? '' : ` The file as it was is kept there as ${change.backup}.`}`);
+      lines.push(`Changed on the printer: ${change.written.join(', ')}.${change.backup === null ? '' : ` The file as it was is kept there as ${change.backup}.`}${change.old === null ? '' : ` The hush.cfg that was there before is kept as ${change.old}.`}`);
       if (change.status.hours !== null) lines.push('To print loud for one night, type HUSH_OFF in the printer\'s console. To undo all of this: hush night remove --printer <address>');
       say(lines, { action: job.do, printer: base, ...change });
     }

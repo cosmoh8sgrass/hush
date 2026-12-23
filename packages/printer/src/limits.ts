@@ -1,4 +1,4 @@
-import { PrinterError, getResult, runCommand } from './moonraker.js';
+import { PrinterError, askCommand, getResult, runCommand } from './moonraker.js';
 
 /**
  * Quiet limits that are still in force with nothing printing. Klipper keeps the last limits it was
@@ -51,7 +51,7 @@ async function read(base: string): Promise<Read> {
   const idle = !['printing', 'paused'].includes(state) && (num(status?.['machine_state_manager']?.['main_state']) ?? 0) === 0;
   if (!idle) return { idle, low: [], own };
   // Klipper shows the two limits of the bed nowhere. Its commands say them when they are given no value, and change nothing then.
-  const answer = await runCommand(base, 'SET_MAX_Z_VELOCITY\nSET_MAX_Z_ACCEL');
+  const answer = await askCommand(base, 'SET_MAX_Z_VELOCITY\nSET_MAX_Z_ACCEL');
   const said = (what: string): number | null => {
     const line = answer.find((text) => text.startsWith(`printer max z ${what}: `));
     return line === undefined ? null : num(Number(line.slice(line.indexOf(': ') + 2)));

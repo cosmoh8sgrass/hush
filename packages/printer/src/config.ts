@@ -53,6 +53,26 @@ export function withSettings(cfg: string, { hours, clockOffset, own, lightOff }:
   return put(text, SETTING.light, `variable_light_off: ${lightOff ? 'True' : 'False'}`);
 }
 
+/** The rest of what hush.cfg offers its owner to edit. The defaults of these have never changed. */
+const BY_HAND = ['default_level', 'min_velocity', 'min_z_velocity', 'min_accel', 'min_z_accel', 'service_zone_y', 'keep', 'poll_seconds'].map((name) => new RegExp(`^variable_${name}:.*$`, 'm'));
+
+/** The table of levels, which goes over several lines. */
+const LEVELS = /^variable_levels:[^\r\n]*(?:\r?\n[ \t]+\S[^\r\n]*)*/m;
+
+/** The table without its layout, and without the fan of the top cover, which the first versions did not have. */
+const levelsOf = (cfg: string): string => (LEVELS.exec(cfg)?.[0] ?? '').replace(/,\s*'cover_fan':\s*\d+/g, '').replace(/\s+/g, '');
+
+/** This version's `hush.cfg` with what the owner had edited by hand in the one on the printer. */
+export function withEdits(pack: string, theirs: string): string {
+  const newline = pack.includes('\r\n') ? '\r\n' : '\n';
+  const take = (text: string, line: RegExp): string => {
+    const edited = line.exec(theirs)?.[0].replace(/\r?\n/g, newline);
+    return edited === undefined ? text : text.replace(line, () => edited);
+  };
+  const text = BY_HAND.reduce(take, pack);
+  return levelsOf(theirs) === '' || levelsOf(theirs) === levelsOf(pack) ? text : take(text, LEVELS);
+}
+
 /** Night hours in the text of the macros, or null when there are none or they cannot be read. */
 export function readHours(text: string): string | null {
   try {

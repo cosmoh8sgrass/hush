@@ -69,6 +69,14 @@ describe('a printer on stock firmware', () => {
     await cancelPrint(STOCK);
   });
 
+  it('is not restarted while it levels the bed, loads filament or updates itself, which is no print', async () => {
+    await runCommand(STOCK, 'SET_MAIN_STATE MAIN_STATE=BED_LEVELING');
+    await expect(setNight(STOCK, PACK, { hours: around })).rejects.toThrow(/busy, for example levelling the bed/);
+    expect(await readConfig(STOCK, 'hush.cfg')).toBeNull();
+    expect(await readConfig(STOCK, 'printer.cfg')).toBe(original);
+    await runCommand(STOCK, 'SET_MAIN_STATE MAIN_STATE=IDLE');
+  });
+
   it('goes back to exactly what it was when Klipper refuses the file', async () => {
     const broken = PACK.replace('[gcode_macro HUSH_OFF]', '[gcode_macro HUSH_OFF]\nrename_existing: NO_SUCH_COMMAND');
     const steps: string[] = [];
@@ -82,7 +90,7 @@ describe('a printer on stock firmware', () => {
 
   it('gets the macros, one include line, a backup and the night hours', async () => {
     const change = await setNight(STOCK, PACK, { hours: around }, { now: printerClock() });
-    expect(change).toMatchObject({ layout: 'stock', written: ['hush.cfg', 'printer.cfg'], backup: 'printer.cfg.before-hush', restarted: true, clockCorrected: 0 });
+    expect(change).toMatchObject({ layout: 'stock', written: ['hush.cfg', 'printer.cfg'], backup: 'printer.cfg.before-hush', old: null, restarted: true, clockCorrected: 0 });
     expect(change.status).toMatchObject({ installed: true, outdated: false, hours: `${around}=night`, mode: 'armed', level: 'night', skipped: false, next: { at: clockOf(printerMinute + 240), level: null } });
     expect((await readConfig(STOCK, 'printer.cfg'))?.split('\n').slice(0, 2)).toEqual(['[include fluidd.cfg]', '[include hush.cfg]']);
     expect(await readConfig(STOCK, 'printer.cfg.before-hush')).toBe(original);
@@ -209,9 +217,16 @@ describe('a printer on the Extended Firmware', () => {
     expect(await nightStatus(EXTENDED)).toMatchObject({ installed: true, outdated: true, hours: '22:00-07:00=silent', clock: '12:00' });
     expect(settingsIn(old)).toEqual({ ...NO_SETTINGS, hours: '22:00-07:00=silent', clockOffset: 45 });
     const change = await setNight(EXTENDED, PACK, { hours: null }, { now: printerClock(45) });
-    expect(change).toMatchObject({ restarted: true, clockCorrected: 0, status: { installed: true, outdated: false, hours: null, mode: 'off' } });
+    expect(change).toMatchObject({ old: 'extended/klipper/hush.cfg.old', restarted: true, clockCorrected: 0, status: { installed: true, outdated: false, hours: null, mode: 'off' } });
     expect(await readConfig(EXTENDED, 'extended/klipper/hush.cfg.old')).toBe(old);
     expect(await runCommand(EXTENDED, 'HUSH_NIGHT')).toContain('Hush: no night hours are set. HUSH_NIGHT START=22:00 END=07:00 sets them.');
+  });
+
+  it('keeps what the owner edited by hand, without a restart', async () => {
+    const edited = ((await readConfig(EXTENDED, 'extended/klipper/hush.cfg')) as string).replace('variable_keep: False', 'variable_keep: True');
+    await writeConfig(EXTENDED, 'extended/klipper/hush.cfg', edited);
+    expect(await setNight(EXTENDED, PACK, { hours: later }, { now: printerClock(45) })).toMatchObject({ restarted: false, old: null });
+    expect(await readConfig(EXTENDED, 'extended/klipper/hush.cfg')).toContain('\nvariable_keep: True\n');
   });
 
   it('does not answer like a printer when it is none', async () => {

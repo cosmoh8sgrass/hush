@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { LIMIT_RANGES, NO_SETTINGS, ownProblem, samePack, settingsIn, withSettings, type HushSettings } from '../src/index.js';
+import { LIMIT_RANGES, NO_SETTINGS, ownProblem, samePack, settingsIn, withEdits, withSettings, type HushSettings } from '../src/index.js';
 
 const PACK = readFileSync(new URL('../../../firmware/hush.cfg', import.meta.url), 'utf8');
 
@@ -27,6 +27,19 @@ it('takes a file for the same version when only settings differ, however the own
   expect(samePack(byHand.replace('variable_min_velocity: 170', 'variable_min_velocity: 100'), PACK)).toBe(false);
   // A version without one of the settings has to be replaced as a whole.
   expect(samePack(PACK.replace(/^variable_light_off:.*\n/m, ''), PACK)).toBe(false);
+});
+
+it('carries over what the owner edited by hand, from an older version too', () => {
+  expect(withEdits(PACK, PACK)).toBe(PACK);
+  // The table of levels of 0.2.0, which had no fan of the top cover, is not an edit.
+  const older = PACK.replace(/, 'cover_fan': \d+/g, '').replace(/^variable_min_z?_?accel:.*\n/gm, '');
+  expect(older).not.toBe(PACK);
+  expect(withEdits(PACK, older)).toBe(PACK);
+  const byHand = older.replace('variable_keep: False', 'variable_keep: True').replace("variable_default_level: 'night'", "variable_default_level: 'silent'").replaceAll('\n', '\r\n');
+  expect(withEdits(PACK, byHand)).toBe(PACK.replace('variable_keep: False', 'variable_keep: True').replace("variable_default_level: 'night'", "variable_default_level: 'silent'"));
+  const slower = withEdits(PACK, older.replace("'velocity': 200", "'velocity': 180"));
+  expect(slower).toContain("    'night':   {'velocity': 180, 'accel': 2500,");
+  expect(slower.split('\n')).toHaveLength(PACK.split('\n').length);
 });
 
 it('takes no number below what the macros would raise it to', () => {

@@ -495,7 +495,8 @@ OWN_BAD = [
     "HUSH_NIGHT HOURS=22:00-07:00=own",
 ]
 UNTIL_BAD = ["HUSH UNTIL=25:00", "HUSH UNTIL=soon", "HUSH UNTIL=", "HUSH UNTIL=7", "HUSH LEVEL=silent UNTIL=24:00",
-             "HUSH LEVEL=loud UNTIL=07:00", "HUSH_OFF UNTIL=22", "HUSH_OFF UNTIL=nan:00"]
+             "HUSH LEVEL=loud UNTIL=07:00", "HUSH_OFF UNTIL=22", "HUSH_OFF UNTIL=nan:00", "HUSH FOR=0", "HUSH FOR=1441", "HUSH FOR=1h",
+             "HUSH LEVEL=silent FOR=60 UNTIL=07:00", "HUSH_OFF FOR=", "HUSH_OFF FOR=-5"]
 LIGHT = "[gcode_macro _HUSH_SETTINGS]\nvariable_light_off: True\n"
 LAMP = "SET_LED LED=cavity_led WHITE=%s"
 KEEP = "[gcode_macro _HUSH_SETTINGS]\nvariable_keep: True\n"
@@ -676,7 +677,8 @@ def fixture_runs(derived):
             + ["@mark after_print", "HUSH LEVEL=silent", "HUSH_STATUS", "@mark louder", "@clock 07:00", "_HUSH_TIMER FIRED=STOP", "@mark ended",
                "HUSH UNTIL=07:00", "@mark a_day", "HUSH_OFF", "HUSH LEVEL=evening", "HUSH UNTIL=08:15", "@mark level_kept",
                "HUSH_CANCEL_TIMERS", "@mark cancelled", "HUSH_OFF", "HUSH_OFF UNTIL=22:00", "@mark no_hours", "HUSH_OFF", "@mark plain_off",
-               "@clock none", "HUSH UNTIL=09:00", "HUSH_OFF UNTIL=09:00", "@mark no_clock"])),
+               "HUSH LEVEL=silent FOR=90", "@mark for_a_while", "HUSH_OFF FOR=1440", "@mark loud_day", "HUSH_OFF", "@mark plain_again",
+               "@clock none", "HUSH UNTIL=09:00", "HUSH_OFF UNTIL=09:00", "HUSH FOR=60", "@mark no_clock"])),
         "loud": dict(variant="hush", env={"HUSH_CLOCK": "20:30"}, script=(
             ["HUSH_NIGHT HOURS=19:00-22:00=evening,22:00-07:00=silent", "HUSH_OFF UNTIL=22:00", "@mark loud"]
             + look_at("21:00") + ["HUSH_STATUS", "@mark still", "@clock 22:00", "_HUSH_TIMER FIRED=BACK", "@mark quiet"]
@@ -1956,7 +1958,7 @@ def t_timer_direct(t, R):
     identical_moves(t, h.moves("B"), s.moves("B"), "after the stop body")
 
 
-@test("T5", "HUSH UNTIL= and HUSH_OFF UNTIL=, by the clock",
+@test("T5", "HUSH and HUSH_OFF with UNTIL= or FOR=, by the clock",
       "Each sets the timer for the minutes that are left, says so, and lasts from print to print. At "
       "the end the night hours decide at once if there are any; without them, or after a level "
       "chosen by hand, HUSH_OFF UNTIL= brings that level or the default back. A time that is not "
@@ -1991,7 +1993,11 @@ def t_until(t, R):
     t.need(at("no_hours")[3] == 22 * 60 and hush_of(h.mark("no_hours"))["loud_level"] == "night", "without night hours: %s" % hush_of(h.mark("no_hours")))
     due("no_hours", "_HUSH_TIMER_BACK", 15 * 60)
     t.need(at("plain_off")[3] == -1 and not h.mark("plain_off")["timers"]["_HUSH_TIMER_BACK"], "a plain HUSH_OFF left the timer")
-    t.need(hush_of(h.mark("no_clock")) == hush_of(h.mark("plain_off")), "an unknown clock was used")
+    t.need(at("for_a_while") == ("armed", "silent", 510, -1), "FOR=90 at 07:00: %s" % (at("for_a_while"),))
+    due("for_a_while", "_HUSH_TIMER_STOP", 90)
+    t.need(at("loud_day")[0] == "off" and at("loud_day")[3] == 420 and hush_of(h.mark("loud_day"))["loud_level"] == "silent", "HUSH_OFF FOR=1440: %s" % (at("loud_day"),))
+    due("loud_day", "_HUSH_TIMER_BACK", 24 * 60)
+    t.need(hush_of(h.mark("no_clock")) == hush_of(h.mark("plain_again")), "an unknown clock was used")
     t.need("the time is not known" in typed_output(h, "HUSH UNTIL=09:00") and "the time is not known" in typed_output(h, "HUSH_OFF UNTIL=09:00"), "an unknown clock is not reported")
 
     h = R("loud")

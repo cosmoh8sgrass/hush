@@ -1,12 +1,22 @@
 import { readFileSync } from 'node:fs';
 import { withWait } from '@u1-hush/core';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { printerNow, queryObjects, runCommand, setNight, switchQuiet, uploadGcode } from '../../src/index.js';
+import { PrinterBusy, clockOf, printerNow, queryObjects, runCommand, setNight, switchQuiet, uploadGcode } from '../../src/index.js';
 import { cancelPrint, printer, ready, startPrint, until, wait } from './rig.js';
 
 /** Quiet mode of a printer that is running, on Snapmaker's Klipper and Moonraker live in Docker. */
 const PRINTER = printer('now');
 const PACK = readFileSync(new URL('../../../../firmware/hush.cfg', import.meta.url), 'utf8');
+
+/** The containers run on UTC, so the Date header is their wall clock. */
+const printersClock = async (): Promise<Date> => new Date((await fetch(`${PRINTER}/server/info`)).headers.get('date') as string);
+const printersMinute = async (): Promise<number> => {
+  const at = await printersClock();
+  return at.getUTCHours() * 60 + at.getUTCMinutes();
+};
+
+/** "Wed 20:15" as minutes after midnight. */
+const minuteIn = (clock: string | null): number => Number(clock?.slice(4, 6)) * 60 + Number(clock?.slice(7));
 
 beforeAll(() => ready(PRINTER));
 
@@ -32,8 +42,10 @@ it('switches a running print, and reports the print, the limits and the fan of t
   expect(silent).toMatchObject({ quiet: { mode: 'on', level: 'silent' }, reason: 'It lasts until 07:00, for every print.', limits: { velocity: 170 }, coverFan: 0 });
   const loud = await switchQuiet(PRINTER, { on: false, until: '22:00' });
   expect(loud).toMatchObject({ quiet: { mode: 'off' }, reason: 'Loud until 22:00. Then quiet mode comes back on.', limits: { velocity: 500, asked: null }, coverFan: 0.6 });
-  // For so long: an hour and a half after 22:40:05 is 00:10:05, and it must not end early.
-  expect((await switchQuiet(PRINTER, { on: true, minutes: 90 }, () => new Date(2026, 11, 23, 22, 40, 5))).reason).toBe('It lasts until 00:11, for every print.');
+  // For so long: the printer counts it, whatever the time is where the owner is.
+  const from = minuteIn(loud.quiet.clock);
+  const { reason } = await switchQuiet(PRINTER, { on: true, minutes: 90 }, () => new Date(2026, 11, 23, 4, 40));
+  expect([90, 91].map((later) => `It lasts until ${clockOf((from + later) % 1440)}, for every print.`)).toContain(reason);
   await switchQuiet(PRINTER, { on: false });
   await expect(switchQuiet(PRINTER, { on: true, level: 'own' })).rejects.toThrow(/^there are no limits of your own yet/i);
   await cancelPrint(PRINTER);
@@ -41,9 +53,8 @@ it('switches a running print, and reports the print, the limits and the fan of t
 });
 
 it('goes by the owner\'s clock for a time of day, on a printer whose own clock is wrong', async () => {
-  const printers = Date.parse((await fetch(`${PRINTER}/server/info`)).headers.get('date') as string);
   // The owner's clock is five hours ahead, and the end is one minute from now on it.
-  const mine = new Date(printers);
+  const mine = await printersClock();
   const owners = new Date(mine.getUTCFullYear(), mine.getUTCMonth(), mine.getUTCDate(), mine.getUTCHours() + 5, mine.getUTCMinutes(), mine.getUTCSeconds());
   const end = new Date(owners.getTime() + 60_000).toTimeString().slice(0, 5);
   await switchQuiet(PRINTER, { on: true, until: end }, () => owners);
@@ -53,6 +64,32 @@ it('goes by the owner\'s clock for a time of day, on a printer whose own clock i
   await wait(60_000);
   expect(await printerNow(PRINTER)).toMatchObject({ quiet: { mode: 'off' } });
 });
+
+it('leaves the clock of the night hours alone', async () => {
+  const at = await printersMinute();
+  // Set at home, five and a half hours ahead of the printer's clock.
+  const home = await printersClock();
+  await setNight(PRINTER, PACK, { hours: `${clockOf((at + 600) % 1440)}-${clockOf((at + 660) % 1440)}` }, { now: () => new Date(home.getUTCFullYear(), home.getUTCMonth(), home.getUTCDate(), home.getUTCHours() + 5, home.getUTCMinutes() + 30) });
+  const { quiet } = await printerNow(PRINTER);
+  // Then switched from a computer on another clock.
+  const away = () => new Date(2026, 11, 20, 3, 0);
+  await switchQuiet(PRINTER, { on: true, minutes: 60 }, away);
+  await switchQuiet(PRINTER, { on: true, until: '07:00' }, away);
+  const after = (await switchQuiet(PRINTER, { on: false }, away)).quiet;
+  expect((minuteIn(after.clock) - minuteIn(quiet.clock) + 1440) % 1440).toBeLessThanOrEqual(1);
+  expect(after.clock?.slice(0, 3)).toBe(quiet.clock?.slice(0, 3));
+  await setNight(PRINTER, PACK, { hours: null });
+});
+
+it('says of a printer in a long step that it will do it, and it does', async () => {
+  await runCommand(PRINTER, 'HUSH_OFF');
+  // Heating is such a step. Nobody waits for the answer to this one.
+  void fetch(`${PRINTER}/printer/gcode/script?script=${encodeURIComponent('G4 P14000\nM400')}`, { method: 'POST' }).catch(() => undefined);
+  await wait(1500);
+  await expect(switchQuiet(PRINTER, { on: true, level: 'silent' })).rejects.toThrow(PrinterBusy);
+  await until('done after all', async () => ((await printerNow(PRINTER)).quiet.mode === 'armed' ? true : null));
+  await runCommand(PRINTER, 'HUSH_OFF');
+}, 60_000);
 
 it('answers the addresses in docs/SMART-HOME.md, as they are written there', async () => {
   const doc = readFileSync(new URL('../../../../docs/SMART-HOME.md', import.meta.url), 'utf8').replaceAll('http://192.168.1.42:7125', PRINTER);

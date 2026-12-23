@@ -178,23 +178,22 @@ export interface QuietWish {
   minutes?: number;
 }
 
-/** "15:42": the time of day so many minutes from now, never early. */
-function timeIn(minutes: number, from: Date): string {
-  const at = new Date(Math.ceil(from.getTime() / 60_000 + minutes) * 60_000);
-  return `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-}
-
 /** Switch quiet mode of a running printer. Returns what it is doing afterwards. */
-export async function switchQuiet(base: string, { on, level, ...end }: QuietWish, now: () => Date = () => new Date()): Promise<PrinterNow> {
-  const until = end.until ?? (end.minutes === undefined ? undefined : timeIn(end.minutes, now()));
+export async function switchQuiet(base: string, { on, level, until, minutes }: QuietWish, now: () => Date = () => new Date()): Promise<PrinterNow> {
+  const end = until !== undefined ? ` UNTIL=${until}` : minutes !== undefined ? ` FOR=${minutes}` : '';
   const before = await printerNow(base);
   if (!before.quiet.installed) throw new PrinterError('Hush is not on this printer yet. Setting the night hours puts it there.');
-  if (before.quiet.outdated && (until !== undefined || (level !== undefined && !BUILT_IN_LEVELS.some((known) => known === level)))) {
+  if (before.quiet.outdated && (end !== '' || (level !== undefined && !BUILT_IN_LEVELS.some((known) => known === level)))) {
     throw new PrinterError('The macros on this printer are from an older Hush and do not know this. Set the night hours once more to update them.');
   }
-  // UNTIL goes by the clock of the macros, which on a printer that was never online knows nothing.
-  if (until !== undefined) await matchClock(base, now);
-  const answer = await runCommand(base, `${on ? 'HUSH' : 'HUSH_OFF'}${on && level !== undefined ? ` LEVEL=${level}` : ''}${until === undefined ? '' : ` UNTIL=${until}`}`);
+  // Night hours go by the clock of the macros, so it stays as it is where there are any. Where there are none, a time of day is meant by the owner's clock.
+  if (until !== undefined && before.quiet.hours === null) await matchClock(base, now);
+  const command = `${on ? 'HUSH' : 'HUSH_OFF'}${on && level !== undefined ? ` LEVEL=${level}` : ''}${end}`;
+  let answer = await runCommand(base, command);
+  if (answer.some((line) => line.includes('the time is not known'))) {
+    await matchClock(base, now);
+    answer = await runCommand(base, command);
+  }
   // The macros never raise an error, because that would cancel a print. They say so instead.
   const refused = answer.find((line) => line.includes('Nothing was changed'));
   if (refused !== undefined) throw new PrinterError(refused.replace(/^Hush: /, ''));

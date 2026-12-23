@@ -37,6 +37,17 @@ export function noAnswer(base: string): PrinterError {
   );
 }
 
+/** The printer took the request and did not answer it in time. */
+class LateAnswer extends PrinterError {}
+
+/** The printer has the command, and is still on one before it that takes long. It does it after that one. */
+export class PrinterBusy extends PrinterError {
+  constructor(message = 'The printer is in the middle of a long step, for example heating up. It has the command and carries it out when that step is done.') {
+    super(message);
+    this.name = 'PrinterBusy';
+  }
+}
+
 export type AddressResult = { ok: true; base: string } | { ok: false; error: string };
 
 /**
@@ -69,7 +80,7 @@ async function request(base: string, path: string, init: RequestInit, timeoutMs:
   try {
     response = await fetch(`${base}${path}`, { ...init, signal: controller.signal });
   } catch {
-    throw noAnswer(base);
+    throw controller.signal.aborted ? new LateAnswer(noAnswer(base).message) : noAnswer(base);
   } finally {
     if (timer !== null) clearTimeout(timer);
   }
@@ -196,8 +207,24 @@ const ANSWER_WINDOW = 30;
 export async function runCommand(base: string, script: string): Promise<string[]> {
   const before = await gcodeStore(base, 1);
   const since = before[before.length - 1]?.time ?? 0;
-  await request(base, `/printer/gcode/script?script=${encodeURIComponent(script)}`, { method: 'POST' }, REQUEST_TIMEOUT_MS);
+  try {
+    await request(base, `/printer/gcode/script?script=${encodeURIComponent(script)}`, { method: 'POST' }, REQUEST_TIMEOUT_MS);
+  } catch (error) {
+    // Its console history came a moment ago, so it is there. Klipper runs one line at a time, and Moonraker has queued this one.
+    throw error instanceof LateAnswer ? new PrinterBusy() : error;
+  }
   return answersSince(await gcodeStore(base, ANSWER_WINDOW), since);
+}
+
+/** A command that only asks. When a busy printer comes to it later, nothing changes. */
+export async function askCommand(base: string, script: string): Promise<string[]> {
+  try {
+    return await runCommand(base, script);
+  } catch (error) {
+    throw error instanceof PrinterBusy
+      ? new PrinterBusy('The printer is in the middle of a long step, for example heating up, and answers when that is done. Nothing was changed. Try again then.')
+      : error;
+  }
 }
 
 /** Klipper status objects, by name. An object the printer does not have is left out of the answer. */

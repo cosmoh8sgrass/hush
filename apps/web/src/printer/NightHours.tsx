@@ -169,7 +169,7 @@ function OnThePrinter({ wish, problem, onLoaded }: { wish: Wish; problem: string
   const set = (wanted: NightWish) =>
     run(async (to, onStep) => {
       const change = await setNight(to, await macroPack(), wanted, { onStep });
-      const files = `Changed on the printer: ${change.written.join(', ')}.${change.backup ? ` The file as it was is kept there as ${change.backup}.` : ''}`;
+      const files = `Changed on the printer: ${change.written.join(', ')}.${change.backup ? ` The file as it was is kept there as ${change.backup}.` : ''}${change.old ? ` The hush.cfg that was there before is kept as ${change.old}.` : ''}`;
       return wanted.hours !== null
         ? {
             state: 'done',

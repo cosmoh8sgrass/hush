@@ -58,6 +58,7 @@ and needs nothing installed on the printer.
 | `HUSH NOW=1` | Do not wait for the first layer. Only for files with no layer counter. Only accepted while a print is running. |
 | `HUSH UNTIL=07:00` | Quiet mode until seven, by the printer's clock, for every print until then. Takes `LEVEL=` too. While quiet mode is already on it only sets the end. |
 | `HUSH ACCEL=3000 VELOCITY=250` | Limits of your own, for the ones you name. The rest come from the default level, or from `LEVEL=`. See [Your own limits](#your-own-limits). |
+| `HUSH FOR=60` | Quiet for the next 60 minutes, up to a day, from print to print. |
 | `HUSH_OFF` | Quiet mode off. Limits go back to what the print last asked for. |
 | `HUSH_OFF UNTIL=22:00` | Loud until ten. Then the night hours decide again. Without night hours the level you had, or else the default level, comes on. |
 | `HUSH_TOGGLE` | One button: off if quiet mode is on or waiting, on if it is off. Takes the same as `HUSH`. |
@@ -85,9 +86,11 @@ Good to know:
 - A pending timer outlives the print. If the print ends first, the timer still fires and arms
   quiet mode for the next print. `HUSH_CANCEL_TIMERS` removes it, and a time given with `UNTIL=`.
   So does a restart.
-- Quiet mode switched on by hand, and timers, are kept in memory only. After a Klipper restart or
-  a power-loss recovery the printer is on stock limits. Night hours in the file start again by
-  themselves.
+- Quiet mode switched on by hand, and timers, are kept in memory only. After a Klipper restart the
+  printer is on stock limits. Night hours in the file start again by themselves.
+- After a power-loss recovery the limits are stock too, except for one. The firmware notes the
+  corner speed during a print and sets it again, so a quiet one (5 to 8 mm/s) stays until the next
+  restart. Nothing breaks: prints take a little longer. `hush reset` or a restart ends it.
 - To keep quiet mode armed for every print, set `variable_keep: True` in `hush.cfg`.
 
 ## Night hours
@@ -368,7 +371,7 @@ firmware runs by itself. The last column says what the simulation covered.
 | Nozzle check of defect detection (`INNER_DETECT_NOZZLE_STAGE_1`, a travel to X195 Y16 and back) | Held under the ceilings like a sliced travel move. | Slower travel only. Should be acceptable. | **No.** Defect detection does not run in batch mode. |
 | Timelapse | Any head move it makes is held under the ceilings. | Slower only. | **No.** |
 | Homing during a print | Not expected to happen. XY homing (40 mm/s, `M204 S1000`) is under every ceiling. Bed homing speed is kept by the 10 mm/s floor, but bed acceleration would be the level's 150 to 250 instead of 500. The effect of that on stall detection is unknown. | **Unknown.** If you ever home during a paused print, type `HUSH_OFF` first. | **No.** |
-| Power-loss recovery | Klipper restarts, so quiet mode is off and limits are stock. | Not affected. | **No.** |
+| Power-loss recovery | Klipper restarts, so quiet mode is off and limits are stock, except for the corner speed, which the firmware sets as it noted it. | Slower corners until the next restart or `hush reset`. | **No.** The command it sends was run, the recovery was not. |
 | Hotend fans, heaters, extrusion, pressure advance, input shaping, speed factor | Never touched. The two files contain no move, heater, pin or fan command, except the wrapped `M106`/`M107` in the fan file. Retractions accelerate at the lower of the level's acceleration and the extruder's own 5000 mm/s², as they do under any lower print acceleration. | Not affected. | Yes, by a check of the files and of every fan command issued. |
 
 Conclusions:
@@ -572,7 +575,10 @@ What a pure-macro pack cannot do on this firmware:
    limit line. Until then the print's own corner speed is in force (see above).
 4. **Bed limits cannot be read by a macro.** Hush reports them from its own record. If the file
    itself sets `SET_MAX_Z_ACCEL` or `SET_MAX_Z_VELOCITY` during quiet mode, the file's value
-   wins and Hush does not notice.
+   wins and Hush does not notice. A file that Hush made quiet is such a file. When quiet mode comes
+   on in the middle of one, the bed gets the level of the printer, and when it ends, the printer's
+   own limits, even if the file was quieter. The bed is then louder than the file meant, and never
+   above stock. So use one of the two: quiet files, or night hours on the printer.
 5. **The first layer is known only from the slicer's layer counter.** A file without one needs
    `HUSH NOW=1`, typed after the start sequence.
 6. **The end of a print is noticed by looking every 2 s**, so the end or cancel routine runs
@@ -586,7 +592,9 @@ What a pure-macro pack cannot do on this firmware:
    stock after `HUSH_OFF` until its next `SET_VELOCITY_LIMIT` line. Never above.
 10. **`HUSH_OFF` during a pause.** Resume restores the acceleration that the pause saved, which
     is the lowered one. The print stays at it until the file's next limit line. Never above
-    stock.
+    stock. With `hush_aux_fan.cfg` the same goes for the auxiliary fan, also when the night hours end
+    during the pause: it stays at the level's ceiling until the file's next line for that fan, and a
+    file may have only one. `M106 P2 S178` puts back the 70 % of Snapmaker's PLA profile.
 11. **A rejected line shows the renamed command** in its error, for example
     `Error on '_HUSH_BASE_SET_VELOCITY_LIMIT ACCEL=abc': unable to parse abc`. After a rejected
     line typed in the console, the print's own limits are in force until the next check.

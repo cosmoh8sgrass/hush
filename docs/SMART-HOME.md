@@ -16,7 +16,7 @@ There is no password. The U1's web interface answers every device with a home ne
 | Quiet until this print ends | `HUSH` |
 | The same, at another level | `HUSH LEVEL=silent` |
 | Quiet until 7 in the morning, for every print | `HUSH UNTIL=07:00` |
-| Quiet for the next hour, for a call or a film | `HUSH_IN MINUTES=0 FOR=60` |
+| Quiet for the next hour, for a call or a film | `HUSH FOR=60` |
 | Loud again | `HUSH_OFF` |
 | Loud until 10 in the evening, then as before | `HUSH_OFF UNTIL=22:00` |
 | Whichever it is not now | `HUSH_TOGGLE` |

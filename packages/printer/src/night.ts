@@ -7,6 +7,7 @@ import {
   readHours,
   samePack,
   settingsIn,
+  withEdits,
   withInclude,
   withSettings,
   withoutInclude,
@@ -15,7 +16,9 @@ import {
 import { formatOwn, ownFrom, type OwnLimits } from './own.js';
 import { DAY_NAMES, clockOf, formatSchedule, parseSchedule, usesOwn, type NightLevel } from './schedule.js';
 import {
+  PrinterBusy,
   PrinterError,
+  askCommand,
   configFolder,
   deleteConfig,
   hasConfigFolder,
@@ -101,6 +104,8 @@ export interface NightChange {
   written: string[];
   /** Copy of the main config from before Hush touched it, when this run made one. */
   backup: string | null;
+  /** Copy of the hush.cfg that this one took the place of, when it was another version or edited beyond its settings. */
+  old: string | null;
   restarted: boolean;
   status: NightStatus;
   /** What the printer's own clock was off by, in minutes, and Hush now corrects. 0 when it was right. */
@@ -183,11 +188,15 @@ async function findPlace(base: string): Promise<Place> {
   return { layout, pack, main, mainText, packText: await readConfig(base, pack) };
 }
 
-async function refuseWhilePrinting(base: string): Promise<void> {
-  const got = await queryObjects(base, ['print_stats']);
+async function refuseWhileBusy(base: string): Promise<void> {
+  const got = await queryObjects(base, ['print_stats', 'machine_state_manager']);
   const state = got['print_stats']?.['state'];
   if (state === 'printing' || state === 'paused') {
     throw new PrinterError(`The printer is ${state === 'paused' ? 'in a paused print' : 'printing'}, and this needs a restart of its firmware. Try again when the print is done. Nothing was changed.`);
+  }
+  // 0 is idle: klippy/extras/machine_state_manager.py. The start of a recovery after a power cut counts as printing here, and not above.
+  if ((got['machine_state_manager']?.['main_state'] ?? 0) !== 0) {
+    throw new PrinterError('The printer is busy, for example levelling the bed or loading filament, and this needs a restart of its firmware. Try again when it is done. Nothing was changed.');
   }
 }
 
@@ -239,7 +248,11 @@ class Undo {
 /** Restart after a change. If Klipper does not accept it, put everything back and restart again. */
 async function restartOrUndo(base: string, undo: Undo, options: NightOptions): Promise<void> {
   options.onStep?.("Restarting the printer's firmware");
-  const problem = await restartAndWait(base);
+  const problem = await restartAndWait(base).catch(async (error: unknown) => {
+    // It took the request and is still on a line before it. With the old files back, the late restart changes nothing.
+    await undo.restore();
+    throw new PrinterError(`${(error as Error).message} Every file was put back. The printer's firmware may still restart once, when the step it is on is done.`);
+  });
   if (problem === null) return;
   options.onStep?.('Klipper did not accept it. Putting everything back');
   await undo.restore();
@@ -265,7 +278,7 @@ export async function matchClock(base: string, now: () => Date): Promise<{ corre
     const got = await queryObjects(base, ['gcode_macro _HUSH_NIGHT']);
     return got['gcode_macro _HUSH_NIGHT'] ?? {};
   };
-  await runCommand(base, 'HUSH_CLOCK');
+  await askCommand(base, 'HUSH_CLOCK');
   let state = await read();
   const [minute, day] = [number(state['minute']), number(state['day'])];
   const mine = minutesNow(now());
@@ -284,16 +297,31 @@ export async function matchClock(base: string, now: () => Date): Promise<{ corre
 
 /** Give the settings to the macros that are running, so that they hold before the next restart too. */
 async function applyNow(base: string, wish: NightWish, settings: HushSettings, before: NightStatus): Promise<void> {
-  const put = (name: string, value: string): Promise<unknown> => runCommand(base, `SET_GCODE_VARIABLE MACRO=_HUSH_SETTINGS VARIABLE=${name} VALUE="${value}"`);
-  if (wish.own !== undefined) await put('own', formatOwn(settings.own));
-  if (wish.lightOff !== undefined) await put('light_off', settings.lightOff ? 'True' : 'False');
-  if (settings.lightOff && !before.lightOff && before.mode === 'on') await runCommand(base, '_HUSH_LIGHT DO=OFF');
+  const put = (name: string, value: string): string => `SET_GCODE_VARIABLE MACRO=_HUSH_SETTINGS VARIABLE=${name} VALUE="${value}"`;
+  const lines: string[] = [];
+  if (wish.own !== undefined) lines.push(put('own', formatOwn(settings.own)));
+  if (wish.lightOff !== undefined) lines.push(put('light_off', settings.lightOff ? 'True' : 'False'));
+  if (settings.lightOff && !before.lightOff && before.mode === 'on') lines.push('_HUSH_LIGHT DO=OFF');
   const ownInForce = wish.own !== undefined && before.hours !== null && usesOwn(parseSchedule(before.hours));
-  if (wish.hours === undefined && !ownInForce) return;
-  await put('night_hours', `'${settings.hours ?? ''}'`);
-  // BOOT=1 is the way the pack itself loads them, so it does not tell the owner to save them.
-  await runCommand(base, settings.hours === null ? 'HUSH_NIGHT OFF=1' : 'HUSH_NIGHT BOOT=1');
+  if (wish.hours !== undefined || ownInForce) {
+    lines.push(put('night_hours', `'${settings.hours ?? ''}'`));
+    // BOOT=1 is the way the pack itself loads them, so it does not tell the owner to save them.
+    lines.push(settings.hours === null ? 'HUSH_NIGHT OFF=1' : 'HUSH_NIGHT BOOT=1');
+  }
+  if (lines.length === 0) return;
+  try {
+    // As one command, so that a busy printer has all of it or nothing.
+    await runCommand(base, lines.join('\n'));
+  } catch (error) {
+    throw savedAnyway(error);
+  }
 }
+
+/** The files are written by now, so a busy printer gets the settings all the same. */
+const savedAnyway = (error: unknown): unknown =>
+  error instanceof PrinterBusy
+    ? new PrinterBusy("The printer is in the middle of a long step, for example heating up. The settings are saved, and they are in force when that step is done. Hush could not look at the printer's clock: save them once more then, and it does.")
+    : error;
 
 /**
  * Set the night hours, the owner's own limits or the chamber light, putting the macro pack on the
@@ -318,23 +346,26 @@ export async function setNight(base: string, pack: string, wish: NightWish, opti
   if (hours !== null && settings.own === null && usesOwn(parseSchedule(hours))) {
     throw new PrinterError('These night hours use limits of your own, and this printer has none yet. Give them too, for example a top speed. Nothing was changed.');
   }
-  const text = withSettings(pack, settings);
+  const edited = place.packText === null ? pack : withEdits(pack, place.packText);
+  const text = withSettings(edited, settings);
   const written: string[] = [];
   let backup: string | null = null;
+  let old: string | null = null;
   let restarted = false;
 
   const before = (await printerInfo(base)).state === 'ready' ? await nightStatus(base) : null;
-  if (before?.installed && place.packText !== null && samePack(place.packText, pack)) {
+  if (before?.installed && place.packText !== null && samePack(place.packText, edited)) {
     options.onStep?.('Saving the settings');
     await writeConfig(base, place.pack, text);
     written.push(place.pack);
     await applyNow(base, wish, settings, before);
   } else {
-    await refuseWhilePrinting(base);
+    await refuseWhileBusy(base);
     const undo = new Undo(base);
-    if (place.packText !== null && !samePack(place.packText, pack)) {
-      // Another version, or one the owner edited. Their copy stays on the printer under another name.
-      await writeConfig(base, `${place.pack}.old`, place.packText);
+    if (place.packText !== null && !samePack(place.packText, edited)) {
+      // Another version, or one the owner edited beyond its settings. Their copy stays on the printer under another name.
+      old = `${place.pack}.old`;
+      await writeConfig(base, old, place.packText);
     }
     options.onStep?.(`Putting ${HUSH_CFG} on the printer`);
     await undo.write(place.pack, text, place.packText);
@@ -359,9 +390,11 @@ export async function setNight(base: string, pack: string, wish: NightWish, opti
   for (let i = 0; restarted && hours !== null && i < 40 && (await nightStatus(base)).hours === null; i++) await sleep(POLL_MS);
 
   options.onStep?.("Checking the printer's clock");
-  const clock = await matchClock(base, now);
-  if (clock.keep && clock.offset !== settings.clockOffset) await writeConfig(base, place.pack, withSettings(pack, { ...settings, clockOffset: clock.offset }));
-  return { layout: place.layout, written, backup, restarted, status: await nightStatus(base), clockCorrected: clock.corrected };
+  const clock = await matchClock(base, now).catch((error: unknown) => {
+    throw savedAnyway(error);
+  });
+  if (clock.keep && clock.offset !== settings.clockOffset) await writeConfig(base, place.pack, withSettings(edited, { ...settings, clockOffset: clock.offset }));
+  return { layout: place.layout, written, backup, old, restarted, status: await nightStatus(base), clockCorrected: clock.corrected };
 }
 
 /** Take Hush off the printer: the files it put there and the include line, nothing else. */
@@ -372,7 +405,7 @@ export async function removeNight(base: string, options: NightOptions = {}): Pro
   const fanText = await readConfig(base, fan);
   const cleaned = withoutInclude(place.mainText);
   if (place.packText === null && fanText === null && cleaned === place.mainText) return { removed: [] };
-  await refuseWhilePrinting(base);
+  await refuseWhileBusy(base);
   const undo = new Undo(base);
   const removed: string[] = [];
   options.onStep?.('Taking Hush off the printer');
