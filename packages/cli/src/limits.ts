@@ -1,5 +1,5 @@
-import { LEVELS, ownLimits } from '@u1-hush/core';
-import type { HushOptions, LimitChanges, QuietLevelId } from '@u1-hush/core';
+import { LEVELS, ownLimits, readBands } from '@u1-hush/core';
+import type { HushOptions, LimitChanges, QuietLevelId, SpeedBand } from '@u1-hush/core';
 import type { ParsedArgs } from './args.js';
 import { UsageError } from './errors.js';
 
@@ -11,7 +11,7 @@ export function parseLevel(text: string, option: string): QuietLevelId {
 }
 
 interface LimitOption {
-  key: keyof LimitChanges;
+  key: Exclude<keyof LimitChanges, 'avoidSpeeds'>;
   /** Lowest and highest value to type, and what it is called in a message. */
   min: number;
   max: number;
@@ -39,6 +39,17 @@ export function limitValue(name: string, text: string, option = `--${name}`): nu
   return unit === '%' ? value / 100 : value;
 }
 
+/** Speeds this printer is loud at, as typed: "120-180" or "120-180,280-320". "none" for none. */
+export function avoidedSpeeds(text: string, option = '--avoid'): SpeedBand[] {
+  if (text.trim() === 'none') return [];
+  const bands = readBands(text);
+  if (bands === null) throw new UsageError(`${option} "${text}" is not a range of speeds. Write the slower one first, from 20 to 500 mm/s: 120-180, or several: 120-180,280-320.`);
+  return bands;
+}
+
+/** Own limits: every option that changes a number of the level. */
+export const OWN_OPTIONS: readonly string[] = [...Object.keys(LIMIT_OPTIONS), 'avoid'];
+
 /** The level to use: a built-in one, or one with the owner's own numbers in it. */
 export function levelFrom(args: ParsedArgs, fallback: QuietLevelId = 'night'): HushOptions['level'] {
   const level = parseLevel(args.values.get('level') ?? fallback, '--level');
@@ -47,5 +58,7 @@ export function levelFrom(args: ParsedArgs, fallback: QuietLevelId = 'night'): H
     const text = args.values.get(name);
     if (text !== undefined) changes[key] = limitValue(name, text);
   }
+  const avoid = avoidedSpeeds(args.values.get('avoid') ?? 'none');
+  if (avoid.length > 0) changes.avoidSpeeds = avoid;
   return Object.keys(changes).length === 0 ? level : ownLimits(level, changes);
 }

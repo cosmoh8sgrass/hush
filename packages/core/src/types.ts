@@ -46,10 +46,21 @@ export interface QuietPolicy {
    * and turns the fan up by itself as the chamber nears the filament's temperature limit.
    */
   coverFanMax: number | null;
+  /**
+   * Speeds the printer itself is loud at. A print or travel move that would run inside one of
+   * these stretches runs at its lower end instead. From slow to fast, none touching another.
+   */
+  avoidSpeeds?: readonly SpeedBand[];
+}
+
+/** From `from` to `to`, mm/s; both ends are speeds a move may run at. */
+export interface SpeedBand {
+  from: number;
+  to: number;
 }
 
 /** The numbers of a level an owner may set, in the policy's units. `null` leaves that one as sliced. */
-export type LimitChanges = Partial<Pick<QuietPolicy, 'travelSpeed' | 'printSpeed' | 'accel' | 'auxFanMax' | 'partFanMax' | 'coverFanMax'>>;
+export type LimitChanges = Partial<Pick<QuietPolicy, 'travelSpeed' | 'printSpeed' | 'accel' | 'auxFanMax' | 'partFanMax' | 'coverFanMax' | 'avoidSpeeds'>>;
 
 /** Local wall-clock window, "HH:MM" 24-hour. May wrap midnight ("22:00" to "07:00"). */
 export interface QuietWindow {
@@ -306,6 +317,12 @@ export interface HushReport {
   quietSeconds: number;
   /** Stats of the quiet stretches only (the end block included when it is quiet), before and after, for a like-for-like comparison. */
   quietStretch: { before: MotionStats; after: MotionStats } | null;
+  /**
+   * The speeds the owner's limits keep out of, and the seconds of the quiet stretches spent inside
+   * them, as sliced and with Hush. What is left is speeding up and slowing down through them, and
+   * moves whose speed Hush does not set. null without any, or when they are too narrow to count.
+   */
+  avoided: { bands: SpeedBand[]; before: number; after: number } | null;
   /** Peaks over the quiet stretches (end block included when quiet), counting only moves Hush controls. null when nothing is quiet. */
   quietControlled: { before: MotionStats; after: MotionStats } | null;
   /** Moves in quiet stretches that stayed above a cap, grouped by why. */

@@ -1,6 +1,6 @@
-import { LEVELS, type HushReport } from '@u1-hush/core';
+import { bandsText, LEVELS, type HushReport } from '@u1-hush/core';
 import { memo, useMemo, useState, type ReactNode } from 'react';
-import { BandChart, type CapLine } from '../../charts/BandChart';
+import { BandChart, type CapLine, type Shade } from '../../charts/BandChart';
 import { QrCode } from '../../components/QrCode';
 import { BellIcon, CheckIcon, CopyIcon, DownloadIcon, PhoneIcon, WarningIcon } from '../../components/icons';
 import type { Desk, HushRun, PlateOutcome, PrintShape } from '../../engine';
@@ -150,11 +150,12 @@ interface TileProps {
   value: ReactNode;
   unit?: string;
   sub: ReactNode;
+  wide?: boolean;
 }
 
-function Tile({ label, tag, value, unit, sub }: TileProps) {
+function Tile({ label, tag, value, unit, sub, wide = false }: TileProps) {
   return (
-    <div className="tile">
+    <div className={wide ? 'tile tile--wide' : 'tile'}>
       <p className="tile__label">
         {label} <Tag>{tag}</Tag>
       </p>
@@ -171,17 +172,17 @@ function sameNumber(a: number, b: number): boolean {
   return Math.round(a) === Math.round(b);
 }
 
-function Change({ from, to }: { from: number; to: number }) {
-  if (sameNumber(from, to)) return <>{formatNumber(to)}</>;
+function Change({ from, to, format = formatNumber }: { from: number; to: number; format?: (value: number) => string }) {
+  if (sameNumber(from, to)) return <>{format(to)}</>;
   return (
     <>
       <span className="sr-only">
-        from {formatNumber(from)} to {formatNumber(to)}
+        from {format(from)} to {format(to)}
       </span>
       <span aria-hidden="true">
-        <span className="tile__from">{formatNumber(from)}</span>
+        <span className="tile__from">{format(from)}</span>
         <span className="tile__arrow"> → </span>
-        {formatNumber(to)}
+        {format(to)}
       </span>
     </>
   );
@@ -245,6 +246,15 @@ function Tiles({ outcome }: { outcome: PlateOutcome }) {
               : 'This level leaves dock moves as sliced.'
         }
       />
+      {report.avoided ? (
+        <Tile
+          wide
+          label={`Time at ${bandsText(report.avoided.bands)} mm/s, where your printer is loud`}
+          tag="Simulated"
+          value={<Change from={report.avoided.before} to={report.avoided.after} format={formatDuration} />}
+          sub="In the quiet layers. What is left is the toolhead speeding up and slowing down through these speeds, and moves whose speed Hush does not set."
+        />
+      ) : null}
     </div>
   );
 }
@@ -295,6 +305,7 @@ function BandCharts({ outcome, level, swatch }: { outcome: PlateOutcome; level: 
     if (policy.travelSpeed !== null) caps.push({ value: policy.travelSpeed, label: `Travel cap ${formatNumber(policy.travelSpeed)}` });
     return caps;
   }, [policy.printSpeed, policy.travelSpeed]);
+  const loud = useMemo<Shade[]>(() => (report.avoided?.bands ?? []).map(({ from, to }) => ({ from, to, label: 'Loud here' })), [report.avoided]);
   const accelCaps = useMemo<CapLine[]>(
     () => (policy.accel !== null ? [{ value: policy.accel, label: `Cap ${formatNumber(policy.accel)}` }] : []),
     [policy.accel],
@@ -313,6 +324,7 @@ function BandCharts({ outcome, level, swatch }: { outcome: PlateOutcome; level: 
         afterLabel={afterLabel}
         afterSwatch={swatch}
         caps={speedCaps}
+        shades={loud}
       />
       <BandChart
         title="Time at each acceleration"

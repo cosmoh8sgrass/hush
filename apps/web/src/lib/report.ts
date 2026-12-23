@@ -1,4 +1,4 @@
-import { joltsOf } from '@u1-hush/core';
+import { bandsText, joltsOf } from '@u1-hush/core';
 import type { EditCounts, HushReport } from '@u1-hush/core';
 import type { MotionStats } from '@u1-hush/sim';
 import { formatClock, formatClockWithDay, formatDay, formatDuration, formatDurationWords, formatNumber, formatPercent } from './format';
@@ -212,6 +212,10 @@ export function reportText(input: ReportTextInput): string {
   if (report.quietSeconds > 0) {
     const jolts = joltsOf(report);
     out.push(`Jolts in the quiet layers: ${formatNumber(jolts.before)} -> ${formatNumber(jolts.after)} (starts and stops of over 100 mm/s at over 5,000 mm/s^2)`);
+  }
+  if (report.avoided) {
+    const { bands, before, after } = report.avoided;
+    out.push(`Time at ${bandsText(bands)} mm/s in the quiet layers: ${formatDuration(before)} -> ${formatDuration(after)} (speeds this printer is loud at)`);
   }
 
   if (peaks) {

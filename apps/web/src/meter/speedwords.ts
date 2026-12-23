@@ -1,5 +1,5 @@
 /** What the page says about a speed check. Kept apart from the components so the claims can be read, and tested, in one place. */
-import { CHECKED_SPEEDS } from '@u1-hush/core';
+import { CHECKED_SPEEDS, type SpeedBand } from '@u1-hush/core';
 import { readSpeedCheck, SYNTHETIC_PROCESSOR, type PlanTimeline, type Recording, type SpeedCheckResult } from '@u1-hush/acoustics';
 import { formatNumber } from '../lib/format';
 
@@ -43,15 +43,31 @@ export function speedBars({ result, spoiled }: SpeedOutcome): SpeedBar[] {
   }));
 }
 
-/** Loud speeds as the owner reads them, neighbours as one stretch: "140 to 180 and 300". */
-export function loudText(result: SpeedCheckResult): string {
+const beside = (speed: number, step: 1 | -1): number | undefined => CHECKED_SPEEDS[CHECKED_SPEEDS.findIndex((s) => s === speed) + step];
+
+/** Loud speeds, neighbours together. */
+function loudRuns(result: SpeedCheckResult): number[][] {
   const runs: number[][] = [];
   for (const { speed } of result.loud) {
     const last = runs.at(-1);
-    const before = CHECKED_SPEEDS[CHECKED_SPEEDS.findIndex((s) => s === speed) - 1];
-    if (last && last.at(-1) === before) last.push(speed);
+    if (last && last.at(-1) === beside(speed, -1)) last.push(speed);
     else runs.push([speed]);
   }
+  return runs;
+}
+
+/** What to keep out of: from the speed below a loud stretch that was not loud to the one above it. */
+export function loudBands({ result, spoiled }: SpeedOutcome): SpeedBand[] {
+  if (!result || spoiled) return [];
+  return loudRuns(result).flatMap((run) => {
+    const [from, to] = [beside(run[0]!, -1), beside(run.at(-1)!, 1)];
+    return from === undefined || to === undefined ? [] : [{ from, to }];
+  });
+}
+
+/** Loud speeds as the owner reads them: "140 to 180 and 300". */
+export function loudText(result: SpeedCheckResult): string {
+  const runs = loudRuns(result);
   const words = runs.map((run) => (run.length > 1 ? `${run[0]} to ${run.at(-1)}` : String(run[0])));
   return words.length > 1 ? `${words.slice(0, -1).join(', ')} and ${words.at(-1)}` : (words[0] ?? '');
 }

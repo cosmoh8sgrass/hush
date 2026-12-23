@@ -1,4 +1,4 @@
-import type { LevelId, LimitChanges, QuietLevelId, QuietPolicy } from './types.js';
+import type { LevelId, LimitChanges, QuietLevelId, QuietPolicy, SpeedBand } from './types.js';
 
 /**
  * Limits the firmware starts a print with. Hush restores to these (or to whatever the
@@ -150,8 +150,47 @@ export function isIdentityPolicy(policy: QuietPolicy): boolean {
     policy.dockSpeed === null &&
     policy.auxFanMax === null &&
     policy.partFanMax === null &&
-    policy.coverFanMax === null
+    policy.coverFanMax === null &&
+    (policy.avoidSpeeds ?? []).length === 0
   );
+}
+
+/** Speeds to keep out of, from slow to fast, with those that touch or overlap made one. */
+export function joinBands(bands: readonly SpeedBand[]): SpeedBand[] {
+  const joined: SpeedBand[] = [];
+  for (const { from, to } of [...bands].sort((a, b) => a.from - b.from)) {
+    const last = joined.at(-1);
+    if (last && from <= last.to) last.to = Math.max(last.to, to);
+    else joined.push({ from, to });
+  }
+  return joined;
+}
+
+/** Reads "120-180" or "120-180,280-320", from 20 to 500 mm/s. Null when it is not that. */
+export function readBands(text: string): SpeedBand[] | null {
+  const bands: SpeedBand[] = [];
+  for (const part of text.split(',')) {
+    const [, from, to] = /^\s*(\d+)\s*[-\u2013]\s*(\d+)\s*$/.exec(part) ?? [];
+    const band = { from: Number(from), to: Number(to) };
+    if (!(band.from >= 20 && band.to > band.from && band.to <= STOCK.maxVelocity)) return null;
+    bands.push(band);
+  }
+  return joinBands(bands);
+}
+
+/** The text `readBands` reads. */
+export const writeBands = (bands: readonly SpeedBand[]): string => bands.map(({ from, to }) => `${from}-${to}`).join(',');
+
+/** "120 to 180 and 280 to 320" */
+export function bandsText(bands: readonly SpeedBand[]): string {
+  const texts = bands.map(({ from, to }) => `${from} to ${to}`);
+  return texts.length > 1 ? `${texts.slice(0, -1).join(', ')} and ${texts.at(-1)}` : (texts[0] ?? '');
+}
+
+/** The speed a move runs at when it was to run at `speed`. */
+export function steerSpeed(speed: number, bands: readonly SpeedBand[]): number {
+  for (const { from, to } of bands) if (speed > from && speed < to) return from;
+  return speed;
 }
 
 export const OWN_LIMITS = 'own';
@@ -164,6 +203,10 @@ export function ownLimits(level: QuietLevelId, changes: LimitChanges): QuietPoli
   // The dock moves are travel too, down to the speed the firmware's own nozzle wipe needs.
   if (changes.travelSpeed !== undefined) {
     own.dockSpeed = changes.travelSpeed === null ? null : Math.max(MIN_DOCK_SPEED, Math.min(changes.travelSpeed, STOCK.dockSpeed));
+  }
+  if (own.avoidSpeeds) {
+    own.avoidSpeeds = joinBands(own.avoidSpeeds);
+    if (own.dockSpeed !== null) own.dockSpeed = Math.max(MIN_DOCK_SPEED, steerSpeed(own.dockSpeed, own.avoidSpeeds));
   }
   validatePolicy(own);
   return own;
@@ -204,4 +247,11 @@ export function validatePolicy(policy: QuietPolicy): void {
   check('auxFanMax', policy.auxFanMax, 0, 1, true);
   check('partFanMax', policy.partFanMax, 0, 1, true);
   check('coverFanMax', policy.coverFanMax, 0, 1, true);
+  let before = 0;
+  for (const { from, to } of policy.avoidSpeeds ?? []) {
+    check('avoidSpeeds', from, 10, 1000, true);
+    check('avoidSpeeds', to, from, 1000, false);
+    if (from <= before) throw new RangeError('Quiet policy: avoidSpeeds have to run from slow to fast without touching.');
+    before = to;
+  }
 }

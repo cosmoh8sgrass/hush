@@ -67,6 +67,7 @@ function report(patch: Partial<HushReport> = {}): HushReport {
     timeAddedPercent: (37 * 60 * 100) / beforeTime,
     quietSeconds: 4 * 3600 + 12 * 60,
     quietStretch: null,
+    avoided: null,
     layers,
     switches: [{ layer: 1, z: 0.4, atSeconds: 17_000, atClock: START + 17_000_000, from: 'normal', to: 'night' }],
     edits: { feedRatesCapped: 1200, accelLinesCapped: 1, toolChangesWrapped: 121, fanLinesCapped: 0, coverFanLinesCapped: 0, lightLinesAdded: 0, linesInserted: 40, linesChanged: 1201 },

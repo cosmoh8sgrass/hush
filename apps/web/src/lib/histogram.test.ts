@@ -69,11 +69,24 @@ describe('mergeBands', () => {
       [50, 100],
       [100, 150],
     ]);
-    const five = mergeBands(toBands([1, 2, 3, 4, 5], [[1, 1, 1, 1, 1]]), 2);
+    const five = mergeBands(toBands([10, 20, 30, 40, 50], [[1, 1, 1, 1, 1]]), 3);
     expect(five.map((b) => [b.lower, b.upper, b.values[0]])).toEqual([
-      [0, 3, 3],
-      [3, 5, 2],
+      [0, 20, 2],
+      [20, 40, 2],
+      [40, 50, 1],
     ]);
+  });
+
+  it('ends its bands at round numbers', () => {
+    const tens = toBands(Array.from({ length: 50 }, (_, i) => (i + 1) * 10), [Array<number>(50).fill(1)]);
+    // Seventeen bands would fit; 30 and 40 mm/s wide ones are hard to read.
+    expect(mergeBands(tens, 17).map((b) => b.upper)).toEqual([50, 100, 150, 200, 250, 300, 350, 400, 450, 500]);
+  });
+
+  it('keeps a stretch of its own in one band, apart from its neighbours', () => {
+    const tens = toBands(Array.from({ length: 25 }, (_, i) => (i + 1) * 10), [Array.from({ length: 25 }, (_, i) => (i === 11 ? 100 : 1))]);
+    const merged = mergeBands(tens, 9, [{ from: 120, to: 180 }]);
+    expect(merged.map((b) => [b.lower, b.upper, b.values[0]])).toEqual([[0, 50, 5], [50, 100, 5], [100, 120, 101], [120, 180, 6], [180, 200, 2], [200, 250, 5]]);
   });
 
   it('carries an open-ended band through a merge', () => {

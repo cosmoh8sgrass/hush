@@ -1,6 +1,6 @@
 export type * from './types.js';
 
-export { LEVELS, OWN_LIMITS, QUIET_ORDER, STOCK, isIdentityPolicy, ownLimits, validatePolicy } from './levels.js';
+export { LEVELS, OWN_LIMITS, QUIET_ORDER, STOCK, bandsText, isIdentityPolicy, joinBands, ownLimits, readBands, writeBands, validatePolicy } from './levels.js';
 export { hush, HushSession, DEFAULT_MARGIN_MINUTES } from './hush.js';
 export type { WholeRun } from './hush.js';
 export { HushError } from './errors.js';

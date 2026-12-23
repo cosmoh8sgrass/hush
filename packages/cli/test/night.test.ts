@@ -57,6 +57,7 @@ it.each([
   [['22:00-07:00=own'], /Say what your own limits are/],
   [['22:00-07:00', '--travel', '120'], /--travel "120": The top speed goes from 170 to 500/],
   [['22:00-07:00', '--print-speed', '60'], /works on files only/],
+  [['22:00-07:00', '--avoid', '120-180'], /works on files only/],
 ])('refuses limits a printer cannot hold: %j', (args, message) => {
   const dir = workDir();
   const run = hush(['night', ...args, '-o', 'hush.cfg'], dir);

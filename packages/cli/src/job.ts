@@ -5,7 +5,7 @@ import type { ParsedArgs } from './args.js';
 import { RefusedError, UsageError } from './errors.js';
 import { choosePlates } from './files.js';
 import type { Opened } from './files.js';
-import { LIMIT_OPTIONS, levelFrom } from './limits.js';
+import { OWN_OPTIONS, levelFrom } from './limits.js';
 import { progressLine } from './progress.js';
 import type { PlateReport } from './report.js';
 import { fillIn, readSettings } from './settings.js';
@@ -20,7 +20,7 @@ const SWITCHES = ['light-off', 'keep-aux-fan', 'keep-cover-fan', 'protect-surfac
 /** The options that say how to quiet a file. */
 export const HOW_OPTIONS = {
   flags: [...SWITCHES, ...SWITCHES.map((name) => `no-${name}`), 'force', 'no-settings'],
-  values: ['level', ...Object.keys(LIMIT_OPTIONS), 'quiet-hours', 'start', 'wait-until', 'finish-by', 'add-at-most'],
+  values: ['level', ...OWN_OPTIONS, 'quiet-hours', 'start', 'wait-until', 'finish-by', 'add-at-most'],
 } as const;
 
 export interface Wait {

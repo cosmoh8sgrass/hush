@@ -1,16 +1,16 @@
 import { useCallback, useMemo } from 'react';
 import type { CheckedStep, Recording } from '@u1-hush/acoustics';
-import { LEVELS } from '@u1-hush/core';
+import { bandsText, LEVELS } from '@u1-hush/core';
 import { ArrowRightIcon } from '../components/icons';
 import { Notice } from '../components/Notice';
 import { formatElapsed, formatNumber } from '../lib/format';
-import { travelLink } from '../pages/tool/settings';
+import { foundLink } from '../pages/tool/settings';
 import type { Conditions } from './conditions';
 import { CopyResult } from './CopyResult';
 import { Keep, type KeepAs } from './Keep';
 import { pictureOfSpeeds } from './picture';
 import { speedResultText } from './send';
-import { NOT_HEARD, speedBars, speedCautions, speedHeadline, speedOutcome, speedSentences, type SpeedBar } from './speedwords';
+import { loudBands, NOT_HEARD, speedBars, speedCautions, speedHeadline, speedOutcome, speedSentences, type SpeedBar } from './speedwords';
 
 /** How loud each speed is on this printer, and what to do with it. */
 export function SpeedView({ recording, keep, onKept, onAgain }: { recording: Recording; keep: KeepAs | null; onKept?: () => void; onAgain?: () => void }) {
@@ -19,7 +19,10 @@ export function SpeedView({ recording, keep, onKept, onAgain }: { recording: Rec
   const picture = useCallback((conditions: Conditions) => pictureOfSpeeds(outcome, conditions), [outcome]);
   const { result, simulated } = outcome;
   const bars = speedBars(outcome);
+  const bands = loudBands(outcome);
   const picked = bars.find((bar) => bar.picked);
+  /** Null when the Night level has the same limit. */
+  const travel = picked && picked.value !== LEVELS.night.travelSpeed ? picked.value : null;
   const again = onAgain ? (
     <div className="hm-actions">
       <button type="button" className="button button--quiet button--large" onClick={onAgain}>
@@ -53,20 +56,25 @@ export function SpeedView({ recording, keep, onKept, onAgain }: { recording: Rec
       <Bars caption="How loud each speed is" unit="mm/s" bars={bars} />
       <Bars caption="How loud each acceleration is, at 200 mm/s" unit="mm/s²" bars={barsOf(result.accels, result.stillDb)} />
       <p className="small muted">Decibels above the printer standing still. About 10 dB more sounds roughly twice as loud.</p>
-      {picked?.value === LEVELS.night.travelSpeed ? (
-        <p>
-          <strong>Nothing to change:</strong> the Night level holds travel moves to {picked.value} mm/s already.
-        </p>
-      ) : picked ? (
+      {travel !== null || bands.length > 0 ? (
         <div className="hm-callout">
           <p>
-            <strong>Use what you found.</strong> The Night level holds travel moves to {LEVELS.night.travelSpeed} mm/s. This sets your limit to {picked.value} mm/s and leaves your
-            other settings as they are.
+            <strong>Use what you found.</strong>{' '}
+            {bands.length > 0 ? `Hush can keep every move out of ${bandsText(bands)} mm/s: what would run in between runs at the slower end. ` : ''}
+            {travel !== null ? `It sets your travel limit to ${travel} mm/s; the Night level has ${LEVELS.night.travelSpeed}. ` : ''}
+            Your other settings stay as they are.
           </p>
-          <a className="button button--primary button--large hm-wide" href={travelLink(location.href, picked.value, Date.now())}>
-            Quiet a file with {picked.value} mm/s <ArrowRightIcon size={18} />
+          <a
+            className="button button--primary button--large hm-wide"
+            href={foundLink(location.href, { ...(travel === null ? {} : { travelSpeed: travel }), ...(bands.length === 0 ? {} : { avoidSpeeds: bands }) }, Date.now())}
+          >
+            Quiet a file for this printer <ArrowRightIcon size={18} />
           </a>
         </div>
+      ) : picked ? (
+        <p>
+          <strong>Nothing to change:</strong> the Night level holds travel moves to {picked.value} mm/s already, and no speed stands out.
+        </p>
       ) : null}
       <div className="hm-cautions">
         <h3>Reservations</h3>

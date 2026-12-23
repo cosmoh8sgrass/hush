@@ -10,7 +10,7 @@
  */
 import { MoveStats } from '@u1-hush/sim';
 import type { MotionStats, PlannedMove } from '@u1-hush/sim';
-import type { AboveCapGroup, AboveCapReason, QuietPolicy } from './types.js';
+import type { AboveCapGroup, AboveCapReason, QuietPolicy, SpeedBand } from './types.js';
 
 const REASONS: AboveCapReason[] = ['protected-surface', 'tool-change', 'print-end-park', 'first-use-wipe', 'wipe', 'other'];
 const R_PROTECTED = 0;
@@ -57,6 +57,19 @@ function capsOf(policy: QuietPolicy): Caps {
 /** Planner arithmetic lands a hair above a cap it meets exactly. */
 function above(value: number, cap: number): boolean {
   return value > cap * (1 + 1e-6) + 1e-9;
+}
+
+/**
+ * Seconds at speeds Hush keeps out of, from the time at each speed. Only the bins that lie wholly
+ * inside them count, so the time is a little short. Null when no bin does.
+ */
+export function secondsWithin(bands: readonly SpeedBand[], secondsAtVelocity: readonly number[], edges: readonly number[]): number | null {
+  let seconds: number | null = null;
+  edges.forEach((upper, i) => {
+    const lower = i === 0 ? 0 : (edges[i - 1] as number);
+    if (bands.some(({ from, to }) => lower >= from && upper <= to)) seconds = (seconds ?? 0) + (secondsAtVelocity[i] ?? 0);
+  });
+  return seconds;
 }
 
 // Per slot and reason: moves, seconds, peak velocity, peak acceleration.

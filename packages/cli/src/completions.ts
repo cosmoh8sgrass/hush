@@ -29,6 +29,7 @@ const OPTION_ABOUT: Readonly<Record<string, string>> = {
   travel: 'highest travel speed, mm/s',
   'print-speed': 'highest print speed, mm/s',
   accel: 'highest acceleration, mm/s2',
+  avoid: 'speeds your printer is loud at, like 120-180',
   'aux-fan': 'highest auxiliary fan speed, %',
   'part-fan': 'highest part fan speed, %',
   'cover-fan': 'highest top cover fan speed, %',

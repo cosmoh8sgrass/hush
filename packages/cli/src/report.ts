@@ -1,4 +1,4 @@
-import { LEVELS, dayWords } from '@u1-hush/core';
+import { LEVELS, bandsText, dayWords } from '@u1-hush/core';
 import { joltsOf } from '@u1-hush/core';
 import type { HushReport, JoltSource, QuietPolicy, QuietWindow, SliceAdvice } from '@u1-hush/core';
 import { clock, duration, height, percent, whole } from './format.js';
@@ -43,6 +43,7 @@ export function limits(report: HushReport, p: QuietPolicy): string[] {
   if (p.travelSpeed !== null) parts.push(`travel ${whole(p.travelSpeed)} mm/s`);
   if (p.printSpeed !== null) parts.push(`printing ${whole(p.printSpeed)} mm/s`);
   if (p.accel !== null) parts.push(`acceleration ${whole(p.accel)} mm/s²`);
+  if (p.avoidSpeeds?.length) parts.push(`out of ${bandsText(p.avoidSpeeds)} mm/s`);
   if (p.zAccel !== null) parts.push(`Z acceleration ${whole(p.zAccel)} mm/s²`);
   if (p.dockSpeed !== null) parts.push(`dock moves ${whole(p.dockSpeed)} mm/s`);
   if (p.auxFanMax !== null && report.limitAuxFan) parts.push(p.auxFanMax === 0 ? 'auxiliary fan off' : `auxiliary fan ${Math.round(p.auxFanMax * 100)} %`);
@@ -139,6 +140,10 @@ function plateLines(plate: PlateReport, context: ReportContext): string[] {
             `Z acceleration ${was(after.zPeakAccel, before.zPeakAccel, 'mm/s²')}: quiet layers, moves Hush controls`,
         ),
       );
+    }
+    if (report.avoided !== null) {
+      const { bands, before, after } = report.avoided;
+      lines.push(row('Avoids', `${bandsText(bands)} mm/s: ${duration(after)} there in the quiet layers (was ${duration(before)})`));
     }
     const jolts = joltsOf(report);
     if (jolts.before > 0) lines.push(row('Jolts', `${jolts.after === 0 ? 'none' : whole(jolts.after)} (was ${whole(jolts.before)}): hard starts and stops in the quiet layers`));

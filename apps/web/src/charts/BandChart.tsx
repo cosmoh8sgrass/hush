@@ -11,6 +11,13 @@ export interface CapLine {
   label: string;
 }
 
+/** A stretch of the axis that is meant to stay empty. */
+export interface Shade {
+  from: number;
+  to: number;
+  label: string;
+}
+
 interface BandChartProps {
   title: string;
   subtitle: ReactNode;
@@ -24,15 +31,17 @@ interface BandChartProps {
   /** Level key that colours the "after" bars. */
   afterSwatch: string;
   caps: CapLine[];
+  shades?: Shade[];
 }
 
+const NO_SHADES: Shade[] = [];
 const LEFT = 38;
 const RIGHT = 8;
 const PLOT_HEIGHT = 168;
 const AXIS_HEIGHT = 42;
 const HEAD_HEIGHT = 20;
 const CAP_ROW_HEIGHT = 15;
-const MIN_BAND_WIDTH = 28;
+const MIN_BAND_WIDTH = 24;
 const MAX_BAR_WIDTH = 24;
 const BAR_GAP = 2;
 
@@ -62,19 +71,19 @@ function describe(name: string, bands: readonly Band[], series: number, unit: st
 }
 
 export function BandChart(props: BandChartProps) {
-  const { title, subtitle, quantity, unit, edges, before, after, afterLabel, afterSwatch, caps } = props;
+  const { title, subtitle, quantity, unit, edges, before, after, afterLabel, afterSwatch, caps, shades = NO_SHADES } = props;
   const [ref, width] = useWidth<HTMLDivElement>();
   const [active, setActive] = useState<number | null>(null);
 
   const fine = useMemo(() => {
-    const keep = Math.max(0, ...caps.map((c) => c.value));
+    const keep = Math.max(0, ...caps.map((c) => c.value), ...shades.map((s) => s.to));
     return trimEmptyTail(toBands(edges, [before, after]), keep);
-  }, [edges, before, after, caps]);
+  }, [edges, before, after, caps, shades]);
 
   const plotWidth = Math.max(0, width - LEFT - RIGHT);
   const bands = useMemo(
-    () => mergeBands(fine, Math.max(3, Math.floor(plotWidth / MIN_BAND_WIDTH))),
-    [fine, plotWidth],
+    () => mergeBands(fine, Math.max(3, Math.floor(plotWidth / MIN_BAND_WIDTH)), shades),
+    [fine, plotWidth, shades],
   );
 
   const peak = maxValue(bands);
@@ -82,7 +91,9 @@ export function BandChart(props: BandChartProps) {
   const ticks = niceTicks(peak / timeUnit.seconds, 4);
   const yMax = (ticks[ticks.length - 1] ?? 1) * timeUnit.seconds;
 
-  const top = HEAD_HEIGHT + caps.length * CAP_ROW_HEIGHT;
+  // The shades are named above the caps, so that no cap's line runs through the name.
+  const firstCapRow = shades.length > 0 ? 1 : 0;
+  const top = HEAD_HEIGHT + (firstCapRow + caps.length) * CAP_ROW_HEIGHT;
   const baseline = top + PLOT_HEIGHT;
   const height = baseline + AXIS_HEIGHT;
   const bandWidth = bands.length > 0 ? plotWidth / bands.length : 0;
@@ -140,6 +151,22 @@ export function BandChart(props: BandChartProps) {
             </g>
           ))}
 
+          {shades.map((shade, i) => {
+            const x = LEFT + bandPosition(bands, shade.from) * bandWidth;
+            const end = LEFT + bandPosition(bands, shade.to) * bandWidth;
+            const flip = x > width - 110;
+            return (
+              <g key={shade.label}>
+                <rect className="shade" x={x} y={HEAD_HEIGHT} width={Math.max(2, end - x)} height={baseline - HEAD_HEIGHT} />
+                {i === 0 ? (
+                  <text className="reference-label" x={flip ? end - 5 : x + 5} y={HEAD_HEIGHT + 11} textAnchor={flip ? 'end' : 'start'}>
+                    {shade.label}
+                  </text>
+                ) : null}
+              </g>
+            );
+          })}
+
           {activeBand && active !== null ? (
             <rect className="hover-column" x={LEFT + active * bandWidth} y={top} width={bandWidth} height={PLOT_HEIGHT} />
           ) : null}
@@ -167,7 +194,7 @@ export function BandChart(props: BandChartProps) {
 
           {caps.map((cap, row) => {
             const x = LEFT + bandPosition(bands, cap.value) * bandWidth;
-            const labelY = HEAD_HEIGHT + row * CAP_ROW_HEIGHT + 11;
+            const labelY = HEAD_HEIGHT + (firstCapRow + row) * CAP_ROW_HEIGHT + 11;
             const flip = x > width - 110;
             return (
               <g key={cap.label}>

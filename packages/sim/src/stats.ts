@@ -78,6 +78,11 @@ function binOf(edges: number[], value: number): number {
   return last;
 }
 
+/** The same for the speeds, whose edges are evenly spaced. A speed a rounding error above an edge is at the edge. */
+function speedBinOf(edges: number[], speed: number): number {
+  return Math.max(0, Math.min(edges.length - 1, Math.ceil(speed / (edges[0] as number) - 1e-6) - 1));
+}
+
 /** Running totals for one stretch of the print. */
 export class StatsAccumulator {
   time = 0;
@@ -123,8 +128,8 @@ export class StatsAccumulator {
     const edges = this.bins.velocity;
     const lo = Math.min(v0, v1);
     const hi = Math.max(v0, v1);
-    const first = binOf(edges, lo);
-    const last = binOf(edges, hi);
+    const first = speedBinOf(edges, lo);
+    const last = speedBinOf(edges, hi);
     if (first === last || hi <= lo) {
       this.secondsAtVelocity[first] = (this.secondsAtVelocity[first] as number) + seconds;
       return;
@@ -232,7 +237,7 @@ export class StatsAccumulator {
       if (cruise > this.peakVelocity) this.peakVelocity = cruise;
       this.addRamp(startV * xyRatio, cruise, accelT);
       if (cruiseT > 0) {
-        const bin = binOf(this.bins.velocity, cruise);
+        const bin = speedBinOf(this.bins.velocity, cruise);
         this.secondsAtVelocity[bin] = (this.secondsAtVelocity[bin] as number) + cruiseT;
       }
       this.addRamp(cruise, endV * xyRatio, decelT);

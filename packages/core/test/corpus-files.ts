@@ -239,8 +239,8 @@ export function corpusTests(part: number): void {
           const runs: Array<[string, HushOptions]> = [
             ['two levels', two],
             ['two levels, in time', { ...two, finishBy: START_AT + (total + cost / 3) * 1000 }],
-            ['own limits', { ...base, level: ownLimits('silent', { travelSpeed: 260, printSpeed: 70, accel: 3300, partFanMax: 0.5 }) }],
-            ['own limits, in time', { ...base, level: ownLimits('night', { travelSpeed: 150 }), finishBy: START_AT + (total + cost / 4) * 1000 }],
+            ['own limits', { ...base, level: ownLimits('silent', { travelSpeed: 260, printSpeed: 70, accel: 3300, partFanMax: 0.5, avoidSpeeds: [{ from: 45, to: 65 }, { from: 180, to: 280 }] }) }],
+            ['own limits, in time', { ...base, level: ownLimits('night', { travelSpeed: 150, avoidSpeeds: [{ from: 90, to: 160 }] }), finishBy: START_AT + (total + cost / 4) * 1000 }],
           ];
           for (const [what, options] of runs) {
             const result = hush(source, options);

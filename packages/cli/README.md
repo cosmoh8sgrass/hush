@@ -133,6 +133,7 @@ Tested with the requests read from OrcaSlicer's source, against Snapmaker's Moon
 |---|---|
 | `--level evening\|night\|silent` | How far to slow down. Default `night`. |
 | `--travel`, `--print-speed <mm/s>`, `--accel <mm/s²>`, `--aux-fan`, `--part-fan`, `--cover-fan <%>` | Your own number in place of the level's. `sliced` leaves that one as sliced. |
+| `--avoid 120-180` | Speeds your printer is loud at. A move that would run in between runs at the slower end instead, so nothing gets faster. Several: `120-180,280-320`. The speed check of the meter finds them. In files only: a printer and a slicer have no setting for it. |
 | `--quiet-hours 22:00-07:00` | Only layers that fall in these hours (on this computer's clock) are changed; the rest print as sliced. Several windows, each with a level if you like: `"19:00-22:00=evening,22:00-07:00=silent"`. PowerShell needs the quotes. |
 | `--start <time>` | When the print will start: `22:30` (the next 22:30) or `2026-12-22T22:30`. Default now. Quiet hours are placed from this time. |
 | `--wait-until <time>` | Press start now, and the printer begins at this time by itself: [see below](#press-start-tonight-it-begins-in-the-morning). |

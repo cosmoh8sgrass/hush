@@ -82,6 +82,7 @@ describe('hush <file>', () => {
       ['--level', 'silent', '--travel', '240', '--accel=3000', '--aux-fan', '40%', '--cover-fan', 'sliced'],
       { level: ownLimits('silent', { travelSpeed: 240, accel: 3000, auxFanMax: 0.4, coverFanMax: null }) },
     ],
+    ['speeds to avoid', ['--avoid', '120-180,60-80'], { level: ownLimits('night', { avoidSpeeds: [{ from: 60, to: 80 }, { from: 120, to: 180 }] }) }],
   ];
 
   it.each(OPTION_CASES)('%s gives the library output for the same options', (_label, args, options) => {

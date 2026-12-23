@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { exportRecording, importRecording, type Recording } from '@u1-hush/acoustics';
 import { parseHash } from '../lib/route';
-import { readSettings, travelLink } from '../pages/tool/settings';
+import { foundLink, readSettings } from '../pages/tool/settings';
 import { sampleSpeeds } from './sample';
-import { speedBars, speedCautions, speedHeadline, speedOutcome, speedSentences } from './speedwords';
+import { loudBands, speedBars, speedCautions, speedHeadline, speedOutcome, speedSentences } from './speedwords';
 
 const recording = sampleSpeeds();
 const outcomeOf = (over: Partial<Recording> = {}) => speedOutcome({ ...recording, ...over }, recording.plan!);
@@ -39,10 +39,15 @@ describe('what the page says about a speed check', () => {
   });
 });
 
-describe('the pick as a limit', () => {
-  it('opens the page with it, on the level the owner uses', () => {
-    const { path, query } = parseHash(new URL(travelLink('https://example.org/#/meter?do=speeds', 230, Date.now())).hash);
+describe('what was found, as limits', () => {
+  it('keeps out from the last speed that was not loud to the next one', () => {
+    expect(loudBands(outcomeOf())).toEqual([{ from: 120, to: 180 }]);
+    expect(loudBands(outcomeOf({ agcActive: true }))).toEqual([]);
+  });
+
+  it('opens the page with them, on the level the owner uses', () => {
+    const { path, query } = parseHash(new URL(foundLink('https://example.org/#/meter?do=speeds', { travelSpeed: 230, avoidSpeeds: [{ from: 120, to: 180 }] }, Date.now())).hash);
     expect(path).toBe('/quiet');
-    expect(readSettings(query, Date.now())).toMatchObject({ own: { base: 'night', changes: { travelSpeed: 230 } } });
+    expect(readSettings(query, Date.now())).toMatchObject({ own: { base: 'night', changes: { travelSpeed: 230, avoidSpeeds: [{ from: 120, to: 180 }] } } });
   });
 });

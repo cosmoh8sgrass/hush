@@ -258,6 +258,7 @@ Which speeds are loud is a matter of the single printer: belts, rails and the pa
 - **Each step twice,** the second time in reverse order, so that a fan that slowly speeds up weighs on slow and fast moves alike. A noise from outside makes one of two runs louder and never quieter: where they differ by more than 4 dB, the quieter one counts and the step is marked as unsure.
 - **Loud for its speed** is a speed that is at least 1.5 dB louder than a faster one.
 - **The pick** is the fastest speed at least 10 dB below 500 mm/s, about half as loud. Where the room or the fans hide that, it is the fastest of the quietest, and there is none when nothing is 3 dB quieter. Never below 100 mm/s, because of what that costs in time.
+- **What it finds goes into the file.** The button under the result opens the page with the pick as travel limit and the loud speeds as speeds to avoid (`avoidSpeeds` of a level in `@u1-hush/core`, `--avoid` on the command line): a move that would run between them runs at the slower end.
 - **Nothing is advised** when gain control was on or the phone was moved while it ran.
 
 The squares are planned as the firmware plans them: with Snapmaker's firmware code on a computer, every step began within a millionth of a second of the schedule. The check has not been run on a real U1. It hears the toolhead in the air: a print adds the extruder, the fans and the part.

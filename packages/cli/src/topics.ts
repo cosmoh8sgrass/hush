@@ -12,8 +12,8 @@ export const TOPICS: Readonly<Record<string, string>> = {
   hush config clear                 forget them all
 
 Settings carry the names of the options: level, quiet-hours, printer, light-off, travel,
-print-speed, accel, aux-fan, part-fan, cover-fan, add-at-most, protect-surface, keep-aux-fan,
-keep-cover-fan. They hold for hush <file>; printer also for send, relay, night,
+print-speed, accel, aux-fan, part-fan, cover-fan, avoid, add-at-most, protect-surface,
+keep-aux-fan, keep-cover-fan. They hold for hush <file>; printer also for send, relay, night,
 on, off and status.
 
   hush config quiet-hours 22:00-07:00

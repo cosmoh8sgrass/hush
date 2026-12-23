@@ -1,4 +1,4 @@
-import { daysIn, OWN_LIMITS, readQuietHours, writeDayHours, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
+import { daysIn, OWN_LIMITS, readBands, readQuietHours, writeBands, writeDayHours, type DayHours, type LimitChanges, type QuietWindow } from '@u1-hush/core';
 import type { QuietLevelId } from '../../engine';
 import { fromDateTimeInputValue, parseClock, toDateTimeInputValue } from '../../lib/format';
 import { QUIET_LEVELS } from '../../lib/levels';
@@ -12,7 +12,7 @@ import { dayHours, defaultForm, type FormState } from './form';
  */
 export type SavedSettings = Record<string, string>;
 
-const LIMITS: ReadonlyArray<{ key: keyof LimitChanges; word: string; fan?: true }> = [
+const LIMITS: ReadonlyArray<{ key: Exclude<keyof LimitChanges, 'avoidSpeeds'>; word: string; fan?: true }> = [
   { key: 'travelSpeed', word: 'travel' },
   { key: 'printSpeed', word: 'print-speed' },
   { key: 'accel', word: 'accel' },
@@ -20,6 +20,7 @@ const LIMITS: ReadonlyArray<{ key: keyof LimitChanges; word: string; fan?: true 
   { key: 'partFanMax', word: 'part-fan', fan: true },
   { key: 'coverFanMax', word: 'cover-fan', fan: true },
 ];
+const AVOID = 'avoid';
 const SLICED = 'sliced';
 const MOST = 100_000;
 
@@ -35,6 +36,7 @@ export function saveSettings(form: FormState): SavedSettings {
       const value = own.changes[key];
       if (value !== undefined) saved[word] = value === null ? SLICED : String(fan ? Math.round(value * 100) : value);
     }
+    if (own.changes.avoidSpeeds?.length) saved[AVOID] = writeBands(own.changes.avoidSpeeds);
   }
   const hours = dayHours(form)
     .map((entry) => ({ ...entry, spans: entry.spans.filter(({ start, end }) => parseClock(start) !== null && parseClock(end) !== null) }))
@@ -56,7 +58,7 @@ export function commandFor(form: FormState, fileName: string): string {
   const words = ['hush', quoted(fileName)];
   const flag = (word: string, value = ''): void => void words.push(`--${word}${value === '' ? '' : ` ${quoted(value)}`}`);
   flag('level', form.level === OWN_LIMITS ? form.own.base : form.level);
-  if (form.level === OWN_LIMITS) for (const { word } of LIMITS) if (saved[word] !== undefined) flag(word, saved[word]);
+  if (form.level === OWN_LIMITS) for (const word of [...LIMITS.map((limit) => limit.word), AVOID]) if (saved[word] !== undefined) flag(word, saved[word]);
   if (form.abTest) flag('ab');
   else {
     if (saved['quiet-hours']) flag('quiet-hours', saved['quiet-hours']);
@@ -115,6 +117,8 @@ function readLimits(saved: SavedSettings): LimitChanges {
     if (text === SLICED) changes[key] = null;
     else if (text !== '' && Number.isFinite(value) && value >= (fan ? 0 : 1) && value <= (fan ? 100 : MOST)) changes[key] = fan ? value / 100 : value;
   }
+  const bands = readBands(saved[AVOID] ?? '');
+  if (bands) changes.avoidSpeeds = bands;
   return changes;
 }
 
@@ -166,11 +170,11 @@ export function isDefault(form: FormState): boolean {
   return JSON.stringify(saveSettings(form)) === JSON.stringify(saveSettings(defaultForm()));
 }
 
-/** Opens the page with the settings this browser remembers, and a travel limit of the owner's own. */
-export function travelLink(pageUrl: string, travelSpeed: number, now: number): string {
+/** Opens the page with the settings this browser remembers, and what the owner found out about their printer. */
+export function foundLink(pageUrl: string, found: Pick<LimitChanges, 'travelSpeed' | 'avoidSpeeds'>, now: number): string {
   const form = rememberedForm(now) ?? defaultForm();
   const { base, changes } = form.level === OWN_LIMITS ? form.own : { base: form.level, changes: {} };
-  return settingsLink(pageUrl, { ...form, level: OWN_LIMITS, own: { base, changes: { ...changes, travelSpeed } } });
+  return settingsLink(pageUrl, { ...form, level: OWN_LIMITS, own: { base, changes: { ...changes, ...found } } });
 }
 
 /** A link that opens the page with these settings. `pageUrl` is any address of the app. */

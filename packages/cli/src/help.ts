@@ -38,6 +38,8 @@ Options for hush <file>
   --level evening|night|silent   how far to slow down (default night)
   --travel, --print-speed <mm/s>, --accel <mm/s²>, --aux-fan, --part-fan, --cover-fan <%>
                                  your own number in place of the level's; "sliced" leaves it alone
+  --avoid 120-180                speeds your printer is loud at: moves that would run between them
+                                 run at the slower end. The meter's speed check finds them
   --quiet-hours 22:00-07:00      only these hours; several, with a level for each if you like:
                                  20:00-22:00=evening,22:00-07:00=silent; other hours on some days:
                                  "22:00-07:00 fri-sat 23:00-09:00"; "off" for the whole print

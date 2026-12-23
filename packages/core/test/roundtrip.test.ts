@@ -17,7 +17,7 @@ const shapes: Array<[string, FixtureOptions]> = [
   ['a top cover', { start: [...START_BLOCK, COVER_LINE] }],
 ];
 
-const policies = [LEVELS.evening, LEVELS.night, LEVELS.silent, only({ partFanMax: 0.3, auxFanMax: 0, travelSpeed: 50, printSpeed: 30, accel: 500 })];
+const policies = [LEVELS.evening, LEVELS.night, LEVELS.silent, only({ partFanMax: 0.3, auxFanMax: 0, travelSpeed: 50, printSpeed: 30, accel: 500 }), only({ travelSpeed: 200, printSpeed: 140, accel: 3000, avoidSpeeds: [{ from: 60, to: 180 }] })];
 
 const plans: Array<[string, (i: number) => boolean]> = [
   ['every layer', () => true],

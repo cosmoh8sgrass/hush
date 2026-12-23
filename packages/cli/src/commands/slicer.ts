@@ -132,6 +132,7 @@ async function remove(args: ParsedArgs): Promise<string[]> {
 
 /** The owner's own profile, read from a file it sliced, with the settings that jolt less and, when a level is asked for, its limits on top. */
 async function preset(args: ParsedArgs, path: string): Promise<string[]> {
+  if (args.values.has('avoid')) throw new UsageError('A slicer has no setting that keeps out of a range of speeds, so --avoid works on files only.');
   const limited = args.values.has('level') || Object.keys(LIMIT_OPTIONS).some((name) => args.values.has(name));
   const input = openInput(path);
   const plate = onePlate(input.file, args.values.get('plate'), 'take the profile of');

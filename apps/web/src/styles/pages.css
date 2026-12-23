@@ -235,6 +235,10 @@
   min-width: 0;
 }
 
+.tile--wide {
+  grid-column: 1 / -1;
+}
+
 .tile__label {
   display: flex;
   flex-wrap: wrap;
