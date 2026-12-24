@@ -101,6 +101,14 @@ export async function openStage(work: string, microphone?: string) {
     if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text);
     return answer.result?.value;
   };
+  /** Waits until the page answers yes. A fixed wait is too short when the computer is busy. */
+  const until = async (expression: string, what: string): Promise<void> => {
+    for (let i = 0; i < 300; i++) {
+      if (await run(`Boolean(${expression})`)) return;
+      await sleep(100);
+    }
+    throw new Error(`Not within 30 seconds: ${what}`);
+  };
   await send('Page.enable');
   // Pictures have 24-hour times, whatever this computer is set to.
   await send('Emulation.setLocaleOverride', { locale: argument('--locale') ?? 'en-GB' });
@@ -109,6 +117,7 @@ export async function openStage(work: string, microphone?: string) {
   return {
     run,
     sleep,
+    until,
     local: origin,
     hosted,
     view: async (v: View): Promise<void> => {
@@ -137,24 +146,29 @@ export async function openStage(work: string, microphone?: string) {
       }),
     /** Opens the four-colour sample on the tool page and waits until its quiet file is made. */
     openSample: async (): Promise<void> => {
+      await until(`document.querySelector('.sample-button')`, 'the tool page is there');
       await run(`document.querySelector('.sample-button').click()`);
-      for (let i = 0; i < 300; i++) {
-        if (await run(`document.querySelector('.tonight__get button')?.dataset.fresh === 'true'`)) return;
-        await sleep(100);
-      }
-      throw new Error('The sample was not planned within 30 seconds.');
+      await until(`document.querySelector('.tonight__get button')?.dataset.fresh === 'true'`, 'the sample is planned');
     },
     /** The choice "Only in quiet hours", in any language. */
     quietHours: (): Promise<void> => run(`document.querySelectorAll('input[name$="-when"]')[1].click()`),
-    /** By way of an empty page, so that an address that differs only in its hash starts afresh. */
+    /**
+     * By way of an empty page, so that an address that differs only in its hash starts afresh. The meter asks before
+     * one leaves it, which delays the empty page: asked for too early, the next one is lost.
+     */
     open: async (path: string, wait: number, site = origin): Promise<void> => {
       await send('Page.navigate', { url: 'about:blank' });
+      await until(`location.href === 'about:blank'`, 'the last page is left');
       await send('Page.navigate', { url: `${site}${path}` });
+      await until(`location.href === ${JSON.stringify(`${site}${path}`)} && document.readyState === 'complete'`, `${path} is open`);
       await sleep(wait);
       await run('document.fonts.ready.then(() => 0)');
     },
-    click: (words: string): Promise<void> =>
-      run(`(() => { const b = [...document.querySelectorAll('button, label')].find((b) => b.textContent.includes(${JSON.stringify(words)})); if (!b) throw new Error('Nothing to click says ' + ${JSON.stringify(words)}); b.click(); })()`),
+    click: async (words: string): Promise<void> => {
+      const target = `[...document.querySelectorAll('button, label')].find((b) => b.textContent.includes(${JSON.stringify(words)}))`;
+      await until(target, `something to click says "${words}"`);
+      await run(`${target}.click()`);
+    },
     shoot: async (path: string, clip?: { x?: number; y: number; width?: number; height: number }): Promise<void> => {
       // The site's header follows the window, so a picture taller than the window has it in the middle.
       if (clip) await run(`document.querySelector('.site-header')?.style.setProperty('visibility', 'hidden')`);

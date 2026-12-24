@@ -55,12 +55,13 @@ const ffmpeg = (...args: string[]): void => {
 const frameName = (set: string, i: number): string => join(work, 'frames', `${set}-${String(i).padStart(5, '0')}.jpg`);
 
 const stage = await openStage(work, 'room.wav');
-const { run, sleep, open, click, shoot } = stage;
+const { run, sleep, until, open, click, shoot } = stage;
 const desktop = { width: WIDTH, height: HEIGHT, scale: 1.5 };
 
 // ── The meter, waiting for the tap ────────────────────────────────────────
 await stage.view(desktop);
 await open('/#/test', 2500);
+await until(`document.querySelector('.test-steps__meter a')`, 'the test print has its link');
 const link = (await run(`document.querySelector('.test-steps__meter a').hash`)) as string;
 await stage.view({ width: 390, height: 844, scale: 2, mobile: true });
 await open(`/${link}`, 1200);
