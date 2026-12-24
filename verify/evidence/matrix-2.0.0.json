@@ -1,7 +1,7 @@
 {
   "what": "Hush's output checked with Snapmaker's firmware code in Klipper batch mode. One row per run and plate. See verify/matrix.py for each check.",
   "engine": {
-    "git": "v0.2.0-149-g75c81bb-dirty",
+    "git": "v0.2.0-159-g0524177-dirty",
     "hushVersion": "0.4.0, format 2"
   },
   "firmware": "93cb12faebf6e74c51bbc5f0be66e95124af14c8",
@@ -6788,9 +6788,9 @@
           "ok": true,
           "problems": [],
           "note": null,
-          "addedSeconds": 193.196,
+          "addedSeconds": 198.066,
           "allowedSeconds": 224.121,
-          "addedMotionSeconds": 335.474
+          "addedMotionSeconds": 343.295
         },
         "hush lines": {
           "ok": true,
@@ -6855,8 +6855,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3750.3151,
-          "simulatorTotal": 3750.2127,
+          "firmwareTotal": 3758.136,
+          "simulatorTotal": 3758.0336,
           "error": -0.1024,
           "errorPct": -0.003,
           "worstLayer": {
@@ -8220,9 +8220,9 @@
           "ok": true,
           "problems": [],
           "note": null,
-          "addedSeconds": 193.196,
+          "addedSeconds": 198.066,
           "allowedSeconds": 224.121,
-          "addedMotionSeconds": 335.474
+          "addedMotionSeconds": 343.295
         },
         "hush lines": {
           "ok": true,
@@ -8287,8 +8287,8 @@
         "timing": {
           "ok": true,
           "failures": [],
-          "firmwareTotal": 3750.3151,
-          "simulatorTotal": 3750.2127,
+          "firmwareTotal": 3758.136,
+          "simulatorTotal": 3758.0336,
           "error": -0.1024,
           "errorPct": -0.003,
           "worstLayer": {

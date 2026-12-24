@@ -196,7 +196,7 @@ One effect of batch mode had to be designed around. klippy reads the file 4096 b
 <!-- matrix:fixtures -->
 Written by `bash verify/matrix.sh`; do not edit by hand. Rows: `verify/evidence/matrix.json`.
 
-Engine: the working tree at `v0.2.0-154-g436f740`, Hush version 0.4.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
+Engine: the working tree at `v0.2.0-159-g0524177`, Hush version 0.4.0, format 2. Firmware: u1-klipper `ec74215dee209a47fcde0f5db42894fd1d4f2532` in batch mode, which is the firmware's code on a PC, not a printer: no sound, no heat, no hardware.
 
 | | |
 |---|---|
@@ -287,7 +287,7 @@ Time cost of a whole quiet print: firmware planner time from the first layer to 
 | quad-4t-pla.gcode | silent | whole print | 40 of 40 | accepted | 5542.991 | -0.342 s (-0.006 %) | 78,550 | 75,440 | 0 | none left | identical | pass |
 | quad-4t-pla.gcode | silent | quiet hours | 6 of 40 | accepted | 3672.541 | -0.111 s (-0.003 %) | 10,386 | 7,855 | 0 | 32 of 32 | identical | pass |
 | quad-4t-pla.gcode | silent | A/B test | 17 of 40 | accepted | 4224.601 | -0.104 s (-0.002 %) | 30,639 | 30,146 | 0 | 5 of 5 | identical | pass |
-| quad-4t-pla.gcode | silent | every option | 25 of 40 | accepted | 3750.315 | -0.102 s (-0.003 %) | 44,802 | 39,334 | 0 | 13 of 13 | identical | pass |
+| quad-4t-pla.gcode | silent | every option | 25 of 40 | accepted | 3758.136 | -0.102 s (-0.003 %) | 44,802 | 39,334 | 0 | 13 of 13 | identical | pass |
 | quad-4t-pla.gcode.3mf | evening | whole print | 40 of 40 | accepted | 3775.023 | -0.310 s (-0.008 %) | 78,550 | 58,606 | 0 | none left | identical | pass |
 | quad-4t-pla.gcode.3mf | evening | quiet hours | 7 of 40 | accepted | 3470.154 | -0.111 s (-0.003 %) | 12,117 | 9,149 | 0 | 31 of 31 | identical | pass |
 | quad-4t-pla.gcode.3mf | evening | A/B test | 18 of 40 | accepted | 3558.484 | -0.102 s (-0.003 %) | 33,091 | 24,539 | 0 | 4 of 4 | identical | pass |
@@ -299,7 +299,7 @@ Time cost of a whole quiet print: firmware planner time from the first layer to 
 | quad-4t-pla.gcode.3mf | silent | whole print | 40 of 40 | accepted | 5542.991 | -0.342 s (-0.006 %) | 78,550 | 75,440 | 0 | none left | identical | pass |
 | quad-4t-pla.gcode.3mf | silent | quiet hours | 6 of 40 | accepted | 3672.541 | -0.111 s (-0.003 %) | 10,386 | 7,855 | 0 | 32 of 32 | identical | pass |
 | quad-4t-pla.gcode.3mf | silent | A/B test | 17 of 40 | accepted | 4224.601 | -0.104 s (-0.002 %) | 30,639 | 30,146 | 0 | 5 of 5 | identical | pass |
-| quad-4t-pla.gcode.3mf | silent | every option | 25 of 40 | accepted | 3750.315 | -0.102 s (-0.003 %) | 44,802 | 39,334 | 0 | 13 of 13 | identical | pass |
+| quad-4t-pla.gcode.3mf | silent | every option | 25 of 40 | accepted | 3758.136 | -0.102 s (-0.003 %) | 44,802 | 39,334 | 0 | 13 of 13 | identical | pass |
 <!-- /matrix:fixtures -->
 
 ### Older firmware
