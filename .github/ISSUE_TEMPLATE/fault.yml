@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Did the print do something dangerous, or could it have? Stop it, and say so in the first line.
-        [The help](https://github.com/cosmoh8sgrass/u1-hush/blob/main/docs/HELP.md) lists what usually goes wrong, by what you see.
+        [The help](https://github.com/cosmoh8sgrass/hush/blob/main/docs/HELP.md) lists what usually goes wrong, by what you see.
   - type: textarea
     id: what
     attributes:

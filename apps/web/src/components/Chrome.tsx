@@ -6,7 +6,7 @@ import { LOCAL_MODE } from '../printer/local';
 import { PATHS } from '../lib/route';
 import { CloseIcon, MenuIcon, MoonIcon, MoonMark, SunIcon } from './icons';
 
-export const REPO_URL = 'https://github.com/cosmoh8sgrass/u1-hush';
+export const REPO_URL = 'https://github.com/cosmoh8sgrass/hush';
 
 const NAV = ['how', 'proof', 'meter', 'printer', 'test'] as const;
 

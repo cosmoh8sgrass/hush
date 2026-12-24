@@ -20,8 +20,8 @@ export class RefusedError extends Error {
   }
 }
 
-export const ISSUES_URL = 'https://github.com/cosmoh8sgrass/u1-hush/issues';
-export const RELEASES_URL = 'https://github.com/cosmoh8sgrass/u1-hush/releases';
+export const ISSUES_URL = 'https://github.com/cosmoh8sgrass/hush/issues';
+export const RELEASES_URL = 'https://github.com/cosmoh8sgrass/hush/releases';
 
 /** Why one file of several failed, in one line. The others go on, so a fault in Hush itself is told apart here. */
 export function reasonFor(error: unknown): string {

@@ -23,7 +23,7 @@ param([switch]$Remove)
   # The progress bar of Windows PowerShell makes a download many times slower.
   $ProgressPreference = 'SilentlyContinue'
 
-  $releases = if ($env:HUSH_DOWNLOADS) { $env:HUSH_DOWNLOADS.TrimEnd('/') } else { 'https://github.com/cosmoh8sgrass/u1-hush/releases' }
+  $releases = if ($env:HUSH_DOWNLOADS) { $env:HUSH_DOWNLOADS.TrimEnd('/') } else { 'https://github.com/cosmoh8sgrass/hush/releases' }
   $from = if ($env:HUSH_VERSION) { "$releases/download/v$($env:HUSH_VERSION -replace '^v')" } else { "$releases/latest/download" }
   $folder = if ($env:HUSH_FOLDER) { [IO.Path]::GetFullPath($env:HUSH_FOLDER) } else { Join-Path $env:LOCALAPPDATA 'Programs\Hush' }
   # A test names a key of its own, so that it leaves the PATH of whoever runs it alone.
@@ -99,7 +99,7 @@ param([switch]$Remove)
       Get-File $file $new
       $listed = @(Get-Content $sums | Where-Object { $_ -match "^[0-9a-f]{64} [ *]$([regex]::Escape($file))$" })
       if ($listed.Count -ne 1) { throw "the release does not list $file, so the download cannot be checked." }
-      if ((Get-FileHash $new -Algorithm SHA256).Hash -ne $listed[0].Substring(0, 64)) { throw 'the download is not the file of the release: its checksum is another one. Try again. If it stays so, do not use it, and tell us at https://github.com/cosmoh8sgrass/u1-hush/issues.' }
+      if ((Get-FileHash $new -Algorithm SHA256).Hash -ne $listed[0].Substring(0, 64)) { throw 'the download is not the file of the release: its checksum is another one. Try again. If it stays so, do not use it, and tell us at https://github.com/cosmoh8sgrass/hush/issues.' }
       $version = try { & $new version } catch { $null }
       if ($version -notmatch '^hush \d') { throw "the program does not start on this computer. With Node 20 or newer, hush.mjs from $releases may." }
       $old = Move-Aside

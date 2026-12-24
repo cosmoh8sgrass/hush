@@ -49,7 +49,7 @@
 2. 把文件拖到[这个页面](https://tryhush.pages.dev/#/quiet)，选一个档位，需要的话再填上安静时段。
 3. 在 Fluidd 里上传改好的文件，然后**在触摸屏上开始打印**。从 Fluidd 直接开始多色打印时，U1 不会自动把耗材对应到打印头。这是 U1 本身的限制，和 Hush 无关。
 
-**每天晚上都安静，不管打什么：** 打印机可以自己看时间。需要先在触摸屏上打开 Advanced Mode（Settings，Maintenance），不需要 root。下载[命令行工具](https://github.com/cosmoh8sgrass/u1-hush/releases)，输入一次：
+**每天晚上都安静，不管打什么：** 打印机可以自己看时间。需要先在触摸屏上打开 Advanced Mode（Settings，Maintenance），不需要 root。下载[命令行工具](https://github.com/cosmoh8sgrass/hush/releases)，输入一次：
 
 ```
 hush night 22:00-07:00 --printer 192.168.1.42
@@ -90,6 +90,6 @@ hush night 22:00-07:00 --printer 192.168.1.42
 
 [使用指南](docs/GUIDE.md) · [遇到问题时](docs/HELP.md) · [为什么慢下来会更安静](docs/WHY-QUIETER.md) · [切片时就更安静](docs/SLICE-QUIETER.md) · [智能家居](docs/SMART-HOME.md) · [内部结构](docs/ARCHITECTURE.md)
 
-有问题或测量结果，可以[在 GitHub 上](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose)用中文写。
+有问题或测量结果，可以[在 GitHub 上](https://github.com/cosmoh8sgrass/hush/issues/new/choose)用中文写。
 
 Hush 与 Snapmaker 没有隶属关系。Snapmaker 和 U1 是其所有者的商标。自由软件，许可证为 GPL-3.0-or-later，见 [LICENSE](LICENSE)。

@@ -110,7 +110,7 @@ export function speedCheckFile(): SpeedCheckFile {
     '; Hush speed check for the Snapmaker U1',
     `; About ${minutes} minutes. The toolhead moves in the air: no filament, no heat.`,
     '; Take everything off the plate first. Quiet mode has to be off.',
-    '; https://github.com/cosmoh8sgrass/u1-hush',
+    '; https://github.com/cosmoh8sgrass/hush',
     '',
     'M220 S100',
     'G28 X Y',

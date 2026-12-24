@@ -6,7 +6,7 @@ import { printOut } from '../terminal.js';
 export const SPEC = { flags: ['check'], values: [] } as const;
 
 /** Where to ask for the newest release. A test names a server of its own. */
-const LATEST = process.env['HUSH_RELEASES'] || 'https://api.github.com/repos/cosmoh8sgrass/u1-hush/releases/latest';
+const LATEST = process.env['HUSH_RELEASES'] || 'https://api.github.com/repos/cosmoh8sgrass/hush/releases/latest';
 
 /** The numbers of "v0.3.0" or "0.3.0", or null. What follows a dash marks a version that is not finished. */
 function numbers(version: string): number[] | null {

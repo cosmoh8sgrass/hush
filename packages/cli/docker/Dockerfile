@@ -6,7 +6,7 @@
 
 FROM node:22-alpine AS download
 ARG HUSH_VERSION=0.4.0
-ARG HUSH_DOWNLOADS=https://github.com/cosmoh8sgrass/u1-hush/releases
+ARG HUSH_DOWNLOADS=https://github.com/cosmoh8sgrass/hush/releases
 WORKDIR /download
 RUN wget -q "$HUSH_DOWNLOADS/download/v$HUSH_VERSION/hush.mjs" "$HUSH_DOWNLOADS/download/v$HUSH_VERSION/SHA256SUMS" \
  && grep ' hush.mjs$' SHA256SUMS > wanted \

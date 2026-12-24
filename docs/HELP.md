@@ -84,7 +84,7 @@ Work down this list.
 5. **Is "Protect surface finish" on?** Then the outer walls keep their speed, and stay as loud as sliced. It is on to begin with when you give quiet hours.
 6. **Are the motors calibrated?** Run Motor Vibration Compensation once: on the touchscreen, Settings, Device Calibration. It is Snapmaker's own correction, it is off until you do, and it works together with Hush.
 
-If it still sounds the same, you have found something out. Nobody has measured a U1 with Hush yet, so please [post what you heard or measured](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose). [Other ways to print quietly](https://tryhush.pages.dev/#/compare) has more to try, and the meter's [speed check](https://tryhush.pages.dev/#/meter?do=speeds) finds the speeds your own printer is loud at.
+If it still sounds the same, you have found something out. Nobody has measured a U1 with Hush yet, so please [post what you heard or measured](https://github.com/cosmoh8sgrass/hush/issues/new/choose). [Other ways to print quietly](https://tryhush.pages.dev/#/compare) has more to try, and the meter's [speed check](https://tryhush.pages.dev/#/meter?do=speeds) finds the speeds your own printer is loud at.
 
 ### It was quiet at the wrong time
 
@@ -148,7 +148,7 @@ The first installation restarts Klipper, which would end your print. Later chang
 
 > Klipper did not accept the change, so every file was put back and the printer is ready again.
 
-The rest of the message is Klipper's reason. The usual one is a second macro with the same name: Hush wraps `SET_VELOCITY_LIMIT` and `M204`, and another add-on that does so too cannot be there at the same time. If it is something else, please [report it](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose) with the whole message.
+The rest of the message is Klipper's reason. The usual one is a second macro with the same name: Hush wraps `SET_VELOCITY_LIMIT` and `M204`, and another add-on that does so too cannot be there at the same time. If it is something else, please [report it](https://github.com/cosmoh8sgrass/hush/issues/new/choose) with the whole message.
 
 ---
 
@@ -235,7 +235,7 @@ About a metre is right, and not on the same table.
 
 ### The meter says no clear difference
 
-That is a result. The difference, if there is one, is smaller than the margin shown. [Please post it](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml): it counts as much as a large one.
+That is a result. The difference, if there is one, is smaller than the margin shown. [Please post it](https://github.com/cosmoh8sgrass/hush/issues/new?template=noise-result.yml): it counts as much as a large one.
 
 ### The phone stopped listening
 
@@ -245,7 +245,7 @@ A browser stops when the screen goes dark or you change to another app. Keep the
 
 ### Windows or macOS blocks the program
 
-The programs are not signed by a developer account, so both systems warn. First compare the download with `SHA256SUMS` from the [same release](https://github.com/cosmoh8sgrass/u1-hush/releases).
+The programs are not signed by a developer account, so both systems warn. First compare the download with `SHA256SUMS` from the [same release](https://github.com/cosmoh8sgrass/hush/releases).
 
 - **Windows** says it protected your PC. Choose **More info**, then **Run anyway**.
 - **macOS** says it cannot check the program. In the terminal: `xattr -d com.apple.quarantine hush-darwin-arm64`, then `chmod +x hush-darwin-arm64`.
@@ -267,4 +267,4 @@ hush doctor
 
 ## Still stuck
 
-[Open an issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose) with the message and what you did. If the file is the problem, attach it if you may. A print can be loaded on [the check page](https://tryhush.pages.dev/#/proof), which looks at it move by move in your browser.
+[Open an issue](https://github.com/cosmoh8sgrass/hush/issues/new/choose) with the message and what you did. If the file is the problem, attach it if you may. A print can be loaded on [the check page](https://tryhush.pages.dev/#/proof), which looks at it move by move in your browser.

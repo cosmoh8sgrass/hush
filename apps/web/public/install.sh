@@ -19,7 +19,7 @@ set -eu
 
 site=https://tryhush.pages.dev
 mark='# added by the Hush installer'
-releases=${HUSH_DOWNLOADS:-https://github.com/cosmoh8sgrass/u1-hush/releases}
+releases=${HUSH_DOWNLOADS:-https://github.com/cosmoh8sgrass/hush/releases}
 releases=${releases%/}
 folder=${HUSH_FOLDER:-$HOME/.local/bin}
 case $folder in /*) ;; *) folder=$PWD/$folder ;; esac
@@ -141,7 +141,7 @@ install() {
   fetch "$file" "$work/hush"
   wanted=$(grep "^[0-9a-f]\{64\} [ *]$file\$" "$work/SHA256SUMS" | cut -c 1-64)
   [ ${#wanted} = 64 ] || stop "the release does not list $file, so the download cannot be checked."
-  [ "$(sum "$work/hush")" = "$wanted" ] || stop 'the download is not the file of the release: its checksum is another one. Try again. If it stays so, do not use it, and tell us at https://github.com/cosmoh8sgrass/u1-hush/issues.'
+  [ "$(sum "$work/hush")" = "$wanted" ] || stop 'the download is not the file of the release: its checksum is another one. Try again. If it stays so, do not use it, and tell us at https://github.com/cosmoh8sgrass/hush/issues.'
   chmod 755 "$work/hush"
   version=$(version_of "$work/hush")
   [ -n "$version" ] || stop "the program does not start on this computer. With Node 20 or newer, hush.mjs from $releases may."

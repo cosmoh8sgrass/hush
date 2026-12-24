@@ -196,7 +196,7 @@ export function ProofPage() {
             </p>
           </div>
           <div className="run-it__how">
-            <CodeBlock label="Commands that repeat the checks" lines={[`git clone ${REPO_URL}`, 'cd u1-hush', 'pnpm install', MATRIX, `${MATRIX} --prove-checks`, 'verify/experiments.sh --check']} />
+            <CodeBlock label="Commands that repeat the checks" lines={[`git clone ${REPO_URL}`, 'cd hush', 'pnpm install', MATRIX, `${MATRIX} --prove-checks`, 'verify/experiments.sh --check']} />
             <CodeBlock label="Command that shows your own file to the firmware" lines={['verify/verify.sh my-print.gcode']} />
             <p className="run-it__links">
               <a className="more" href={`${REPO_URL}/actions/workflows/verify.yml`} rel="noreferrer">

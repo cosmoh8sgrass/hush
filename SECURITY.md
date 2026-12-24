@@ -2,7 +2,7 @@
 
 ## Report a problem
 
-Privately, through GitHub: [report a vulnerability](https://github.com/cosmoh8sgrass/u1-hush/security/advisories/new). Only the maintainers can read it. Please do not open a public issue for something that could be used against other owners.
+Privately, through GitHub: [report a vulnerability](https://github.com/cosmoh8sgrass/hush/security/advisories/new). Only the maintainers can read it. Please do not open a public issue for something that could be used against other owners.
 
 Say what somebody could do with it, and how to see it happen. A small file or a few commands are enough.
 
@@ -12,7 +12,7 @@ The latest release and the website are kept up to date. Older versions are not f
 
 ## A quiet file that could harm a printer
 
-That is not a secret, and other owners should know. Stop using the file, and [open an issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=fault.yml) at once. Examples: a move faster than it was sliced, a heater that stays on, a toolhead that crashes.
+That is not a secret, and other owners should know. Stop using the file, and [open an issue](https://github.com/cosmoh8sgrass/hush/issues/new?template=fault.yml) at once. Examples: a move faster than it was sliced, a heater that stays on, a toolhead that crashes.
 
 ## What Hush does with your files, your network and your printer
 

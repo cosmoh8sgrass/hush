@@ -49,7 +49,7 @@ Wie viel länger, hängt davon ab, wie schnell die Düsen heizen. Das kann ein P
 2. Zieh die Datei auf [die Seite](https://tryhush.pages.dev/#/quiet). Wähle eine Stufe und, wenn du willst, deine Ruhezeit.
 3. Lade die leise Datei in Fluidd hoch und **starte sie am Touchscreen**. Ein mehrfarbiger Druck, den du aus Fluidd startest, bekommt die automatische Zuordnung von Filament zu Werkzeugkopf nicht. Das liegt am U1, nicht an Hush.
 
-**Jede Nacht, egal was du druckst:** Der Drucker kann selbst auf die Uhr achten. Dafür muss am Touchscreen der Advanced Mode an sein (Settings, Maintenance), Root brauchst du nicht. Hol dir die [Kommandozeile](https://github.com/cosmoh8sgrass/u1-hush/releases) und tippe einmal:
+**Jede Nacht, egal was du druckst:** Der Drucker kann selbst auf die Uhr achten. Dafür muss am Touchscreen der Advanced Mode an sein (Settings, Maintenance), Root brauchst du nicht. Hol dir die [Kommandozeile](https://github.com/cosmoh8sgrass/hush/releases) und tippe einmal:
 
 ```
 hush night 22:00-07:00 --printer 192.168.1.42
@@ -90,6 +90,6 @@ Manchmal ist etwas anderes die bessere Wahl. [Hier stehen die Wege nebeneinander
 
 [Anleitung](docs/GUIDE.md) · [Hilfe, wenn etwas nicht klappt](docs/HELP.md) · [Warum langsamer leiser ist](docs/WHY-QUIETER.md) · [Leiser slicen](docs/SLICE-QUIETER.md) · [Smart Home](docs/SMART-HOME.md) · [Wie es gebaut ist](docs/ARCHITECTURE.md)
 
-Fragen und Messungen kannst du [auf GitHub](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose) auch auf Deutsch schreiben.
+Fragen und Messungen kannst du [auf GitHub](https://github.com/cosmoh8sgrass/hush/issues/new/choose) auch auf Deutsch schreiben.
 
 Hush gehört nicht zu Snapmaker. Snapmaker und U1 sind Marken ihres Inhabers. Freie Software unter GPL-3.0-or-later, siehe [LICENSE](LICENSE).

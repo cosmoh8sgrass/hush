@@ -4,7 +4,7 @@ What is new for you as an owner. Nothing in any version has run on a real U1 yet
 
 ## The website since 0.4.0
 
-- A shorter address: [tryhush.pages.dev](https://tryhush.pages.dev). Links to the old one bring you to the same page there.
+- A shorter address: [tryhush.pages.dev](https://tryhush.pages.dev). Links to the old one bring you to the same page there. The source moved as well, to [github.com/cosmoh8sgrass/hush](https://github.com/cosmoh8sgrass/hush).
 - The download button saves plain `.gcode`, the only kind the printer lists, also when you opened a `.gcode.3mf`. The whole package is one more click away.
 - With several colours the page also says how late the print could be if your nozzles heat faster than Hush assumes. Slower moves hide in the wait for a hot nozzle.
 - What was checked is said more exactly: no move is over a limit *that a print file can set*. The dock's acceleration and each toolhead's first purge are set in the printer.
