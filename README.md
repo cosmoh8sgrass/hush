@@ -12,7 +12,7 @@ It works with a sample print if you have no file to hand. Your own file never le
 
 ![The same moves of a four-colour print, as sliced and at Night, side by side in real time](docs/media/replay.gif)
 
-*Sixteen seconds of a four-colour print with one tool change, in real time: exactly the same moves, 500 mm/s against 200. [Hear the motors too](https://u1-hush.cosmocodm2518.workers.dev) on the site, or watch the [one-minute video](docs/media/hush-demo.mp4).*
+*Sixteen seconds of a four-colour print with one tool change, in real time: exactly the same moves, 500 mm/s against 200. [Hear the motors too](https://u1-hush.cosmocodm2518.workers.dev) on the site, or watch the [78-second video](docs/media/hush-demo.mp4).*
 
 > **Have a U1?** Nobody has measured the sound yet, so this page gives no decibel figure. Print the [ready-made test](https://u1-hush.cosmocodm2518.workers.dev/#/test): 8 g of PLA, 28 minutes, one tap on your phone.
 

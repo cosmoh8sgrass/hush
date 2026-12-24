@@ -266,7 +266,8 @@ The Windows build was not tried: the Linux route works, including 3MF export.
 Snapmaker Orca has the usual "Post-processing Scripts" process setting (`post_process`).
 Findings for 2.4.3, from the source at tag `v2.4.3` and from running the Linux command line.
 **The command-line rows were run here. The GUI rows are read from the source and were not run**
-(no display in this pipeline); see "Still to confirm by hand".
+(no display in this pipeline); an owner has since seen the "Print plate" row happen. See "Still to
+confirm by hand" for the rest.
 
 | Path | Scripts run? | Evidence |
 |---|---|---|
@@ -275,7 +276,7 @@ Findings for 2.4.3, from the source at tag `v2.4.3` and from running the Linux c
 | Command line, input project (`.3mf`) that has `post_process` set | Refuses: `post_process is not supported under CLI.` (return −19, exit 237). With `--normative-check=0` it slices and still does not run the script | `Snapmaker_Orca.cpp` lines 1451–1460; run here |
 | GUI, "Export G-code file" (`.gcode`) | Yes, on a copy `<temp>.gcode.pp`, then that copy is written to the chosen path | `BackgroundSlicingProcess::finalize_gcode()`, `BackgroundSlicingProcess.cpp` line 800 |
 | GUI, "Export plate sliced file" (`.gcode.3mf`) | **No for the U1** | The package takes the plate's temporary G-code (`PartPlate.cpp` line 6055). Only for Bambu printers is that file post-processed in place (`BackgroundSlicingProcess.cpp` lines 241–242, `is_BBL_printer()`; the U1 is not one, `PresetBundle.cpp` line 564) |
-| GUI, "Print plate" / "Print all" to a U1 | **No** | Calls `send_gcode_legacy(..., use_3mf = true)` (`Plater.cpp` lines 15850, 15975), which builds a 3MF from the temporary G-code; `prepare_upload()` skips scripts when `use_3mf` (`BackgroundSlicingProcess.cpp` line 913) |
+| GUI, "Print plate" / "Print all" to a U1 | **No** | Calls `send_gcode_legacy(..., use_3mf = true)` (`Plater.cpp` lines 15850, 15975), which builds a 3MF from the temporary G-code; `prepare_upload()` skips scripts when `use_3mf` (`BackgroundSlicingProcess.cpp` line 913). Seen by an owner in 2.4.3 on 2026-12-22: [forum topic 45279](https://forum.snapmaker.com/t/45279), with a fix still open as [pull request 1373](https://github.com/Snapmaker/OrcaSlicer/pull/1373) |
 | GUI, send as plain G-code (`send_gcode_legacy()` with `use_3mf = false`, `Plater.cpp` line 15991) | Yes, with the host name in `SLIC3R_PP_HOST` | `BackgroundSlicingProcess.cpp` lines 926–931 |
 
 How a script is called (`src/libslic3r/GCode/PostProcessor.cpp`):
@@ -319,7 +320,8 @@ and can offer the post-processing hook as an extra for people who export plain G
 On a machine with the GUI (2.4.3): set Process → Others → Post-processing Scripts to a script
 that appends a comment, slice the block, then (1) "Export G-code file" and look for the comment;
 (2) "Export plate sliced file" and look inside `Metadata/plate_1.gcode`; (3) "Print plate" to a
-U1 and look at the uploaded file. Expected from the source: yes, no, no.
+U1 and look at the uploaded file. Expected from the source: yes, no, no. An owner has seen (1) and (3)
+go that way with a script of their own (forum topic 45279); (2) is still open.
 
 ## Differences from the third-party samples
 

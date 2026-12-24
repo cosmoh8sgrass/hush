@@ -784,9 +784,9 @@ What is known about when the slicer runs the script (Snapmaker Orca 2.4.3, detai
 | Slicer action | Script runs? | How we know |
 |---|---|---|
 | Command-line slicing (`--slice`), including the G-code inside an exported `.gcode.3mf` | No | Run: the script was never called |
-| "Export G-code file" in the app | Yes, by the source | Read in the source, not run |
+| "Export G-code file" in the app | Yes | Read in the source, and [seen by an owner](https://forum.snapmaker.com/t/45279) with a script of their own |
 | "Export plate sliced file" (`.gcode.3mf`) for the U1 | No, by the source | Read in the source, not run |
-| "Print plate" / "Print all" to a U1 | No, by the source | Read in the source, not run |
+| "Print plate" / "Print all" to a U1 | **No** | Read in the source, and [seen by an owner](https://forum.snapmaker.com/t/45279). The printer gets the file as sliced, and the slicer does not say so |
 | Uploading plain G-code to a print host | Yes, by the source | Read in the source, not run |
 
 So the script route is only for "Export G-code file" (and plain G-code uploads). Nobody has yet seen the slicer app call Hush. After an export, `hush info <file>` shows whether Hush processed it. For a `.gcode.3mf`, or for the "Print" button, run `hush` on the exported file instead.
