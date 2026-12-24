@@ -28,14 +28,16 @@ export function LayerReplay({ trace, outcome, shape, level, swatch, name }: Laye
   const [picked, setLayer] = useState(quiet[quiet.length >> 1] ?? 0);
   // Other hours can leave the picked layer as sliced.
   const layer = quiet.includes(picked) ? picked : (quiet[quiet.length >> 1] ?? 0);
-  const [state, setState] = useState<{ layer: number; trace: LayerTrace } | { layer: number; failed: unknown } | null>(null);
+  const [state, setState] = useState<{ of: PlateOutcome; layer: number; trace: LayerTrace } | { of: PlateOutcome; layer: number; failed: unknown } | null>(null);
+  // What was there before stays until the new one is worked out, so that nothing jumps.
+  const working = state === null || state.of !== outcome || state.layer !== layer;
 
   useEffect(() => {
     let live = true;
     trace(outcome, layer).then(
-      (found) => live && setState({ layer, trace: found }),
+      (found) => live && setState({ of: outcome, layer, trace: found }),
       (error: unknown) => {
-        if (live && !isCancelled(error)) setState({ layer, failed: error });
+        if (live && !isCancelled(error)) setState({ of: outcome, layer, failed: error });
       },
     );
     return () => {
@@ -50,7 +52,7 @@ export function LayerReplay({ trace, outcome, shape, level, swatch, name }: Laye
   const jolts = joltsOf(report);
   const extent = quiet.length === layers.length ? 'whole' : 'quiet';
   return (
-    <section className="panel" aria-labelledby="replay-title">
+    <section className="panel" aria-labelledby="replay-title" aria-busy={working}>
       <div className="hear">
         <div className="hear__words">
           <h3 id="replay-title">{t.title}</h3>

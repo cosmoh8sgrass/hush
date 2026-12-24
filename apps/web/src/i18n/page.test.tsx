@@ -11,6 +11,8 @@ vi.setSystemTime(new Date(2026, 11, 23, 21, 40));
 
 /** The real engine, on this thread. Counts the desks, so that it shows when a print is read again. */
 let desks = 0;
+/** Layers for the replay that are asked for and not there yet. */
+let layersToCome = 0;
 class EngineHere {
   onmessage: (event: { data: unknown }) => void = () => {};
   private readonly desk: DeskWork | null;
@@ -18,11 +20,23 @@ class EngineHere {
   constructor(at: URL) {
     const main = at.pathname.endsWith('/worker.ts');
     if (main) desks++;
-    this.desk = main ? new DeskWork((data) => this.onmessage({ data }), [], () => this.wake()) : null;
+    this.desk = main
+      ? new DeskWork((data) => {
+          if (data.type === 'traced') layersToCome--;
+          this.onmessage({ data });
+        }, [], () => this.wake())
+      : null;
   }
   async postMessage(asked: DeskRequest): Promise<void> {
     if (asked.type === 'open') await this.desk?.open(asked.file);
-    else this.desk?.take(asked);
+    else {
+      if (asked.type === 'trace') {
+        layersToCome++;
+        // Late, as on a slow computer: until it is there, the replay shows the level before.
+        await new Promise((done) => setTimeout(done, 1200));
+      }
+      this.desk?.take(asked);
+    }
     this.wake();
   }
   terminate(): void {}
@@ -76,7 +90,7 @@ async function planned(): Promise<void> {
   await vi.waitFor(
     () => {
       const now = page.textContent;
-      const settled = now === before && page.all('button').some((button) => button.getAttribute('data-fresh') === 'true');
+      const settled = now === before && page.all('button').some((button) => button.getAttribute('data-fresh') === 'true') && !page.all('section').some((part) => part.getAttribute('aria-busy') === 'true');
       before = now;
       expect(settled).toBe(true);
     },
@@ -129,6 +143,7 @@ describe('the page that quiets a file, in every language', { timeout: 60_000 }, 
     pick('Silent');
     pick('Chamber light off');
     await planned();
+    expect(layersToCome).toBe(0);
     expect(names()).toContain('quad-4t-pla.gcode.3mf');
     await saysAllOfIt();
     expect(page.textContent).toContain('Silent mode all the way');
