@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { DeskWork } from '../engine/desk';
@@ -89,8 +90,9 @@ async function planned(): Promise<void> {
   let before = '';
   await vi.waitFor(
     () => {
-      const now = page.textContent;
-      const settled = now === before && page.all('button').some((button) => button.getAttribute('data-fresh') === 'true') && !page.all('section').some((part) => part.getAttribute('aria-busy') === 'true');
+      const done = page.all('button').some((button) => button.getAttribute('data-fresh') === 'true') && !page.all('section').some((part) => part.getAttribute('aria-busy') === 'true');
+      const now = done ? page.textContent : '';
+      const settled = done && now === before;
       before = now;
       expect(settled).toBe(true);
     },
@@ -104,7 +106,8 @@ const pick = (words: string): void => {
   const input = id ? page.all('input').find((input) => input.getAttribute('id') === id) : label?.all('input')[0];
   if (!input) throw new Error(`Nothing to pick says ${words}`);
   input.checked = input.type === 'radio' || !input.checked;
-  input.happens('click');
+  // Drawn before anything waits: the engine is on this thread here, and a long step of it would hold the page back.
+  flushSync(() => input.happens('click'));
 };
 async function speak(language: 'en' | 'de' | 'zh'): Promise<void> {
   const [select] = page.all('select') as [SmallElement];
