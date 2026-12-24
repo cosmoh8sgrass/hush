@@ -826,7 +826,7 @@ The release workflow (`.github/workflows/release.yml`) runs the source tests, bu
 - OrcaSlicer itself sending to `hush relay`. Its requests were read in its source and are sent the same way by the tests.
 - The presets that `hush slicer install` puts into the slicer's folder showing up in the slicer. Where they go and when one is skipped was read in the slicer's source, and tested on a folder made like it.
 - `hush doctor` with a real printer, and with a slicer on macOS or Linux.
-- The release workflow tested 0.2.0 on all five systems and on Node 20. What came after it, from "Several files" to `hush completions`, was run on Windows, as a program and with Node 24. The parts for macOS and Linux run there with the next release.
+- Daily use on macOS and Linux. The release workflow runs the tests against every built program on its own kind of machine, and publishes only when all pass, but nobody has worked with Hush by hand on those two.
 - The bash of macOS (3.2) with `hush completions bash`. The script keeps to what that version has, and was run with bash 5.2 only. zsh 5.9 and fish 3.7 were run on Ubuntu.
 - Scanning the terminal QR code with a phone, and `hush ui` opening the browser by itself.
 - Whether the U1 also answers Moonraker requests on a port other than 7125. Only 7125 was used.

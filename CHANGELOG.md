@@ -2,9 +2,7 @@
 
 What is new for you as an owner. Nothing in any version has run on a real U1 yet; each was tested against Snapmaker's firmware on a PC: 2.2.0, and from 0.4.0 on also 2.1.0, 2.0.0 and 1.6.0.
 
-## 0.4.0, not released yet
-
-The [downloads](https://github.com/cosmoh8sgrass/u1-hush/releases) are still 0.2.0.
+## 0.4.0, 24 December 2026
 
 **Replace 0.2.0**
 
