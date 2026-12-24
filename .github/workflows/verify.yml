@@ -213,9 +213,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      # Three printers for both suites: stock, stock with Advanced Mode off, Extended Firmware.
+      # Eight printers, new ones for each suite: both begin with a printer that Hush is not on yet.
       - name: Install, change, print, restart, refuse and remove
-        run: |
-          bash packages/printer/test/live-rig/run.sh bash -c '
-            pnpm --filter @u1-hush/printer exec vitest run --config vitest.live.config.ts &&
-            pnpm --filter u1-hush exec vitest run --config vitest.live.config.ts'
+        run: pnpm --filter @u1-hush/printer test:live
+
+      - name: The same printers through the command line tool
+        run: pnpm --filter u1-hush test:live
