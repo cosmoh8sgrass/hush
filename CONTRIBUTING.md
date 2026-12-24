@@ -4,7 +4,7 @@
 
 This helps most, and needs no code. Nobody on the project has the printer.
 
-1. **Measure it.** [The test print](https://u1-hush.cosmocodm2518.workers.dev/#/test) takes 28 minutes and 8 g of PLA, your phone listens, and the result is one paste into [this form](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml). "No clear difference" helps as much as a big number. The levels are guesses until measurements come in.
+1. **Measure it.** [The test print](https://tryhush.pages.dev/#/test) takes 28 minutes and 8 g of PLA, your phone listens, and the result is one paste into [this form](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml). "No clear difference" helps as much as a big number. The levels are guesses until measurements come in.
 2. **Try what nobody has tried.** Every one of these has been checked in Snapmaker's firmware on a PC and never on a printer. Tell us how it went, also when it just worked:
    - a quiet file from start to end, and one with quiet hours
    - `hush send` to your printer

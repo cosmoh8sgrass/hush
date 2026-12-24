@@ -84,7 +84,7 @@ Work down this list.
 5. **Is "Protect surface finish" on?** Then the outer walls keep their speed, and stay as loud as sliced. It is on to begin with when you give quiet hours.
 6. **Are the motors calibrated?** Run Motor Vibration Compensation once: on the touchscreen, Settings, Device Calibration. It is Snapmaker's own correction, it is off until you do, and it works together with Hush.
 
-If it still sounds the same, you have found something out. Nobody has measured a U1 with Hush yet, so please [post what you heard or measured](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose). [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare) has more to try, and the meter's [speed check](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=speeds) finds the speeds your own printer is loud at.
+If it still sounds the same, you have found something out. Nobody has measured a U1 with Hush yet, so please [post what you heard or measured](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose). [Other ways to print quietly](https://tryhush.pages.dev/#/compare) has more to try, and the meter's [speed check](https://tryhush.pages.dev/#/meter?do=speeds) finds the speeds your own printer is loud at.
 
 ### It was quiet at the wrong time
 
@@ -94,7 +94,7 @@ A quiet file does not know the clock. Hush works out which layers fall into your
 - **The print paused**, for a filament change for example. Everything after the pause moves by as long as it took.
 - **It drifted.** Heating times are estimates. Hush starts quiet 10 minutes early and ends it 10 minutes late to allow for that.
 
-If this happens often, let the printer watch the clock itself: [night hours on the printer](https://u1-hush.cosmocodm2518.workers.dev/#/printer).
+If this happens often, let the printer watch the clock itself: [night hours on the printer](https://tryhush.pages.dev/#/printer).
 
 ### The printer stands still
 
@@ -207,7 +207,7 @@ The browser asked once and was told no, and it does not ask twice. On most phone
 
 > The page must be opened over https in a current browser.
 
-This happens when you open the page of `hush ui` on your phone. Browsers give the microphone only to a secure address: use [the meter on the website](https://u1-hush.cosmocodm2518.workers.dev/#/meter). It works without a connection after the first visit, and no sound leaves the phone.
+This happens when you open the page of `hush ui` on your phone. Browsers give the microphone only to a secure address: use [the meter on the website](https://tryhush.pages.dev/#/meter). It works without a connection after the first visit, and no sound leaves the phone.
 
 > The microphone is in use by another app, or the system blocked it.
 
@@ -267,4 +267,4 @@ hush doctor
 
 ## Still stuck
 
-[Open an issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose) with the message and what you did. If the file is the problem, attach it if you may. A print can be loaded on [the check page](https://u1-hush.cosmocodm2518.workers.dev/#/proof), which looks at it move by move in your browser.
+[Open an issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new/choose) with the message and what you did. If the file is the problem, attach it if you may. A print can be loaded on [the check page](https://tryhush.pages.dev/#/proof), which looks at it move by move in your browser.

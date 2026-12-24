@@ -2,11 +2,11 @@
 
 [English](README.md) · [Deutsch](README.de.md) · **简体中文**
 
-[![Snapmaker U1 的夜间模式。山峰由一次打印的计划速度画成：左边是原始切片，500 mm/s，山很高；右边是 Night 档，200 mm/s，山很低。](docs/images/cover.png)](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=zh)
+[![Snapmaker U1 的夜间模式。山峰由一次打印的计划速度画成：左边是原始切片，500 mm/s，山很高；右边是 Night 档，200 mm/s，山很低。](docs/images/cover.png)](https://tryhush.pages.dev/#/?lang=zh)
 
 **Hush 改写切好的文件，让 U1 在你睡觉时动作放轻。** 可以整个打印都安静，也可以只让落在安静时段里的那些层安静。要多花多少时间，打印之前就能看到。用的是原厂固件，打印机上什么都不用装。
 
-### [在浏览器里试试](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=zh) · [哪种用法适合我？](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=zh&ways)
+### [在浏览器里试试](https://tryhush.pages.dev/#/?lang=zh) · [哪种用法适合我？](https://tryhush.pages.dev/#/?lang=zh&ways)
 
 手边没有文件，可以用网页自带的样品。你自己的文件不会离开浏览器。首页、“处理文件”、“跟着打印走”和“测试打印”有中文版，其他页面和详细文档是英文的。
 
@@ -14,7 +14,7 @@
 
 *四色打印中的十六秒，包含一次换头，实时播放。两边的动作完全一样，左边 500 mm/s，右边 200 mm/s。*
 
-> **你有 U1 吗？** 到底能安静多少，还没有人测过，所以这里不写分贝数。请打印[现成的测试件](https://u1-hush.cosmocodm2518.workers.dev/#/test)：8 克 PLA，28 分钟，在手机上点一下就行。
+> **你有 U1 吗？** 到底能安静多少，还没有人测过，所以这里不写分贝数。请打印[现成的测试件](https://tryhush.pages.dev/#/test)：8 克 PLA，28 分钟，在手机上点一下就行。
 
 ## 为什么做这个
 
@@ -46,7 +46,7 @@
 **现在就打一个：**
 
 1. 照常切片，把这一盘导出为 G-code，`.gcode` 或 `.gcode.3mf` 都可以。
-2. 把文件拖到[这个页面](https://u1-hush.cosmocodm2518.workers.dev/#/quiet)，选一个档位，需要的话再填上安静时段。
+2. 把文件拖到[这个页面](https://tryhush.pages.dev/#/quiet)，选一个档位，需要的话再填上安静时段。
 3. 在 Fluidd 里上传改好的文件，然后**在触摸屏上开始打印**。从 Fluidd 直接开始多色打印时，U1 不会自动把耗材对应到打印头。这是 U1 本身的限制，和 Hush 无关。
 
 **每天晚上都安静，不管打什么：** 打印机可以自己看时间。需要先在触摸屏上打开 Advanced Mode（Settings，Maintenance），不需要 root。下载[命令行工具](https://github.com/cosmoh8sgrass/u1-hush/releases)，输入一次：
@@ -76,7 +76,7 @@ hush night 22:00-07:00 --printer 192.168.1.42
 
 **还没有测试过的：** 在真正的 U1 上打印，所以也没有任何音量数据；上传到真正的打印机；在真正的手机上使用噪音计；触摸屏上显示的剩余时间。
 
-[在浏览器里自己验证](https://u1-hush.cosmocodm2518.workers.dev/#/proof)（英文）。
+[在浏览器里自己验证](https://tryhush.pages.dev/#/proof)（英文）。
 
 ## Hush 做不到的事
 
@@ -84,7 +84,7 @@ hush night 22:00-07:00 --printer 192.168.1.42
 - **打印头落进停靠位时有多猛**，写在打印机的配置里。打开 Advanced Mode 后，[一个可选的配置文件](firmware/README.md#softer-tool-changes-optional)可以把这个加速度减半。
 - **加热、归零、热床调平和第一次冲刷**，始终按原厂的方式进行。
 
-有时候别的办法更合适。[这里把各种办法放在一起比较](https://u1-hush.cosmocodm2518.workers.dev/#/compare)（英文），包括 Hush 不如它们的地方。
+有时候别的办法更合适。[这里把各种办法放在一起比较](https://tryhush.pages.dev/#/compare)（英文），包括 Hush 不如它们的地方。
 
 ## 更多文档（英文）
 

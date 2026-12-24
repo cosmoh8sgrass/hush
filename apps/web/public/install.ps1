@@ -1,13 +1,13 @@
 # Installs Hush, night mode for the Snapmaker U1, on Windows, for you only. In PowerShell:
 #
-#   irm https://u1-hush.cosmocodm2518.workers.dev/install.ps1 | iex
+#   irm https://tryhush.pages.dev/install.ps1 | iex
 #
 # It downloads hush-windows-x64.exe from the newest release on GitHub, checks it against the
 # release's SHA256SUMS, puts it into %LOCALAPPDATA%\Programs\Hush as hush.exe and adds that folder
 # to your own PATH. It needs no administrator rights and changes nothing else.
 # Run it again to update. To take it all out again:
 #
-#   & ([scriptblock]::Create((irm https://u1-hush.cosmocodm2518.workers.dev/install.ps1))) -Remove
+#   & ([scriptblock]::Create((irm https://tryhush.pages.dev/install.ps1))) -Remove
 #
 # Set before running, if you need to:
 #   $env:HUSH_VERSION    a certain release, such as 0.2.0
@@ -85,7 +85,7 @@ param([switch]$Remove)
   }
 
   function Install-Hush {
-    if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) { throw 'this one is for Windows. Here, use: curl -fsSL https://u1-hush.cosmocodm2518.workers.dev/install.sh | sh' }
+    if ($PSVersionTable.PSEdition -eq 'Core' -and -not $IsWindows) { throw 'this one is for Windows. Here, use: curl -fsSL https://tryhush.pages.dev/install.sh | sh' }
     if (-not [Environment]::Is64BitOperatingSystem) { throw "the program needs a 64-bit Windows. With Node 20 or newer, hush.mjs from $releases works too." }
     # Windows PowerShell on an older system does not offer this by itself, and GitHub takes nothing less.
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -131,7 +131,7 @@ param([switch]$Remove)
     Write-Host '  hush help                  everything else'
     Write-Host ''
     Write-Host 'To update, run the same line again. To take Hush out again:'
-    Write-Host '  & ([scriptblock]::Create((irm https://u1-hush.cosmocodm2518.workers.dev/install.ps1))) -Remove'
+    Write-Host '  & ([scriptblock]::Create((irm https://tryhush.pages.dev/install.ps1))) -Remove'
   }
 
   try {

@@ -4,8 +4,8 @@ A quiet twin of every process preset the slicer ships for the U1, 18 in Snapmake
 
 | | | | |
 |---|---|---|---|
-| Snapmaker Orca | [Evening](https://u1-hush.cosmocodm2518.workers.dev/presets/hush-evening-snapmaker-orca.zip) | [Night](https://u1-hush.cosmocodm2518.workers.dev/presets/hush-night-snapmaker-orca.zip) | [Silent](https://u1-hush.cosmocodm2518.workers.dev/presets/hush-silent-snapmaker-orca.zip) |
-| OrcaSlicer | [Evening](https://u1-hush.cosmocodm2518.workers.dev/presets/hush-evening-orcaslicer.zip) | [Night](https://u1-hush.cosmocodm2518.workers.dev/presets/hush-night-orcaslicer.zip) | [Silent](https://u1-hush.cosmocodm2518.workers.dev/presets/hush-silent-orcaslicer.zip) |
+| Snapmaker Orca | [Evening](https://tryhush.pages.dev/presets/hush-evening-snapmaker-orca.zip) | [Night](https://tryhush.pages.dev/presets/hush-night-snapmaker-orca.zip) | [Silent](https://tryhush.pages.dev/presets/hush-silent-snapmaker-orca.zip) |
+| OrcaSlicer | [Evening](https://tryhush.pages.dev/presets/hush-evening-orcaslicer.zip) | [Night](https://tryhush.pages.dev/presets/hush-night-orcaslicer.zip) | [Silent](https://tryhush.pages.dev/presets/hush-silent-orcaslicer.zip) |
 
 The two slicers have different names for their U1 presets, and a preset only loads where the one it builds on is. Take the set of your slicer.
 

@@ -1,10 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  "name": "u1-hush",
+  "name": "tryhush",
   "compatibility_date": "2026-12-17",
-  // Static files only: there is no Worker script, so nothing on the server can see a print file.
-  "assets": {
-    "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+  // Static files only: there are no Functions, so nothing on the server can see a print file.
+  "pages_build_output_dir": "./dist"
 }

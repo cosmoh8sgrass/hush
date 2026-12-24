@@ -115,7 +115,7 @@ function levelLines(posted: readonly Posted[]): string[] {
 
 const FORM = 'https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml';
 const ALL = 'https://github.com/cosmoh8sgrass/u1-hush/issues?q=label%3A%22all+results%22';
-const METER = 'https://u1-hush.cosmocodm2518.workers.dev/#/meter';
+const METER = 'https://tryhush.pages.dev/#/meter';
 
 /** An issue holds 65,536 characters, and a row takes up to 150. */
 const MOST_ROWS = 300;

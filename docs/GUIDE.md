@@ -1,6 +1,6 @@
 # What Hush can do
 
-Every way to use it, what it changes, and how to set it. New here? The [start page](https://u1-hush.cosmocodm2518.workers.dev) asks three questions and names the way that fits you.
+Every way to use it, what it changes, and how to set it. New here? The [start page](https://tryhush.pages.dev) asks three questions and names the way that fits you.
 
 - [What it changes](#what-it-changes)
 - [Levels, and limits of your own](#levels-and-limits-of-your-own)
@@ -76,16 +76,16 @@ The result shows any layer of your own print both ways at once, with the motors'
 
 ## Two files next to each other
 
-Sliced a model twice, or not sure which of two prints to run tonight? [Compare two files](https://u1-hush.cosmocodm2518.workers.dev/#/two-files) plans both and puts them side by side: jolts and what makes them, time at high speed, hops of the bed, tool changes, time and filament. One sentence says which is the calmer print and what it costs. When the two differ too little to choose by, it says that. `hush compare a.gcode.3mf b.gcode.3mf` gives the same figures in a terminal.
+Sliced a model twice, or not sure which of two prints to run tonight? [Compare two files](https://tryhush.pages.dev/#/two-files) plans both and puts them side by side: jolts and what makes them, time at high speed, hops of the bed, tool changes, time and filament. One sentence says which is the calmer print and what it costs. When the two differ too little to choose by, it says that. `hush compare a.gcode.3mf b.gcode.3mf` gives the same figures in a terminal.
 
 ## Four ways to use it
 
-1. **[The web page](https://u1-hush.cosmocodm2518.workers.dev/#/quiet).** Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. Several files or a watched folder work too. After the first visit it also works with no connection, and a browser can install it as an app. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
+1. **[The web page](https://tryhush.pages.dev/#/quiet).** Drop a `.gcode` or `.gcode.3mf`, pick a level and the hours, download the quiet file. Several files or a watched folder work too. After the first visit it also works with no connection, and a browser can install it as an app. The page can only talk to its own site (`connect-src 'self'` in its response headers), so a print file cannot be sent anywhere.
 2. **[The command line](../packages/cli/README.md).** `hush my-print.gcode.3mf --level night --quiet-hours 22:00-07:00`. Also `hush undo`, `hush info`, `hush watch` (a folder), `hush send` (upload to the printer on your network) and `hush ui` (the web page on your own computer, with printer upload). Single-file programs for Windows, macOS and Linux.
 3. **[Night hours on the printer itself](../firmware/README.md).** `hush night 22:00-07:00 --printer 192.168.1.42`, or the button on the "On the printer" page of `hush ui`. After that every print between those hours runs quiet, straight from the slicer, with no file to process and nothing to type. It works on stock firmware with Advanced Mode on (no root), survives restarts, takes new hours during a print, and puts everything back if Klipper refuses the file. The hours can have several spans, a level for each and other hours on some days, and quiet mode can switch the chamber light off too. The same macros switch a running print by hand: `HUSH LEVEL=night` in the console, `hush on`, `hush off` and `hush status` on your computer, or the "Right now" panel of `hush ui`. A phone or a smart home can do it too: [recipes](SMART-HOME.md). An optional extra softens the tool change itself (its acceleration, 5,000 → 2,500 mm/s²), which no print file can do.
 4. **[Presets for Snapmaker Orca and OrcaSlicer](../presets/README.md).** A quiet twin of every U1 preset the slicer ships, 18 and 37 of them, at every level. Import one ZIP and slice as always. A preset slows the toolhead for the whole print; the bed, the tool changes and quiet hours need one of the other three.
 
-How they compare with each other, and with a speed slider or a mat: [Other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare).
+How they compare with each other, and with a speed slider or a mat: [Other ways to print quietly](https://tryhush.pages.dev/#/compare).
 
 ## The page on your own computer
 
@@ -127,7 +127,7 @@ On a whole print the share is smaller, because the start routine takes as long a
 
 ## Measuring your own printer
 
-How much quieter is the real printer? Nobody knows yet. The quick way to find out is the [test print page](https://u1-hush.cosmocodm2518.workers.dev/#/test):
+How much quieter is the real printer? Nobody knows yet. The quick way to find out is the [test print page](https://tryhush.pages.dev/#/test):
 
 1. Download the test print (one colour: 8 g of PLA, about 28 minutes; or four colours with tool changes) and upload it to the printer.
 2. Scan the code with your phone. It opens the meter with this print's schedule. Put the phone about 1 m away.
@@ -140,10 +140,10 @@ The phone does the analysis; no audio is stored or sent.
 |---|---|
 | A print of your own | Turn on **A/B test mode**. It needs about 40 layers and 20 minutes. |
 | To know which level is enough | Pick **All three levels** on the test print page: 16 g of PLA, about 45 minutes. The print tries Evening, Night and Silent in turn, and the meter names the gentlest one that no slower one clearly beats. For a print of your own, turn on **Try all three levels** under A/B test mode, or type `hush print.gcode --ab-levels`. |
-| A print that is running anyway | The meter's [quick test](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=quick), about seven minutes. You switch between normal and quiet in the printer's console, and it says when. |
-| No filament | The **[speed check](https://u1-hush.cosmocodm2518.workers.dev/#/meter?do=speeds)**, about four minutes. The empty toolhead drives one speed after another, and the meter says which are loud on your printer. |
+| A print that is running anyway | The meter's [quick test](https://tryhush.pages.dev/#/meter?do=quick), about seven minutes. You switch between normal and quiet in the printer's console, and it says when. |
+| No filament | The **[speed check](https://tryhush.pages.dev/#/meter?do=speeds)**, about four minutes. The empty toolhead drives one speed after another, and the meter says which are loud on your printer. |
 | To know what a mat did | Run the speed check, put the mat, the paver or the other feet under the printer, and tap **Change one thing and compare** under the result. The meter shows both checks, speed by speed, and how many dB it changed. |
-| No printer at all | The [meter](https://u1-hush.cosmocodm2518.workers.dev/#/meter) can check in half a minute whether your phone hears differences as large as they are. It plays a noise that steps by 12 dB to itself and says how large a step it heard. |
+| No printer at all | The [meter](https://tryhush.pages.dev/#/meter) can check in half a minute whether your phone hears differences as large as they are. It plays a noise that steps by 12 dB to itself and says how large a step it heard. |
 | A whole night | The **night log**: open the meter's link from your print's result page on the phone by your bed. In the morning it shows how loud each minute was, the moments that stood out, and which layer the printer was at then. Levels only, no audio, and they stay on the phone. |
 
 ![The noise meter's labelled sample result](images/meter-sample.png)
@@ -166,7 +166,7 @@ With no real difference, one tap still gives a figure, and it wrongly says "quie
 
 ## What has been checked, and what has not
 
-Nobody on this project owns a U1 yet, so every claim below was checked against **Snapmaker's own firmware code**: [`Snapmaker/u1-klipper`](https://github.com/Snapmaker/u1-klipper) at the commit of firmware 2.2.0, run in Klipper batch mode in Docker with the printer's shipped config. That is the firmware's code on a PC, not a printer: it proves what the firmware accepts and how it plans every move, not how it sounds. You can [check it yourself in the browser](https://u1-hush.cosmocodm2518.workers.dev/#/proof), and every table and how to run it again is in [verify/EVIDENCE.md](../verify/EVIDENCE.md).
+Nobody on this project owns a U1 yet, so every claim below was checked against **Snapmaker's own firmware code**: [`Snapmaker/u1-klipper`](https://github.com/Snapmaker/u1-klipper) at the commit of firmware 2.2.0, run in Klipper batch mode in Docker with the printer's shipped config. That is the firmware's code on a PC, not a printer: it proves what the firmware accepts and how it plans every move, not how it sounds. You can [check it yourself in the browser](https://tryhush.pages.dev/#/proof), and every table and how to run it again is in [verify/EVIDENCE.md](../verify/EVIDENCE.md).
 
 | Check | Result |
 |---|---|

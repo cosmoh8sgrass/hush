@@ -1,6 +1,6 @@
 # hush: the command line tool
 
-`hush` rewrites a sliced Snapmaker U1 print (`.gcode` or `.gcode.3mf`) so the layers you choose run with lower speed, acceleration, Z acceleration, dock speed and auxiliary fan. It predicts the time this costs with a port of the firmware's motion planner and tells you before you print. It runs the same engine as the web app at https://u1-hush.cosmocodm2518.workers.dev.
+`hush` rewrites a sliced Snapmaker U1 print (`.gcode` or `.gcode.3mf`) so the layers you choose run with lower speed, acceleration, Z acceleration, dock speed and auxiliary fan. It predicts the time this costs with a port of the firmware's motion planner and tells you before you print. It runs the same engine as the web app at https://tryhush.pages.dev.
 
 Nobody has measured a Hush print on a real U1 yet, so nothing here claims a noise figure. The report says what changes in the motion.
 
@@ -9,13 +9,13 @@ Nobody has measured a Hush print on a real U1 yet, so nothing here claims a nois
 **One line.** On Windows, in PowerShell:
 
 ```
-irm https://u1-hush.cosmocodm2518.workers.dev/install.ps1 | iex
+irm https://tryhush.pages.dev/install.ps1 | iex
 ```
 
 On Linux and macOS:
 
 ```
-curl -fsSL https://u1-hush.cosmocodm2518.workers.dev/install.sh | sh
+curl -fsSL https://tryhush.pages.dev/install.sh | sh
 ```
 
 It downloads the program for your computer from the newest release, checks it against the release's `SHA256SUMS`, and puts it where only you use it: `%LOCALAPPDATA%\Programs\Hush` or `~/.local/bin`. It adds that folder to your own PATH when it is not there yet. It needs no administrator rights, and when anything is wrong it leaves everything as it was. The same line updates Hush. It ends by saying how to take it all out again. Set `HUSH_VERSION=0.2.0` first for a certain release, or `HUSH_FOLDER` for another folder.
@@ -240,7 +240,7 @@ Wrote box-ab.gcode
 A/B test: 11 blocks, 5 of them at Night, the rest as sliced
   ...
 Measure it with a phone: open this link, or scan the code, start the meter, then start the print, and tap once when the first layer starts.
-https://u1-hush.cosmocodm2518.workers.dev/#/meter?plan=hp2~cv2~38o~normal%2Cnight~43i_xw.n0.3-q4.q1.d-z0.n0.j-v4.q1.r-v4.n0.t-vy.q1.10-r8.n0.1g-ua.q1.1y-eg.n0.2h-xm.q1.2s-gy.n0.3e
+https://tryhush.pages.dev/#/meter?plan=hp2~cv2~38o~normal%2Cnight~43i_xw.n0.3-q4.q1.d-z0.n0.j-v4.q1.r-v4.n0.t-vy.q1.10-r8.n0.1g-ua.q1.1y-eg.n0.2h-xm.q1.2s-gy.n0.3e
 ```
 
 The QR code is drawn only when the output is a terminal. Opening the link is the only time anything goes to the web site, and it is the phone that opens it.
@@ -280,7 +280,7 @@ quad-4t-pla_hush.gcode is the calmer print: 99.6 % fewer jolts and no time above
 
 Any two files, sliced or quiet. With one file, Hush finds the other: a quiet file is set against the sliced print inside it, and a sliced file against its `_hush` copy in the same folder.
 
-Under the table one sentence says which print is the calmer one and what it costs. It goes by the jolts, the time above 200 mm/s, the hops of the bed and the tool changes, and calls a print calmer only when it has clearly less of one of them (a tenth or more) and nothing clearly more. When the two differ too little to choose by, there is no sentence. [Compare two files](https://u1-hush.cosmocodm2518.workers.dev/#/two-files) on the web page does the same without a terminal, and names the slicer settings the two files do not share.
+Under the table one sentence says which print is the calmer one and what it costs. It goes by the jolts, the time above 200 mm/s, the hops of the bed and the tool changes, and calls a print calmer only when it has clearly less of one of them (a tenth or more) and nothing clearly more. When the two differ too little to choose by, there is no sentence. [Compare two files](https://tryhush.pages.dev/#/two-files) on the web page does the same without a terminal, and names the slicer settings the two files do not share.
 
 `--speeds "150,250"` picks other speeds, `--plate N` a plate, `--json` prints the exact numbers, and the sentence as `calmer`. The numbers are predictions of the motion and not a measurement of noise.
 

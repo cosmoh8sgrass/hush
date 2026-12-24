@@ -2,11 +2,11 @@
 
 [English](README.md) · **Deutsch** · [简体中文](README.zh-CN.md)
 
-[![Nachtmodus für den Snapmaker U1. Hügel aus den geplanten Geschwindigkeiten eines Drucks: links hoch, wie gesliced mit 500 mm/s, rechts flach, auf Night mit 200 mm/s.](docs/images/cover.png)](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=de)
+[![Nachtmodus für den Snapmaker U1. Hügel aus den geplanten Geschwindigkeiten eines Drucks: links hoch, wie gesliced mit 500 mm/s, rechts flach, auf Night mit 200 mm/s.](docs/images/cover.png)](https://tryhush.pages.dev/#/?lang=de)
 
 **Hush schreibt deine geslicte Datei so um, dass sich der U1 sanft bewegt, während du schläfst.** Den ganzen Druck lang oder nur in den Schichten, die in deine Ruhezeit fallen. Was das an Zeit kostet, siehst du vor dem Druck. Mit der Firmware ab Werk, auf dem Drucker wird nichts installiert.
 
-### [Im Browser ausprobieren](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=de) · [Welcher Weg passt zu mir?](https://u1-hush.cosmocodm2518.workers.dev/#/?lang=de&ways)
+### [Im Browser ausprobieren](https://tryhush.pages.dev/#/?lang=de) · [Welcher Weg passt zu mir?](https://tryhush.pages.dev/#/?lang=de&ways)
 
 Wenn du gerade keine Datei hast, nimm einen der Beispieldrucke. Deine eigene Datei verlässt den Browser nicht. Die Startseite, „Datei leise machen“, „Druck verfolgen“ und „Testdruck“ gibt es auf Deutsch. Die übrigen Seiten und die ausführlichen Dokumente sind auf Englisch.
 
@@ -14,7 +14,7 @@ Wenn du gerade keine Datei hast, nimm einen der Beispieldrucke. Deine eigene Dat
 
 *Sechzehn Sekunden aus einem vierfarbigen Druck mit einem Werkzeugwechsel, in Echtzeit: genau dieselben Bewegungen, links mit 500 mm/s, rechts mit 200.*
 
-> **Du hast einen U1?** Bisher hat niemand gemessen, wie viel leiser er wird. Deshalb steht hier keine Dezibelzahl. Drucke den [fertigen Test](https://u1-hush.cosmocodm2518.workers.dev/#/test): 8 g PLA, 28 Minuten, einmal aufs Handy tippen.
+> **Du hast einen U1?** Bisher hat niemand gemessen, wie viel leiser er wird. Deshalb steht hier keine Dezibelzahl. Drucke den [fertigen Test](https://tryhush.pages.dev/#/test): 8 g PLA, 28 Minuten, einmal aufs Handy tippen.
 
 ## Warum
 
@@ -46,7 +46,7 @@ Wie viel länger, hängt davon ab, wie schnell die Düsen heizen. Das kann ein P
 **Einen Druck, jetzt:**
 
 1. Slice wie immer und exportiere die Platte als G-Code, als `.gcode` oder `.gcode.3mf`.
-2. Zieh die Datei auf [die Seite](https://u1-hush.cosmocodm2518.workers.dev/#/quiet). Wähle eine Stufe und, wenn du willst, deine Ruhezeit.
+2. Zieh die Datei auf [die Seite](https://tryhush.pages.dev/#/quiet). Wähle eine Stufe und, wenn du willst, deine Ruhezeit.
 3. Lade die leise Datei in Fluidd hoch und **starte sie am Touchscreen**. Ein mehrfarbiger Druck, den du aus Fluidd startest, bekommt die automatische Zuordnung von Filament zu Werkzeugkopf nicht. Das liegt am U1, nicht an Hush.
 
 **Jede Nacht, egal was du druckst:** Der Drucker kann selbst auf die Uhr achten. Dafür muss am Touchscreen der Advanced Mode an sein (Settings, Maintenance), Root brauchst du nicht. Hol dir die [Kommandozeile](https://github.com/cosmoh8sgrass/u1-hush/releases) und tippe einmal:
@@ -76,7 +76,7 @@ In diesem Projekt besitzt noch niemand einen U1. Alles wurde mit dem **Firmware-
 
 **Noch nicht getestet:** ein Druck auf einem echten U1, und damit auch keine Lautstärke. Das Hochladen auf einen echten Drucker. Der Geräuschmesser auf echten Handys. Die Restzeit am Touchscreen.
 
-[Selbst im Browser nachprüfen](https://u1-hush.cosmocodm2518.workers.dev/#/proof) (auf Englisch).
+[Selbst im Browser nachprüfen](https://tryhush.pages.dev/#/proof) (auf Englisch).
 
 ## Was Hush nicht kann
 
@@ -84,7 +84,7 @@ In diesem Projekt besitzt noch niemand einen U1. Alles wurde mit dem **Firmware-
 - **Wie hart der Werkzeugkopf im Dock ankommt,** steht in der Konfiguration des Druckers. Mit Advanced Mode halbiert [eine zusätzliche Datei](firmware/README.md#softer-tool-changes-optional) die Beschleunigung.
 - **Heizen, Referenzfahrt, Bettvermessung und das erste Spülen** laufen immer wie ab Werk.
 
-Manchmal ist etwas anderes die bessere Wahl. [Hier stehen die Wege nebeneinander](https://u1-hush.cosmocodm2518.workers.dev/#/compare) (auf Englisch), auch die, bei denen Hush schlechter abschneidet.
+Manchmal ist etwas anderes die bessere Wahl. [Hier stehen die Wege nebeneinander](https://tryhush.pages.dev/#/compare) (auf Englisch), auch die, bei denen Hush schlechter abschneidet.
 
 ## Weiterlesen, auf Englisch
 

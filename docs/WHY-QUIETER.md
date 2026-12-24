@@ -247,7 +247,7 @@ Night cuts travel speed to 0.4 times stock, but the four-colour print takes only
 
 Nothing above is a measurement of sound. These are the causes, sized exactly. Whether the printer sounds quieter, and by how much, needs a real U1. Hush has a way to measure it with one ordinary print and a phone:
 
-1. **A test print.** Download the [ready-made one](https://u1-hush.cosmocodm2518.workers.dev/#/test), or turn on A/B test mode and quiet a print of your own. After the first two layers, the print alternates normal and quiet blocks of one to four minutes, switching only at layer boundaries. Same printer, same room, same phone position, so the difference between the two kinds of block comes from the caps.
+1. **A test print.** Download the [ready-made one](https://tryhush.pages.dev/#/test), or turn on A/B test mode and quiet a print of your own. After the first two layers, the print alternates normal and quiet blocks of one to four minutes, switching only at layer boundaries. Same printer, same room, same phone position, so the difference between the two kinds of block comes from the caps.
 2. **The phone meter.** Open the meter link (or scan the QR code) from the result on a phone, and put the phone about 1 m from the printer. Tap once when the first layer starts, so it knows when each block prints. It weights the sound roughly the way the ear does (A-weighting) and reports quiet minus normal with a 95 % interval, also when that interval includes zero. The phone does the analysis; no audio is stored or sent.
 3. **Post the result** in a [noise result issue](https://github.com/cosmoh8sgrass/u1-hush/issues/new?template=noise-result.yml).
 

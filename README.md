@@ -2,19 +2,19 @@
 
 **English** · [Deutsch](README.de.md) · [简体中文](README.zh-CN.md)
 
-[![Night mode for the Snapmaker U1. Hills drawn from a print's planned speeds: high on the left, as sliced at 500 mm/s, and low on the right, at Night with 200 mm/s.](docs/images/cover.png)](https://u1-hush.cosmocodm2518.workers.dev)
+[![Night mode for the Snapmaker U1. Hills drawn from a print's planned speeds: high on the left, as sliced at 500 mm/s, and low on the right, at Night with 200 mm/s.](docs/images/cover.png)](https://tryhush.pages.dev)
 
 **Hush rewrites your sliced file so the U1 moves gently while you sleep.** For the whole print, or only for the layers that fall in your quiet hours. You see what it costs in time before you print. Stock firmware, nothing to install on the printer.
 
-### [Try it in your browser](https://u1-hush.cosmocodm2518.workers.dev) · [Which way is for me?](https://u1-hush.cosmocodm2518.workers.dev/#/?ways) · [Help](docs/HELP.md)
+### [Try it in your browser](https://tryhush.pages.dev) · [Which way is for me?](https://tryhush.pages.dev/#/?ways) · [Help](docs/HELP.md)
 
 It works with a sample print if you have no file to hand. Your own file never leaves the browser.
 
 ![The same moves of a four-colour print, as sliced and at Night, side by side in real time](docs/media/replay.gif)
 
-*Sixteen seconds of a four-colour print with one tool change, in real time: exactly the same moves, 500 mm/s against 200. [Hear the motors too](https://u1-hush.cosmocodm2518.workers.dev) on the site, or watch the [78-second video](docs/media/hush-demo.mp4).*
+*Sixteen seconds of a four-colour print with one tool change, in real time: exactly the same moves, 500 mm/s against 200. [Hear the motors too](https://tryhush.pages.dev) on the site, or watch the [78-second video](docs/media/hush-demo.mp4).*
 
-> **Have a U1?** Nobody has measured the sound yet, so this page gives no decibel figure. Print the [ready-made test](https://u1-hush.cosmocodm2518.workers.dev/#/test): 8 g of PLA, 28 minutes, one tap on your phone.
+> **Have a U1?** Nobody has measured the sound yet, so this page gives no decibel figure. Print the [ready-made test](https://tryhush.pages.dev/#/test): 8 g of PLA, 28 minutes, one tap on your phone.
 
 ## Why
 
@@ -49,12 +49,12 @@ Everything it does, and how to set it: **[the guide](docs/GUIDE.md)**.
 
 | | For | Start |
 |---|---|---|
-| **[Web page](https://u1-hush.cosmocodm2518.workers.dev/#/quiet)** | One print now | Drop the file on the page |
+| **[Web page](https://tryhush.pages.dev/#/quiet)** | One print now | Drop the file on the page |
 | **[On the printer](firmware/README.md)** | Every night, whatever you print. Needs Advanced Mode, no root | `hush night 22:00-07:00 --printer 192.168.1.42` |
 | **[Command line](packages/cli/README.md)** | A folder, a script, or [a page that talks to your printer](docs/GUIDE.md#the-page-on-your-own-computer) | `hush my-print.gcode.3mf --quiet-hours 22:00-07:00` |
 | **[Slicer presets](presets/README.md)** | Whole prints, always quiet, from Snapmaker Orca or OrcaSlicer | Import one ZIP |
 
-Start the quiet file from the touchscreen: a multi-colour print started from Fluidd does not get the U1's automatic matching of filaments to toolheads. And there are [other ways to print quietly](https://u1-hush.cosmocodm2518.workers.dev/#/compare); some of them cost less time.
+Start the quiet file from the touchscreen: a multi-colour print started from Fluidd does not get the U1's automatic matching of filaments to toolheads. And there are [other ways to print quietly](https://tryhush.pages.dev/#/compare); some of them cost less time.
 
 ## Can I trust it?
 
@@ -69,7 +69,7 @@ Nobody on this project owns a U1 yet. Everything was checked against **Snapmaker
 
 **Not tested yet:** a print on a real U1, and so any sound level. An upload to a real printer. The noise meter on real phones. The time shown on the touchscreen. [The full list](docs/GUIDE.md#what-has-been-checked-and-what-has-not).
 
-[Check it yourself in the browser](https://u1-hush.cosmocodm2518.workers.dev/#/proof), or read [every table and how to run it again](verify/EVIDENCE.md).
+[Check it yourself in the browser](https://tryhush.pages.dev/#/proof), or read [every table and how to run it again](verify/EVIDENCE.md).
 
 ## Read on
 

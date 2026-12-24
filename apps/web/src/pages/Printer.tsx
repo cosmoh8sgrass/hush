@@ -88,8 +88,8 @@ const MACROS: Array<{ command: string; does: ReactNode }> = [
 
 /** The installers are files of the site (public/install.ps1 and public/install.sh). */
 const INSTALL = [
-  { id: 'windows', where: 'Windows, in PowerShell', line: 'irm https://u1-hush.cosmocodm2518.workers.dev/install.ps1 | iex' },
-  { id: 'unix', where: 'Mac and Linux, in a terminal', line: 'curl -fsSL https://u1-hush.cosmocodm2518.workers.dev/install.sh | sh' },
+  { id: 'windows', where: 'Windows, in PowerShell', line: 'irm https://tryhush.pages.dev/install.ps1 | iex' },
+  { id: 'unix', where: 'Mac and Linux, in a terminal', line: 'curl -fsSL https://tryhush.pages.dev/install.sh | sh' },
 ];
 
 /** The hosted page may not connect to a printer, so it says how to get the copy that can. */

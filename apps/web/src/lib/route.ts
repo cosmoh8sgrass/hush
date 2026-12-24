@@ -63,7 +63,7 @@ export function planFromRoute(route: Route): string | null {
 }
 
 /** The site everybody can open. Links go there when the page they are made on is no use to a phone. */
-export const SITE_URL = 'https://u1-hush.cosmocodm2518.workers.dev/';
+export const SITE_URL = 'https://tryhush.pages.dev/';
 
 /**
  * Where a link for a phone starts. A page of `hush ui` lies on this computer alone, or at an

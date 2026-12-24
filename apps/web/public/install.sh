@@ -1,14 +1,14 @@
 #!/bin/sh
 # Installs Hush, night mode for the Snapmaker U1, on Linux and macOS, for you only:
 #
-#   curl -fsSL https://u1-hush.cosmocodm2518.workers.dev/install.sh | sh
+#   curl -fsSL https://tryhush.pages.dev/install.sh | sh
 #
 # It downloads the program for this computer from the newest release on GitHub, checks it against
 # the release's SHA256SUMS and puts it into ~/.local/bin as hush. When that folder is not on your
 # PATH, it adds one line to the start file of your shell. It never asks for the root password.
 # Run it again to update. To take it all out again:
 #
-#   curl -fsSL https://u1-hush.cosmocodm2518.workers.dev/install.sh | sh -s -- --remove
+#   curl -fsSL https://tryhush.pages.dev/install.sh | sh -s -- --remove
 #
 # Set before running, if you need to:
 #   HUSH_VERSION    a certain release, such as 0.2.0
@@ -17,7 +17,7 @@
 
 set -eu
 
-site=https://u1-hush.cosmocodm2518.workers.dev
+site=https://tryhush.pages.dev
 mark='# added by the Hush installer'
 releases=${HUSH_DOWNLOADS:-https://github.com/cosmoh8sgrass/u1-hush/releases}
 releases=${releases%/}
