@@ -114,7 +114,7 @@ If the pause falls into the night, start at another time. `hush plan <file>` loo
 
 **Start it on the touchscreen.** A print started from Fluidd, or from any program over the network, does not get the U1's automatic matching of filaments to toolheads. Snapmaker has confirmed this ([forum, 43291](https://forum.snapmaker.com/t/43291)). It is so with or without Hush.
 
-**A `.gcode.3mf` does not show up in Fluidd's list.** Snapmaker's Moonraker stores such a file and leaves it out of the list. Put the `.gcode` on the printer that the page's download button saves. `hush send` does that by itself.
+**A `.gcode.3mf` does not show up in Fluidd's list.** Snapmaker's Moonraker stores such a file and leaves it out of the list. Use the plain `.gcode` that the page's download button saves. `hush send` does that by itself.
 
 **The time left on the touchscreen is wrong.** Hush writes the new times into the file. The firmware reads only the percentage from those lines, and we do not know what the touchscreen does with the minutes. The time on Hush's result page is the one to go by.
 
