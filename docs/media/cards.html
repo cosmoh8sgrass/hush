@@ -62,10 +62,10 @@
   #caption { height: 76px; display: none; place-items: center; background: #070b36; font-size: 30px; font-weight: 500; letter-spacing: -0.02em; }
   #caption:target { display: grid; }
 
-  .runs { display: grid; grid-template-rows: repeat(9, 1fr); grid-auto-flow: column; gap: 4px; height: 178px; }
+  .runs { display: grid; grid-template-rows: repeat(12, 1fr); grid-auto-flow: column; gap: 4px; height: 178px; }
   .runs span { border-radius: 3px; background: #6f82ff; }
-  .runs span:nth-child(9n + 4), .runs span:nth-child(9n + 5), .runs span:nth-child(9n + 6) { background: #93a1ff; }
-  .runs span:nth-child(9n + 7), .runs span:nth-child(9n + 8), .runs span:nth-child(9n) { background: #c4cbff; }
+  .runs span:nth-child(12n + 5), .runs span:nth-child(12n + 6), .runs span:nth-child(12n + 7), .runs span:nth-child(12n + 8) { background: #93a1ff; }
+  .runs span:nth-child(12n + 9), .runs span:nth-child(12n + 10), .runs span:nth-child(12n + 11), .runs span:nth-child(12n) { background: #c4cbff; }
 
   ol { margin: 40px 0 0; padding: 0; list-style: none; counter-reset: s; }
   ol li { display: flex; gap: 20px; margin-top: 20px; font-size: 32px; letter-spacing: -0.02em; line-height: 1.25; }
@@ -134,9 +134,9 @@
   <h2 class="on" style="top: 56px">Checked move by move in Snapmaker's own firmware code</h2>
   <div class="on runs" style="top: 226px"></div>
   <dl class="on three" style="top: 446px">
-    <div><dd class="mono">504 <small>of 504</small></dd><dt>quiet files accepted by the firmware, from 55 sliced files</dt></div>
-    <div><dd class="mono">0 <small>over a cap</small></dd><dt>in 10,164,313 moves of quiet layers, in the firmware's own planner</dt></div>
-    <div><dd class="mono">0.34 <small>s</small></dd><dt>largest error of the predicted print time, on a 92-minute print</dt></div>
+    <div><dd class="mono">696 <small>of 696</small></dd><dt>quiet files accepted by the firmware, from 57 sliced files</dt></div>
+    <div><dd class="mono">0 <small>over a cap</small></dd><dt>in 13,972,139 moves of quiet layers, in the firmware's own planner</dt></div>
+    <div><dd class="mono">0.42 <small>s</small></dd><dt>largest error of the predicted print time, on prints of up to 9 hours</dt></div>
   </dl>
   <p class="on" style="bottom: 36px; font-size: 22px; color: #b4bbe2">What a PC cannot check is the sound. That needs a real U1.</p>
 </section>
@@ -178,7 +178,7 @@
 </section>
 
 <script>
-  document.querySelector('.runs').innerHTML = '<span></span>'.repeat(504);
+  document.querySelector('.runs').innerHTML = '<span></span>'.repeat(696);
   function intro(t) {
     const night = t > 1.6;
     morph(t - 1.6);

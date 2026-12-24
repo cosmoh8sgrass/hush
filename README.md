@@ -60,9 +60,9 @@ Nobody on this project owns a U1 yet. Everything was checked against **Snapmaker
 
 | | |
 |---|---|
-| Quiet files the firmware accepts | 72 of 72 on the sample files, on each of four versions; 504 of 504 on a wider set |
+| Quiet files the firmware accepts | 72 of 72 on the sample files, on each of four versions; 696 of 696 on a wider set |
 | Moves over the limit in quiet layers | 0 of 1,836,663. As sliced, 1,601,817 of them are |
-| Predicted time against the firmware's own | within 0.34 s on a 92-minute print |
+| Predicted time against the firmware's own | never more than 0.42 s off, on prints of up to 9 hours |
 | `undo` gives the original back | byte for byte, 72 of 72 |
 
 **Not tested yet:** a print on a real U1, and so any sound level. An upload to a real printer. The noise meter on real phones. The time shown on the touchscreen. [The full list](docs/GUIDE.md#what-has-been-checked-and-what-has-not).

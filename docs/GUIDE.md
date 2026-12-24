@@ -165,10 +165,10 @@ Nobody on this project owns a U1 yet, so every claim below was checked against *
 
 | Check | Result |
 |---|---|
-| Hush's output accepted by the firmware, no error, no unknown command | **72 of 72** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test, and every option at once: own limits, speeds to avoid, two windows, protected walls, a time budget); the same on firmware 2.1.0, 2.0.0 and 1.6.0; **504 of 504** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
-| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,836,663 moves** (10.2 million on the wider set). The same moves as sliced: 1,601,817 over the caps |
+| Hush's output accepted by the firmware, no error, no unknown command | **72 of 72** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test, and every option at once: own limits, speeds to avoid, two windows, protected walls, a time budget); the same on firmware 2.1.0, 2.0.0 and 1.6.0; **696 of 696** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
+| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,836,663 moves** (14.0 million on the wider set). The same moves as sliced: 1,601,817 over the caps |
 | Layers outside quiet hours are untouched | 3,535 of 3,535 time exactly as in the original |
-| Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %) |
+| Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %); at most 0.42 s on the wider set |
 | Softer tool changes (optional extra) | every tool-change move planned at 2,500 mm/s² instead of 5,000, nothing else changed; 4 of 4 tests, all 4 fail with the extra removed |
 | `undo` gives back the original | byte for byte, 72 of 72 |
 | Files no slicer would write: random moves, limits, fans, tool changes and habits of writing, with random settings | 20,000 of 20,000 within every rule and restored byte for byte ([how to try more](ARCHITECTURE.md#files-nobody-sliced)) |

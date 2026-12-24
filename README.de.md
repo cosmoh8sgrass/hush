@@ -67,9 +67,9 @@ In diesem Projekt besitzt noch niemand einen U1. Alles wurde mit dem **Firmware-
 
 | | |
 |---|---|
-| Leise Dateien, die die Firmware annimmt | 72 von 72 bei den Beispielen, auf jeder von vier Versionen; 504 von 504 in einer größeren Sammlung |
+| Leise Dateien, die die Firmware annimmt | 72 von 72 bei den Beispielen, auf jeder von vier Versionen; 696 von 696 in einer größeren Sammlung |
 | Bewegungen über der Grenze in leisen Schichten | 0 von 1.836.663. Im Original sind es 1.601.817 davon |
-| Vorhergesagte Zeit gegen die der Firmware | höchstens 0,34 s daneben, bei einem Druck von 92 Minuten |
+| Vorhergesagte Zeit gegen die der Firmware | höchstens 0,42 s daneben, bei Drucken von bis zu 9 Stunden |
 | `undo` gibt das Original zurück | Byte für Byte, 72 von 72 |
 
 **Noch nicht getestet:** ein Druck auf einem echten U1, und damit auch keine Lautstärke. Das Hochladen auf einen echten Drucker. Der Geräuschmesser auf echten Handys. Die Restzeit am Touchscreen.
