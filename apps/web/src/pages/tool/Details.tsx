@@ -129,18 +129,20 @@ export const Details = memo(function Details({ run, outcome, trace, shape, optio
   );
 });
 
-/** The shown plate as a plain `.gcode` download, which is what the upload route needs. */
-export function PlainGcode({ run, outcome, onSave }: { run: HushRun; outcome: PlateOutcome; onSave: () => void }) {
+/** Says that the saved file is the one the printer lists, and offers the whole package when one was opened. */
+export function PlainGcode({ run, onSave }: { run: HushRun; onSave: () => void }) {
   const { plain: t } = useWords();
   if (run.kind === 'gcode') return <>{t.already}</>;
-  const name = plateFileName(run.fileName, outcome.name, run.plates.length);
   return (
-    <span className="plain-gcode">
-      <button type="button" className="button button--small" onClick={onSave}>
-        <DownloadIcon size={16} /> {t.save(run.plates.length > 1 ? outcome.name : null)}
-      </button>
-      <span className="muted small mono">{name}</span>
-    </span>
+    <>
+      {t.plate(run.plates.length > 1)}
+      <span className="plain-gcode">
+        <button type="button" className="button button--small" onClick={onSave}>
+          <DownloadIcon size={16} /> {t.whole}
+        </button>
+        <span className="muted small mono">{run.fileName}</span>
+      </span>
+    </>
   );
 }
 

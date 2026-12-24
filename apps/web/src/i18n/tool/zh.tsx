@@ -109,6 +109,7 @@ export const zh: ToolTexts = {
     sameTime: '和原始切片同时打完。',
     later: (time) => `比原始切片晚 ${time}。`,
     earlier: (time) => `比原始切片早 ${time}。`,
+    atMost: (time) => `如果你的喷嘴加热比 Hush 假设的快，最多会晚 ${time}。`,
     levels: (first, next) => `先是 ${first} 档，${next.map(({ level, from }) => `${from} 起换成 ${level} 档`).join('，')}。`,
     jolts: {
       same: (before) => `顿挫 ${before} 次，和原始切片一样。`,
@@ -731,7 +732,8 @@ export const zh: ToolTexts = {
 
   plain: {
     already: '你的安静文件已经是普通 G-code。',
-    save: (plate) => `把${plate ?? '打印板'}保存为普通 G-code`,
+    plate: (several) => (several ? '下载按钮会把当前显示的打印板存成这种格式。' : '下载按钮存的就是这种格式。'),
+    whole: '另外保存整个 .gcode.3mf',
   },
 
   follow: {

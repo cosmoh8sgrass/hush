@@ -1,4 +1,6 @@
+import { resolveObjectURL } from 'node:buffer';
 import { readFileSync } from 'node:fs';
+import { openPrintFile, unhush } from '@u1-hush/core';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -109,6 +111,11 @@ const pick = (words: string): void => {
   // Drawn before anything waits: the engine is on this thread here, and a long step of it would hold the page back.
   flushSync(() => input.happens('click'));
 };
+const press = (words: string): void => {
+  const button = page.all('button').find((button) => button.textContent.trim() === words);
+  if (!button) throw new Error(`No button says ${words}`);
+  flushSync(() => button.happens('click'));
+};
 async function speak(language: 'en' | 'de' | 'zh'): Promise<void> {
   const [select] = page.all('select') as [SmallElement];
   select.value = language;
@@ -143,6 +150,8 @@ describe('the page that quiets a file, in every language', { timeout: 60_000 }, 
   it('keeps the loaded file, what was worked out and the settings', async () => {
     await print('quad-4t-pla.gcode.3mf');
     await planned();
+    // The firmware's own planner makes it 1,021.6 s with every wait for a nozzle taken out.
+    expect(page.textContent).toContain('Up to 17 minutes later if your nozzles heat faster');
     pick('Silent');
     pick('Chamber light off');
     await planned();
@@ -151,6 +160,24 @@ describe('the page that quiets a file, in every language', { timeout: 60_000 }, 
     await saysAllOfIt();
     expect(page.textContent).toContain('Silent mode all the way');
     expect(page.textContent).toContain('What was changed');
+  });
+
+  it('saves what the printer lists, and the whole package only when asked', async () => {
+    const saved = new Map<string, Promise<ArrayBuffer>>();
+    const onSave = (event: unknown): void => {
+      const { download, href } = (event as { target: { download?: string; href: string } }).target;
+      if (download) saved.set(download, resolveObjectURL(href)!.arrayBuffer());
+    };
+    page.addEventListener('click', onSave);
+    press('Download the quiet file');
+    await until(() => expect([...saved.keys()]).toEqual(['quad-4t-pla_hush.gcode']));
+    press('Save the whole .gcode.3mf too');
+    await until(() => expect([...saved.keys()]).toEqual(['quad-4t-pla_hush.gcode', 'quad-4t-pla_hush.gcode.3mf']));
+    page.removeEventListener('click', onSave);
+
+    const [plain, whole] = await Promise.all([...saved.values()].map(async (bytes) => Buffer.from(await bytes)));
+    expect(plain!.equals(openPrintFile(whole!, 'whole.gcode.3mf').plates[0]!.gcode)).toBe(true);
+    expect(readFileSync(new URL('../../../../fixtures/corpus/quad-4t-pla.gcode', import.meta.url)).equals(unhush(plain!))).toBe(true);
   });
 
   it('quiet hours, a later start, a time to keep to and own limits', async () => {

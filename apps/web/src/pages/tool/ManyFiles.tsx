@@ -14,6 +14,7 @@ import { buildOptions, levelOf, waits, type FormState } from './form';
 import { Extras, LevelPicker, type Patch } from './Options';
 import { Queue } from './Queue';
 import { TimingFields } from './Timing';
+import { printFiles, type PrintFile } from './printFile';
 import { useMany, type Many, type Row } from './useMany';
 import { waitingRun, type EngineOptions, type HushRun } from '../../engine';
 
@@ -45,6 +46,14 @@ function totalsOf(run: HushRun): Totals {
     totals.joltsAfter += jolts.after;
   }
   return totals;
+}
+
+/** One after the other, because a browser drops downloads that start at the same moment. */
+async function download(files: PrintFile[]): Promise<void> {
+  for (const { name, content } of files) {
+    saveBlob(content, name);
+    await new Promise((resolve) => setTimeout(resolve, BETWEEN_DOWNLOADS_MS));
+  }
 }
 
 /** Several files with one set of settings. In a watched folder they are made as the slicer writes them. */
@@ -86,12 +95,9 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
         // A file for a start of its own is not one that waits.
         const run = order ? finished : await give(finished);
         const place = order ? order.indexOf(key) + 1 : 0;
-        const name = place > 0 ? `${place}_${run.fileName}` : run.fileName;
-        if (target) await writeInto(target, name, run.output);
-        else {
-          saveBlob(run.output, name);
-          await new Promise((resolve) => setTimeout(resolve, BETWEEN_DOWNLOADS_MS));
-        }
+        const files = printFiles(run).map(({ name, content }) => ({ name: place > 0 ? `${place}_${name}` : name, content }));
+        if (!target) await download(files);
+        else for (const { name, content } of files) await writeInto(target, name, content);
       }
       setSaving({ said: target ? t.savedIn(target.name) : t.saved });
     } catch (error) {
@@ -100,10 +106,9 @@ export function ManyFiles({ many, form, patch, onClose }: ManyFilesProps) {
   };
 
   const saveOne = (finished: HushRun): void =>
-    void give(finished).then(
-      (run) => saveBlob(run.output, run.fileName),
-      (error: unknown) => setSaving({ said: t.notSaved(finished.fileName), error }),
-    );
+    void give(finished)
+      .then((run) => download(printFiles(run)))
+      .catch((error: unknown) => setSaving({ said: t.notSaved(finished.fileName), error }));
 
   return (
     <section className="tool">

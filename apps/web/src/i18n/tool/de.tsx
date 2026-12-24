@@ -112,6 +112,7 @@ export const de: ToolTexts = {
     sameTime: 'Zur selben Zeit wie im Original.',
     later: (time) => `${time.charAt(0).toUpperCase()}${time.slice(1)} später als im Original.`,
     earlier: (time) => `${time.charAt(0).toUpperCase()}${time.slice(1)} früher als im Original.`,
+    atMost: (time) => `Bis zu ${time} später, falls deine Düsen schneller heizen, als Hush annimmt.`,
     levels: (first, next) => `${[first, ...next.map(({ level, from }) => `${level} ab ${from}`)].join(', dann ')}.`,
     jolts: {
       same: (before) => (before === '1' ? '1 Stoß, wie im Original.' : `${before} Stöße, so viele wie im Original.`),
@@ -766,7 +767,8 @@ export const de: ToolTexts = {
 
   plain: {
     already: 'Deine leise Datei ist schon reiner G-Code.',
-    save: (plate) => (plate === null ? 'Als reinen G-Code speichern' : `${plate} als reinen G-Code speichern`),
+    plate: (several) => (several ? 'So speichert der Download-Knopf die gezeigte Platte.' : 'So speichert sie der Download-Knopf.'),
+    whole: 'Auch die ganze .gcode.3mf speichern',
   },
 
   follow: {

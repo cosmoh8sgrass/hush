@@ -77,6 +77,17 @@
   color: #dfe3ff;
 }
 
+.tonight__longest {
+  max-width: 56ch;
+  color: #b9c0ea;
+  font-size: 0.9375rem;
+}
+
+/* Of the last file, until the next one is made. It keeps its place, so that the clock below stands still. */
+.tonight__longest.is-old {
+  visibility: hidden;
+}
+
 .tonight__get {
   flex: none;
   display: flex;

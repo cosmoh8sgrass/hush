@@ -488,8 +488,7 @@ export function HowPage() {
               timed={false}
               plainFile={
                 <>
-                  A quiet <code>.gcode</code> file is ready as it is. For a <code>.gcode.3mf</code>, the result has a button
-                  that saves its plate as plain G-code.
+                  The download button saves it that way, also when you opened a <code>.gcode.3mf</code>.
                 </>
               }
             />

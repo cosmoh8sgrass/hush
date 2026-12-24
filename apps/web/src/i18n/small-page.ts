@@ -42,6 +42,12 @@ class SmallNode {
   appendChild(child: SmallNode): SmallNode {
     return this.insertBefore(child, null);
   }
+  append(child: SmallNode): void {
+    this.appendChild(child);
+  }
+  remove(): void {
+    this.parentNode?.removeChild(this);
+  }
   insertBefore(child: SmallNode, before: SmallNode | null): SmallNode {
     child.parentNode?.removeChild(child);
     this.childNodes.splice(before ? this.childNodes.indexOf(before) : this.childNodes.length, 0, child);
@@ -104,6 +110,9 @@ export class SmallElement extends SmallNode {
     return this.attributes.get(name) ?? null;
   }
   focus(): void {}
+  click(): void {
+    this.happens('click');
+  }
   getContext(): unknown {
     return NO_PAINT;
   }

@@ -114,7 +114,7 @@ If the pause falls into the night, start at another time. `hush plan <file>` loo
 
 **Start it on the touchscreen.** A print started from Fluidd, or from any program over the network, does not get the U1's automatic matching of filaments to toolheads. Snapmaker has confirmed this ([forum, 43291](https://forum.snapmaker.com/t/43291)). It is so with or without Hush.
 
-**A `.gcode.3mf` does not show up in Fluidd's list.** Snapmaker's Moonraker stores such a file and leaves it out of the list. On the result page, save the plate as plain G-code instead. `hush send` does that by itself.
+**A `.gcode.3mf` does not show up in Fluidd's list.** Snapmaker's Moonraker stores such a file and leaves it out of the list. Put the `.gcode` on the printer that the page's download button saves. `hush send` does that by itself.
 
 **The time left on the touchscreen is wrong.** Hush writes the new times into the file. The firmware reads only the percentage from those lines, and we do not know what the touchscreen does with the minutes. The time on Hush's result page is the one to go by.
 
@@ -261,7 +261,7 @@ hush doctor
 
 ### The exported file is not quiet
 
-- **Which button?** Snapmaker Orca runs a script only for **Export G-code file**. By its source, it does not for a `.gcode.3mf` or for **Print**. `hush watch <folder>` catches those that land in a folder.
+- **Which button?** Snapmaker Orca runs a script only for **Export G-code file**. It does not for **Print** ([an owner has seen it](https://forum.snapmaker.com/t/45279)) nor, by its source, for a `.gcode.3mf`. `hush watch <folder>` catches those that land in a folder.
 - **Does the line have `--in-place` in it?** Without it Hush writes a second file, which the slicer does not look at.
 - **The hours count from the export**, because a script cannot know when you will press print. To print later, use night hours on the printer.
 

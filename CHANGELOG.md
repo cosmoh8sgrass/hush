@@ -2,6 +2,12 @@
 
 What is new for you as an owner. Nothing in any version has run on a real U1 yet; each was tested against Snapmaker's firmware on a PC: 2.2.0, and from 0.4.0 on also 2.1.0, 2.0.0 and 1.6.0.
 
+## The website since 0.4.0
+
+- The download button saves plain `.gcode`, the only kind the printer lists, also when you opened a `.gcode.3mf`. The whole package is one more click away.
+- With several colours the page also says how late the print could be if your nozzles heat faster than Hush assumes. Slower moves hide in the wait for a hot nozzle.
+- What was checked is said more exactly: no move is over a limit *that a print file can set*. The dock's acceleration and each toolhead's first purge are set in the printer.
+
 ## 0.4.0, 24 December 2026
 
 **Replace 0.2.0**

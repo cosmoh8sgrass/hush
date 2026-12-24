@@ -8,7 +8,6 @@ import { saveBlob } from '../lib/download';
 import { PageError } from '../i18n/said';
 import { ErrorText } from '../i18n/ErrorText';
 import { InTheirLanguage, useWords } from '../i18n/tool';
-import { plateFileName } from '../lib/format';
 import { keepFolder, lastFolder, pickFolder, reopenFolder } from '../lib/folder';
 import { useDroppedFiles, useNow, useOnScreen } from '../lib/hooks';
 import { onOpenedWith, takeShared } from '../lib/incoming';
@@ -16,13 +15,14 @@ import { QUIET_LEVELS } from '../lib/levels';
 import { LOCAL_MODE } from '../printer/local';
 import { SendToPrinter } from '../printer/SendToPrinter';
 import { Landscape } from '../scene/Landscape';
-import { answerOf, fileKey, fullSpeedStart, previewFrom, previewOf, shownDelay, type LevelPreviews } from './tool/answer';
+import { answerOf, fileKey, fullSpeedStart, longestDelay, previewFrom, previewOf, shownDelay, type LevelPreviews } from './tool/answer';
 import { OWN_LIMITS, type Preview } from '@u1-hush/core';
 import { Details, PlainGcode } from './tool/Details';
 import { DropZone, FileCard } from './tool/DropZone';
 import { acceptsFileName, buildOptions, defaultForm, levelOf, waits, type FormState, type LevelPick } from './tool/form';
 import { Extras, LevelPicker, type LevelCosts } from './tool/Options';
 import { ManyFiles } from './tool/ManyFiles';
+import { printFileOf } from './tool/printFile';
 import { Reuse } from './tool/Reuse';
 import { readSettings, remember, rememberedForm } from './tool/settings';
 import { SlicerPresets } from './tool/SlicerPresets';
@@ -224,6 +224,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   const { made, error: makeError } = useQuietFile(desk, key, key === null ? null : { plates, options }, !held);
   const fresh = made !== null && made.key === key;
   const outcome = made?.run.plates.find((plate) => plate.name === shown);
+  const toPrint = made && outcome ? printFileOf(made.run, shown) : null;
   // The file that was made was simulated from end to end, so its times are the better ones.
   const current = fresh && outcome ? previewFrom(outcome.report) : (planned[0] ?? null);
   // The last answer stays up, dimmed, while limits nobody has asked for before are worked out.
@@ -261,6 +262,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   useEffect(() => heading.current?.focus({ preventScroll: true }), []);
 
   const answer = preview ? answerOf(preview, options, words) : null;
+  const longest = outcome ? longestDelay(outcome.report) : null;
   const waiting = waits(form);
   const unchanged = preview !== null && preview.quietSeconds === 0 && !waiting;
   const error = desk.error ?? makeError;
@@ -278,10 +280,10 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
   };
   const save = (): void =>
     giveAway((run) => {
-      saveBlob(run.output, run.fileName);
+      const { name, content } = printFileOf(run, shown);
+      saveBlob(content, name);
       setPrintOpen(true);
     });
-  const plateOf = (run: HushRun): Blob => (run.plates.find((plate) => plate.name === shown) as HushRun['plates'][number]).gcode;
   useEffect(() => {
     if (!wanted || !fresh) return;
     setWanted(false);
@@ -315,6 +317,7 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                 )}
               </h1>
               {answer ? <p className="lede">{answer.follow}</p> : null}
+              {answer && longest !== null ? <p className={`tonight__longest${fresh ? '' : ' is-old'}`}>{words.answer.atMost(format.durationWords(longest))}</p> : null}
               {!answer && !error ? <Waiting fraction={desk.progress?.fraction ?? 0} stage={desk.progress?.stage ?? 'reading'} /> : null}
             </div>
             {error ? null : (
@@ -330,9 +333,9 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                         {t.howToPrint}
                       </button>
                     </>
-                  ) : fresh && made ? (
+                  ) : fresh && toPrint ? (
                     <>
-                      <span className="mono">{made.run.fileName}</span>, {format.bytes(made.run.output.size)}
+                      <span className="mono">{toPrint.name}</span>, {format.bytes(toPrint.content.size)}
                     </>
                   ) : (
                     t.making
@@ -417,9 +420,9 @@ function OpenFile({ picked, form, patch, onReplace }: OpenFileProps) {
                   <PrintSteps
                     timed={options.quietHours !== undefined}
                     waits={waiting ? format.duration((startAt - now) / 1000) : null}
-                    plainFile={<PlainGcode run={made.run} outcome={outcome} onSave={() => giveAway((run) => saveBlob(plateOf(run), plateFileName(run.fileName, outcome.name, run.plates.length)))} />}
+                    plainFile={<PlainGcode run={made.run} onSave={() => giveAway((run) => saveBlob(run.output, run.fileName))} />}
                   />
-                  {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} gcode={async () => plateOf(await give(made.run))} /> : null}
+                  {LOCAL_MODE ? <SendToPrinter run={made.run} outcome={outcome} gcode={async () => printFileOf(await give(made.run), shown).content} /> : null}
                 </div>
               </details>
               <Details run={made.run} outcome={outcome} trace={desk.trace} shape={desk.shapes[shown]} options={options} sliced={info?.sliced ?? file} sourceName={info?.fileName ?? file.name} stale={!fresh} />

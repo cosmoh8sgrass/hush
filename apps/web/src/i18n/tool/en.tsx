@@ -99,6 +99,7 @@ export const en = {
     sameTime: 'At the same time as sliced.',
     later: (time: string) => `${time.charAt(0).toUpperCase()}${time.slice(1)} later than as sliced.`,
     earlier: (time: string) => `${time.charAt(0).toUpperCase()}${time.slice(1)} earlier than as sliced.`,
+    atMost: (time: string) => `Up to ${time} later if your nozzles heat faster than Hush assumes.`,
     levels: (first: string, next: ReadonlyArray<{ level: string; from: string }>) => `${[first, ...next.map(({ level, from }) => `${level} from ${from}`)].join(', then ')}.`,
     jolts: {
       same: (count: string) => `${count} jolts, as many as sliced.`,
@@ -588,8 +589,8 @@ export const en = {
 
   plain: {
     already: 'Your quiet file is plain G-code already.',
-    /** `plate` when there are several. */
-    save: (plate: string | null) => `Save ${plate ?? 'the plate'} as plain G-code`,
+    plate: (several: boolean): string => (several ? 'The download button saves the plate shown that way.' : 'The download button saves it that way.'),
+    whole: 'Save the whole .gcode.3mf too',
   },
 
   follow: {

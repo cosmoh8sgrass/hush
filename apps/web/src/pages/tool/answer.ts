@@ -101,6 +101,19 @@ export function shownDelay({ before, after }: Preview, startAt: number): number 
   return (minute(after) - minute(before)) * 60;
 }
 
+/** A smaller difference is not worth a second figure. */
+const WORTH_SAYING_S = 120;
+
+/**
+ * Seconds a print takes longer when no nozzle has to be waited for, or null when that is about the
+ * same. How fast the printer heats is an assumption: slower moves hide in the waits for a nozzle,
+ * and with faster heaters less of them does.
+ */
+export function longestDelay({ before, after }: Pick<HushReport, 'before' | 'after'>): number | null {
+  const hidden = before.stats.waitTime - after.stats.waitTime;
+  return hidden >= WORTH_SAYING_S ? after.time - before.time + hidden : null;
+}
+
 /** What happens to this print. */
 export function answerOf(preview: Preview, options: EngineOptions, words: ToolWords = ENGLISH): Answer {
   const { answer: t, levels, format } = words;
