@@ -1,9 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { hush } from '@u1-hush/core';
 import { expect, test } from 'vitest';
 import ways from '../pages/compare/ways.json';
-import { formatNumber, formatPercent } from './format';
+import { longestDelay } from '../pages/tool/answer';
+import { formatNumber } from './format';
 
 const repo = fileURLToPath(new URL('../../../..', import.meta.url));
 const help = readFileSync(join(repo, 'docs/HELP.md'), 'utf8');
@@ -46,18 +48,29 @@ test.each(PAGES)('%s: every link to another file finds it, and its heading', (pa
   expect(broken).toEqual([]);
 });
 
+/** Minutes each level adds to the four-colour sample: as Hush assumes the heating, and when no nozzle is waited for. */
+const sample = new Uint8Array(readFileSync(join(repo, 'fixtures/corpus/quad-4t-pla.gcode')));
+const minutesLonger = (['evening', 'night', 'silent'] as const).map((level) => {
+  const { report } = hush(sample, { level });
+  return [report.timeAddedSeconds, longestDelay(report)!].map((seconds) => Math.round(seconds / 60)) as [number, number];
+});
+
+test('the guide has both ends of the time that is added', () => {
+  const guide = readFileSync(join(repo, 'docs/GUIDE.md'), 'utf8');
+  for (const end of [0, 1]) expect(guide).toContain(`| ${minutesLonger.map((minutes) => `${minutes[end]} min`).join(' | ')} |`);
+});
+
 test.each([
-  ['README.md', (value: string) => value],
-  ['README.de.md', (value: string) => value.replace(/[.,]/g, (sign) => (sign === ',' ? '.' : ','))],
-  ['README.zh-CN.md', (value: string) => value],
-])('%s has the figures of the last measurement', (page, written) => {
+  ['README.md', (value: string) => value, (minutes: string) => `${minutes} min longer`],
+  ['README.de.md', (value: string) => value.replace(/[.,]/g, (sign) => (sign === ',' ? '.' : ',')), (minutes: string) => `${minutes} min länger`],
+  ['README.zh-CN.md', (value: string) => value, (minutes: string) => `多 ${minutes} 分钟`],
+])('%s has the figures of the last measurement', (page, written, longer) => {
   const text = readFileSync(join(repo, page), 'utf8');
   const { stock, file } = ways.four;
   const levels = [file.evening, file.night, file.silent];
-  const longer = levels.map(({ time }) => written(`+${formatPercent((time / stock.time - 1) * 100)}`));
   const jolts = [stock, ...levels].map((planned) => written(formatNumber(planned.jolts)));
   const { summary } = JSON.parse(readFileSync(join(repo, 'verify/evidence/matrix.json'), 'utf8')) as { summary: { movesChecked: number; aboveCapsInInput: number } };
-  expect(text).toContain(`| ${longer.join(' | ')} |`);
+  expect(text).toContain(`| ${minutesLonger.map((minutes) => longer(minutes.join('–'))).join(' | ')} |`);
   expect(text).toContain(`| ${jolts.join(' | ')} |`);
   expect(text).toContain(written(formatNumber(summary.movesChecked)));
   expect(text).toContain(written(formatNumber(summary.aboveCapsInInput)));

@@ -3,9 +3,12 @@ import { useTexts } from '../i18n/language';
 import { decodeClip, type TracePair } from './clip';
 import { MotionPlayer } from './MotionPlayer';
 
-/** Predicted for the whole sample print, heating included. `motion.test.ts` holds both to the engine. */
+/**
+ * Predicted for the whole sample print, heating included. What Night adds depends on how fast the nozzles
+ * heat: least as Hush assumes, most when none is waited for. `motion.test.ts` holds all three to the engine.
+ */
 export const WHOLE_PRINT_MINUTES = 76;
-export const WHOLE_PRINT_ADDS_MINUTES = 11;
+export const WHOLE_PRINT_ADDS_MINUTES = { least: 11, most: 17 } as const;
 
 /** The start page's replay: a few seconds of this project's own four-colour print. */
 export function SampleReplay() {
@@ -26,7 +29,7 @@ export function SampleReplay() {
   return (
     <figure className="sample-replay on-night">
       {pair ? <MotionPlayer pair={pair} words={t.player} afterLabel="Night" afterKey="night" loop /> : <div className="sample-replay__wait" role="status">{failed ? t.failed : ''}</div>}
-      <figcaption>{t.caption(duration(WHOLE_PRINT_ADDS_MINUTES * 60), duration(WHOLE_PRINT_MINUTES * 60))}</figcaption>
+      <figcaption>{t.caption(duration(WHOLE_PRINT_ADDS_MINUTES.least * 60), duration(WHOLE_PRINT_ADDS_MINUTES.most * 60), duration(WHOLE_PRINT_MINUTES * 60))}</figcaption>
     </figure>
   );
 }

@@ -87,7 +87,7 @@ export const zh: Texts = {
       tenths: (value) => format.decimal(value, 1),
       note: '声音是按计划中的电机步进算出来的，两边音量相同。音高和节奏与计划一致，音量不代表真实响度。',
     },
-    caption: (adds, whole) => `四色打印中的十六秒，包含一次换工具头，按真实速度播放。两边的动作完全相同。整个打印原本 ${whole}，Night 档多用 ${adds}。`,
+    caption: (least, most, whole) => `四色打印中的十六秒，包含一次换工具头，按真实速度播放。两边的动作完全相同。整个打印原本 ${whole}，Night 档多用 ${least}到 ${most}，取决于喷嘴加热的快慢。`,
   },
 
   hours: {
@@ -173,7 +173,7 @@ export const zh: Texts = {
 
   evidence: {
     title: '用 Snapmaker \u200b自己的固件代码，\u200b逐个动作\u200b检查过',
-    lede: '每个方块是一个安静文件，由 U1 的固件在电脑上规划。固件全部接受，安静的层里没有一个动作超过限制。电脑检查不了的，是声音。',
+    lede: '每个方块是一个安静文件，由 U1 的固件在电脑上规划。固件全部接受，安静的层里没有一个动作超过文件能设定的限制。电脑检查不了的，是声音。',
     picture: (accepted, runs) => `${runs} 次运行中有 ${accepted} 次被接受`,
     accepted: (accepted, runs) => (
       <>
@@ -182,7 +182,7 @@ export const zh: Texts = {
     ),
     acceptedWhat: (files) => `个安静文件被固件接受，来自 ${files} 个切片文件、三个档位`,
     moves: '个安静层里的动作，逐一与档位的限制比较',
-    over: '个动作超过限制',
+    over: '个动作超过文件能设定的限制',
     more: '在这个浏览器里自己验证',
   },
 

@@ -30,7 +30,9 @@ Slowing a print down by hand does not hold: the sliced file sets the acceleratio
 | Hardest push at a start or stop, × stock | 1 | 0.5 | 0.25 | 0.12 |
 | Pitch of the motors, kHz | 2.5–3.5 | 1.5–2.1 | 1.0–1.4 | 0.60–0.85 |
 | Jolts in a four-colour print | 16,093 | 209 | 60 | 60 |
-| The same print takes | 1 h 16 min | +4.8 % | +14 % | +35 % |
+| The same print takes | 1 h 16 min | 4–6 min longer | 11–17 min longer | 27–36 min longer |
+
+How much longer depends on how fast the nozzles heat, which a PC cannot check: slower moves hide in the wait for a hot nozzle.
 
 - **Quiet hours.** Only the layers between, say, 22:00 and 07:00 are slowed. The rest prints exactly as sliced.
 - **A time to be done by.** Hush loosens the limits just enough to make it.
@@ -61,7 +63,7 @@ Nobody on this project owns a U1 yet. Everything was checked against **Snapmaker
 | | |
 |---|---|
 | Quiet files the firmware accepts | 72 of 72 on the sample files, on each of four versions; 696 of 696 on a wider set |
-| Moves over the limit in quiet layers | 0 of 1,836,663. As sliced, 1,601,817 of them are |
+| Moves in quiet layers over a limit that a print file can set | 0 of 1,836,663. As sliced, 1,601,817 of them are. [Two limits only the printer can set](docs/GUIDE.md#what-it-changes) |
 | Predicted time against the firmware's own | never more than 0.42 s off, on prints of up to 9 hours |
 | `undo` gives the original back | byte for byte, 72 of 72 |
 

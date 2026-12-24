@@ -89,8 +89,8 @@ export const en = {
     lede: 'One printer as sliced and one at Night, drawing the same path side by side. Pick a side to hear its motors.',
     failed: 'The replay could not be loaded.',
     player: PLAYER_WORDS,
-    caption: (adds: string, whole: string) =>
-      `Sixteen seconds of a four-colour print, with one tool change, in real time. Both sides make exactly the same moves. Over the whole print, Night adds ${adds} to ${whole}.`,
+    caption: (least: string, most: string, whole: string) =>
+      `Sixteen seconds of a four-colour print, with one tool change, in real time. Both sides make exactly the same moves. Night makes the whole print, ${whole} as sliced, ${least} to ${most} longer, depending on how fast the nozzles heat.`,
   },
 
   hours: {
@@ -178,7 +178,7 @@ export const en = {
 
   evidence: {
     title: "Checked move by move in Snapmaker's own firmware code",
-    lede: "Every square is one quiet file, planned by the U1's firmware on a PC. It accepted all of them, and no quiet layer had a move over its cap. The part a PC cannot check is the sound.",
+    lede: "Every square is one quiet file, planned by the U1's firmware on a PC. It accepted all of them, and no quiet layer had a move over a limit that a file can set. The part a PC cannot check is the sound.",
     picture: (accepted: number, runs: number) => `${accepted} of ${runs} runs accepted`,
     accepted: (accepted: number, runs: number) => (
       <>
@@ -187,7 +187,7 @@ export const en = {
     ),
     acceptedWhat: (files: number) => `quiet files accepted, from ${files} sliced files at three levels`,
     moves: "moves in quiet layers compared with the level's caps",
-    over: 'moves over a cap',
+    over: 'moves over a limit that a file can set',
     more: 'Check it yourself, in this browser',
   },
 

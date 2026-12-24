@@ -241,7 +241,7 @@ Firmware planner time from the first layer to `PRINT_END`, heating not counted (
 | Two materials, PLA + PETG | 33 min 36 s | +9.8 % | +28.7 % | +65.8 % |
 | Four colours, 120 tool changes | 56 min 55 s | +10.5 % | +29.9 % | +62.3 % |
 
-Night cuts travel speed to 0.4 times stock, but the four-colour print takes only 1.3 times as long. Much of a print never reaches the caps: short moves spend their time accelerating, outer walls already print at 200 mm/s or less, and tool-change waits do not change. On a whole print with heating, Hush predicts 1 h 16 min → 1 h 26 min at Night for the four-colour sample (+14 %); the heating part is an estimate that batch mode cannot check.
+Night cuts travel speed to 0.4 times stock, but the four-colour print takes only 1.3 times as long. Much of a print never reaches the caps: short moves spend their time accelerating, outer walls already print at 200 mm/s or less, and tool-change waits do not change. On a whole print with heating, Hush predicts that Night takes the four-colour sample 11 minutes longer than the 1 h 16 min it takes as sliced, and up to 17 if the nozzles heat faster than Hush assumes. Batch mode cannot check heating.
 
 ## 7. What would prove it
 

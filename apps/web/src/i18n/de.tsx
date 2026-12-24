@@ -86,8 +86,8 @@ export const de: Texts = {
       tenths: (value) => format.decimal(value, 1),
       note: 'Die Töne sind aus den geplanten Motorschritten berechnet und auf beiden Seiten gleich laut. Tonhöhe und Rhythmus stimmen mit dem Plan überein, die Lautstärke sagt nichts aus.',
     },
-    caption: (adds, whole) =>
-      `Sechzehn Sekunden eines vierfarbigen Drucks mit einem Werkzeugwechsel, in Echtzeit. Beide Seiten fahren exakt dieselben Wege. Über den ganzen Druck gerechnet kommen mit Night ${adds} zu ${whole} dazu.`,
+    caption: (least, most, whole) =>
+      `Sechzehn Sekunden eines vierfarbigen Drucks mit einem Werkzeugwechsel, in Echtzeit. Beide Seiten fahren exakt dieselben Wege. Über den ganzen Druck gerechnet kommen mit Night ${least} bis ${most} zu ${whole} dazu, je nachdem, wie schnell die Düsen heizen.`,
   },
 
   hours: {
@@ -176,7 +176,7 @@ export const de: Texts = {
 
   evidence: {
     title: 'Bewegung für Bewegung geprüft, im Firmware-Code von Snapmaker',
-    lede: 'Jedes Quadrat ist eine leise Datei, die die Firmware des U1 auf einem PC geplant hat. Sie hat alle angenommen, und in keiner leisen Schicht lag eine Bewegung über der Grenze. Was ein PC nicht prüfen kann, ist der Klang.',
+    lede: 'Jedes Quadrat ist eine leise Datei, die die Firmware des U1 auf einem PC geplant hat. Sie hat alle angenommen, und in keiner leisen Schicht lag eine Bewegung über einer Grenze, die eine Datei setzen kann. Was ein PC nicht prüfen kann, ist der Klang.',
     picture: (accepted, runs) => `${accepted} von ${runs} Läufen angenommen`,
     accepted: (accepted, runs) => (
       <>
@@ -185,7 +185,7 @@ export const de: Texts = {
     ),
     acceptedWhat: (files) => `leise Dateien angenommen, aus ${files} geslicten Dateien auf drei Stufen`,
     moves: 'Bewegungen in leisen Schichten mit den Grenzen der Stufe verglichen',
-    over: 'Bewegungen über einer Grenze',
+    over: 'Bewegungen über einer Grenze, die eine Datei setzen kann',
     more: 'Selbst nachprüfen, hier im Browser',
   },
 

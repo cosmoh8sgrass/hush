@@ -30,7 +30,9 @@ Von Hand bremsen reicht nicht. Die geslicte Datei setzt die Beschleunigung bei j
 | Härtester Stoß beim Anfahren und Bremsen, × Original | 1 | 0,5 | 0,25 | 0,12 |
 | Tonhöhe der Motoren, kHz | 2,5–3,5 | 1,5–2,1 | 1,0–1,4 | 0,60–0,85 |
 | Harte Stöße in einem vierfarbigen Druck | 16.093 | 209 | 60 | 60 |
-| Derselbe Druck dauert | 1 h 16 min | +4,8 % | +14 % | +35 % |
+| Derselbe Druck dauert | 1 h 16 min | 4–6 min länger | 11–17 min länger | 27–36 min länger |
+
+Wie viel länger, hängt davon ab, wie schnell die Düsen heizen. Das kann ein PC nicht prüfen.
 
 - **Ruhezeit.** Nur die Schichten zwischen zum Beispiel 22:00 und 07:00 werden langsamer. Der Rest druckt genau wie gesliced.
 - **Fertig bis.** Du sagst, wann der Druck fertig sein muss. Hush lockert die Grenzen gerade so weit, dass es klappt.

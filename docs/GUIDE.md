@@ -118,7 +118,12 @@ Motion time in the firmware's planner, first layer to the end of the print (heat
 | Two materials, PLA + PETG | 33 min 36 s | +9.8 % | +28.7 % | +65.8 % |
 | Four colours, 120 tool changes | 56 min 55 s | +10.5 % | +29.9 % | +62.3 % |
 
-On a whole print the share is smaller, because the start routine and heating do not change: for the four-colour sample Hush predicts 1 h 16 min → 1 h 26 min at Night (+14 %). That includes an estimate for heating, which a PC cannot check.
+On a whole print the share is smaller, because the start routine takes as long as before. With several colours, slower moves also hide in the wait for the next nozzle to heat up. How much hides there depends on how fast the U1 heats a nozzle. No PC can check that, so Hush assumes 4 °C per second and says how late the print could be if yours is faster. For the four-colour sample, 1 h 16 min as sliced:
+
+| | Evening | Night | Silent |
+|---|---:|---:|---:|
+| Longer, as Hush assumes the heating | 4 min | 11 min | 27 min |
+| Longer, if no nozzle is ever waited for | 6 min | 17 min | 36 min |
 
 ## Measuring your own printer
 
@@ -166,7 +171,7 @@ Nobody on this project owns a U1 yet, so every claim below was checked against *
 | Check | Result |
 |---|---|
 | Hush's output accepted by the firmware, no error, no unknown command | **72 of 72** runs on the committed samples (6 files × 3 levels × whole print, quiet hours, A/B test, and every option at once: own limits, speeds to avoid, two windows, protected walls, a time budget); the same on firmware 2.1.0, 2.0.0 and 1.6.0; **696 of 696** on the wider set of 25 slicer jobs (arc fitting, vase, by-object, tree supports, ABS, ASA, TPU, 0.6 nozzle, two plates) |
-| Every move the firmware plans in a quiet layer stays under the level's caps | **0 violations in 1,836,663 moves** (14.0 million on the wider set). The same moves as sliced: 1,601,817 over the caps |
+| Every move the firmware plans in a quiet layer stays under every cap that a print file can set | **0 violations in 1,836,663 moves** (14.0 million on the wider set). The same moves as sliced: 1,601,817 over the caps. Not counted, because [only the printer's configuration sets them](#what-it-changes): the dock's acceleration and each toolhead's first purge |
 | Layers outside quiet hours are untouched | 3,535 of 3,535 time exactly as in the original |
 | Predicted time vs the firmware's own planner | within **0.34 s on a 92-minute print** (0.006 %); at most 0.42 s on the wider set |
 | Softer tool changes (optional extra) | every tool-change move planned at 2,500 mm/s² instead of 5,000, nothing else changed; 4 of 4 tests, all 4 fail with the extra removed |
